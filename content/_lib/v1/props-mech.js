@@ -933,10 +933,14 @@ PROPS.rope_marker.onSprite=function(cb){PROPS.onSprite(PROPS.C8_ROPE_TILE.id,cb)
 
 /* person_adult / person_child_c8: C8 人物 sprite 件（轮2项6：person_adult 矢量体废→sprite 管线；新件 person_child_c8 统一风格；c7 person_side 冻结零碰）
  * 路径契约（主会话供给 PNG·中性sprite）：sprites/c8_person_adult_idle.png / _pull.png / _slip.png、sprites/c8_person_child_idle.png / _pull.png / _slip.png
- * 基址=PROPS.SPRITE_BASE('sprites/'照库·页面可覆写)；队色=canvas source-atop tint（中性sprite＋队色 alpha .55 叠加离屏缓存，禁把队色烧进PNG）；
+ * 基址=PROPS.SPRITE_BASE('sprites/'照库·页面可覆写)；
+ * 队色=衣裤mask tint（门2轮3b·蔡总21:37：废全身 source-atop tint）——team_mask 路径契约（主会话供给 PNG·白=衣裤区·透明底·随 pose 切换同名加载）：
+ *   sprites/c8_person_adult_idle_team_mask.png / sprites/c8_person_adult_pull_team_mask.png / sprites/c8_person_adult_slip_team_mask.png、
+ *   sprites/c8_person_child_idle_team_mask.png / sprites/c8_person_child_pull_team_mask.png / sprites/c8_person_child_slip_team_mask.png
+ * 管线=离屏canvas画 team_mask→composite 'source-in' 填队色（红#dc2626/蓝#2563eb·alpha .85）→该离屏层 drawImage 叠到 sprite 上＝只衣裤变色，皮肤/头发/鞋袜原色（禁把队色烧进PNG）；mask 缺失=不叠色+console.warn（禁全身tint回退）；
  * 比例=成人3×孩（体重质量参数；成人基准高250/孩基准高140）；sprite缺失=不画+console.warn（照 person_side D4 纪律，禁静默画矢量回退体）
  * (x,y)=双足地面中心（底面中心锚点）；opt.pose='idle'微呼吸(opt.t相位)|'pull'后倾拉姿|'slip'碎步打滑；opt.team='red'|'blue'队色tint(缺省=中性原色)；opt.dir 1朝右/-1朝左；opt.h 人高(成人缺省250/孩缺省140)；opt.scale 倍率(与h二选一)
- * fn.onSprite(cb)=sprite就绪钩子（sprite件必须·6 id 全注册）；fn.SPRITE_IDS=本件 sprite id 清单（gallery/页面预热用）
+ * fn.onSprite(cb)=sprite就绪钩子（sprite件必须·sprite 6 id＋mask 6 id 全注册＝mask 迟到重绘补色）；fn.SPRITE_IDS=本件 sprite＋mask id 清单（gallery/页面预热用）
  * 轮3手高标准化（门2轮3·蔡总18:13）：GRIP_Y_FRAC_ADULT=0.52／GRIP_Y_FRAC_CHILD=0.78（常量区单源·×各自H后绝对绳高相等，H_child=2/3H_adult）；sprite pull/slip 姿由主会话按此手高重生成（同名PNG覆盖）；idle 姿不变（池内不持绳）；绘制序约定=绳先、人物后（手盖绳=握持感）
  * 返回 {sprite,h,hand:{x,y}世界坐标握手点,mounts:{hands:{x,y}}局部坐标双手中心（相对底面锚点·pull/slip 手高=gripFrac×h·页面/演示卡摆到 hands.y==ropeY）,dir,team,pose}；变体白名单: pose/team/dir/h/scale/t
  */
@@ -944,9 +948,13 @@ var C8_PERSON_SPR={
   adult:{idle:'c8_person_adult_idle',pull:'c8_person_adult_pull',slip:'c8_person_adult_slip'},
   child:{idle:'c8_person_child_idle',pull:'c8_person_child_pull',slip:'c8_person_child_slip'}
 };
-var C8_TEAM_COL={red:'#d43a2f',blue:'#2f6fd0'};
-var C8_TINT_CACHE={},C8_PERSON_WARNED={};
-/* 队色 tint 离屏缓存：中性sprite→source-atop 叠队色 alpha .55（同 id+team+高 复用；队色不烧进PNG=白名单律） */
+/* 门2轮3b：衣裤 mask id=sprite id+'_team_mask'（白=衣裤区·随pose切换同名加载·主会话供给） */
+function c8MaskId(id){return id+'_team_mask';}
+var C8_TEAM_COL={red:'#dc2626',blue:'#2563eb'};
+var C8_TINT_CACHE={},C8_PERSON_WARNED={},C8_MASK_WARNED={};
+/* 队色衣裤 tint 离屏缓存（门2轮3b·废全身 source-atop）：
+ * 中性sprite→离屏A；team_mask→离屏B画mask→'source-in'填队色(alpha .85)＝纯色衣裤层→把B叠drawImage到A上（只衣裤变色，皮肤/头发/鞋袜原色）；
+ * 同 id+team+高 复用；队色不烧进PNG=白名单律；mask 缺失=不叠色+console.warn（禁全身tint回退·中性sprite照画）；未叠色帧不入缓存（mask迟到 onSprite 重绘可补） */
 function c8Tinted(id,team,hPx){
   if(!PROPS.spriteReady(id))return null;
   var img=PROPS.img(id);
@@ -957,13 +965,23 @@ function c8Tinted(id,team,hPx){
   var c=document.createElement('canvas');c.width=w;c.height=h;
   var g=c.getContext('2d');
   g.drawImage(img,0,0,w,h);
-  if(team&&C8_TEAM_COL[team]){
-    g.globalCompositeOperation='source-atop';
-    g.globalAlpha=0.55;
-    g.fillStyle=C8_TEAM_COL[team];
-    g.fillRect(0,0,w,h);
+  var wantTint=team&&C8_TEAM_COL[team];
+  var mid=c8MaskId(id);
+  var maskOk=wantTint&&PROPS.spriteReady(mid);
+  if(wantTint&&maskOk){
+    var layer=document.createElement('canvas');layer.width=w;layer.height=h;
+    var lg=layer.getContext('2d');
+    lg.drawImage(PROPS.img(mid),0,0,w,h);
+    lg.globalCompositeOperation='source-in';
+    lg.globalAlpha=0.85;
+    lg.fillStyle=C8_TEAM_COL[team];
+    lg.fillRect(0,0,w,h);
+    g.drawImage(layer,0,0);
+  }else if(wantTint&&!C8_MASK_WARNED[mid]){
+    C8_MASK_WARNED[mid]=true;
+    console.warn('[props-mech] C8人物队色 mask 未就绪('+mid+'.png)：本帧不叠队色（禁全身tint回退，中性sprite照画；mask就绪 onSprite 重绘补色）');
   }
-  C8_TINT_CACHE[key]=c;
+  if(!wantTint||maskOk)C8_TINT_CACHE[key]=c;   /* mask缺失帧不入缓存：mask迟到后可重绘补色 */
   return c;
 }
 /* 件工厂（轮3手高标准化）：pull/slip 手高=GRIP_Y_FRAC×h（sprite 姿已由主会话按此手高重生成；dy 表值仅 idle 保留）；handTab={idle:[dx,dy],pullDx,slipDx}（dx=h 比例系数）；成人3×孩=体重参数（视觉基准高250/140） */
@@ -994,14 +1012,15 @@ function c8MakePerson(kind,baseH,handTab,gripFrac){
     var hands={x:dir*dxT*h,y:(pose==='idle')?handTab.idle[1]*h:-gripFrac*h};
     return {sprite:true,h:h,dir:dir,hand:{x:x+hands.x,y:y+hands.y},mounts:{hands:hands},team:team,pose:pose};
   };
-  fn.SPRITE_IDS=[C8_PERSON_SPR[kind].idle,C8_PERSON_SPR[kind].pull,C8_PERSON_SPR[kind].slip];
-  fn.onSprite=function(cb){fn.SPRITE_IDS.forEach(function(id){PROPS.onSprite(id,cb);});};   /* sprite件必须：就绪钩子（页面置dirty重绘） */
+  fn.SPRITE_IDS=[C8_PERSON_SPR[kind].idle,C8_PERSON_SPR[kind].pull,C8_PERSON_SPR[kind].slip,
+    c8MaskId(C8_PERSON_SPR[kind].idle),c8MaskId(C8_PERSON_SPR[kind].pull),c8MaskId(C8_PERSON_SPR[kind].slip)];   /* 轮3b：mask 6路径入清单=onSprite 钩子补 mask 就绪重绘 */
+  fn.onSprite=function(cb){fn.SPRITE_IDS.forEach(function(id){PROPS.onSprite(id,cb);});};   /* sprite件必须：就绪钩子（页面置dirty重绘·含mask迟到补色） */
   return fn;
 }
 PROPS.person_adult=c8MakePerson('adult',250,{idle:[0.06,-0.42],pullDx:0.34,slipDx:0.30},PROPS.GRIP_Y_FRAC_ADULT);
 PROPS.person_child_c8=c8MakePerson('child',140,{idle:[0.06,-0.40],pullDx:0.32,slipDx:0.28},PROPS.GRIP_Y_FRAC_CHILD);
-/* 脚本初始化即预热6张人物sprite＋轮3麻绳纹理贴条（照 person_side l1mkSpr 初始化时机范式；SPRITE_BASE 覆写须在本文件加载前完成） */
-(function(){PROPS.img(PROPS.C8_ROPE_TILE.id);['adult','child'].forEach(function(kd){['idle','pull','slip'].forEach(function(ps){PROPS.img(C8_PERSON_SPR[kd][ps]);});});})();
+/* 脚本初始化即预热6张人物sprite＋6张衣裤mask（轮3b）＋轮3麻绳纹理贴条（照 person_side l1mkSpr 初始化时机范式；SPRITE_BASE 覆写须在本文件加载前完成） */
+(function(){PROPS.img(PROPS.C8_ROPE_TILE.id);['adult','child'].forEach(function(kd){['idle','pull','slip'].forEach(function(ps){PROPS.img(C8_PERSON_SPR[kd][ps]);PROPS.img(c8MaskId(C8_PERSON_SPR[kd][ps]));});});})();
 
 /* stop_block: 梯形挡块（sheet-v1 左下造型F1提样；顶面斜面迎车2.5D；碰撞=页面事件脉冲,件只画本体不变形）
  * (x,y)=底面中心；opt.w 底宽(缺省120)/opt.h 高(缺省90)；F1=迎车斜面黄黑hazard条纹+顶面橡胶垫+螺栓shaded
