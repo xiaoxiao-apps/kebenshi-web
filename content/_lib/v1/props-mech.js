@@ -517,4 +517,301 @@ PROPS.meter_side.IMG=L1_METER_IMG;
 PROPS.meter_side.G={MB:L1_MB,TAB_WF:L1_TAB_WF,TAB_HF:L1_TAB_HF,HOLE_YF:L1_HOLE_YF,HOLE_RF:L1_HOLE_RF,WIRE_U:L1_WIRE_U,slot:l1meterSlot};
 PROPS.meter_side.onLoad=function(cb){L1_METER_CBS.push(cb);};
 
+/* ================================================================================
+ * C8-E1 新增6件第八章「运动和力」实验绘制器材（2026-11-23 器材制作单·阶段3第二件；
+ * 造型依据：C8新器材参考sheet-v1.jpg＋设计书块2三段表；v1 目录追加不升版）
+ * 断点状态：8/8 全完成（cart_bed/track_slope/rope_marker/person_adult/stop_block/
+ * speedo_probe 六器材件在本块；confetti_burst/trace_chart 在 ui-c8.js）——无进行中件
+ * 约定同 L1：(x,y)=底面中心锚点；确定性绘制（sin 伪随机，禁内建随机）；
+ * 变体白名单=scale/角度/朝向/参数态；代码绘制件不注册 onSprite
+ * ================================================================================ */
+
+PROPS.MECH_C8_IDS=['cart_bed','track_slope','rope_marker','person_adult','stop_block','speedo_probe'];
+PROPS.MECH_IDS=PROPS.MECH_IDS.concat(PROPS.MECH_C8_IDS);
+
+/* cart_bed: 带开口车斗小车（2.5D侧视+顶面开口投影；车斗可叠 weight_cyl；轮 roll/lock 两态）
+ * (x,y)=轮地接触线中心（底面中心锚点）；opt.bed 是否画斗壁(缺省true)；opt.wheels='roll'|'lock'（roll 轮辐随 opt.spin 弧度转=页面按 v/r 积分传入；lock 轮辐归零+红锁定杠）；
+ * opt.angle 车姿态弧度(绕锚点,坡上贴切角)；opt.side='flat' 轮着地(接触宽=轮距跨)|'upright' 竖立端放(整体绕锚-90°,接触宽=车身进深)；opt.massKg 斗侧印质量字；opt.scale 倍率
+ * 返回 {w,h,wheelR,contactW,spin,mounts:{bed:斗底面中心世界坐标(叠砝码锚)},wheels:[{x,y,r}世界]}；变体白名单: bed/wheels/spin/angle/side/massKg/scale
+ */
+PROPS.cart_bed=function(ctx,x,y,opt){
+  opt=opt||{};
+  var sc=opt.scale||1;
+  var W=150*sc,wheelR=17*sc,wb=W*0.32;
+  var floorT=8*sc,bedH=44*sc,wallT=7*sc,depth=26*sc;
+  var upright=opt.side==='upright';
+  var ang=(opt.angle||0)+(upright?-Math.PI/2:0);
+  var spin=opt.spin||0,lock=opt.wheels==='lock';
+  var bedOn=opt.bed!==false;
+  var cA=Math.cos(ang),sA=Math.sin(ang);
+  function wp(lx,ly){return {x:x+lx*cA-ly*sA,y:y+lx*sA+ly*cA};}
+  var fy=-2*wheelR,floorTop=fy-floorT,rimY=floorTop-bedH;
+  var dxo=PROPS.P25.dx*depth,dyo=PROPS.P25.dy*depth;
+  ctx.save();
+  ctx.translate(x,y);ctx.rotate(ang);
+  function wheel(wx){
+    ctx.fillStyle='#2b2f36';l1circ(ctx,wx,-wheelR,wheelR);ctx.fill();
+    ctx.fillStyle='#c7ced6';l1circ(ctx,wx,-wheelR,wheelR*0.5);ctx.fill();
+    ctx.save();ctx.translate(wx,-wheelR);ctx.rotate(lock?0:spin);
+    ctx.strokeStyle='#6b7684';ctx.lineWidth=Math.max(1.2,wheelR*0.14);
+    ctx.beginPath();
+    for(var k=0;k<4;k++){var a=k*Math.PI/2;ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*wheelR*0.46,Math.sin(a)*wheelR*0.46);}
+    ctx.stroke();ctx.restore();
+    ctx.fillStyle='#6b7684';l1circ(ctx,wx,-wheelR,wheelR*0.14);ctx.fill();
+    if(lock){
+      ctx.strokeStyle='#d92b2b';ctx.lineWidth=Math.max(1.6,wheelR*0.18);ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(wx-wheelR*0.72,-wheelR*1.55);ctx.lineTo(wx+wheelR*0.72,-wheelR*1.55);ctx.stroke();
+    }
+  }
+  wheel(-wb);wheel(wb);
+  if(bedOn){
+    var kg=wallT/depth;
+    ctx.fillStyle='#c9ced6';
+    ctx.beginPath();ctx.moveTo(-W/2,rimY);ctx.lineTo(W/2,rimY);ctx.lineTo(W/2+dxo,rimY+dyo);ctx.lineTo(-W/2+dxo,rimY+dyo);ctx.closePath();ctx.fill();
+    var hg=ctx.createLinearGradient(0,rimY+dyo,0,rimY);
+    hg.addColorStop(0,'#6b211c');hg.addColorStop(1,'#9aa4ae');
+    ctx.fillStyle=hg;
+    ctx.beginPath();
+    ctx.moveTo(-W/2+wallT,rimY+dyo*kg);ctx.lineTo(W/2-wallT,rimY+dyo*kg);
+    ctx.lineTo(W/2-wallT+dxo*(1-2*kg),rimY+dyo*(1-kg));ctx.lineTo(-W/2+wallT+dxo*(1-2*kg),rimY+dyo*(1-kg));
+    ctx.closePath();ctx.fill();
+    var ng=ctx.createLinearGradient(0,rimY,0,fy);
+    ng.addColorStop(0,'#d5544a');ng.addColorStop(1,'#a8322c');
+    ctx.fillStyle=ng;ctx.fillRect(-W/2,rimY,W,fy-rimY);
+    ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(-W/2,rimY+(fy-rimY)*0.14,W,(fy-rimY)*0.14);
+    ctx.strokeStyle='rgba(60,20,20,.45)';ctx.lineWidth=1.4;
+    ctx.strokeRect(-W/2,rimY,W,fy-rimY);
+    ctx.strokeStyle='#8792a0';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(-W/2,rimY);ctx.lineTo(-W/2+dxo,rimY+dyo);ctx.lineTo(W/2+dxo,rimY+dyo);ctx.lineTo(W/2,rimY);ctx.stroke();
+    if(opt.massKg!=null)l1txt(ctx,opt.massKg+'kg',0,(rimY+fy)/2,'#fff',Math.max(9,11*sc),'center');
+  }
+  ctx.restore();
+  var bedLocal=bedOn?wp(dxo*0.5,floorTop+dyo*0.5):wp(0,floorTop);
+  var contactW=upright?(bedH+floorT+2*wheelR):(2*wb+2*wheelR);
+  return {w:W,h:bedOn?(fy-rimY):(2*wheelR),wheelR:wheelR,contactW:contactW,spin:spin,
+    mounts:{bed:bedLocal},
+    wheels:[wp(-wb,-wheelR),wp(wb,-wheelR)].map(function(p){p.r=wheelR;return p;})};
+};
+
+/* track_slope: 弧长参数化折线轨道（坡形三预设 concave/deg45/ease＋水平段；H=0 全平；收编 exp-road groundY 内联坡画法入库）
+ * (x,y)=轨道地面线中心（底面中心锚点）；表面=实心路基+面线（禁材质色块/名字，材质谱=opt.muSegs 纯参数供页面物理）；
+ * 单源几何 PROPS.track_slope.geom(opt)→{pts:[{s,x,y,theta}]≥200采样,length,at(s)}（局部坐标,锚点相对；页面禁自算坡几何）；
+ * geom 只存逻辑 H/shape/len（同参记忆化），像素现算；muSegs/H/shape 改即重算
+ * 返回 {length,at(s)世界坐标版}；变体白名单: H/shape/muSegs/len
+ */
+var L1_TRACK_SLAB=12,L1_TRACK_MEMO=null;
+function l1trackH(u,H,shape){
+  var SF=0.62;
+  if(u>=SF)return 0;
+  var t=u/SF;
+  if(shape==='deg45')return H*(1-t);
+  if(shape==='concave')return H*(1-t)*(1-t);
+  return H*(1-(t*t*(3-2*t)));
+}
+PROPS.track_slope=function(ctx,x,y,opt){
+  opt=opt||{};
+  var g=PROPS.track_slope.geom(opt);
+  var pts=g.pts,i;
+  ctx.save();ctx.translate(x,y);
+  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+  for(i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
+  ctx.lineTo(pts[pts.length-1].x,0);ctx.lineTo(pts[0].x,0);ctx.closePath();
+  ctx.fillStyle='#a8b0ba';ctx.fill();
+  ctx.strokeStyle='#6b7684';ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+  for(i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
+  ctx.strokeStyle='#3f4650';ctx.lineWidth=4;ctx.lineCap='round';ctx.stroke();
+  var segs=opt.muSegs||[];
+  ctx.strokeStyle='#6b7684';ctx.lineWidth=2;ctx.lineCap='butt';
+  segs.forEach(function(sg){
+    var p=g.at(sg.s0);
+    var nx=-Math.sin(p.theta),ny=Math.cos(p.theta);
+    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+nx*9,p.y+ny*9);ctx.stroke();
+  });
+  ctx.restore();
+  return {length:g.length,at:function(s){var p=g.at(s);return {x:x+p.x,y:y+p.y,theta:p.theta};}};
+};
+PROPS.track_slope.geom=function(opt){
+  opt=opt||{};
+  var H=opt.H||0,shape=opt.shape||'ease',len=opt.len||640;
+  var key=H+'|'+shape+'|'+len;
+  if(L1_TRACK_MEMO&&L1_TRACK_MEMO.key===key)return L1_TRACK_MEMO.g;
+  var N=240,raw=[],i,u;
+  for(i=0;i<=N;i++){u=i/N;raw.push({x:-len/2+len*u,y:-(L1_TRACK_SLAB+l1trackH(u,H,shape))});}
+  var pts=[],s=0;
+  for(i=0;i<=N;i++){
+    if(i>0)s+=Math.hypot(raw[i].x-raw[i-1].x,raw[i].y-raw[i-1].y);
+    var th=(i<N)?Math.atan2(raw[i+1].y-raw[i].y,raw[i+1].x-raw[i].x)
+                :Math.atan2(raw[i].y-raw[i-1].y,raw[i].x-raw[i-1].x);
+    pts.push({s:s,x:raw[i].x,y:raw[i].y,theta:th});
+  }
+  var g={pts:pts,length:s,at:function(ss){
+    ss=Math.max(0,Math.min(s,ss));
+    var lo=0,hi=N;
+    while(lo<hi){var mid=(lo+hi)>>1;if(pts[mid].s<ss)lo=mid+1;else hi=mid;}
+    var b=pts[lo],a=pts[Math.max(0,lo-1)];
+    var f=(b.s>a.s)?(ss-a.s)/(b.s-a.s):0;
+    return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,theta:a.theta+(b.theta-a.theta)*f};
+  }};
+  L1_TRACK_MEMO={key:key,g:g};
+  return g;
+};
+
+/* rope_marker: 麻绳+握节+红标（轻绳假设；sheet-v1 左上造型；锚点=红标中心）
+ * (x,y)=红标中心（缺省绳水平居中）；opt.len 绳长(缺省320)；opt.ends=[{x,y},{x,y}] 世界坐标两端(给则覆盖len水平缺省)；
+ * opt.markerS 0..1 红标弧长位(缺省0.5)；opt.taut 0..1 松↔绷直(静止=1绳直,张力ramp微绷动画页面传)；opt.cut 剪断态=两半各留缺口(两半被拉走由页面积分ends)；opt.cutGap 缺口px
+ * 返回 {mounts:{grips:握节世界坐标数组(人物吸附点)},marker:{x,y},ends:[A,B]}；变体白名单: len/ends/markerS/taut/cut/cutGap
+ */
+PROPS.rope_marker=function(ctx,x,y,opt){
+  opt=opt||{};
+  var len=opt.len||320;
+  var A=opt.ends?opt.ends[0]:{x:x-len/2,y:y};
+  var B=opt.ends?opt.ends[1]:{x:x+len/2,y:y};
+  var taut=opt.taut==null?1:l1clamp(opt.taut,0,1);
+  var m=opt.markerS==null?0.5:l1clamp(opt.markerS,0,1);
+  var L=Math.hypot(B.x-A.x,B.y-A.y)||1;
+  var ux=(B.x-A.x)/L,uy=(B.y-A.y)/L;
+  var nx=-uy,ny=ux;if(ny<0){nx=-nx;ny=-ny;}
+  var amp=(1-taut)*L*0.07;
+  function pt(t){
+    var sag=Math.sin(Math.PI*l1clamp(t,0,1))*amp;
+    return {x:A.x+(B.x-A.x)*t+nx*sag,y:A.y+(B.y-A.y)*t+ny*sag};
+  }
+  function curl(p,dirOut){
+    ctx.beginPath();ctx.moveTo(p.x,p.y);
+    ctx.quadraticCurveTo(p.x+ux*6*dirOut+nx*14,p.y+ny*14+10,p.x-ux*4*dirOut+nx*26,p.y+ny*26+22);
+    ctx.stroke();
+  }
+  function run(t0,t1){
+    var n=Math.max(10,Math.ceil(Math.abs(t1-t0)*28));
+    ctx.beginPath();
+    for(var i=0;i<=n;i++){var p=pt(t0+(t1-t0)*i/n);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}
+    ctx.stroke();
+  }
+  ctx.save();
+  ctx.strokeStyle='#8a6a3a';ctx.lineWidth=Math.max(3,L*0.013);ctx.lineCap='round';
+  var cut=!!opt.cut,gt=(opt.cutGap||16)/L;
+  if(!cut){run(0,1);curl(pt(0),-1);curl(pt(1),1);}
+  else{run(0,Math.max(0,m-gt));curl(pt(0),-1);run(Math.min(1,m+gt),1);curl(pt(1),1);}
+  var grips=[];
+  for(var k=0;k<=8;k++)grips.push(pt(k/8));
+  ctx.fillStyle='#c9a23f';ctx.strokeStyle='#8a6a3a';ctx.lineWidth=1.4;
+  grips.forEach(function(gp){l1circ(ctx,gp.x,gp.y,Math.max(4,L*0.017));ctx.fill();ctx.stroke();});
+  var M=pt(m);
+  if(!cut){
+    var ms=Math.max(9,L*0.045);
+    ctx.fillStyle='#d92b2b';
+    ctx.beginPath();ctx.moveTo(M.x,M.y-ms);ctx.lineTo(M.x+ms*0.72,M.y);ctx.lineTo(M.x,M.y+ms);ctx.lineTo(M.x-ms*0.72,M.y);ctx.closePath();ctx.fill();
+  }
+  ctx.restore();
+  return {mounts:{grips:grips},marker:M,ends:[A,B]};
+};
+
+/* person_adult: 成人矢量人偶（sheet-v1 右上造型·非写实几何·禁搬PhET；体型质量参数=3×person_side男孩）
+ * (x,y)=双足地面中心（底面中心锚点）；opt.pose='idle'微呼吸(opt.t相位)|'pull'后倾蹬地|'slip'碎步打滑；opt.team='red'|'blue' 队色；opt.dir 1朝右/-1朝左；opt.scale 倍率(基准高250)
+ * 返回 {h,hand:{x,y}世界坐标握手点(绳端吸附),dir}；变体白名单: pose/team/dir/scale/t
+ */
+PROPS.person_adult=function(ctx,x,y,opt){
+  opt=opt||{};
+  var sc=opt.scale||1,h=250*sc;
+  var dir=opt.dir===-1?-1:1;
+  var pose=opt.pose||'idle';
+  var col=opt.team==='blue'?'#2f6fd0':'#d43a2f';
+  var t=opt.t||0;
+  var breath=(pose==='idle')?Math.sin(t*2.2)*h*0.006:0;
+  var hipY=-h*0.46,neckY=-h*0.80+breath,headR=h*0.085;
+  var lean=0,handX=h*0.06,handY=-h*0.42,hand2X=-h*0.05,hand2Y=-h*0.40;
+  var fFoot={x:h*0.10,y:0},bFoot={x:-h*0.12,y:0};
+  if(pose==='pull'){lean=0.30;handX=h*0.34;handY=-h*0.62;hand2X=h*0.30;hand2Y=-h*0.58;fFoot={x:h*0.16,y:0};bFoot={x:-h*0.20,y:0};}
+  else if(pose==='slip'){lean=0.42;hipY=-h*0.40;neckY=-h*0.74+breath;handX=h*0.30;handY=-h*0.58;hand2X=h*0.26;hand2Y=-h*0.54;fFoot={x:h*0.30,y:0};bFoot={x:-h*0.10,y:0};}
+  var neckX=-lean*h*0.22;
+  var headC={x:neckX-lean*h*0.06,y:neckY-headR*1.15};
+  var kneeF,kneeB;
+  if(pose==='slip'){kneeF={x:(fFoot.x)*0.5+h*0.02,y:hipY*0.5};kneeB={x:bFoot.x-h*0.03,y:hipY*0.42};}
+  else{kneeF={x:(fFoot.x)/2+h*0.05,y:hipY*0.5};kneeB={x:(bFoot.x)/2-h*0.04,y:hipY*0.5};}
+  var lw=h*0.055;
+  ctx.save();
+  ctx.translate(x,y);ctx.scale(dir,1);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle=col;ctx.lineWidth=lw;
+  ctx.beginPath();ctx.moveTo(0,hipY);ctx.lineTo(kneeB.x,kneeB.y);ctx.lineTo(bFoot.x,bFoot.y);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,hipY);ctx.lineTo(kneeF.x,kneeF.y);ctx.lineTo(fFoot.x,fFoot.y);ctx.stroke();
+  ctx.fillStyle=l1shade(col,-70);
+  [fFoot,bFoot].forEach(function(ft){ctx.fillRect(ft.x-h*0.03,ft.y-h*0.045,h*0.15,h*0.045);});
+  ctx.lineWidth=lw*1.3;
+  ctx.beginPath();ctx.moveTo(0,hipY);ctx.lineTo(neckX,neckY);ctx.stroke();
+  var shX=neckX*0.9,shY=neckY+h*0.03;
+  ctx.globalAlpha=0.8;ctx.lineWidth=lw;
+  ctx.beginPath();ctx.moveTo(shX,shY);ctx.lineTo(hand2X,hand2Y);ctx.stroke();
+  ctx.globalAlpha=1;
+  ctx.beginPath();ctx.moveTo(shX,shY);ctx.lineTo(handX,handY);ctx.stroke();
+  ctx.fillStyle=col;l1circ(ctx,headC.x,headC.y,headR);ctx.fill();
+  ctx.restore();
+  return {h:h,dir:dir,hand:{x:x+dir*handX,y:y+handY}};
+};
+
+/* stop_block: 梯形挡块（sheet-v1 左下造型；顶面斜面迎车2.5D；碰撞=页面事件脉冲,件只画本体不变形）
+ * (x,y)=底面中心；opt.w 底宽(缺省120)/opt.h 高(缺省90)
+ * 返回 {w,h,faceX:迎车斜面底端x}；变体白名单: w/h
+ */
+PROPS.stop_block=function(ctx,x,y,opt){
+  opt=opt||{};
+  var w=opt.w||120,h=opt.h||90;
+  var dxo=PROPS.P25.dx*h*0.5,dyo=PROPS.P25.dy*h*0.5;
+  var tx=-w/2+w*0.45;
+  ctx.save();
+  ctx.fillStyle='#9aa6b4';
+  ctx.beginPath();ctx.moveTo(tx,-h);ctx.lineTo(w/2,-h);ctx.lineTo(w/2+dxo,-h+dyo);ctx.lineTo(tx+dxo,-h+dyo);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#6b7684';
+  ctx.beginPath();ctx.moveTo(-w/2,0);ctx.lineTo(tx,-h);ctx.lineTo(w/2,-h);ctx.lineTo(w/2,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#4b5563';ctx.lineWidth=1.2;ctx.stroke();
+  ctx.fillStyle='#3f4650';
+  for(var i=0;i<3;i++)l1circ(ctx,w*0.06+i*w*0.14,-h*0.42,Math.max(2.5,w*0.028));ctx.fill();
+  ctx.restore();
+  return {w:w,h:h,faceX:x-w/2};
+};
+
+/* speedo_probe: 测速仪探针（sheet-v1 右下造型；表盘指针∝v＋吸盘座＋探针杆；拖拽吸附轨道s由页面）
+ * (x,y)=吸盘底面中心；opt.v 读数(缺省0)；opt.vmax 满量程(缺省2)；opt.hold=true 保留末次读数态=橙环标记；opt.r 表盘半径(缺省46)
+ * 指针一阶滞后平滑由页面驱动(件按传入v直画)；返回 {r,frac,needle:{x,y},dial:{x,y}}；变体白名单: v/vmax/hold/r
+ */
+PROPS.speedo_probe=function(ctx,x,y,opt){
+  opt=opt||{};
+  var r=opt.r||46;
+  var vmax=opt.vmax||2;
+  var frac=l1clamp((opt.v||0)/vmax,0,1);
+  var cy=-(r*1.75);
+  function tickX(sn,rr){return sn*rr;}
+  var na=(-120+240*frac)*Math.PI/180;
+  var nxp=Math.sin(na),nyp=-Math.cos(na);
+  var axp=Math.sin(Math.PI/4),ayp=-Math.cos(Math.PI/4);
+  ctx.save();
+  ctx.fillStyle='#8fa0b3';
+  ctx.fillRect(-r*0.42,-r*0.75,r*0.84,r*0.30);
+  ctx.beginPath();ctx.arc(0,-r*0.45,r*0.42,0,Math.PI);ctx.fill();
+  ctx.fillStyle='#e8ebef';l1circ(ctx,0,cy,r);ctx.fill();
+  ctx.strokeStyle='#3f4650';ctx.lineWidth=Math.max(3,r*0.09);l1circ(ctx,0,cy,r);ctx.stroke();
+  ctx.strokeStyle='#5b6672';ctx.lineWidth=Math.max(1.4,r*0.045);
+  ctx.beginPath();
+  for(var i=0;i<=12;i++){
+    var a=(-120+240*i/12)*Math.PI/180;
+    var sx=Math.sin(a),cyv=-Math.cos(a);
+    ctx.moveTo(tickX(sx,r*0.78),cy+cyv*r*0.78);ctx.lineTo(tickX(sx,r*0.92),cy+cyv*r*0.92);
+  }
+  ctx.stroke();
+  if(opt.hold){
+    ctx.strokeStyle='#f08c00';ctx.lineWidth=Math.max(2,r*0.07);
+    ctx.beginPath();ctx.arc(0,cy,r*1.10,na-Math.PI/2-0.10,na-Math.PI/2+0.10);ctx.stroke();
+  }
+  ctx.strokeStyle='#d92b2b';ctx.lineWidth=Math.max(2.4,r*0.07);ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(0,cy);ctx.lineTo(nxp*r*0.74,cy+nyp*r*0.74);ctx.stroke();
+  ctx.fillStyle='#3f4650';l1circ(ctx,0,cy,r*0.10);ctx.fill();
+  ctx.strokeStyle='#3f4650';ctx.lineWidth=Math.max(2,r*0.05);
+  ctx.beginPath();ctx.moveTo(axp*r*0.98,cy+ayp*r*0.98);ctx.lineTo(axp*r*1.5,cy+ayp*r*1.5);ctx.stroke();
+  ctx.fillStyle='#e8ebef';l1circ(ctx,axp*r*1.58,cy+ayp*r*1.58,r*0.10);ctx.fill();
+  ctx.strokeStyle='#3f4650';ctx.lineWidth=Math.max(1.6,r*0.04);l1circ(ctx,axp*r*1.58,cy+ayp*r*1.58,r*0.10);ctx.stroke();
+  ctx.restore();
+  return {r:r,frac:frac,needle:{x:x+nxp*r*0.74,y:y+cy+nyp*r*0.74},dial:{x:x,y:y+cy}};
+};
+
 })(typeof window !== 'undefined' ? window : globalThis);

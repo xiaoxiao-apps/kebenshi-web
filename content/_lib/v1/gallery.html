@@ -63,6 +63,8 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../../physics_g8_v1_c7_s1/assets/';
 </script>
 <script src="./props-mech.js?v=20261122D5"></script>
+<!-- C8-E1 第八章UI共享件（ConfettiBurst喝彩粒子/TraceChart增量笔迹；全矢量零sprite零404） -->
+<script src="./ui-c8.js?v=20261123E1"></script>
 <script src="./sfx.js?v=20261024"></script>
 <script>
 // PROPS.SPRITE_BASE 默认为 'sprites/'，与 gallery.html 同目录，正确无需覆写
@@ -107,7 +109,11 @@ const PROPS_LIST=[
   {id:'car_side',name:'侧视轿车+车轮',fn:'car_side',wide:true,vector:true,opts:[{w:230,h:96,wheelR:28},{w:200,h:84,wheelR:25,angle:0.10},{w:160,h:67,wheelR:20,dialAngle:0.6}],badge:'C7V6-L1',desc:'来源 exp-road drawCar/drawOneWheel；锚=轮地接触线中心(底面中心)；车头朝右渐变车体+座舱+车窗+灯+保险杠+车内方向盘；opt.angle斜面姿态(绕锚旋转)/wheels=[{x,y,sx,sy}]世界坐标悬架轮(缺省±0.32w静态)/dialAngle/com重心标记/comLabel；返回{sw方向盘命中圆,com}'},
   {id:'person_side',name:'侧视推手人(有机sprite)',fn:'person_side',tall:true,vector:true,mechSpr:'person',opts:[{h:230},{h:230,ice:true},{h:230,eng:1,handOff:{dx:72,dy:-96},armLen:83}],badge:'C7V6-L1',desc:'来源 exp-road drawPersonSpr；锚=双足地面中心；sprite唯一渲染路径（C7V6-D4 删贝塞尔矢量回退体=11-12否决/11-14舍弃旧样式；MECH_SPRITE_BASE 指 c7_s1/assets 冷缓存零404，黄衣推车人有机sprite现版样式；sprite缺失=不画+console.warn）；opt.ice轮滑变体(鞋↔轮滑靴crossfade)/eng 0..1站立↔推手过渡/hand肩轴定长手臂IK世界目标/handOff锚相对目标(展柜)/armLen/spriteBase；person_side.onLoad(sprite就绪钩子,重绘)；变体3=推手态手臂IK前伸'},
   {id:'sponge_pad',name:'手-车接触海绵',fn:'sponge_pad',vector:true,opts:[{s:150,def:0},{s:150,def:0.5},{s:150,def:0.9,dir:-1}],badge:'C7V6-L1',desc:'来源 exp-road drawSponge；锚=车身接触面点(侧挂)；米黄多孔+opt.def 0..1压缩量(压宽变薄+手侧凹陷弧)+海绵标签；opt.s车高标度(w0=s*0.17,h0=s*0.32)/dir±1/label；返回{w,h,x,y}'},
-  {id:'stand_side',name:'侧视铁架台',fn:'stand_side',tall:true,vector:true,opts:[{rh:290,aw:100,baseW:170},{rh:290,aw:100,baseW:170,tilt:0.26},{rh:220,aw:78,baseW:140,tilt:0.12}],badge:'C7V6-L1',desc:'来源 exp-bench drawStand；锚=底座底面中心；底座+立杆+左挑横杆+端环，整体随opt.tilt斜面倾(rotate(-tilt))；opt.rh立杆高/aw横杆长/baseW底座宽；返回{top立杆顶,hang横杆挂点}'}
+  {id:'stand_side',name:'侧视铁架台',fn:'stand_side',tall:true,vector:true,opts:[{rh:290,aw:100,baseW:170},{rh:290,aw:100,baseW:170,tilt:0.26},{rh:220,aw:78,baseW:140,tilt:0.12}],badge:'C7V6-L1',desc:'来源 exp-bench drawStand；锚=底座底面中心；底座+立杆+左挑横杆+端环，整体随opt.tilt斜面倾(rotate(-tilt))；opt.rh立杆高/aw横杆长/baseW底座宽；返回{top立杆顶,hang横杆挂点}'},
+  {id:'rope_marker',name:'麻绳+红标(轻绳·可剪断)',fn:'rope_marker',wide:true,vector:true,opts:[{len:240},{len:240,taut:0.35},{len:240,cut:true}],badge:'C8-E1',desc:'来源 C8 sheet-v1 左上；锚=红标中心；轻绳+握节(人物吸附点)+红标菱形；opt.taut 0..1 松↔绷直(静止=1绳直,张力ramp页面传)；opt.cut 剪断态=两半各留缺口(两半被拉走由页面积分ends)；opt.len/ends世界两端/markerS弧长位/cutGap；返回{mounts:{grips握节数组},marker,ends}'},
+  {id:'person_adult',name:'成人矢量人偶(红/蓝队三态)',fn:'person_adult',tall:true,vector:true,opts:[{pose:'idle',t:0.8},{pose:'pull',team:'red'},{pose:'slip',team:'blue'}],badge:'C8-E1',desc:'来源 C8 sheet-v1 右上·非写实几何(禁搬PhET)；体型质量参数=3×person_side男孩；锚=双足地面中心；opt.pose idle微呼吸(opt.t相位)/pull后倾蹬地/slip碎步打滑；opt.team红蓝队色/dir朝向/scale基准高250；返回{h,hand绳端吸附点,dir}'},
+  {id:'stop_block',name:'梯形挡块(急停触发)',fn:'stop_block',vector:true,opts:[{},{w:90,h:70},{w:150,h:100}],badge:'C8-E1',desc:'来源 C8 sheet-v1 左下；锚=底面中心；顶面斜面迎车2.5D+正面三圆点；碰撞=页面事件脉冲,件只画本体不变形；opt.w底宽/h高；返回{w,h,faceX迎车斜面底端}'},
+  {id:'speedo_probe',name:'测速仪探针(吸盘座·指针∝v)',fn:'speedo_probe',tall:true,vector:true,opts:[{v:0},{v:1.2},{v:2,hold:true}],badge:'C8-E1',desc:'来源 C8 sheet-v1 右下；锚=吸盘底面中心；表盘12刻度+红指针∝v(opt.vmax满量程缺省2)+探针杆小环+吸盘座；opt.hold=保留末次读数态橙环标记(指针一阶滞后平滑页面驱动)；拖拽吸附轨道s由页面；返回{r,frac,needle,dial}'}
 ];
 const CARD_SIZES={wide:{w:520,h:160},tall:{w:300,h:420},normal:{w:300,h:160}};
 function sizeOf(item){return item.size||CARD_SIZES[item.wide?'wide':(item.tall?'tall':'normal')];}
@@ -320,7 +326,70 @@ function initL1Cards(){return [
     paint:function(ctx){PROPS.meter_side(ctx,110,26,{mode:'balance',bodyH:260,r:0});PROPS.meter_side(ctx,260,26,{mode:'balance',bodyH:260,r:2.5});PROPS.meter_side(ctx,420,26,{mode:'balance',bodyH:260,r:5,flash:1.05});},
     labels:[{text:'变体1:balance r=0 指零',x:110,y:410},{text:'变体2:balance r=2.5 指针半程',x:260,y:410},{text:'变体3:balance r=5 超量程红闪',x:420,y:410}]})
 ];}
-function initGallery(){const g=document.getElementById('gallery');PROPS_LIST.forEach(function(item){g.appendChild(drawCard(item));});g.appendChild(initBenchCard());g.appendChild(initToolboxCard());g.appendChild(initDeskCard());g.appendChild(initDeskBendCard());initL1Cards().forEach(function(c){g.appendChild(c);});(document.getElementById('rules-grid')||g).appendChild(initPlaceRuleCard());g.appendChild(initRoomCard());} // R32：放置规则卡归三区；C7V6-L1：brake_pedal/weight_cyl/spring_helix/meter_side 顶锚自定义卡；C7V6-D1：删 2.5D 桌面自定义卡与插槽组合演示（引用未用件整删）；C7V6-D2：删16件卡+meter/plumb顶锚卡（仅死页引用）
+function initC8TopCard(cfg){
+  const wrap=document.createElement('div');wrap.className='prop-card';
+  const lab=document.createElement('div');lab.className='prop-label';lab.textContent=cfg.id;
+  const name=document.createElement('div');name.className='prop-name';name.textContent=cfg.name;
+  const b=document.createElement('span');b.className='pill';b.style.marginLeft='8px';b.style.background='var(--gold)';b.textContent='C8-E1';name.appendChild(b);
+  const desc=document.createElement('div');desc.textContent=cfg.desc;desc.style.cssText='font-size:11px;color:#999;margin:2px 0';
+  const cvs=document.createElement('canvas');cvs.className='prop-canvas';cvs.width=cfg.w;cvs.height=cfg.h;
+  const ctx0=cvs.getContext('2d');
+  function paint(g){const ctx=(g&&g.canvas)?g:ctx0;ctx.imageSmoothingEnabled=true;
+    ctx.fillStyle='#f5f2ec';ctx.fillRect(0,0,cfg.w,cfg.h);
+    cfg.paint(ctx);
+    ctx.fillStyle='#999';ctx.font='11px sans-serif';ctx.textAlign='center';
+    (cfg.labels||[]).forEach(function(t){ctx.fillText(t.text,t.x,t.y);});}
+  paint();wrap._lbBig=paint;
+  wrap.appendChild(lab);wrap.appendChild(name);wrap.appendChild(desc);wrap.appendChild(cvs);return wrap;
+}
+function initC8Cards(){const z1=[],z3=[];
+  z1.push(initC8TopCard({id:'cart_bed',name:'带开口车斗小车(轮roll/lock·斗叠砝码)',w:520,h:300,
+    desc:'C8-E1 新件；锚=轮地接触线中心；2.5D侧视+顶面开口投影红斗；轮roll轮辐随opt.spin转(页面v/r积分)/lock红锁定杠；opt.side flat轮着地|upright竖立端放(接触宽参数变)；opt.massKg斗侧印字；mounts.bed=斗底中心世界坐标供叠weight_cyl(卡内先叠码再复画车=斗壁遮挡下半=坐进斗里)；返回{w,h,wheelR,contactW,mounts,wheels}',
+    paint:function(ctx){
+      function panel(px,py,o,stack){
+        var c1=PROPS.cart_bed(ctx,px,py,o);
+        if(stack){
+          var h1=30*Math.pow(100/50,1/3),h2=30;
+          PROPS.weight_cyl(ctx,c1.mounts.bed.x,c1.mounts.bed.y-h1,{mass:100});
+          PROPS.weight_cyl(ctx,c1.mounts.bed.x,c1.mounts.bed.y-h1-h2,{mass:50});
+          PROPS.cart_bed(ctx,px,py,o);
+        }
+        return c1;
+      }
+      panel(110,230,{wheels:'roll',spin:0.7,massKg:0.5},true);
+      panel(280,230,{wheels:'lock',massKg:0.5},false);
+      panel(430,230,{side:'upright',wheels:'lock'},false);
+    },
+    labels:[{text:'变体1:roll spin=0.7 斗叠100g+50g',x:110,y:288},{text:'变体2:lock 红锁定杠',x:280,y:288},{text:'变体3:upright 竖立端放',x:430,y:288}]}));
+  z1.push(initC8TopCard({id:'track_slope',name:'弧长参数化折线轨道(三坡形+muSegs)',w:520,h:300,
+    desc:'C8-E1 新件+单源几何 PROPS.track_slope.geom(opt)→{pts[{s,x,y,theta}]240采样,length,at(s)}(锚点相对局部坐标,页面禁自算坡几何)；锚=轨道地面线中心；实心路基+面线(禁材质色块/名字,材质谱=muSegs纯参数,边界刻痕示分段)；H=0全平；geom同参记忆化·参数改即重算；变体1坡上贴切角坐cart_bed(angle=at.theta)',
+    paint:function(ctx){
+      var t1=PROPS.track_slope(ctx,100,250,{H:110,shape:'concave',len:160,muSegs:[{s0:50,s1:120,mu:0.4}]});
+      var p=t1.at(60);
+      PROPS.cart_bed(ctx,p.x,p.y-2,{angle:p.theta,scale:0.45,wheels:'roll',spin:1.2});
+      PROPS.track_slope(ctx,270,250,{H:110,shape:'deg45',len:160});
+      PROPS.track_slope(ctx,430,250,{H:70,shape:'ease',len:160,muSegs:[{s0:30,s1:80,mu:0.2},{s0:80,s1:140,mu:0.8}]});
+      PROPS.track_slope(ctx,430,285,{H:0,len:150});
+    },
+    labels:[{text:'变体1:concave H=110+muSegs刻痕+坡上小车',x:100,y:288},{text:'变体2:deg45',x:270,y:288},{text:'变体3:ease 双mu段 / 下:H=0全平',x:430,y:298}]}));
+  z3.push(initC8TopCard({id:'confetti_burst',name:'确定性喝彩粒子(ui-c8 ConfettiBurst)',w:480,h:220,
+    desc:'C8-E1 UI共享件 window.ConfettiBurst.burst(ctx,x,y,t0,seed,opt)；sin伪随机禁Math.random(同t0+seed+now可重放)；opt.now缺省performance.now()/1000；opt.palette=gray尘土灰模式(slip碎步)/life/count/g/scale；t>life不画',
+    paint:function(ctx){
+      ConfettiBurst.burst(ctx,140,170,-0.45,7,{now:0});
+      ConfettiBurst.burst(ctx,340,170,-0.60,11,{now:0,palette:'gray'});
+    },
+    labels:[{text:'变体1:彩色喝彩 t=0.45s seed=7',x:140,y:210},{text:'变体2:gray尘土 t=0.60s seed=11',x:340,y:210}]}));
+  z3.push(initC8TopCard({id:'trace_chart',name:'增量笔迹连续渲染器(ui-c8 TraceChart)',w:480,h:220,
+    desc:'C8-E1 UI共享件 window.TraceChart.create({vmax,smax,tmax,w,h,pad,color})→{push(t,s,v),draw(ctx,rect,axis),setAxis,reset}；离屏双层(x=t/x=s)增量笔迹:push追加子步直线段、draw只blit(禁标记点/禁样条/禁跑后补画)；坐标域create预置不跳轴；卡内左=t-v右=s-v同批数据',
+    paint:function(ctx){
+      var tc=TraceChart.create({vmax:2,smax:6,tmax:6,w:440,h:180});
+      for(var i=0;i<=60;i++){var t=i*0.1;tc.push(t,0.5*t*t*0.33+0.1*t,1+Math.sin(t*1.3)*0.8);}
+      tc.draw(ctx,{x:14,y:12,w:216,h:176},'t');
+      tc.draw(ctx,{x:250,y:12,w:216,h:176},'s');
+    },
+    labels:[{text:'轴t: v-t 笔迹',x:122,y:206},{text:'轴s: v-s 笔迹(同批push)',x:358,y:206}]}));
+  return {z1:z1,z3:z3};}
+function initGallery(){const g=document.getElementById('gallery');PROPS_LIST.forEach(function(item){g.appendChild(drawCard(item));});g.appendChild(initBenchCard());g.appendChild(initToolboxCard());g.appendChild(initDeskCard());g.appendChild(initDeskBendCard());initL1Cards().forEach(function(c){g.appendChild(c);});(document.getElementById('rules-grid')||g).appendChild(initPlaceRuleCard());g.appendChild(initRoomCard());var c8c=initC8Cards();c8c.z1.forEach(function(c){g.appendChild(c);});c8c.z3.forEach(function(c){(document.getElementById('rules-grid')||g).appendChild(c);});} // R32：放置规则卡归三区；C7V6-L1：brake_pedal/weight_cyl/spring_helix/meter_side 顶锚自定义卡；C7V6-D1：删 2.5D 桌面自定义卡与插槽组合演示（引用未用件整删）；C7V6-D2：删16件卡+meter/plumb顶锚卡（仅死页引用）；C8-E1：cart_bed/track_slope 一区自定义卡+confetti_burst/trace_chart 三区卡
 /* R31 标准音效展示区（蔡总 19:51 点名：音效要在器材库里看得见、听得到） */
 const SFX_LIST=[
   {fn:'playLight',name:'点燃蜡烛',desc:'火苗窜起（低频→高频扫过）'},
