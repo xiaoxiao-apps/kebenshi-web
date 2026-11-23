@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>探究阻力对运动的影响与惯性</title>
+<link rel="stylesheet" href="../_lib/guide/guide-core.css?v=20261102v2">
+<link rel="stylesheet" href="../_lib/v1/ui.css?v=20261024">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei",sans-serif;background:#eef2f6;color:#28323d;overflow:hidden}
+  /* 顶栏（c7 样板间 DOM 基线逐字） */
+  header{position:fixed;top:0;left:0;right:0;height:38px;padding:0 12px;display:flex;align-items:center;gap:10px;background:#f7f9fb;border-bottom:1px solid rgba(0,0,0,.12);z-index:20}
+  .title{font-size:13px;font-weight:700;color:#1f2933;white-space:nowrap}
+  .back{font-size:13px;color:#2563eb;text-decoration:none;white-space:nowrap}
+  .back:hover{text-decoration:underline}
+  .spacer{flex:1}
+  /* 场景画布 */
+  .scene-wrap{position:fixed;top:38px;left:0;right:0;bottom:0}
+  canvas#scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+  /* c7 样板间控制栏 DOM 基线（.zone/.zgroup/.zlabel 结构照抄；按钮/滑杆/读数/复选一律 ui.css token，禁手写按钮CSS） */
+  .zone{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;z-index:12;pointer-events:none}
+  .zgroup{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.9);border:1px solid #d7dee6;border-radius:10px;padding:6px 10px;pointer-events:auto;box-shadow:0 2px 6px rgba(20,30,45,.10)}
+  .zlabel{font-size:12px;color:#6b7885;white-space:nowrap;letter-spacing:.3px}
+  /* 右上紧凑复选面板（PhET 范式③借入·ui.css .panel/.ctl-row token·零手写控件CSS） */
+  .chk-panel{position:absolute;top:8px;right:12px;z-index:11;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:10px;padding:6px 10px;box-shadow:0 2px 6px rgba(20,30,45,.10)}
+  @media (max-width:640px){ .zgroup{padding:5px 8px} }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/index.html">← 返回总站</a><!-- D1 期本节 index.html 未建（catalog 登记轮补），先回总站首页防404 -->
+  <span class="title">探究阻力对运动的影响与惯性</span>
+</header>
+
+<div class="scene-wrap">
+  <canvas id="scene"></canvas>
+  <!-- 右上复选面板：合力/数值/测速仪（默认数值+测速仪开、合力关＝渐进披露） -->
+  <div class="chk-panel panel">
+    <span class="ctl-row">
+      <label><input type="checkbox" id="chk-net">合力</label>
+      <label><input type="checkbox" id="chk-num" checked>数值</label>
+      <label><input type="checkbox" id="chk-probe" checked>测速仪</label>
+    </span>
+  </div>
+  <!-- 控制栏单行（默认行＝开始/重置/力示意图/慢放/解说；刹车钮仅车入水平段后联动出现；放不下靠联动减钮禁换行） -->
+  <div class="zone">
+    <span class="zgroup">
+      <button id="btn-start" class="btn primary">开始</button>
+      <button id="btn-reset" class="btn" title="重置">⟳ 重置</button>
+      <button id="btn-force" class="btn">力示意图</button>
+      <button id="btn-slow" class="btn">慢放0.2×</button>
+      <button id="btn-narr" class="btn primary">解说</button>
+      <button id="btn-brake" class="btn" style="display:none">刹车</button>
+    </span>
+    <span class="zgroup">
+      <span class="zlabel">坡段μ</span>
+      <span class="ctl-row"><input type="range" id="rng-mu-slope" min="0" max="0.8" step="0.01" value="0.10"></span>
+      <span class="readout" id="ro-mu-slope">0.10</span>
+      <span class="zlabel">水平μ</span>
+      <span class="ctl-row"><input type="range" id="rng-mu-flat" min="0" max="0.8" step="0.01" value="0.35"></span>
+      <span class="readout" id="ro-mu-flat">0.35</span>
+    </span>
+    <span class="zgroup">
+      <span class="zlabel">坡高</span>
+      <span class="ctl-row"><input type="range" id="rng-h" min="0" max="300" step="5" value="150"></span>
+      <span class="readout" id="ro-h">150px</span>
+      <span class="ctl-row"><select id="sel-shape">
+        <option value="ease">缓坡</option>
+        <option value="deg45" selected>直坡45°</option>
+        <option value="concave">凹坡</option>
+      </select></span>
+    </span>
+    <span class="zgroup">
+      <span class="zlabel">砝码</span>
+      <button id="btn-w-minus" class="btn">−</button>
+      <span class="readout" id="ro-wn">1枚</span>
+      <button id="btn-w-plus" class="btn">＋</button>
+      <span class="zlabel">斗μ</span>
+      <span class="ctl-row"><input type="range" id="rng-mu-bed" min="0" max="1" step="0.01" value="0.45"></span>
+      <span class="readout" id="ro-mu-bed">0.45</span>
+    </span>
+    <span class="zgroup">
+      <span class="zlabel">同冲量J</span>
+      <span class="ctl-row"><input type="range" id="rng-j" min="0.5" max="6" step="0.1" value="2"></span>
+      <span class="readout" id="ro-j">2.0 N·s</span>
+      <span class="zlabel">（坡=0用）</span>
+    </span>
+    <span class="zgroup">
+      <span class="zlabel">表面</span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-lock">抱死</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-upright">立放</label></span>
+      <button id="btn-film" class="btn">油膜/气垫</button>
+    </span>
+  </div>
+</div>
+<div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入 --></div>
+
+<!-- script 顺序基线（照 c7）：sfx → force-overlay → props基座 → SPRITE_BASE声明 → props-mech → ui-c8 → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core -->
+<script src="../_lib/v1/sfx.js?v=20261027r1"></script>
+<script src="../_lib/v1/force-overlay.js?v=20261118x"></script>
+<script src="../_lib/v1/props.js?v=20261024"></script>
+<script>/* SPRITE_BASE 声明（工程红线：props-mech 加载前覆写；人物/麻绳sprite=库sprites、person_side/meter_body素材=c7 assets） */
+(window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
+<script src="../_lib/v1/props-mech.js?v=20261123F3"></script>
+<script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
+<script src="exp-motion-core.js?v=20261123D2"></script>
+<script src="probe-s1.js?v=20261123D2"></script>
+<script src="guide-data.js?v=20261123D1"></script>
+<script>window.GUIDE_CFG={state:window.MRR};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
+<script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
+<script src="../_lib/guide/vB-core.js?v=20261102v3"></script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>探究同一直线上二力的合成</title>
+<link rel="stylesheet" href="../_lib/guide/guide-core.css?v=20261102v2">
+<link rel="stylesheet" href="../_lib/v1/ui.css?v=20261024">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei",sans-serif;background:#eef2f6;color:#28323d;overflow:hidden}
+  /* 顶栏（c7 样板间 DOM 基线逐字） */
+  header{position:fixed;top:0;left:0;right:0;height:38px;padding:0 12px;display:flex;align-items:center;gap:10px;background:#f7f9fb;border-bottom:1px solid rgba(0,0,0,.12);z-index:20}
+  .title{font-size:13px;font-weight:700;color:#1f2933;white-space:nowrap}
+  .back{font-size:13px;color:#2563eb;text-decoration:none;white-space:nowrap}
+  .back:hover{text-decoration:underline}
+  .spacer{flex:1}
+  /* 场景画布 */
+  .scene-wrap{position:fixed;top:38px;left:0;right:0;bottom:0}
+  canvas#scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+  /* c7 样板间控制栏 DOM 基线（.zone/.zgroup/.zlabel 结构照抄；按钮/滑杆/读数/复选一律 ui.css token，禁手写按钮CSS） */
+  .zone{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;z-index:12;pointer-events:none}
+  .zgroup{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.9);border:1px solid #d7dee6;border-radius:10px;padding:6px 10px;pointer-events:auto;box-shadow:0 2px 6px rgba(20,30,45,.10)}
+  .zlabel{font-size:12px;color:#6b7885;white-space:nowrap;letter-spacing:.3px}
+  /* 右上紧凑复选面板（PhET 范式③借入·ui.css .panel/.ctl-row token·零手写控件CSS）：合力/数值/质量＋力示意图四层子开关＋摩擦动力卡 */
+  .chk-panel{position:absolute;top:8px;right:12px;z-index:11;flex-direction:column;align-items:flex-start;gap:4px;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:10px;padding:6px 10px;box-shadow:0 2px 6px rgba(20,30,45,.10)}
+  /* 顶中纯文本合力播报行（PhET 范式⑤借入：无面板纯文本，教 8.4-2/3） */
+  #netline{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:11;pointer-events:none;font-size:15px;font-weight:700;color:#334155;text-shadow:0 1px 0 rgba(255,255,255,.85);white-space:nowrap}
+  @media (max-width:640px){ .zgroup{padding:5px 8px} #netline{font-size:13px} }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="/index.html">← 返回总站</a><!-- D3 期本节 index.html 未建（catalog 登记轮补），先回总站首页防404 -->
+  <span class="title">探究同一直线上二力的合成</span>
+</header>
+
+<div class="scene-wrap">
+  <canvas id="scene"></canvas>
+  <!-- 顶中合力播报行：core 只在文本变化时写 DOM（PhET 笔记#10：动画期禁逐帧 DOM 写） -->
+  <div id="netline">拖动人物到绳两端组队，调好两边摩擦后点开始</div>
+  <!-- 右上复选面板：合力/数值/质量（默认数值开其余关＝渐进披露）＋力示意图四层子开关＋摩擦动力卡 -->
+  <div class="chk-panel panel">
+    <span class="ctl-row">
+      <label><input type="checkbox" id="chk-net">合力</label>
+      <label><input type="checkbox" id="chk-num" checked>数值</label>
+      <label><input type="checkbox" id="chk-mass">质量</label>
+      <label><input type="checkbox" id="chk-drive">摩擦动力卡</label>
+    </span>
+    <span class="ctl-row">
+      <span class="zlabel">力图示</span>
+      <label><input type="checkbox" id="chk-l1">①每人拉力</label>
+      <label><input type="checkbox" id="chk-l2">②绳端平衡对</label>
+    </span>
+    <span class="ctl-row">
+      <label><input type="checkbox" id="chk-l3">③队T/f/合</label>
+      <label><input type="checkbox" id="chk-l4">④人绳相互作用</label>
+    </span>
+  </div>
+  <!-- 控制栏单行（默认行＝开始/重置/力示意图/慢放/解说；剪绳/合成冻结仅开赛后联动出现；放不下靠联动减钮禁换行） -->
+  <div class="zone">
+    <span class="zgroup">
+      <button id="btn-start" class="btn primary">开始</button>
+      <button id="btn-reset" class="btn pill" title="重置">⟳</button>
+      <button id="btn-force" class="btn">力示意图</button>
+      <button id="btn-slow" class="btn">慢放0.2×</button>
+      <button id="btn-narr" class="btn primary">解说</button>
+      <button id="btn-swap" class="btn" title="一边恰3小孩、另一边恰1成人时可一键等效互换">等效换人</button>
+      <button id="btn-cut" class="btn" style="display:none">剪绳</button>
+      <button id="btn-freeze" class="btn" style="display:none">合成冻结</button>
+    </span>
+    <span class="zgroup">
+      <span class="zlabel">红方μ</span>
+      <span class="ctl-row"><input type="range" id="rng-mu-red" min="0" max="1.2" step="0.01" value="0.60"></span>
+      <span class="readout" id="ro-mu-red">0.60</span>
+      <span class="zlabel">蓝方μ</span>
+      <span class="ctl-row"><input type="range" id="rng-mu-blue" min="0" max="1.2" step="0.01" value="0.60"></span>
+      <span class="readout" id="ro-mu-blue">0.60</span>
+    </span>
+  </div>
+</div>
+<div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入 --></div>
+
+<!-- script 顺序基线（照 c7/c8_s1）：sfx → force-overlay → props基座 → SPRITE_BASE声明 → props-mech → ui-c8 → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core -->
+<script src="../_lib/v1/sfx.js?v=20261027r1"></script>
+<script src="../_lib/v1/force-overlay.js?v=20261118x"></script>
+<script src="../_lib/v1/props.js?v=20261024"></script>
+<script>/* SPRITE_BASE 声明（工程红线：props-mech 加载前覆写；人物/衣裤mask/麻绳sprite=库sprites） */
+(window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
+<script src="../_lib/v1/props-mech.js?v=20261123F4"></script>
+<script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
+<script src="exp-tug-core.js?v=20261123D3"></script>
+<script src="probe-s2.js?v=20261123D3"></script>
+<script src="guide-data.js?v=20261123D3"></script>
+<script>window.GUIDE_CFG={state:window.MRR};/* tug 单场景页：R.mode='tug' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S2_GUIDE;</script>
+<script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
+<script src="../_lib/guide/vB-core.js?v=20261102v3"></script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>
