@@ -1,16 +1,105 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>场景1预览·运动与惯性实验室（门2轮1样子审看·静态预览页非实验页）</title>
-<style>html,body{margin:0;padding:0;background:#fff}canvas{display:block}</style></head>
-<body><canvas id="cv" width="1600" height="900"></canvas>
+<html><head><meta charset="utf-8"><title>场景1预览·运动与惯性实验室（门2轮2样子审看·静态预览页非实验页）</title>
+<link rel="stylesheet" href="../_lib/v1/ui.css?v=20261024">
+<style>
+html,body{margin:0;padding:0;background:#fff}
+canvas{display:block}
+/* c7 样板间控制栏 DOM 基线（exp-road.html .zone/.zgroup/.zlabel 结构照抄；按钮/滑杆/读数一律 ui.css token，禁手写按钮CSS） */
+.zone{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;z-index:12;pointer-events:none}
+.zgroup{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.9);border:1px solid #d7dee6;border-radius:10px;padding:6px 10px;pointer-events:auto;box-shadow:0 2px 6px rgba(20,30,45,.10)}
+.zlabel{font-size:12px;color:#6b7885;white-space:nowrap;letter-spacing:.3px}
+</style></head>
+<body>
+<div id="wrap" style="position:relative;width:1600px;height:900px;margin:0 auto">
+<canvas id="cv" width="1600" height="900"></canvas>
+<!-- 右上复选面板（ui.css .panel/.ctl-row token） -->
+<div class="panel" style="position:absolute;top:56px;right:16px;z-index:11">
+  <span class="ctl-row">
+    <label><input type="checkbox" id="chk-net">合力</label>
+    <label><input type="checkbox" id="chk-num" checked>数值</label>
+    <label><input type="checkbox" id="chk-probe">测速仪</label>
+  </span>
+</div>
+<!-- 控制栏单行（c7 DOM 基线＋ui.css .btn/.readout/range token；轮2项2：只两组μ=坡段+水平段连续滑杆） -->
+<div class="zone">
+  <span class="zgroup">
+    <button class="btn primary" id="btn-start">开始（坡≠0静止释放/坡=0同冲量）</button>
+    <button class="btn" id="btn-force">力示意图</button>
+    <button class="btn" id="btn-slow">慢放0.2×</button>
+    <button class="btn" id="btn-narr">解说</button>
+    <button class="btn" id="btn-reset">重置</button>
+  </span>
+  <span class="zgroup">
+    <span class="zlabel">坡段μ</span>
+    <span class="ctl-row"><input type="range" id="rng-mu-slope" min="0" max="0.8" step="0.01" value="0.30"></span>
+    <span class="readout" id="ro-mu-slope">0.30</span>
+    <span class="zlabel">水平段μ</span>
+    <span class="ctl-row"><input type="range" id="rng-mu-flat" min="0" max="0.8" step="0.01" value="0.60"></span>
+    <span class="readout" id="ro-mu-flat">0.60</span>
+  </span>
+  <span class="zgroup"><span class="readout" id="ro-state">v=… m/s　f=… N　a=… m/s²</span></span>
+</div>
+</div>
 <script src="../_lib/v1/props.js?v=20261024"></script>
-<script>(window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';</script>
-<script src="../_lib/v1/props-mech.js?v=20261123F1"></script>
-<script src="../_lib/v1/ui-c8.js?v=20261123E1"></script>
+<script>(window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
+<script src="../_lib/v1/props-mech.js?v=20261123F2"></script>
+<script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
 <script>
-/* 静态预览页：真实 PROPS 调用画场景1布局（照 concept-mock-s1 坐标）；无物理积分·不进catalog */
+/* 门2轮2预览页：真实 PROPS 调用画场景1布局（照 concept-mock-s1 坐标）；控制层=DOM ui.css token；无物理积分·不进catalog
+ * 轮2项2：μ编辑器只两组（坡段+水平段）连续滑杆→muSegs 数组契约不变；
+ * 轮2项3：探针多实例（角落源常驻/拖出新增/拖回删除/上限6/吸附轨道s·读数演示值由 s 派生，10Hz喂数语义在D1页面）；
+ * 轮2项1：坡上砝码随斗倾（绕 mounts.bed 转 bed.angle） */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 function txt(s,x,y,size,color,align,weight){ctx.fillStyle=color||'#1e293b';ctx.font=(weight||'')+' '+(size||16)+'px "PingFang SC","Microsoft YaHei",sans-serif';ctx.textAlign=align||'left';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
+var TAN={x:800,y:600};
 var TOPT={H:400,shape:'ease',len:1600};
+var GEOM=PROPS.track_slope.geom(TOPT);
+/* 坡/水平分界弧长（|theta|>0.045=坡段）→ muSegs 两组 */
+var S_SPLIT=0;
+(function(){for(var i=GEOM.pts.length-1;i>=0;i--){if(Math.abs(GEOM.pts[i].theta)>0.045){S_SPLIT=GEOM.pts[i].s;break;}}})();
+var MU={slope:0.30,flat:0.60};
+function muSegs(){return [{s0:0,s1:S_SPLIT,mu:MU.slope},{s0:S_SPLIT,s1:GEOM.length,mu:MU.flat}];}
+function world(s){var p=GEOM.at(s);return {x:TAN.x+p.x,y:TAN.y+p.y,theta:p.theta};}
+function vDemo(s){return Math.round((0.3+s/GEOM.length*1.7)*10)/10;}   /* 演示读数：随吸附点s变（真实v由D1积分器10Hz喂） */
+/* 探针多实例管理（同 preview-equip 格6 语义） */
+var SRC={x:24,y:64,w:66,h:66},PROBE_MAX=6;
+var PROBES=[{s:900,v:vDemo(900),hold:false},{s:1250,v:vDemo(1250),hold:true}];
+var drag=null;
+function inSrc(px,py){return px>=SRC.x-18&&px<=SRC.x+SRC.w+18&&py>=SRC.y-18&&py<=SRC.y+SRC.h+18;}
+function cvPos(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*(cv.width/r.width),y:(e.clientY-r.top)*(cv.height/r.height)};}
+function nearestS(px,py){
+  var best=0,bd=1e9;
+  for(var i=0;i<GEOM.pts.length;i++){
+    var p=GEOM.pts[i],d=(TAN.x+p.x-px)*(TAN.x+p.x-px)+(TAN.y+p.y-py)*(TAN.y+p.y-py);
+    if(d<bd){bd=d;best=p.s;}
+  }
+  return best;
+}
+cv.addEventListener('pointerdown',function(e){
+  var p=cvPos(e);
+  for(var i=0;i<PROBES.length;i++){
+    var w=world(PROBES[i].s);
+    if(Math.hypot(p.x-w.x,p.y-(w.y-46))<48||Math.hypot(p.x-w.x,p.y-w.y)<26){drag={i:i};cv.setPointerCapture(e.pointerId);return;}
+  }
+  if(inSrc(p.x,p.y)&&PROBES.length<PROBE_MAX){
+    var s0=nearestS(p.x,p.y);
+    PROBES.push({s:s0,v:vDemo(s0),hold:false});
+    drag={i:PROBES.length-1};cv.setPointerCapture(e.pointerId);draw();
+  }
+});
+cv.addEventListener('pointermove',function(e){
+  if(!drag)return;
+  var p=cvPos(e),pr=PROBES[drag.i];
+  pr.s=nearestS(p.x,p.y);
+  if(!pr.hold)pr.v=vDemo(pr.s);
+  draw();
+});
+cv.addEventListener('pointerup',function(e){
+  if(!drag)return;
+  var p=cvPos(e);
+  if(inSrc(p.x,p.y))PROBES.splice(drag.i,1);
+  drag=null;draw();
+});
 var tc=null;
 function draw(){
   ctx.clearRect(0,0,1600,900);
@@ -19,29 +108,35 @@ function draw(){
   /* 锚线以下实心路基（双层） */
   ctx.fillStyle='#b9c2cb';ctx.fillRect(0,600,1600,160);
   ctx.fillStyle='#a8b1bb';ctx.fillRect(0,760,1600,140);
-  /* 轨道：坡+水平路（F1好看路面） */
-  var T=PROPS.track_slope(ctx,800,600,TOPT);
-  /* 坡顶带斗小卡车+斗内叠2枚100g（先车→码→复画车=侧板遮挡） */
+  /* 轨道：坡+水平路（muSegs=两组·坡段+水平段，滑杆联动） */
+  var T=PROPS.track_slope(ctx,TAN.x,TAN.y,Object.assign({},TOPT,{muSegs:muSegs()}));
+  /* 坡顶带斗小卡车+斗内叠2枚100g 随斗倾（项1：绕bed转bed.angle=垂直斗底；脱离态由页面判定后回世界竖直） */
   var p=T.at(150);
   var copt={angle:p.theta,scale:0.75,wheels:'roll',spin:0.6,massKg:1};
   var c1=PROPS.cart_bed(ctx,p.x,p.y-1,copt);
   var h1=30*Math.pow(100/50,1/3);
-  PROPS.weight_cyl(ctx,c1.mounts.bed.x,c1.mounts.bed.y-h1,{mass:100});
-  PROPS.weight_cyl(ctx,c1.mounts.bed.x,c1.mounts.bed.y-2*h1,{mass:100});
+  ctx.save();
+  ctx.translate(c1.mounts.bed.x,c1.mounts.bed.y);ctx.rotate(c1.mounts.bed.angle);
+  PROPS.weight_cyl(ctx,0,-h1,{mass:100});
+  PROPS.weight_cyl(ctx,0,-2*h1,{mass:100});
+  ctx.restore();
   PROPS.cart_bed(ctx,p.x,p.y-1,copt);
   /* 水平段：库内刹车踏板+测力计（立在路面上） */
   PROPS.brake_pedal(ctx,1000,446,{frac:0.5,valTxt:'刹车力 3N',h:150});
   PROPS.meter_side(ctx,1300,436,{r:2.5,range:5,bodyH:160});
   txt('库内 meter_side（匀速拉）',1352,560,13,'#475569','left');
-  /* 测速仪探针吸附水平路面 */
-  var q=T.at(1250);
-  PROPS.speedo_probe(ctx,q.x,q.y,{v:1.2,vmax:2});
-  txt('拖我读该点速度',q.x,q.y-140,13,'#64748b','center');
-  /* 右上复选面板（合力/数值/测速仪·默认数值开） */
-  ctx.fillStyle='rgba(255,255,255,0.45)';ctx.fillRect(1300,60,260,100);ctx.strokeStyle='#b45309';ctx.lineWidth=1.4;ctx.strokeRect(1300,60,260,100);
-  [['合力',false],['数值',true],['测速仪',false]].forEach(function(c,i){var y=88+i*26;ctx.strokeStyle='#334155';ctx.lineWidth=1.4;ctx.strokeRect(1316,y-12,16,16);if(c[1]){ctx.strokeStyle='#111';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(1319,y-4);ctx.lineTo(1323,y);ctx.lineTo(1330,y-10);ctx.stroke();ctx.lineWidth=1.4;}txt(c[0],1342,y,15,'#1e293b');});
-  /* 圆重置钮 */
-  ctx.strokeStyle='#f59e0b';ctx.lineWidth=5;ctx.beginPath();ctx.arc(1430,185,16,0.4,5.6);ctx.stroke();ctx.lineWidth=1;ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.moveTo(1444,176);ctx.lineTo(1452,186);ctx.lineTo(1440,190);ctx.closePath();ctx.fill();
+  /* 探针：角落缩略源图标（常驻）＋已拖出实例吸附轨道（2实例不同s不同读数） */
+  ctx.save();
+  ctx.strokeStyle='#94a3b8';ctx.setLineDash([5,4]);ctx.lineWidth=1.4;
+  ctx.strokeRect(SRC.x,SRC.y,SRC.w,SRC.h);ctx.setLineDash([]);
+  ctx.restore();
+  PROPS.speedo_probe(ctx,SRC.x+SRC.w/2,SRC.y+SRC.h-6,{thumb:true});
+  txt('源·拖出新增',SRC.x+SRC.w/2,SRC.y+SRC.h+14,11,'#64748b','center');
+  PROBES.forEach(function(pr,i){
+    var w=world(pr.s);
+    PROPS.speedo_probe(ctx,w.x,w.y,{v:pr.v,vmax:2,hold:pr.hold,w:88});
+    txt('#'+(i+1)+' s='+Math.round(pr.s)+(pr.hold?' hold':''),w.x,w.y+18,11,'#475569','center');
+  });
   /* 曲线常驻区：TraceChart 预push示例连续曲线 */
   ctx.fillStyle='rgba(255,255,255,0.45)';ctx.fillRect(1180,210,380,220);ctx.strokeStyle='#b45309';ctx.lineWidth=1.4;ctx.strokeRect(1180,210,380,220);
   txt('速度-时间 曲线（横轴可切 t/路段）',1192,232,15,'#b45309');
@@ -54,21 +149,33 @@ function draw(){
   txt('笔迹连续生长·禁描点',1192,424,12,'#64748b');
   /* 读数面板幽灵 */
   ctx.fillStyle='rgba(255,255,255,0.45)';ctx.fillRect(320,60,260,80);ctx.strokeStyle='#b45309';ctx.lineWidth=1.4;ctx.strokeRect(320,60,260,80);txt('读数面板（pickSlot）',332,84,15,'#b45309');txt('v=… m/s  f=… N  a=… m/s²',332,112,14,'#1e293b');
-  /* 橙色解说条竖排 */
-  ctx.fillStyle='rgba(255,244,214,.96)';ctx.strokeStyle='#e0a20a';ctx.lineWidth=1.4;ctx.fillRect(60,300,44,220);ctx.strokeRect(60,300,44,220);
-  ctx.save();ctx.translate(88,320);ctx.rotate(Math.PI/2);txt('拖分段条改摩擦·点开始放车',0,0,14,'#5b3a00');ctx.restore();
-  /* 分段摩擦编辑器（只标数字） */
-  ctx.fillStyle='rgba(255,255,255,0.7)';ctx.fillRect(40,700,1520,80);txt('分段摩擦编辑器（拖条/拖控制点·连续μ·0→驻停级）',52,722,14,'#b45309');
-  for(var b=0;b<10;b++){var hh=16+((b*37)%52);var mu=(hh/68*0.6).toFixed(2);ctx.fillStyle='#f59e0b';ctx.fillRect(70+b*150,772-hh,90,hh);ctx.strokeStyle='#b45309';ctx.lineWidth=1;ctx.strokeRect(70+b*150,772-hh,90,hh);txt('μ='+mu,115+b*150,772-hh-8,12,'#475569','center');}
-  /* 控制栏单行 */
-  ctx.fillStyle='#ffffff';ctx.fillRect(40,800,1520,64);ctx.strokeStyle='#cbd5e1';ctx.lineWidth=1.4;ctx.strokeRect(40,800,1520,64);
-  ctx.fillStyle='#2563eb';ctx.fillRect(60,816,300,32);txt('开始（坡≠0静止释放/坡=0同冲量）',210,833,14,'#fff','center');
-  var bx=372;['力示意图','慢放0.2×','解说'].forEach(function(s2){var w=s2.length*15+28;ctx.fillStyle='#e2e8f0';ctx.fillRect(bx,816,w,32);ctx.strokeStyle='#94a3b8';ctx.lineWidth=1;ctx.strokeRect(bx,816,w,32);txt(s2,bx+w/2,833,14,'#334155','center');bx+=w+10;});
-  ctx.strokeStyle='#f59e0b';ctx.lineWidth=4;ctx.beginPath();ctx.arc(bx+20,832,13,0.4,5.6);ctx.stroke();ctx.lineWidth=1;
-  txt('单行·刹车钮车入水平段才出现·吸附不留空',1050,833,12,'#64748b');
+  /* 橙色解说条竖排（pointer-events:none 语义：canvas 层不拦截） */
+  ctx.fillStyle='rgba(255,244,214,.96)';ctx.strokeStyle='#e0a20a';ctx.lineWidth=1.4;ctx.fillRect(110,300,44,220);ctx.strokeRect(110,300,44,220);
+  ctx.save();ctx.translate(138,320);ctx.rotate(Math.PI/2);txt('拖分段条改摩擦·点开始放车',0,0,14,'#5b3a00');ctx.restore();
+  /* μ两组标注（编辑滑杆在DOM控制栏·此处只标数字无材质名） */
+  var ms=world(S_SPLIT);
+  txt('坡段 μ='+MU.slope.toFixed(2),T.at(S_SPLIT*0.5).x,TAN.y-430,14,'#b45309','center');
+  txt('水平段 μ='+MU.flat.toFixed(2),(ms.x+1600)/2,TAN.y-70,14,'#b45309','center');
   /* 标题栏 */
-  ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(0,0,1600,44);txt('探究阻力对运动的影响与惯性',24,24,20,'#0f172a','left','bold');txt('场景1预览·样子审看用（静态·非实验页）',1330,24,13,'#64748b');
+  ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(0,0,1600,44);txt('探究阻力对运动的影响与惯性',24,24,20,'#0f172a','left','bold');txt('场景1预览·门2轮2样子审看（静态·非实验页）',1300,24,13,'#64748b');
 }
+/* DOM 联动：滑杆→muSegs 两组重绘；复选→读数牌示意 */
+function bindRange(id,ro,key){
+  var el=document.getElementById(id);
+  el.addEventListener('input',function(){
+    MU[key]=parseFloat(el.value);
+    document.getElementById(ro).textContent=MU[key].toFixed(2);
+    draw();
+  });
+}
+bindRange('rng-mu-slope','ro-mu-slope','slope');
+bindRange('rng-mu-flat','ro-mu-flat','flat');
+['chk-net','chk-num','chk-probe'].forEach(function(id){
+  document.getElementById(id).addEventListener('change',function(){
+    document.getElementById('ro-state').textContent=
+      'v=… m/s　f=… N　a=… m/s²（合力'+(document.getElementById('chk-net').checked?'开':'关')+'/数值'+(document.getElementById('chk-num').checked?'开':'关')+'/测速仪'+(document.getElementById('chk-probe').checked?'开':'关')+'）';
+  });
+});
 PROPS.meter_side.onLoad(draw);
 draw();
 </script></body></html>

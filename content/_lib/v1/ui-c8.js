@@ -3,7 +3,7 @@
 /* ============================================================
  * ui-c8.js — 第八章「运动和力」UI 共享件 v1（2026-11-23 C8-E1 器材制作单·阶段3第二件）
  * 2件：ConfettiBurst 确定性喝彩粒子 / TraceChart 增量笔迹连续渲染器
- * 断点状态：8/8 全完成（本文件2件＋props-mech.js 追加6器材件）——无进行中件
+ * 断点状态：门2轮2修订（变更单九项·项7 ConfettiBurst 加 opt.region 半屏区域参数已完成；旧点起爆行为不变）
  * 纪律：禁内建随机（sin 伪随机确定性）；TraceChart 禁标记点/禁样条/禁跑后补画整条折线；
  *       坐标域 create 时预置不中途跳轴；代码绘制件不注册 onSprite；v1 追加不升版
  * ============================================================ */
@@ -16,24 +16,37 @@ var C8_CONF_COLORS=['#e03131','#f08c00','#ffd43b','#37b24d','#4dabf7','#9440c9']
 
 /* ConfettiBurst: 确定性 sin 伪随机粒子喝彩（同 t0+seed+now 同画面，可重放）
  * burst(ctx,x,y,t0,seed,opt)：t0=起爆时刻秒（与 opt.now 同时基）；opt.now 缺省 performance.now()/1000；
- * opt.palette='gray'|opt.gray=true 尘土灰模式（slip 碎步尘土）；opt.life 寿命秒(缺省1.2)/opt.count 粒数(42)/opt.g 重力(520)/opt.scale 倍率
+ * opt.palette='gray'|opt.gray=true 尘土灰模式（slip 碎步尘土）；opt.life 寿命秒(缺省1.2·region态缺省2.5)/opt.count 粒数(42·region态120)/opt.g 重力(520)/opt.scale 倍率
+ * 轮2项7：opt.region={x,y,w,h} 半屏矩形区域（赢方半屏浮出彩带≈2.5s淡出；粒子在区域内伪随机分布上浮+下落；页面 overlay 语义 pointer-events:none 由页面承载）；无 region=点起爆旧行为不变
  * 返回 {t,alive}；t>life 不画任何东西 */
 global.ConfettiBurst={
   burst:function(ctx,x,y,t0,seed,opt){
     opt=opt||{};
     var now=(opt.now!=null)?opt.now:((global.performance&&global.performance.now)?global.performance.now()/1000:Date.now()/1000);
-    var life=opt.life||1.2,t=now-t0;
+    var reg=opt.region;
+    var life=opt.life||(reg?2.5:1.2),t=now-t0;
     if(t<0||t>life)return {t:t,alive:false};
     var gray=!!(opt.gray||opt.palette==='gray');
-    var N=opt.count||42,G=opt.g||520,sc=opt.scale||1;
+    var N=opt.count||(reg?120:42),G=reg?(opt.g||160):(opt.g||520),sc=opt.scale||1;
     for(var i=0;i<N;i++){
       var r1=c8rand(seed*57.31+i*1.7),r2=c8rand(seed*13.77+i*2.3),r3=c8rand(seed*91.13+i*3.9);
-      var ang=-Math.PI/2+(r1-0.5)*Math.PI*1.5;
-      var spd=(160+r2*280)*sc;
-      var px=x+Math.cos(ang)*spd*t;
-      var py=y+Math.sin(ang)*spd*t+0.5*G*t*t;
+      var px,py;
+      if(reg){
+        /* 半屏区域：出发点区域内伪随机分布（横向铺满·纵向偏下2/3），初速上浮+缓落≈淡出 */
+        var r4=c8rand(seed*37.19+i*5.1);
+        px=reg.x+r1*reg.w;
+        py=reg.y+reg.h*(0.30+r2*0.70);
+        var lift=(120+r4*220)*sc;
+        px+=(r4-0.5)*90*sc*t;
+        py+=Math.sin(t*2.4+r3*6.283)*14*sc-lift*t+0.5*G*t*t;
+      }else{
+        var ang=-Math.PI/2+(r1-0.5)*Math.PI*1.5;
+        var spd=(160+r2*280)*sc;
+        px=x+Math.cos(ang)*spd*t;
+        py=y+Math.sin(ang)*spd*t+0.5*G*t*t;
+      }
       var rot=r3*6.283+t*(r1-0.5)*14;
-      var sz=(4+r2*6)*sc;
+      var sz=(4+r2*6)*sc*(reg?1.25:1);
       ctx.save();
       ctx.globalAlpha=Math.max(0,1-t/life);
       ctx.translate(px,py);ctx.rotate(rot);

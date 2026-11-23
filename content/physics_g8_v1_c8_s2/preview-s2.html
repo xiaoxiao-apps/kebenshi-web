@@ -1,16 +1,58 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>场景2预览·拔河竞技场（门2轮1样子审看·静态预览页非实验页）</title>
-<style>html,body{margin:0;padding:0;background:#fff}canvas{display:block}</style></head>
-<body><canvas id="cv" width="1600" height="900"></canvas>
+<html><head><meta charset="utf-8"><title>场景2预览·拔河竞技场（门2轮2样子审看·静态预览页非实验页）</title>
+<link rel="stylesheet" href="../_lib/v1/ui.css?v=20261024">
+<style>
+html,body{margin:0;padding:0;background:#fff}
+canvas{display:block}
+/* c7 样板间控制栏 DOM 基线（exp-road.html .zone/.zgroup/.zlabel 结构照抄；按钮/滑杆/读数一律 ui.css token，禁手写按钮CSS） */
+.zone{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;z-index:12;pointer-events:none}
+.zgroup{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.9);border:1px solid #d7dee6;border-radius:10px;padding:6px 10px;pointer-events:auto;box-shadow:0 2px 6px rgba(20,30,45,.10)}
+.zlabel{font-size:12px;color:#6b7885;white-space:nowrap;letter-spacing:.3px}
+</style></head>
+<body>
+<div id="wrap" style="position:relative;width:1600px;height:900px;margin:0 auto">
+<canvas id="cv" width="1600" height="900"></canvas>
+<!-- 右上复选面板（ui.css .panel/.ctl-row token） -->
+<div class="panel" style="position:absolute;top:56px;right:16px;z-index:11">
+  <span class="ctl-row">
+    <label><input type="checkbox" id="chk-net" checked>合力</label>
+    <label><input type="checkbox" id="chk-num" checked>数值</label>
+    <label><input type="checkbox" id="chk-mass">质量</label>
+  </span>
+</div>
+<!-- 控制栏单行（c7 DOM 基线＋ui.css .btn/.readout/range token） -->
+<div class="zone">
+  <span class="zgroup">
+    <button class="btn primary" id="btn-start">开始</button>
+    <button class="btn" id="btn-force">力示意图</button>
+    <button class="btn" id="btn-cut">剪绳</button>
+    <button class="btn" id="btn-freeze">合成冻结</button>
+    <button class="btn" id="btn-narr">解说</button>
+    <button class="btn" id="btn-reset">重置</button>
+  </span>
+  <span class="zgroup">
+    <span class="zlabel">左地面μ</span>
+    <span class="ctl-row"><input type="range" id="rng-mu-l" min="0" max="1" step="0.01" value="0.60"></span>
+    <span class="readout" id="ro-mu-l">0.60</span>
+    <span class="zlabel">右地面μ</span>
+    <span class="ctl-row"><input type="range" id="rng-mu-r" min="0" max="1" step="0.01" value="0.40"></span>
+    <span class="readout" id="ro-mu-r">0.40</span>
+  </span>
+  <span class="zgroup"><span class="readout" id="ro-state">T=… N（两端恒等）</span></span>
+</div>
+</div>
 <script src="../_lib/v1/props.js?v=20261024"></script>
-<script>(window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';</script>
-<script src="../_lib/v1/props-mech.js?v=20261123F1"></script>
-<script src="../_lib/v1/ui-c8.js?v=20261123E1"></script>
+<script>(window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
+<script src="../_lib/v1/props-mech.js?v=20261123F2"></script>
+<script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
 <script>
-/* 静态预览页：真实 PROPS 调用画场景2布局（照 concept-mock-s2 坐标）；无物理积分·不进catalog */
+/* 门2轮2预览页：真实 PROPS 调用画场景2布局（照 concept-mock-s2 坐标）；控制层=DOM ui.css token；无物理积分·不进catalog
+ * 轮2项5/8：麻绳三股绞+毛边+红丝带结（绳径=人高×0.07、握距=人宽×1.2 单源 C8_ROPE_K）；
+ * 轮2项6：人物 sprite 件（person_adult/person_child_c8·中性sprite+队色source-atop tint·成人=3×孩体重）；
+ * 轮2项7：喝彩=赢方右半屏 region 浮出彩带一帧（实现态为 overlay div pointer-events:none ≈2.5s淡出；本预览 canvas 层不拦截指针同语义）——废左上专区框 */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 function txt(s,x,y,size,color,align,weight){ctx.fillStyle=color||'#1e293b';ctx.font=(weight||'')+' '+(size||16)+'px "PingFang SC","Microsoft YaHei",sans-serif';ctx.textAlign=align||'left';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
-function frame(x,y,w,h,label){ctx.strokeStyle='#94a3b8';ctx.setLineDash([6,4]);ctx.lineWidth=1.2;ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);txt(label,x+w/2,y+h/2+5,13,'#64748b','center');}
+var MU={l:0.60,r:0.40};
 function draw(){
   ctx.clearRect(0,0,1600,900);
   /* 天空+草绿带+实心土黄地面 */
@@ -18,55 +60,61 @@ function draw(){
   ctx.fillStyle='#9ec978';ctx.fillRect(0,440,1600,18);
   ctx.fillStyle='#d9b36a';ctx.fillRect(0,458,1600,442);
   ctx.fillStyle='#c69c50';ctx.fillRect(0,760,1600,140);
-  /* 麻绳三股绞+握节+红布标 */
-  PROPS.rope_marker(ctx,800,390,{len:1040,flutter:0.9});
-  /* 胜负阈值三角（绳端地面） */
+  /* 麻绳：三股绞+毛边+丝带结+握节（间距=人宽×1.2 单源） */
+  PROPS.rope_marker(ctx,800,390,{len:1040,personH:140,personW:45,flutter:0.9});
+  /* 胜负阈值三角（绳端地面）·判胜=丝带结过三角 */
   ctx.fillStyle='#6b7280';[[280,458],[1320,458]].forEach(function(p){ctx.beginPath();ctx.moveTo(p[0]-14,p[1]);ctx.lineTo(p[0]+14,p[1]);ctx.lineTo(p[0]+14,p[1]-16);ctx.closePath();ctx.fill();});
-  /* 左队3男孩（脚踩地·绳过腰·手吸附绳） */
-  [350,440,530].forEach(function(bx){PROPS.person_side(ctx,bx,458,{h:140,dir:1,eng:1,hand:{x:bx+55,y:392}});});
-  /* 右队：成人+2男孩 */
-  PROPS.person_adult(ctx,1060,458,{pose:'pull',team:'red',dir:-1,scale:0.84});
-  [1160,1250].forEach(function(bx){PROPS.person_side(ctx,bx,458,{h:140,dir:-1,eng:1,hand:{x:bx-55,y:392}});});
-  txt('左队 3小孩',440,482,14,'#475569','center');txt('右队 1成人+2小孩（成人=3孩重）',1160,482,14,'#475569','center');
+  /* 左队3孩（sprite件·蓝tint·脚踩地458·手吸附绳390一带） */
+  [350,440,530].forEach(function(bx){PROPS.person_child_c8(ctx,bx,458,{pose:'pull',team:'blue',dir:1,h:140});});
+  /* 右队：成人（红tint）+2孩（红tint） */
+  PROPS.person_adult(ctx,1060,458,{pose:'pull',team:'red',dir:-1,h:210});
+  [1160,1250].forEach(function(bx){PROPS.person_child_c8(ctx,bx,458,{pose:'pull',team:'red',dir:-1,h:140});});
+  txt('左队 3小孩（蓝tint）',440,482,14,'#475569','center');txt('右队 1成人+2小孩（红tint·成人=3孩体重）',1160,482,14,'#475569','center');
   /* 顶中纯文本合力播报 */
   txt('合力为0（相持）',800,90,22,'#0f172a','center','bold');
-  /* 右上复选面板+圆重置 */
-  ctx.fillStyle='rgba(255,255,255,0.45)';ctx.fillRect(1300,60,260,120);ctx.strokeStyle='#b45309';ctx.lineWidth=1.4;ctx.strokeRect(1300,60,260,120);
-  [['合力',true],['数值',true],['质量',false]].forEach(function(c,i){var y=90+i*30;ctx.strokeStyle='#334155';ctx.lineWidth=1.4;ctx.strokeRect(1316,y-12,16,16);if(c[1]){ctx.strokeStyle='#111';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(1319,y-4);ctx.lineTo(1323,y);ctx.lineTo(1330,y-10);ctx.stroke();ctx.lineWidth=1.4;}txt(c[0],1342,y,15,'#1e293b');});
-  ctx.strokeStyle='#f59e0b';ctx.lineWidth=5;ctx.beginPath();ctx.arc(1430,205,16,0.4,5.6);ctx.stroke();ctx.lineWidth=1;ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.moveTo(1444,196);ctx.lineTo(1452,206);ctx.lineTo(1440,210);ctx.closePath();ctx.fill();
-  /* 力图示四层子开关面板 */
+  /* 轮2项7：赢方右半屏浮出彩带一帧（region={x,y,w,h}≈2.5s淡出·overlay pointer-events:none 语义；无左上专区框） */
+  ConfettiBurst.burst(ctx,0,0,-1.4,9,{now:0,region:{x:820,y:70,w:740,h:520},scale:1.2});
+  txt('喝彩＝赢方半屏 region 浮出（此处右半屏一帧 t=1.4s/2.5s）',1190,120,13,'#b45309','center');
+  /* 力图示四层子开关面板（ForceOverlay 库内·预览只画幽灵） */
   ctx.fillStyle='rgba(255,255,255,0.45)';ctx.fillRect(1180,230,380,80);ctx.strokeStyle='#b45309';ctx.lineWidth=1.4;ctx.strokeRect(1180,230,380,80);txt('力示意图四层（ForceOverlay库内）',1192,252,14,'#b45309');
   txt('☑①每人拉力 ☑②绳端平衡对 ☐③队T/f/合 ☐④人绳相互作用',1192,282,13,'#334155');
-  /* 喝彩区占位（左上） */
-  frame(60,60,240,120,'新UI confetti_burst 喝彩区');
   /* 读数面板幽灵 */
   ctx.fillStyle='rgba(255,255,255,0.45)';ctx.fillRect(40,200,250,120);ctx.strokeStyle='#b45309';ctx.lineWidth=1.4;ctx.strokeRect(40,200,250,120);txt('读数面板（pickSlot）',52,224,15,'#b45309');
   txt('左ΣF=…N 右ΣF=…N',52,252,14,'#1e293b');txt('T=…N（两端恒等）',52,278,14,'#1e293b');txt('f左/f右/合力=…N',52,304,14,'#1e293b');
-  /* 橙色解说条竖排 */
+  /* 橙色解说条竖排（canvas 层=pointer-events:none 语义） */
   ctx.fillStyle='rgba(255,244,214,.96)';ctx.strokeStyle='#e0a20a';ctx.lineWidth=1.4;ctx.fillRect(60,360,44,180);ctx.strokeRect(60,360,44,180);
   ctx.save();ctx.translate(88,378);ctx.rotate(Math.PI/2);txt('拖人组队·调μ·点开始',0,0,14,'#5b3a00');ctx.restore();
-  /* 两边μ滑杆 */
-  ctx.fillStyle='rgba(255,255,255,0.7)';ctx.fillRect(280,540,300,54);ctx.fillRect(1020,540,300,54);
-  ctx.strokeStyle='#cbd5e1';ctx.lineWidth=1;ctx.strokeRect(280,540,300,54);ctx.strokeRect(1020,540,300,54);
-  txt('左地面 μ=0.60（连续滑杆）',292,560,14,'#b45309');txt('右地面 μ=0.40（连续滑杆）',1032,560,14,'#b45309');
-  ctx.fillStyle='#f59e0b';ctx.fillRect(470,572,90,10);ctx.fillRect(1210,572,60,10);
-  /* 人物池底两角 */
+  /* 两边μ标注（编辑滑杆在DOM控制栏） */
+  txt('左地面 μ='+MU.l.toFixed(2),300,556,14,'#b45309');txt('右地面 μ='+MU.r.toFixed(2),1040,556,14,'#b45309');
+  /* 人物池底两角（sprite件缩样） */
   ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(40,620,200,150);ctx.fillRect(1360,620,200,150);
   ctx.strokeStyle='#cbd5e1';ctx.strokeRect(40,620,200,150);ctx.strokeRect(1360,620,200,150);
   txt('人物池·蓝队',52,640,14,'#b45309');txt('人物池·红队',1372,640,14,'#b45309');
-  PROPS.person_side(ctx,95,762,{h:95,dir:1});
-  PROPS.person_side(ctx,180,762,{h:95,dir:1});
-  PROPS.person_adult(ctx,1410,762,{pose:'idle',t:0.8,team:'red',dir:-1,scale:0.36});
-  PROPS.person_side(ctx,1495,762,{h:95,dir:-1});
-  /* 控制栏单行 */
-  ctx.fillStyle='#ffffff';ctx.fillRect(40,800,1520,64);ctx.strokeStyle='#cbd5e1';ctx.lineWidth=1.4;ctx.strokeRect(40,800,1520,64);
-  ctx.fillStyle='#2563eb';ctx.fillRect(60,816,90,32);txt('开始',105,833,15,'#fff','center');
-  var bx=162;['力示意图','剪绳','合成冻结','解说'].forEach(function(s2){var w=s2.length*15+28;ctx.fillStyle='#e2e8f0';ctx.fillRect(bx,816,w,32);ctx.strokeStyle='#94a3b8';ctx.lineWidth=1;ctx.strokeRect(bx,816,w,32);txt(s2,bx+w/2,833,14,'#334155','center');bx+=w+10;});
-  ctx.strokeStyle='#f59e0b';ctx.lineWidth=4;ctx.beginPath();ctx.arc(bx+20,832,13,0.4,5.6);ctx.stroke();ctx.lineWidth=1;
-  txt('剪绳/合成冻结仅开赛后出现·单行吸附',1050,833,12,'#64748b');
+  PROPS.person_child_c8(ctx,95,762,{pose:'idle',t:0.8,team:'blue',dir:1,h:95});
+  PROPS.person_child_c8(ctx,180,762,{pose:'idle',t:0.8,team:'blue',dir:1,h:95});
+  PROPS.person_adult(ctx,1410,762,{pose:'idle',t:0.8,team:'red',dir:-1,h:120});
+  PROPS.person_child_c8(ctx,1495,762,{pose:'idle',t:0.8,team:'red',dir:-1,h:95});
   /* 标题栏 */
-  ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(0,0,1600,44);txt('探究同一直线上二力的合成',24,24,20,'#0f172a','left','bold');txt('场景2预览·样子审看用（静态·非实验页）',1330,24,13,'#64748b');
+  ctx.fillStyle='rgba(255,255,255,0.85)';ctx.fillRect(0,0,1600,44);txt('探究同一直线上二力的合成',24,24,20,'#0f172a','left','bold');txt('场景2预览·门2轮2样子审看（静态·非实验页）',1300,24,13,'#64748b');
 }
-PROPS.person_side.onLoad(draw);
+/* DOM 联动：μ滑杆→标注重绘（muSegs 语义在场景1轨道；场景2=两边地面μ）；复选→读数牌示意 */
+function bindRange(id,ro,key){
+  var el=document.getElementById(id);
+  el.addEventListener('input',function(){
+    MU[key]=parseFloat(el.value);
+    document.getElementById(ro).textContent=MU[key].toFixed(2);
+    draw();
+  });
+}
+bindRange('rng-mu-l','ro-mu-l','l');
+bindRange('rng-mu-r','ro-mu-r','r');
+['chk-net','chk-num','chk-mass'].forEach(function(id){
+  document.getElementById(id).addEventListener('change',function(){
+    document.getElementById('ro-state').textContent=
+      'T=… N（合力'+(document.getElementById('chk-net').checked?'开':'关')+'/数值'+(document.getElementById('chk-num').checked?'开':'关')+'/质量'+(document.getElementById('chk-mass').checked?'开':'关')+'）';
+  });
+});
+PROPS.person_adult.onSprite(draw);      /* sprite件必须：就绪重绘钩子 */
+PROPS.person_child_c8.onSprite(draw);
 draw();
 </script></body></html>

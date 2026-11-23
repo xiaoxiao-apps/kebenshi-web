@@ -62,9 +62,9 @@
 // 不动 PROPS.SPRITE_BASE='sprites/'（props.js 全库通用 sprite 基址，覆写会 404 其它卡）
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../../physics_g8_v1_c7_s1/assets/';
 </script>
-<script src="./props-mech.js?v=20261123F1"></script>
+<script src="./props-mech.js?v=20261123F2"></script>
 <!-- C8-E1 第八章UI共享件（ConfettiBurst喝彩粒子/TraceChart增量笔迹；全矢量零sprite零404） -->
-<script src="./ui-c8.js?v=20261123E1"></script>
+<script src="./ui-c8.js?v=20261123E2"></script>
 <script src="./sfx.js?v=20261024"></script>
 <script>
 // PROPS.SPRITE_BASE 默认为 'sprites/'，与 gallery.html 同目录，正确无需覆写
@@ -110,10 +110,8 @@ const PROPS_LIST=[
   {id:'person_side',name:'侧视推手人(有机sprite)',fn:'person_side',tall:true,vector:true,mechSpr:'person',opts:[{h:230},{h:230,ice:true},{h:230,eng:1,handOff:{dx:72,dy:-96},armLen:83}],badge:'C7V6-L1',desc:'来源 exp-road drawPersonSpr；锚=双足地面中心；sprite唯一渲染路径（C7V6-D4 删贝塞尔矢量回退体=11-12否决/11-14舍弃旧样式；MECH_SPRITE_BASE 指 c7_s1/assets 冷缓存零404，黄衣推车人有机sprite现版样式；sprite缺失=不画+console.warn）；opt.ice轮滑变体(鞋↔轮滑靴crossfade)/eng 0..1站立↔推手过渡/hand肩轴定长手臂IK世界目标/handOff锚相对目标(展柜)/armLen/spriteBase；person_side.onLoad(sprite就绪钩子,重绘)；变体3=推手态手臂IK前伸'},
   {id:'sponge_pad',name:'手-车接触海绵',fn:'sponge_pad',vector:true,opts:[{s:150,def:0},{s:150,def:0.5},{s:150,def:0.9,dir:-1}],badge:'C7V6-L1',desc:'来源 exp-road drawSponge；锚=车身接触面点(侧挂)；米黄多孔+opt.def 0..1压缩量(压宽变薄+手侧凹陷弧)+海绵标签；opt.s车高标度(w0=s*0.17,h0=s*0.32)/dir±1/label；返回{w,h,x,y}'},
   {id:'stand_side',name:'侧视铁架台',fn:'stand_side',tall:true,vector:true,opts:[{rh:290,aw:100,baseW:170},{rh:290,aw:100,baseW:170,tilt:0.26},{rh:220,aw:78,baseW:140,tilt:0.12}],badge:'C7V6-L1',desc:'来源 exp-bench drawStand；锚=底座底面中心；底座+立杆+左挑横杆+端环，整体随opt.tilt斜面倾(rotate(-tilt))；opt.rh立杆高/aw横杆长/baseW底座宽；返回{top立杆顶,hang横杆挂点}'},
-  {id:'rope_marker',name:'麻绳三股绞+握节球+红布标(轻绳·可剪断)',fn:'rope_marker',wide:true,vector:true,opts:[{len:240},{len:240,taut:0.35},{len:240,cut:true,flutter:1.2}],badge:'C8-E1',desc:'来源 C8 sheet-v1 左上F1提样；锚=红标中心；三股绞纹(sin相位错开)+握节球shaded(人物吸附点)+红布标菱形+opt.flutter微飘布尾；opt.taut 0..1 松↔绷直(静止=1绳直,张力ramp页面传)；opt.cut 剪断态=两半各留缺口(两半被拉走由页面积分ends)；opt.len/ends世界两端/markerS弧长位/cutGap；返回{mounts:{grips握节数组},marker,ends}'},
-  {id:'person_adult',name:'成人矢量人偶(红/蓝队三态·双色肢体)',fn:'person_adult',tall:true,vector:true,opts:[{pose:'idle',t:0.8},{pose:'pull',team:'red'},{pose:'slip',team:'blue'}],badge:'C8-E1',desc:'来源 C8 sheet-v1 右上F1提样·非写实几何(禁搬PhET)；肢体双色shaded(主色+暗侧)+队服双条纹+头部朝向点+握拳手；体型质量参数=3×person_side男孩；锚=双足地面中心；opt.pose idle微呼吸(opt.t相位)/pull后倾蹬地/slip碎步打滑；opt.team红蓝队色/dir朝向/scale基准高250；返回{h,hand绳端吸附点,dir}'},
-  {id:'stop_block',name:'梯形挡块(急停触发·hazard条纹)',fn:'stop_block',vector:true,opts:[{},{w:90,h:70},{w:150,h:100}],badge:'C8-E1',desc:'来源 C8 sheet-v1 左下F1提样；锚=底面中心；迎车斜面黄黑hazard条纹+顶面橡胶垫+螺栓shaded；碰撞=页面事件脉冲,件只画本体不变形；opt.w底宽/h高；返回{w,h,faceX迎车斜面底端}'},
-  {id:'speedo_probe',name:'测速仪探针(铬圈双环·指针∝v·刻度数字)',fn:'speedo_probe',tall:true,vector:true,opts:[{v:0},{v:1.2},{v:2,hold:true}],badge:'C8-E1',desc:'来源 C8 sheet-v1 右下F1提样；锚=吸盘底面中心；铬合金表圈双环+玻璃高光弧+指针带投影尾配重+刻度数字0..vmax+吸盘座shaded+探针杆小环；opt.vmax满量程缺省2/opt.hold=保留末次读数态橙环标记(指针一阶滞后平滑页面驱动)；拖拽吸附轨道s由页面；返回{r,frac,needle,dial}'}
+  {id:'rope_marker',name:'麻绳三股绞+毛边+红丝带结(轻绳·可剪断)',fn:'rope_marker',wide:true,vector:true,opts:[{len:240},{len:240,taut:0.35},{len:240,cut:true,flutter:1.2}],badge:'C8-E1',desc:'轮2项5/8修订：锚=丝带结中心；三股绞纹(sin相位错开)+毛边纤维毛刺+松弛微垂/张紧直(opt.taut)；绳径=人高×0.07、握节间距=人宽×1.2 单源=PROPS.C8_ROPE_K(块顶常量区·页面禁自算比例)；opt.n人数→绳长自适应；废红菱形→中段红丝带(结+蝴蝶耳+两飘尾opt.flutter)；判胜标记=丝带结过阈值三角(页面判定)；opt.len/ends世界两端/markerS弧长位/cut剪断态/cutGap/personH/personW；返回{mounts:{grips握节数组},marker丝带结,ends}'},
+  {id:'stop_block',name:'梯形挡块(急停触发·hazard条纹)',fn:'stop_block',vector:true,opts:[{},{w:90,h:70},{w:150,h:100}],badge:'C8-E1',desc:'来源 C8 sheet-v1 左下F1提样；锚=底面中心；迎车斜面黄黑hazard条纹+顶面橡胶垫+螺栓shaded；碰撞=页面事件脉冲,件只画本体不变形；opt.w底宽/h高；返回{w,h,faceX迎车斜面底端}'}
 ];
 const CARD_SIZES={wide:{w:520,h:160},tall:{w:300,h:420},normal:{w:300,h:160}};
 function sizeOf(item){return item.size||CARD_SIZES[item.wide?'wide':(item.tall?'tall':'normal')];}
@@ -340,6 +338,7 @@ function initC8TopCard(cfg){
     ctx.fillStyle='#999';ctx.font='11px sans-serif';ctx.textAlign='center';
     (cfg.labels||[]).forEach(function(t){ctx.fillText(t.text,t.x,t.y);});}
   paint();wrap._lbBig=paint;
+  if(cfg.onReady)cfg.onReady(paint); // 轮2项6：sprite 卡就绪重绘钩子（照 initL1TopCard onReady 范式）
   wrap.appendChild(lab);wrap.appendChild(name);wrap.appendChild(desc);wrap.appendChild(cvs);return wrap;
 }
 function initC8Cards(){const z1=[],z3=[];
@@ -362,7 +361,7 @@ function initC8Cards(){const z1=[],z3=[];
     },
     labels:[{text:'变体1:roll spin=0.7 斗叠100g+50g',x:110,y:288},{text:'变体2:lock 红锁定杠',x:280,y:288},{text:'变体3:upright 竖立端放',x:430,y:288}]}));
   z1.push(initC8TopCard({id:'track_slope',name:'弧长参数化折线轨道(三坡形+muSegs·F1好看路面)',w:520,h:300,
-    desc:'C8-E1 F1提样+单源几何 PROPS.track_slope.geom(opt)→{pts[{s,x,y,theta}]240采样,length,at(s)}(锚点相对局部坐标,页面禁自算坡几何)；锚=轨道地面线中心；好看路面=沥青面层8px#6b7280+sin细斑点+白路缘线2px+路肩草绿带；坡段underside=混凝土护坡墙#9aa5b1+斜hatch；水平段路基=双层土色#b9c2cb/#a8b1bb实心；每1m淡tick(opt.tickPx)；统一路面无材质色块/名字(材质谱=muSegs纯参数,边界刻痕示分段)；H=0全平；geom同参记忆化·参数改即重算；变体1坡上贴切角坐cart_bed(angle=at.theta)',
+    desc:'C8-E1 F1提样+单源几何 PROPS.track_slope.geom(opt)→{pts[{s,x,y,theta}]240采样,length,at(s)}(锚点相对局部坐标,页面禁自算坡几何)；锚=轨道地面线中心；好看路面=沥青面层8px#6b7280+sin细斑点+白路缘线2px+路肩草绿带；坡段underside=混凝土护坡墙#9aa5b1+斜hatch；水平段路基=双层土色#b9c2cb/#a8b1bb实心；每1m淡tick(opt.tickPx)；统一路面无材质色块/名字(材质谱=muSegs纯参数,边界刻痕示分段)；H=0全平；geom同参记忆化·参数改即重算；轮2项2：μ编辑器默认两组(坡段+水平段)连续μ、muSegs数组契约不变(变体3=两组示意)；变体1坡上贴切角坐cart_bed(angle=at.theta)',
     paint:function(ctx){
       var t1=PROPS.track_slope(ctx,100,250,{H:110,shape:'concave',len:160,muSegs:[{s0:50,s1:120,mu:0.4}]});
       var p=t1.at(60);
@@ -371,9 +370,42 @@ function initC8Cards(){const z1=[],z3=[];
       PROPS.track_slope(ctx,430,250,{H:70,shape:'ease',len:160,muSegs:[{s0:30,s1:80,mu:0.2},{s0:80,s1:140,mu:0.8}]});
       PROPS.track_slope(ctx,430,285,{H:0,len:150});
     },
-    labels:[{text:'变体1:concave H=110+muSegs刻痕+坡上小车',x:100,y:288},{text:'变体2:deg45',x:270,y:288},{text:'变体3:ease 双mu段 / 下:H=0全平',x:430,y:298}]}));
+    labels:[{text:'变体1:concave H=110+muSegs刻痕+坡上小车',x:100,y:288},{text:'变体2:deg45',x:270,y:288},{text:'变体3:ease 两组μ(坡段+水平段) / 下:H=0全平',x:430,y:298}]}));
+  z1.push(initC8TopCard({id:'person_adult',name:'成人人物(sprite件·红/蓝队色tint三态)',w:520,h:300,
+    desc:'轮2项6：矢量体废→sprite管线（统一风格）；路径契约 sprites/c8_person_adult_idle.png/_pull.png/_slip.png（SPRITE_BASE照库·主会话供给PNG）；中性sprite＋队色 canvas source-atop tint（alpha .55 离屏缓存，禁把队色烧进PNG）；成人=3×孩体重参数（基准高250）；锚=双足地面中心；opt.pose idle微呼吸(opt.t)/pull后倾拉姿/slip碎步打滑；opt.team red/blue/dir/h/scale；sprite缺失=不画+console.warn（照person_side D4纪律）；fn.onSprite就绪钩子(sprite件必须)+fn.SPRITE_IDS；返回{sprite,h,hand绳端吸附点,dir,team,pose}',
+    onReady:function(paint){PROPS.person_adult.onSprite(paint);},
+    paint:function(ctx){
+      PROPS.person_adult(ctx,110,250,{pose:'idle',t:0.8,team:'red',h:190});
+      PROPS.person_adult(ctx,270,250,{pose:'pull',team:'red',h:190});
+      PROPS.person_adult(ctx,430,250,{pose:'slip',team:'blue',h:190});
+    },
+    labels:[{text:'变体1:idle 红tint',x:110,y:288},{text:'变体2:pull 红tint',x:270,y:288},{text:'变体3:slip 蓝tint',x:430,y:288}]}));
+  z1.push(initC8TopCard({id:'person_child_c8',name:'小孩人物(新件·sprite制与成人统一风格)',w:520,h:300,
+    desc:'轮2项6新件：sprites/c8_person_child_idle.png/_pull.png/_slip.png；中性sprite＋队色source-atop tint同 person_adult 管线；基准高140（成人3×孩=体重参数）；c7 person_side 冻结零碰；锚=双足地面中心；opt.pose/team/dir/h/scale/t；fn.onSprite就绪钩子；返回{sprite,h,hand,dir,team,pose}',
+    onReady:function(paint){PROPS.person_child_c8.onSprite(paint);},
+    paint:function(ctx){
+      PROPS.person_child_c8(ctx,110,250,{pose:'idle',t:0.8,team:'blue',h:140});
+      PROPS.person_child_c8(ctx,270,250,{pose:'pull',team:'red',h:140});
+      PROPS.person_child_c8(ctx,430,250,{pose:'slip',team:'red',h:140});
+    },
+    labels:[{text:'变体1:idle 蓝tint',x:110,y:288},{text:'变体2:pull 红tint',x:270,y:288},{text:'变体3:slip 红tint',x:430,y:288}]}));
+  z1.push(initC8TopCard({id:'speedo_probe',name:'测速探针(电子数显10Hz·尖底定位针·多实例)',w:520,h:300,
+    desc:'轮2项3：指针盘废→电子数显矩形屏（10Hz语义=页面按10Hz喂opt.v·件直显数字+m/s·超量程OL）＋尖底定位针（针尖=吸附轨道s锚点）；opt.hold=保留末次读数态橙HOLD灯+橙边；多实例管理逻辑在页面：opt.thumb=角落缩略源图标常驻→拖出新增一个实例、可多个共存各自吸附读v/hold、拖回角落删除该实例、上限6防clutter；opt.w壳宽缺省92；返回{w,h,screen屏中心,tip针尖=锚点,hold,thumb}',
+    paint:function(ctx){
+      ctx.save();ctx.strokeStyle='#94a3b8';ctx.setLineDash([5,4]);ctx.lineWidth=1.4;
+      ctx.strokeRect(24,24,66,66);ctx.setLineDash([]);ctx.restore();
+      PROPS.speedo_probe(ctx,57,84,{thumb:true});
+      ctx.fillStyle='#999';ctx.font='11px sans-serif';ctx.textAlign='center';
+      ctx.fillText('源图标 thumb态(常驻)',57,108);
+      PROPS.speedo_probe(ctx,190,250,{v:0.8,vmax:2});
+      PROPS.speedo_probe(ctx,330,220,{v:1.6,vmax:2,hold:true});
+      PROPS.speedo_probe(ctx,460,250,{v:2.4,vmax:2});
+      ctx.strokeStyle='#6b7280';ctx.lineWidth=5;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(130,252);ctx.lineTo(510,252);ctx.stroke();
+    },
+    labels:[{text:'实例1 v=0.8',x:190,y:288},{text:'实例2 v=1.6 hold橙灯',x:330,y:288},{text:'实例3 超量程OL',x:460,y:288}]}));
   z3.push(initC8TopCard({id:'confetti_burst',name:'确定性喝彩粒子(ui-c8 ConfettiBurst)',w:480,h:220,
-    desc:'C8-E1 UI共享件 window.ConfettiBurst.burst(ctx,x,y,t0,seed,opt)；sin伪随机禁Math.random(同t0+seed+now可重放)；opt.now缺省performance.now()/1000；opt.palette=gray尘土灰模式(slip碎步)/life/count/g/scale；t>life不画',
+    desc:'C8-E1 UI共享件 window.ConfettiBurst.burst(ctx,x,y,t0,seed,opt)；sin伪随机禁Math.random(同t0+seed+now可重放)；opt.now缺省performance.now()/1000；opt.palette=gray尘土灰模式(slip碎步)/life/count/g/scale；轮2项7：opt.region={x,y,w,h}半屏矩形区域(赢方半屏浮出彩带≈2.5s淡出·页面overlay pointer-events:none·废左上专区)，无region=点起爆旧行为不变；t>life不画',
     paint:function(ctx){
       ConfettiBurst.burst(ctx,140,170,-0.45,7,{now:0});
       ConfettiBurst.burst(ctx,340,170,-0.60,11,{now:0,palette:'gray'});

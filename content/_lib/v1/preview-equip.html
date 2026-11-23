@@ -1,13 +1,19 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>C8器材总览·门2轮1样子审看（静态预览页非实验页）</title>
+<html><head><meta charset="utf-8"><title>C8器材总览·门2轮2样子审看（静态预览页非实验页）</title>
+<link rel="stylesheet" href="./ui.css?v=20261024">
 <style>html,body{margin:0;padding:0;background:#fff}canvas{display:block}</style></head>
-<body><canvas id="cv" width="1560" height="1040"></canvas>
+<body>
+<div class="page-title">C8 器材总览·门2轮2样子审看（F2）</div>
+<div class="page-sub">变更单九项样子：砝码随斗倾／两组μ／电子探针多实例／库UI／麻绳比例／人物sprite制／半屏喝彩region／红丝带。静态预览页非实验页·不进catalog。</div>
+<div class="hint-bar">电子探针多实例：从格6左上角<b>源图标</b>拖出＝新增一个探针（上限6）；把探针<b>拖回角落源区</b>＝删除该实例；探针可各自拖到不同点、读数不同（hold=保留末次）。人物sprite PNG由主会话并行供给，未就绪时本格不画人+console.warn（非404事故）。</div>
+<canvas id="cv" width="1560" height="1040"></canvas>
 <script src="./props.js?v=20261024"></script>
 <script>(window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../../physics_g8_v1_c7_s1/assets/';</script>
-<script src="./props-mech.js?v=20261123F1"></script>
-<script src="./ui-c8.js?v=20261123E1"></script>
+<script src="./props-mech.js?v=20261123F2"></script>
+<script src="./ui-c8.js?v=20261123E2"></script>
 <script>
-/* 静态预览页：白底网格总览六器材件+两UI件；每格标件名+opt；无物理积分·不进catalog */
+/* 门2轮2预览页：白底网格总览器材件+UI件；格6=探针多实例交互（源常驻/拖出新增/拖回删除/上限6）；
+ * 控制/提示一律 ui.css token（page-title/page-sub/hint-bar）；无物理积分·不进catalog */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 function txt(s,x,y,size,color,align,weight){ctx.fillStyle=color||'#1e293b';ctx.font=(weight||'')+' '+(size||16)+'px "PingFang SC","Microsoft YaHei",sans-serif';ctx.textAlign=align||'left';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
 function cell(x,y,w,h,title){
@@ -15,51 +21,98 @@ function cell(x,y,w,h,title){
   ctx.strokeStyle='#e3e7ec';ctx.lineWidth=1.2;ctx.strokeRect(x,y,w,h);
   txt(title,x+12,y+20,15,'#0f172a','left','bold');
 }
+/* 轮2项1：砝码随斗倾=绕 mounts.bed 旋转 bed.angle 后按顶锚叠画（轴向垂直斗底）——画法见格1 stack 段 */
+/* 格6 探针多实例管理（轮2项3：源常驻/拖出新增/拖回删除/上限6） */
+var CELL6={x:1180,y:520,w:370,h:290};
+var SRC={x:1194,y:536,w:66,h:66};            /* 角落缩略源图标区（常驻） */
+var PROBE_MAX=6;
+var PROBES=[{x:1320,y:762,v:0.8,hold:false},{x:1462,y:690,v:1.6,hold:true}];  /* 初始2实例：不同点不同读数 */
+var drag=null;                                /* {i:索引} */
+function vAt(px){return Math.round((0.3+(px-CELL6.x)/CELL6.w*1.7)*10)/10;}      /* 演示语义：读数随吸附点变（10Hz由页面喂） */
+function inSrc(px,py){return px>=SRC.x-18&&px<=SRC.x+SRC.w+18&&py>=SRC.y-18&&py<=SRC.y+SRC.h+18;}
+function cvPos(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*(cv.width/r.width),y:(e.clientY-r.top)*(cv.height/r.height)};}
+cv.addEventListener('pointerdown',function(e){
+  var p=cvPos(e);
+  for(var i=0;i<PROBES.length;i++){
+    var pr=PROBES[i];
+    if(Math.hypot(p.x-pr.x,p.y-(pr.y-46))<48||Math.hypot(p.x-pr.x,p.y-pr.y)<26){drag={i:i};cv.setPointerCapture(e.pointerId);return;}
+  }
+  if(inSrc(p.x,p.y)&&PROBES.length<PROBE_MAX){   /* 源拖出＝新增实例（上限6防clutter） */
+    PROBES.push({x:Math.max(CELL6.x+30,Math.min(CELL6.x+CELL6.w-30,p.x)),y:Math.max(CELL6.y+60,Math.min(CELL6.y+CELL6.h-16,p.y)),v:vAt(p.x),hold:false});
+    drag={i:PROBES.length-1};cv.setPointerCapture(e.pointerId);draw();
+  }
+});
+cv.addEventListener('pointermove',function(e){
+  if(!drag)return;
+  var p=cvPos(e),pr=PROBES[drag.i];
+  pr.x=Math.max(CELL6.x+30,Math.min(CELL6.x+CELL6.w-30,p.x));
+  pr.y=Math.max(CELL6.y+70,Math.min(CELL6.y+CELL6.h-14,p.y));
+  if(!pr.hold)pr.v=vAt(pr.x);
+  draw();
+});
+cv.addEventListener('pointerup',function(e){
+  if(!drag)return;
+  var p=cvPos(e);
+  if(inSrc(p.x,p.y))PROBES.splice(drag.i,1);      /* 拖回角落源区＝删除该实例 */
+  drag=null;draw();
+});
 function draw(){
   ctx.clearRect(0,0,1560,1040);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,1560,1040);
   ctx.strokeStyle='#f1f3f6';ctx.lineWidth=1;
   for(var gx=0;gx<1560;gx+=40){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,1040);ctx.stroke();}
   for(var gy=0;gy<1040;gy+=40){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(1560,gy);ctx.stroke();}
-  txt('C8 器材总览·门2轮1样子审看（F1）',20,26,20,'#0f172a','left','bold');
-  /* 格1 cart_bed 三态 */
-  cell(10,50,760,460,'cart_bed 带斗小卡车');
-  var c1=PROPS.cart_bed(ctx,180,330,{wheels:'roll',spin:0.7,massKg:1,scale:0.9});
-  var h1=30*Math.pow(100/50,1/3);
-  PROPS.weight_cyl(ctx,c1.mounts.bed.x,c1.mounts.bed.y-h1,{mass:100});
-  PROPS.weight_cyl(ctx,c1.mounts.bed.x,c1.mounts.bed.y-2*h1,{mass:50});
-  PROPS.cart_bed(ctx,180,330,{wheels:'roll',spin:0.7,massKg:1,scale:0.9});
-  PROPS.cart_bed(ctx,430,330,{wheels:'lock',massKg:0.5,scale:0.9});
-  PROPS.cart_bed(ctx,650,360,{side:'upright',wheels:'lock',scale:0.7});
-  txt('roll spin=0.7 斗叠100g+50g',180,470,13,'#475569','center');
-  txt('lock 红锁定杠',430,470,13,'#475569','center');
-  txt('side=upright 竖立端放',650,470,13,'#475569','center');
-  /* 格2 track_slope 三坡形+H0 */
-  cell(780,50,770,460,'track_slope 弧长参数化轨道（F1好看路面）');
+  txt('C8 器材总览·门2轮2样子审看（F2）',20,26,20,'#0f172a','left','bold');
+  /* 格1 cart_bed：坡上贴斗倾斜叠码（项1验收）+lock+upright */
+  cell(10,50,760,460,'cart_bed 带斗小卡车（轮2项1：砝码随斗倾·垂直斗底）');
+  var T1=PROPS.track_slope(ctx,210,430,{H:80,shape:'ease',len:300});
+  var ps=T1.at(80);
+  var copt={angle:ps.theta,scale:0.62,wheels:'roll',spin:0.7,massKg:1};
+  var c1=PROPS.cart_bed(ctx,ps.x,ps.y-1,copt);
+  var hA=30*Math.pow(100/50,1/3);
+  ctx.save();
+  ctx.translate(c1.mounts.bed.x,c1.mounts.bed.y);ctx.rotate(c1.mounts.bed.angle);   /* bed.angle=车姿态角 */
+  PROPS.weight_cyl(ctx,0,-hA,{mass:100});
+  PROPS.weight_cyl(ctx,0,-2*hA,{mass:100});
+  ctx.restore();
+  PROPS.cart_bed(ctx,ps.x,ps.y-1,copt);   /* 复画车=斗侧板遮挡下半=坐进斗里 */
+  PROPS.cart_bed(ctx,480,430,{wheels:'lock',massKg:0.5,scale:0.9});
+  PROPS.cart_bed(ctx,660,460,{side:'upright',wheels:'lock',scale:0.7});
+  txt('坡上 angle=at.theta 斗内叠2×100g 随斗倾',210,494,13,'#475569','center');
+  txt('lock 红锁定杠',480,470,13,'#475569','center');
+  txt('side=upright 竖立端放',660,494,13,'#475569','center');
+  /* 格2 track_slope 三坡形+H0（muSegs 默认两组=坡段+水平段·数组契约不变） */
+  cell(780,50,770,460,'track_slope 弧长参数化轨道（轮2项2：μ默认两组·坡段+水平段）');
   PROPS.track_slope(ctx,1160,200,{H:90,shape:'concave',len:320,muSegs:[{s0:120,s1:240,mu:0.4}]});
   PROPS.track_slope(ctx,1160,310,{H:90,shape:'deg45',len:320});
-  PROPS.track_slope(ctx,1160,410,{H:60,shape:'ease',len:320,muSegs:[{s0:60,s1:160,mu:0.2},{s0:160,s1:280,mu:0.8}]});
+  PROPS.track_slope(ctx,1160,410,{H:60,shape:'ease',len:320,muSegs:[{s0:0,s1:130,mu:0.3},{s0:130,s1:320,mu:0.6}]});
   PROPS.track_slope(ctx,1160,470,{H:0,len:320});
   txt('concave H=90+muSegs刻痕',950,200,13,'#475569');
   txt('deg45 H=90',950,310,13,'#475569');
-  txt('ease H=60 双mu段',950,410,13,'#475569');
+  txt('ease H=60 两组μ（坡段0.30+水平段0.60）',950,410,13,'#475569');
   txt('H=0 全平',950,470,13,'#475569');
-  /* 格3 rope_marker 整/cut */
-  cell(10,520,380,500,'rope_marker 麻绳三股绞+红布标');
-  PROPS.rope_marker(ctx,200,660,{len:300,flutter:0.9});
+  /* 格3 rope_marker：丝带结+毛边+松/紧（项5/8） */
+  cell(10,520,380,500,'rope_marker 麻绳三股绞+毛边+红丝带（项5/8）');
+  PROPS.rope_marker(ctx,200,660,{len:300,personH:140,personW:45,flutter:0.9});
   PROPS.rope_marker(ctx,200,800,{len:300,cut:true,flutter:1.6});
   PROPS.rope_marker(ctx,200,930,{len:300,taut:0.35,flutter:0.4});
-  txt('整绳 flutter=0.9',200,720,13,'#475569','center');
-  txt('cut 剪断态 flutter=1.6',200,860,13,'#475569','center');
-  txt('taut=0.35 松垂',200,990,13,'#475569','center');
-  /* 格4 person_adult 三态 */
-  cell(400,520,380,500,'person_adult 成人矢量人偶');
-  PROPS.person_adult(ctx,480,880,{pose:'idle',t:0.8,team:'blue',scale:0.8});
-  PROPS.person_adult(ctx,590,880,{pose:'pull',team:'red',scale:0.8});
-  PROPS.person_adult(ctx,700,880,{pose:'slip',team:'blue',scale:0.8});
-  txt('idle',480,920,13,'#475569','center');
-  txt('pull 红队',590,920,13,'#475569','center');
-  txt('slip 蓝队',700,920,13,'#475569','center');
+  txt('整绳 丝带结+两飘尾 flutter=0.9',200,720,13,'#475569','center');
+  txt('cut 剪断态（丝带结随段）flutter=1.6',200,860,13,'#475569','center');
+  txt('taut=0.35 松弛微垂',200,990,13,'#475569','center');
+  /* 格4 person_adult+person_child_c8 sprite件（项6：中性sprite+队色source-atop tint·成人3×孩体重） */
+  cell(400,520,380,500,'person_adult / person_child_c8（sprite件·项6）');
+  PROPS.person_adult(ctx,470,770,{pose:'idle',t:0.8,team:'red',h:180});
+  PROPS.person_adult(ctx,590,770,{pose:'pull',team:'red',h:180});
+  PROPS.person_adult(ctx,710,770,{pose:'slip',team:'blue',h:180});
+  txt('adult idle 红tint',470,792,13,'#475569','center');
+  txt('pull 红tint',590,792,13,'#475569','center');
+  txt('slip 蓝tint',710,792,13,'#475569','center');
+  PROPS.person_child_c8(ctx,470,960,{pose:'idle',t:0.8,team:'blue',h:110});
+  PROPS.person_child_c8(ctx,590,960,{pose:'pull',team:'red',h:110});
+  PROPS.person_child_c8(ctx,710,960,{pose:'slip',team:'red',h:110});
+  txt('child idle 蓝tint',470,982,13,'#475569','center');
+  txt('child pull（新件 person_child_c8）',590,982,13,'#475569','center');
+  txt('child slip·成人=3×孩体重',710,982,13,'#475569','center');
   /* 格5 stop_block */
   cell(790,520,380,500,'stop_block 梯形挡块');
   PROPS.stop_block(ctx,900,760,{});
@@ -68,25 +121,40 @@ function draw(){
   txt('缺省 w120 h90',900,800,13,'#475569','center');
   txt('w90 h70',1060,800,13,'#475569','center');
   txt('w150 h100',980,980,13,'#475569','center');
-  /* 格6 speedo_probe v三态 */
-  cell(1180,520,370,240,'speedo_probe 测速仪探针');
-  PROPS.speedo_probe(ctx,1250,720,{v:0,r:34});
-  PROPS.speedo_probe(ctx,1360,720,{v:1.2,r:34});
-  PROPS.speedo_probe(ctx,1470,720,{v:2,hold:true,r:34});
-  txt('v=0',1250,742,12,'#475569','center');
-  txt('v=1.2',1360,742,12,'#475569','center');
-  txt('v=vmax hold',1470,742,12,'#475569','center');
-  /* 格7 confetti 一帧 */
-  cell(1180,770,180,250,'confetti_burst');
-  ConfettiBurst.burst(ctx,1270,980,-0.45,7,{now:0});
-  txt('t=0.45 seed=7',1270,1005,12,'#475569','center');
+  /* 格6 speedo_probe 多实例交互（项3：电子数显+尖底针；源常驻/拖出新增/拖回删除/上限6） */
+  cell(CELL6.x,CELL6.y,CELL6.w,CELL6.h,'speedo_probe 电子数显+尖底针·多实例（项3）');
+  /* 角落缩略源图标（常驻·thumb态） */
+  ctx.save();
+  ctx.strokeStyle='#94a3b8';ctx.setLineDash([5,4]);ctx.lineWidth=1.4;
+  ctx.strokeRect(SRC.x,SRC.y,SRC.w,SRC.h);ctx.setLineDash([]);
+  ctx.restore();
+  PROPS.speedo_probe(ctx,SRC.x+SRC.w/2,SRC.y+SRC.h-6,{thumb:true});
+  txt('源·拖出新增',SRC.x+SRC.w/2,SRC.y+SRC.h+14,11,'#64748b','center');
+  /* 演示吸附线（不同点=不同s） */
+  ctx.strokeStyle='#6b7280';ctx.lineWidth=5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(CELL6.x+24,CELL6.y+CELL6.h-28);ctx.lineTo(CELL6.x+CELL6.w-24,CELL6.y+CELL6.h-78);ctx.stroke();
+  ctx.strokeStyle='#f4f7fa';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(CELL6.x+24,CELL6.y+CELL6.h-31.5);ctx.lineTo(CELL6.x+CELL6.w-24,CELL6.y+CELL6.h-81.5);ctx.stroke();
+  PROBES.forEach(function(pr,i){
+    PROPS.speedo_probe(ctx,pr.x,pr.y,{v:pr.v,vmax:2,hold:pr.hold,w:84});
+    txt('#'+(i+1)+(pr.hold?' hold':''),pr.x,pr.y+16,11,'#475569','center');
+  });
+  txt('2实例不同s不同读数·拖回角落删除·上限'+PROBE_MAX+'（当前'+PROBES.length+'）',CELL6.x+CELL6.w/2,CELL6.y+CELL6.h-8,12,'#64748b','center');
+  /* 格7 confetti region半屏（项7：废左上专区→赢方半屏矩形浮出≈2.5s淡出） */
+  cell(1180,820,180,200,'confetti_burst region（项7）');
+  var REG={x:1198,y:856,w:144,h:120};
+  ctx.save();ctx.strokeStyle='#94a3b8';ctx.setLineDash([4,4]);ctx.lineWidth=1;
+  ctx.strokeRect(REG.x,REG.y,REG.w,REG.h);ctx.setLineDash([]);ctx.restore();
+  ConfettiBurst.burst(ctx,0,0,-1.1,5,{now:0,region:REG});
+  txt('region半屏矩形 t=1.1s',1270,996,12,'#475569','center');
   /* 格8 trace_chart 示例曲线 */
-  cell(1370,770,180,250,'trace_chart');
-  var tc=TraceChart.create({vmax:2,smax:6,tmax:6,w:160,h:180});
+  cell(1370,820,180,200,'trace_chart');
+  var tc=TraceChart.create({vmax:2,smax:6,tmax:6,w:160,h:150});
   for(var i=0;i<=60;i++){var t=i*0.1;tc.push(t,0.5*t*t*0.33+0.1*t,1+Math.sin(t*1.3)*0.8);}
-  tc.draw(ctx,{x:1378,y:800,w:164,h:180},'t');
-  txt('t-v 笔迹',1460,1005,12,'#475569','center');
+  tc.draw(ctx,{x:1378,y:856,w:164,h:150},'t');
+  txt('t-v 笔迹',1460,1000,12,'#475569','center');
 }
-PROPS.meter_side.onLoad(draw);
+PROPS.person_adult.onSprite(draw);      /* sprite件必须：就绪重绘钩子 */
+PROPS.person_child_c8.onSprite(draw);
 draw();
 </script></body></html>
