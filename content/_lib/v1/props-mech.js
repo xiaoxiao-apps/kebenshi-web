@@ -520,7 +520,8 @@ PROPS.meter_side.onLoad=function(cb){L1_METER_CBS.push(cb);};
 /* ================================================================================
  * C8-E1 新增6件第八章「运动和力」实验绘制器材（2026-11-23 器材制作单·阶段3第二件；
  * 造型依据：C8新器材参考sheet-v1.jpg＋设计书块2三段表；v1 目录追加不升版）
- * 断点状态：门2轮2修订九项·件层全完成（变更单-C8-门2轮2·蔡总16:53拍板）：项1 cart_bed mounts.bed.angle／项2 muSegs默认两组注释契约／项3 speedo_probe电子数显+尖底针+thumb多实例／项5 C8_ROPE_K单源+毛边／项6 person_adult改sprite+person_child_c8新件（onSprite钩子+source-atop tint）／项8 丝带结+两飘尾；ui-c8 region＋三预览页＋gallery卡同轮完成——无进行中件（项4/7/9在页面层/主会话层）
+ * 断点状态：门2轮3器材-only修订·件层全完成（变更单-C8-门2轮3·蔡总18:13拍板·场景过审只修器材禁重做场景）：①speedo_probe 去科技感改朴素(#e5e7eb盒+#94a3b8边1px+单色LCD #cbd5e1/#334155·ui.css读数token字体+同色实心三角尖·无渐变无高光无金属·opt{v,vmax,hold,thumb}签名不变)／②rope_marker 废三股sin绞纹主画法→纹理贴条sprite平铺(sprites/c8_rope_hemp_tile.png·seamless横向·透明底·源高24px=ROPE_D基准·逐段drawImage+rotate·缺失=不画+console.warn禁回退矢量绳·升级sprite件注册onSprite/SPRITE_IDS·taut/丝带/剪断/grips/毛边保留)／③人物手绳结合根治摆姿势感：手高标准化常量 GRIP_Y_FRAC_ADULT=0.52/GRIP_Y_FRAC_CHILD=0.78(常量区·×各自H绝对绳高相等)+返回 mounts.hands={x,y}局部坐标双手中心(pull/slip 手高=gripFrac×h·idle不变)；绘制序约定=绳先人后(手盖绳=握持感)；sprite pull/slip 姿由主会话按手高重生成(同名PNG覆盖)；gallery 4卡更新+新增握手结合演示卡；三预览页/场景页零碰(蔡总长期指令)——无进行中件
+ * （历史·轮2断点：门2轮2修订九项件层全完成——项1 cart_bed mounts.bed.angle／项2 muSegs默认两组注释契约／项3 speedo_probe电子数显(轮3已朴素化)／项5 C8_ROPE_K单源+毛边／项6 person sprite管线／项8 丝带结+两飘尾）
  * ——cart_bed/track_slope/rope_marker/person_adult/person_child_c8/stop_block/speedo_probe 七器材件在本块；
  * confetti_burst/trace_chart 在 ui-c8.js；F2=门2轮2修订版（变更单九项：件签名扩展 speedo_probe thumb/rope_marker n·personH·personW、cart_bed bed.angle 追加，余接口不变）
  * 约定同 L1：(x,y)=底面中心锚点；确定性绘制（sin 伪随机，禁内建随机）；
@@ -533,6 +534,15 @@ PROPS.MECH_IDS=PROPS.MECH_IDS.concat(PROPS.MECH_C8_IDS);
 /* 轮2项5单源常量（C8新件常量区·唯一来源，页面/件禁自算比例）：绳径=人高×0.07、握节间距=人宽×1.2；
  * personH0/personW0=基准小孩尺寸（person_child_c8 缺省 h140，宽≈h×0.32）；绳长自适应人数 opt.n */
 PROPS.C8_ROPE_K={dFrac:0.07,gripGapFrac:1.2,personH0:140,personW0:45};
+
+/* 门2轮3器材-only修订常量（蔡总2026-11-23 18:13拍板·场景过审只修器材）：
+ * 手高标准化=GRIP_Y_FRAC×各自H后绝对绳高相等（H_child=2/3 H_adult：0.52×180=0.78×120=93.6）；sprite pull/slip 姿由主会话按此手高重生成；idle 姿不变（池内不持绳）；
+ * 页面/演示卡摆放契约=人物 mounts.hands.y==ropeY（脚落地、手够绳）；绘制序=绳先、人物后（手盖绳=握持感） */
+PROPS.GRIP_Y_FRAC_ADULT=0.52;
+PROPS.GRIP_Y_FRAC_CHILD=0.78;
+/* rope_marker 纹理贴条sprite契约（主会话供给）：sprites/c8_rope_hemp_tile.png seamless横向麻绳条·透明底·源高=ROPE_D基准24px；
+ * 沿绳路径逐段drawImage+rotate平铺；缺失=不画+console.warn（第27条纪律，禁静默回退旧矢量绳） */
+PROPS.C8_ROPE_TILE={id:'c8_rope_hemp_tile',baseH:24};
 
 /* cart_bed: 带斗小卡车（车头驾驶室+开放货斗；2.5D侧视+顶面开口投影；货斗可叠 weight_cyl；轮 roll/lock 两态）
  * (x,y)=轮地接触线中心（底面中心锚点）；opt.bed 是否画斗+车头(缺省true)；opt.wheels='roll'|'lock'（roll 轮辐随 opt.spin 弧度转=页面按 v/r 积分传入；lock 轮辐归零+红锁定杠）；
@@ -789,12 +799,12 @@ PROPS.track_slope.geom=function(opt){
 };
 
 /* rope_marker: 麻绳+握节+红丝带标（轻绳假设；锚点=丝带结中心）
- * 轮2项5：三股绞纹sin相位错开+毛边纤维毛刺+松弛微垂/张紧直(opt.taut)；绳径=人高×0.07、握节间距=人宽×1.2 单源=PROPS.C8_ROPE_K(块顶常量区)；opt.n 人数→绳长自适应(缺 len/ends 时)；
- * 轮2项8：废红菱形→中段红丝带（结+蝴蝶耳+两飘尾 opt.flutter 相位）；判胜标记=丝带结过阈值三角(页面判定)
+ * 门2轮3器材修订（蔡总18:13）：废三股sin矢量绞纹主画法→纹理贴条sprite平铺真麻绳质感（sprites/c8_rope_hemp_tile.png·seamless横向麻绳条·透明底·源高=ROPE_D基准24px·主会话供给）；沿绳路径逐段drawImage+rotate平铺；sprite缺失=不画+console.warn（第27条纪律·禁静默回退旧矢量绳·占位也不画）；fn.onSprite就绪钩子+fn.SPRITE_IDS（sprite件必须）
+ * 保留：松弛微垂/张紧直(opt.taut)／毛边纤维毛刺／末端卷翘／握节球+吸附点(mounts.grips)／红丝带结+蝴蝶耳+两飘尾(opt.flutter)／剪断态(opt.cut/cutGap)；绳径=人高×0.07、握节间距=人宽×1.2 单源=PROPS.C8_ROPE_K(块顶常量区)；opt.n 人数→绳长自适应(缺 len/ends 时)
  * (x,y)=丝带结中心（缺省绳水平居中）；opt.len 绳长(缺省320·给 opt.n 则 n×握距+余量自适应)；opt.ends=[{x,y},{x,y}] 世界坐标两端(给则覆盖len水平缺省)；
  * opt.markerS 0..1 丝带结弧长位(缺省0.5)；opt.taut 0..1 松↔绷直(静止=1绳直,张力ramp微绷动画页面传)；opt.cut 剪断态=两半各留缺口(两半被拉走由页面积分ends)；opt.cutGap 缺口px；
  * opt.flutter 丝带飘尾相位(缺省0·静态预览给常数)；opt.personH/personW 基准人尺寸(缺省 C8_ROPE_K.personH0/personW0)
- * 返回 {mounts:{grips:握节世界坐标数组(人物吸附点·间距=人宽×1.2)},marker:{x,y}丝带结,ends:[A,B]}；变体白名单: len/n/ends/markerS/taut/cut/cutGap/flutter/personH/personW
+ * 返回 {mounts:{grips:握节世界坐标数组(人物吸附点·间距=人宽×1.2)},marker:{x,y}丝带结,ends:[A,B]}（sprite缺失时几何照返、仅不绘制）；变体白名单: len/n/ends/markerS/taut/cut/cutGap/flutter/personH/personW
  */
 PROPS.rope_marker=function(ctx,x,y,opt){
   opt=opt||{};
@@ -821,28 +831,39 @@ PROPS.rope_marker=function(ctx,x,y,opt){
     ctx.quadraticCurveTo(p.x+ux*6*dirOut+nx*lw0,p.y+ny*lw0+lw0*0.7,p.x-ux*3*dirOut+nx*lw0*1.8,p.y+ny*lw0*1.8+lw0*1.5);
     ctx.stroke();
   }
-  /* 三股绞纹：底股暗+三股sin相位错开 */
-  function strandRun(t0,t1,offFn,style,width){
-    var n=Math.max(14,Math.ceil(Math.abs(t1-t0)*40));
-    ctx.strokeStyle=style;ctx.lineWidth=width;
-    ctx.beginPath();
-    for(var i=0;i<=n;i++){
-      var t=t0+(t1-t0)*i/n,p=pt(t),o=offFn(t);
-      var qx=p.x+nx*o,qy=p.y+ny*o;
-      if(i===0)ctx.moveTo(qx,qy);else ctx.lineTo(qx,qy);
-    }
-    ctx.stroke();
-  }
-  ctx.save();
-  ctx.lineCap='round';
   var cut=!!opt.cut,gt=(opt.cutGap||16)/L;
   var segList=cut?[[0,Math.max(0,m-gt)],[Math.min(1,m+gt),1]]:[[0,1]];
+  /* 几何先算（与绘制无关·sprite缺失时也须返回）：握节=人宽×1.2 间距自适应；丝带结=弧长位 m */
+  var grips=[];
+  var nG=Math.max(2,Math.round(L/gap)+1);
+  for(var k=0;k<nG;k++)grips.push(pt(k/(nG-1)));
+  var M=pt(m);
+  ctx.save();
+  ctx.lineCap='round';
+  /* 轮3主体画法：纹理贴条sprite逐段平铺（drawImage+rotate 沿路径弦段；缺失=不画+warn·禁静默回退矢量绳） */
+  var TILE=PROPS.C8_ROPE_TILE;
+  var tileImg=PROPS.spriteReady(TILE.id)?PROPS.img(TILE.id):null;
+  if(!tileImg){
+    if(!C8_ROPE_WARNED){C8_ROPE_WARNED=true;console.warn('[props-mech] rope_marker(门2轮3): 纹理贴条sprite未就绪('+TILE.id+'.png)，本帧绳体不绘制（sprite 唯一绳体画法，矢量绞纹回退已废·禁占位）');}
+    ctx.restore();
+    return {mounts:{grips:grips},marker:M,ends:[A,B]};
+  }
+  var tH=lw0;                                        /* 绘制绳径=人高×0.07 单源；源高24px等比缩放到位 */
+  var tNatH=tileImg.naturalHeight||TILE.baseH;
+  var stampW=Math.max(4,tileImg.naturalWidth*(tH/tNatH));
   segList.forEach(function(sg){
     if(sg[1]<=sg[0])return;
-    strandRun(sg[0],sg[1],function(){return 0;},'#6d5330',lw0*1.05);
-    strandRun(sg[0],sg[1],function(t){return Math.sin(t*L*0.10)*lw0*0.34;},'#c9a86a',lw0*0.45);
-    strandRun(sg[0],sg[1],function(t){return Math.sin(t*L*0.10+2.094)*lw0*0.34;},'#a9834f',lw0*0.45);
-    strandRun(sg[0],sg[1],function(t){return Math.sin(t*L*0.10+4.188)*lw0*0.34;},'#8a6a3a',lw0*0.45);
+    var ns=Math.max(1,Math.ceil((sg[1]-sg[0])*L/stampW));
+    for(var i=0;i<ns;i++){
+      var t0=sg[0]+(sg[1]-sg[0])*i/ns,t1=sg[0]+(sg[1]-sg[0])*(i+1)/ns;
+      var p0=pt(t0),p1=pt(t1);
+      var d=Math.hypot(p1.x-p0.x,p1.y-p0.y);
+      if(d<0.5)continue;
+      ctx.save();
+      ctx.translate(p0.x,p0.y);ctx.rotate(Math.atan2(p1.y-p0.y,p1.x-p0.x));
+      ctx.drawImage(tileImg,0,-tH/2,d+0.6,tH);       /* +0.6 搭接防段间缝隙 */
+      ctx.restore();
+    }
   });
   /* 轮2项5毛边：两侧短纤维毛刺（sin伪随机确定性·禁内建随机） */
   segList.forEach(function(sg){
@@ -863,10 +884,7 @@ PROPS.rope_marker=function(ctx,x,y,opt){
   });
   ctx.strokeStyle='#8a6a3a';ctx.lineWidth=Math.max(2,lw0*0.7);
   curl(pt(0),-1);curl(pt(1),1);
-  /* 握节球 shaded：间距=人宽×1.2（握距随绳长/人数自适应） */
-  var grips=[];
-  var nG=Math.max(2,Math.round(L/gap)+1);
-  for(var k=0;k<nG;k++)grips.push(pt(k/(nG-1)));
+  /* 握节球 shaded：间距=人宽×1.2（握距随绳长/人数自适应；几何已在绘制前算好） */
   var gr0=Math.max(2.8,lw0*0.42);
   grips.forEach(function(gp){
     var rg=ctx.createRadialGradient(gp.x-gr0*0.35,gp.y-gr0*0.4,gr0*0.15,gp.x,gp.y,gr0);
@@ -874,8 +892,7 @@ PROPS.rope_marker=function(ctx,x,y,opt){
     ctx.fillStyle=rg;l1circ(ctx,gp.x,gp.y,gr0);ctx.fill();
     ctx.strokeStyle='rgba(60,40,10,.55)';ctx.lineWidth=1;l1circ(ctx,gp.x,gp.y,gr0);ctx.stroke();
   });
-  /* 轮2项8红丝带：结+蝴蝶耳+两飘尾（废红菱形；判胜=丝带结） */
-  var M=pt(m);
+  /* 轮2项8红丝带：结+蝴蝶耳+两飘尾（废红菱形；判胜=丝带结；M 几何已在绘制前算好） */
   if(!cut){
     var ms=Math.max(8,L*0.038);
     function tail(dx0,phase){
@@ -909,6 +926,10 @@ PROPS.rope_marker=function(ctx,x,y,opt){
   ctx.restore();
   return {mounts:{grips:grips},marker:M,ends:[A,B]};
 };
+/* 轮3：rope_marker 升级为 sprite 件——就绪钩子必须注册（页面/卡置 dirty 重绘）；warn 一次纪律照 person */
+var C8_ROPE_WARNED=false;
+PROPS.rope_marker.SPRITE_IDS=[PROPS.C8_ROPE_TILE.id];
+PROPS.rope_marker.onSprite=function(cb){PROPS.onSprite(PROPS.C8_ROPE_TILE.id,cb);};
 
 /* person_adult / person_child_c8: C8 人物 sprite 件（轮2项6：person_adult 矢量体废→sprite 管线；新件 person_child_c8 统一风格；c7 person_side 冻结零碰）
  * 路径契约（主会话供给 PNG·中性sprite）：sprites/c8_person_adult_idle.png / _pull.png / _slip.png、sprites/c8_person_child_idle.png / _pull.png / _slip.png
@@ -916,7 +937,8 @@ PROPS.rope_marker=function(ctx,x,y,opt){
  * 比例=成人3×孩（体重质量参数；成人基准高250/孩基准高140）；sprite缺失=不画+console.warn（照 person_side D4 纪律，禁静默画矢量回退体）
  * (x,y)=双足地面中心（底面中心锚点）；opt.pose='idle'微呼吸(opt.t相位)|'pull'后倾拉姿|'slip'碎步打滑；opt.team='red'|'blue'队色tint(缺省=中性原色)；opt.dir 1朝右/-1朝左；opt.h 人高(成人缺省250/孩缺省140)；opt.scale 倍率(与h二选一)
  * fn.onSprite(cb)=sprite就绪钩子（sprite件必须·6 id 全注册）；fn.SPRITE_IDS=本件 sprite id 清单（gallery/页面预热用）
- * 返回 {sprite,h,hand:{x,y}世界坐标握手点(绳端吸附·按pose表),dir,team,pose}；变体白名单: pose/team/dir/h/scale/t
+ * 轮3手高标准化（门2轮3·蔡总18:13）：GRIP_Y_FRAC_ADULT=0.52／GRIP_Y_FRAC_CHILD=0.78（常量区单源·×各自H后绝对绳高相等，H_child=2/3H_adult）；sprite pull/slip 姿由主会话按此手高重生成（同名PNG覆盖）；idle 姿不变（池内不持绳）；绘制序约定=绳先、人物后（手盖绳=握持感）
+ * 返回 {sprite,h,hand:{x,y}世界坐标握手点,mounts:{hands:{x,y}}局部坐标双手中心（相对底面锚点·pull/slip 手高=gripFrac×h·页面/演示卡摆到 hands.y==ropeY）,dir,team,pose}；变体白名单: pose/team/dir/h/scale/t
  */
 var C8_PERSON_SPR={
   adult:{idle:'c8_person_adult_idle',pull:'c8_person_adult_pull',slip:'c8_person_adult_slip'},
@@ -944,8 +966,8 @@ function c8Tinted(id,team,hPx){
   C8_TINT_CACHE[key]=c;
   return c;
 }
-/* 件工厂：hand 表=h 比例系数 [dx,dy]（dy 负向上），idle/pull/slip 各一；成人3×孩=体重参数（视觉基准高250/140） */
-function c8MakePerson(kind,baseH,handTab){
+/* 件工厂（轮3手高标准化）：pull/slip 手高=GRIP_Y_FRAC×h（sprite 姿已由主会话按此手高重生成；dy 表值仅 idle 保留）；handTab={idle:[dx,dy],pullDx,slipDx}（dx=h 比例系数）；成人3×孩=体重参数（视觉基准高250/140） */
+function c8MakePerson(kind,baseH,handTab,gripFrac){
   var fn=function(ctx,x,y,opt){
     opt=opt||{};
     var spr=C8_PERSON_SPR[kind];
@@ -956,7 +978,7 @@ function c8MakePerson(kind,baseH,handTab){
     var tw=c8Tinted(spr[pose],team,h);
     if(!tw){
       if(!C8_PERSON_WARNED[kind]){C8_PERSON_WARNED[kind]=true;console.warn('[props-mech] person_'+kind+'(C8轮2项6): sprite 未就绪('+spr[pose]+'.png)，本帧不绘制（sprite 唯一渲染路径，矢量回退体已删）');}
-      return {sprite:false,h:h,dir:dir,hand:null,team:team,pose:pose};
+      return {sprite:false,h:h,dir:dir,hand:null,mounts:{hands:null},team:team,pose:pose};
     }
     var t=opt.t||0;
     var breath=(pose==='idle')?Math.sin(t*2.2)*h*0.006:0;   /* idle 微呼吸=整体微起伏 */
@@ -966,17 +988,20 @@ function c8MakePerson(kind,baseH,handTab){
     ctx.scale(dir,1);
     ctx.drawImage(tw,-w/2,-h,w,h);
     ctx.restore();
-    var hp=handTab[pose];
-    return {sprite:true,h:h,dir:dir,hand:{x:x+dir*hp[0]*h,y:y+hp[1]*h},team:team,pose:pose};
+    /* 轮3：pull/slip 手高标准化=gripFrac×h（×各自H后绝对绳高相等·H_child=2/3H_adult）；idle 姿不变（池内不持绳）；
+     * mounts.hands=双手中心局部坐标（相对底面锚点·已含dir翻转）；页面/演示卡摆放=人物 ground y 使 hands.y==ropeY（脚落地、手够绳） */
+    var dxT=(pose==='idle')?handTab.idle[0]:(pose==='pull'?handTab.pullDx:handTab.slipDx);
+    var hands={x:dir*dxT*h,y:(pose==='idle')?handTab.idle[1]*h:-gripFrac*h};
+    return {sprite:true,h:h,dir:dir,hand:{x:x+hands.x,y:y+hands.y},mounts:{hands:hands},team:team,pose:pose};
   };
   fn.SPRITE_IDS=[C8_PERSON_SPR[kind].idle,C8_PERSON_SPR[kind].pull,C8_PERSON_SPR[kind].slip];
   fn.onSprite=function(cb){fn.SPRITE_IDS.forEach(function(id){PROPS.onSprite(id,cb);});};   /* sprite件必须：就绪钩子（页面置dirty重绘） */
   return fn;
 }
-PROPS.person_adult=c8MakePerson('adult',250,{idle:[0.06,-0.42],pull:[0.34,-0.62],slip:[0.30,-0.58]});
-PROPS.person_child_c8=c8MakePerson('child',140,{idle:[0.06,-0.40],pull:[0.32,-0.58],slip:[0.28,-0.54]});
-/* 脚本初始化即预热6张sprite（照 person_side l1mkSpr 初始化时机范式；SPRITE_BASE 覆写须在本文件加载前完成） */
-(function(){['adult','child'].forEach(function(kd){['idle','pull','slip'].forEach(function(ps){PROPS.img(C8_PERSON_SPR[kd][ps]);});});})();
+PROPS.person_adult=c8MakePerson('adult',250,{idle:[0.06,-0.42],pullDx:0.34,slipDx:0.30},PROPS.GRIP_Y_FRAC_ADULT);
+PROPS.person_child_c8=c8MakePerson('child',140,{idle:[0.06,-0.40],pullDx:0.32,slipDx:0.28},PROPS.GRIP_Y_FRAC_CHILD);
+/* 脚本初始化即预热6张人物sprite＋轮3麻绳纹理贴条（照 person_side l1mkSpr 初始化时机范式；SPRITE_BASE 覆写须在本文件加载前完成） */
+(function(){PROPS.img(PROPS.C8_ROPE_TILE.id);['adult','child'].forEach(function(kd){['idle','pull','slip'].forEach(function(ps){PROPS.img(C8_PERSON_SPR[kd][ps]);});});})();
 
 /* stop_block: 梯形挡块（sheet-v1 左下造型F1提样；顶面斜面迎车2.5D；碰撞=页面事件脉冲,件只画本体不变形）
  * (x,y)=底面中心；opt.w 底宽(缺省120)/opt.h 高(缺省90)；F1=迎车斜面黄黑hazard条纹+顶面橡胶垫+螺栓shaded
@@ -1033,9 +1058,10 @@ PROPS.stop_block=function(ctx,x,y,opt){
   return {w:w,h:h,faceX:x-w/2};
 };
 
-/* speedo_probe: 测速探针（轮2项3：电子数显矩形屏·废指针盘；10Hz语义=页面按10Hz喂 opt.v、件直显数字+m/s；尖底定位针=壳体收尖至针尖）
+/* speedo_probe: 测速探针（门2轮3器材修订·蔡总18:13：去科技感改朴素；10Hz语义=页面按10Hz喂 opt.v、件直显数字+m/s）
+ * 轮3造型：废铬合金双环/玻璃高光弧/指针投影/小天线/金属吸盘/金属渐变/青色数显/采样灯——改朴素浅灰圆角矩形小盒（#e5e7eb体+#94a3b8边1px）＋单色LCD窗（#cbd5e1底+#334155数字，字体照 ui.css .readout token：-apple-system,"PingFang SC",sans-serif）＋底部简单三角尖（定位针·同色实心）；无渐变无高光无金属
  * 多实例语义（管理逻辑在页面）：角落缩略源图标=opt.thumb 态常驻；拖出新增一个实例、可多个共存各自吸附读 v/hold、拖回角落删除该实例、上限6防clutter
- * (x,y)=针尖定位点（吸附轨道 s 的锚）；opt.v 读数直显(缺省0)；opt.vmax 满量程(缺省2·超量程显OL)；opt.hold=true 保留末次读数态=橙HOLD灯+橙边；opt.thumb=true 角落缩略源图标态(迷你壳体·屏显"探针"图形不显数)；opt.w 壳宽(缺省92)
+ * (x,y)=针尖定位点（吸附轨道 s 的锚）；opt.v 读数直显(缺省0)；opt.vmax 满量程(缺省2·超量程显OL红字)；opt.hold=true 保留末次读数态=橙HOLD字+橙LCD边；opt.thumb=true 角落缩略源图标态(迷你壳体·屏显"探针"图形不显数)；opt.w 壳宽(缺省92)
  * 返回 {w,h,screen:{x,y}屏中心,tip:{x,y}针尖=锚点,hold,thumb}；变体白名单: v/vmax/hold/thumb/w
  */
 PROPS.speedo_probe=function(ctx,x,y,opt){
@@ -1046,34 +1072,23 @@ PROPS.speedo_probe=function(ctx,x,y,opt){
   var vmax=opt.vmax||2,v=opt.v||0,over=v>vmax;
   var topY=-(bodyH+w*0.30);                        /* 壳体顶（针尖上方留收尖段） */
   var scrW=bw*0.80,scrH=bodyH*0.52,scrY=topY+bodyH*0.16;
+  var BODY='#e5e7eb',EDGE='#94a3b8',LCD='#cbd5e1',INK='#334155',HOLD='#f08c00',OVER='#b91c1c';
+  var FONT='-apple-system,"PingFang SC",sans-serif'; /* ui.css .readout 读数 token 字体 */
   ctx.save();
   ctx.translate(x,y);
-  /* 尖底定位针：壳体底收尖至锚点（针尖=吸附定位点） */
-  var ng=ctx.createLinearGradient(-bw*0.10,0,bw*0.10,0);
-  ng.addColorStop(0,'#8fa0b3');ng.addColorStop(0.5,'#e6ebf0');ng.addColorStop(1,'#6d7d8f');
-  ctx.fillStyle=ng;
+  /* 底部简单三角尖（定位针=吸附轨道 s；同色实心·无渐变） */
+  ctx.fillStyle=EDGE;
   ctx.beginPath();
-  ctx.moveTo(-bw*0.16,topY+bodyH);ctx.lineTo(bw*0.16,topY+bodyH);ctx.lineTo(0,-1);ctx.closePath();ctx.fill();
-  ctx.strokeStyle='rgba(40,50,62,.55)';ctx.lineWidth=1;ctx.stroke();
-  /* 壳体（钢灰渐变+铬边+顶挂环） */
-  var hg=ctx.createLinearGradient(0,topY,0,topY+bodyH);
-  hg.addColorStop(0,'#e2e7ec');hg.addColorStop(0.45,'#aab5c0');hg.addColorStop(1,'#78838f');
-  ctx.fillStyle=hg;l1rr(ctx,-bw/2,topY,bw,bodyH,bw*0.10);ctx.fill();
-  var bz=ctx.createLinearGradient(-bw/2,topY,bw/2,topY+bodyH);
-  bz.addColorStop(0,'#f2f5f8');bz.addColorStop(0.5,'#9aa5b1');bz.addColorStop(1,'#6b7684');
-  ctx.strokeStyle=bz;ctx.lineWidth=Math.max(1.6,bw*0.035);l1rr(ctx,-bw/2,topY,bw,bodyH,bw*0.10);ctx.stroke();
-  ctx.strokeStyle='#5b6672';ctx.lineWidth=Math.max(1.4,bw*0.045);
-  l1circ(ctx,0,topY-bw*0.05,bw*0.075);ctx.stroke();
-  /* 电子数显矩形屏（深色LCD+青色数显；hold=橙边+橙HOLD灯） */
-  ctx.fillStyle=opt.hold?'#f08c00':'#3f4650';
-  l1rr(ctx,-scrW/2-2.4,scrY-2.4,scrW+4.8,scrH+4.8,bw*0.06);ctx.fill();
-  var lg=ctx.createLinearGradient(0,scrY,0,scrY+scrH);
-  lg.addColorStop(0,'#141d26');lg.addColorStop(1,'#1c2b36');
-  ctx.fillStyle=lg;l1rr(ctx,-scrW/2,scrY,scrW,scrH,bw*0.045);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.07)';l1rr(ctx,-scrW/2,scrY,scrW,scrH*0.42,bw*0.045);ctx.fill();
+  ctx.moveTo(-bw*0.14,topY+bodyH);ctx.lineTo(bw*0.14,topY+bodyH);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
+  /* 朴素浅灰圆角矩形小盒（1px边·无渐变无高光无金属无挂环无天线） */
+  ctx.fillStyle=BODY;l1rr(ctx,-bw/2,topY,bw,bodyH,bw*0.10);ctx.fill();
+  ctx.strokeStyle=EDGE;ctx.lineWidth=1;l1rr(ctx,-bw/2,topY,bw,bodyH,bw*0.10);ctx.stroke();
+  /* 单色LCD窗（hold=橙边） */
+  ctx.fillStyle=LCD;l1rr(ctx,-scrW/2,scrY,scrW,scrH,2);ctx.fill();
+  ctx.strokeStyle=opt.hold?HOLD:EDGE;ctx.lineWidth=1;l1rr(ctx,-scrW/2,scrY,scrW,scrH,2);ctx.stroke();
   if(thumb){
-    /* 源图标态：迷你针形图形+「拖出」语义点线（不显数） */
-    ctx.strokeStyle='#5ad7ff';ctx.lineWidth=Math.max(1.2,bw*0.05);ctx.lineCap='round';
+    /* 源图标态：朴素针形图形（不显数） */
+    ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.2,bw*0.05);ctx.lineCap='round';
     ctx.beginPath();
     ctx.moveTo(-scrW*0.18,scrY+scrH*0.28);ctx.lineTo(-scrW*0.18,scrY+scrH*0.62);
     ctx.moveTo(0,scrY+scrH*0.22);ctx.lineTo(0,scrY+scrH*0.68);
@@ -1081,27 +1096,23 @@ PROPS.speedo_probe=function(ctx,x,y,opt){
     ctx.stroke();
   }else{
     var dgt=over?'OL':(Math.round(v*10)/10).toFixed(1);
-    ctx.font='700 '+Math.round(scrH*0.62)+'px "DIN Alternate","Menlo",monospace';
+    ctx.font='700 '+Math.round(scrH*0.62)+'px '+FONT;
     ctx.textAlign='right';ctx.textBaseline='middle';
-    ctx.fillStyle=over?'#ff6b6b':'#5ad7ff';
+    ctx.fillStyle=over?OVER:INK;
     ctx.fillText(dgt,scrW/2-scrW*0.30,scrY+scrH*0.52);
-    ctx.font=Math.round(scrH*0.30)+'px "PingFang SC",sans-serif';
-    ctx.fillStyle='#7fd4ee';
+    ctx.font=Math.round(scrH*0.30)+'px '+FONT;
+    ctx.fillStyle=INK;
     ctx.fillText('m/s',scrW/2-scrW*0.04,scrY+scrH*0.60);
     if(opt.hold){
-      ctx.font='700 '+Math.round(scrH*0.26)+'px "Menlo",monospace';
+      ctx.font='700 '+Math.round(scrH*0.26)+'px '+FONT;
       ctx.textAlign='left';
-      ctx.fillStyle='#f08c00';
+      ctx.fillStyle=HOLD;
       ctx.fillText('HOLD',-scrW/2+scrW*0.05,scrY+scrH*0.24);
     }
-    /* 10Hz 采样灯（语义提示：页面按10Hz喂v） */
-    ctx.fillStyle='rgba(90,215,255,.85)';l1circ(ctx,-scrW/2+scrW*0.07,scrY+scrH*0.78,Math.max(1.4,bw*0.022));ctx.fill();
-  }
-  /* 量程条（v/vmax 水平条·屏下） */
-  if(!thumb){
+    /* 量程条（v/vmax 水平条·屏下·单色朴素） */
     var barW=scrW,barY=scrY+scrH+bw*0.055;
-    ctx.fillStyle='rgba(30,40,52,.55)';l1rr(ctx,-barW/2,barY,barW,bw*0.05,2);ctx.fill();
-    ctx.fillStyle=over?'#ff6b6b':'#5ad7ff';
+    ctx.fillStyle=EDGE;l1rr(ctx,-barW/2,barY,barW,bw*0.05,2);ctx.fill();
+    ctx.fillStyle=over?OVER:INK;
     l1rr(ctx,-barW/2,barY,barW*l1clamp(v/vmax,0,1),bw*0.05,2);ctx.fill();
   }
   ctx.restore();
