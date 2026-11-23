@@ -520,8 +520,9 @@ PROPS.meter_side.onLoad=function(cb){L1_METER_CBS.push(cb);};
 /* ================================================================================
  * C8-E1 新增6件第八章「运动和力」实验绘制器材（2026-11-23 器材制作单·阶段3第二件；
  * 造型依据：C8新器材参考sheet-v1.jpg＋设计书块2三段表；v1 目录追加不升版）
- * 断点状态：8/8 全完成（cart_bed/track_slope/rope_marker/person_adult/stop_block/
- * speedo_probe 六器材件在本块；confetti_burst/trace_chart 在 ui-c8.js）——无进行中件
+ * 断点状态：门2轮1样子修订进行中（蔡总15:25四条反馈：卡车斗/好看路面/其余四件提样/场景预览页）
+ * ——cart_bed/track_slope/rope_marker/person_adult/stop_block/speedo_probe 六器材件在本块；
+ * confetti_burst/trace_chart 在 ui-c8.js；F1=样子修订版（接口字段零改，仅函数体重画）
  * 约定同 L1：(x,y)=底面中心锚点；确定性绘制（sin 伪随机，禁内建随机）；
  * 变体白名单=scale/角度/朝向/参数态；代码绘制件不注册 onSprite
  * ================================================================================ */
@@ -529,10 +530,11 @@ PROPS.meter_side.onLoad=function(cb){L1_METER_CBS.push(cb);};
 PROPS.MECH_C8_IDS=['cart_bed','track_slope','rope_marker','person_adult','stop_block','speedo_probe'];
 PROPS.MECH_IDS=PROPS.MECH_IDS.concat(PROPS.MECH_C8_IDS);
 
-/* cart_bed: 带开口车斗小车（2.5D侧视+顶面开口投影；车斗可叠 weight_cyl；轮 roll/lock 两态）
- * (x,y)=轮地接触线中心（底面中心锚点）；opt.bed 是否画斗壁(缺省true)；opt.wheels='roll'|'lock'（roll 轮辐随 opt.spin 弧度转=页面按 v/r 积分传入；lock 轮辐归零+红锁定杠）；
+/* cart_bed: 带斗小卡车（车头驾驶室+开放货斗；2.5D侧视+顶面开口投影；货斗可叠 weight_cyl；轮 roll/lock 两态）
+ * (x,y)=轮地接触线中心（底面中心锚点）；opt.bed 是否画斗+车头(缺省true)；opt.wheels='roll'|'lock'（roll 轮辐随 opt.spin 弧度转=页面按 v/r 积分传入；lock 轮辐归零+红锁定杠）；
  * opt.angle 车姿态弧度(绕锚点,坡上贴切角)；opt.side='flat' 轮着地(接触宽=轮距跨)|'upright' 竖立端放(整体绕锚-90°,接触宽=车身进深)；opt.massKg 斗侧印质量字；opt.scale 倍率
- * 返回 {w,h,wheelR,contactW,spin,mounts:{bed:斗底面中心世界坐标(叠砝码锚)},wheels:[{x,y,r}世界]}；变体白名单: bed/wheels/spin/angle/side/massKg/scale
+ * 造型F1：驾驶室蓝#3b82c4(挡风玻璃斜切+侧窗+门缝+前大灯)+开放货斗钢灰#8d99ae(侧板+尾门+斗内木底#b08968)+底盘+轮毂两轮；
+ * 返回 {w,h,wheelR,contactW,spin,mounts:{bed:斗内底板中心世界坐标(叠砝码锚)},wheels:[{x,y,r}世界]}；变体白名单: bed/wheels/spin/angle/side/massKg/scale
  */
 PROPS.cart_bed=function(ctx,x,y,opt){
   opt=opt||{};
@@ -547,57 +549,126 @@ PROPS.cart_bed=function(ctx,x,y,opt){
   function wp(lx,ly){return {x:x+lx*cA-ly*sA,y:y+lx*sA+ly*cA};}
   var fy=-2*wheelR,floorTop=fy-floorT,rimY=floorTop-bedH;
   var dxo=PROPS.P25.dx*depth,dyo=PROPS.P25.dy*depth;
+  var bx0=-W/2,bx1=W*0.04;                 /* 货斗外廓（后） */
+  var cabX0=bx1+2*sc,cabX1=W*0.30;         /* 驾驶室 */
+  var hoodX1=W/2;                          /* 车头前脸 */
+  var roofY=rimY-bedH*0.42,hoodTop=rimY+bedH*0.30;
   ctx.save();
   ctx.translate(x,y);ctx.rotate(ang);
   function wheel(wx){
-    ctx.fillStyle='#2b2f36';l1circ(ctx,wx,-wheelR,wheelR);ctx.fill();
-    ctx.fillStyle='#c7ced6';l1circ(ctx,wx,-wheelR,wheelR*0.5);ctx.fill();
+    ctx.fillStyle='#23272e';l1circ(ctx,wx,-wheelR,wheelR);ctx.fill();
+    ctx.strokeStyle='#12151a';ctx.lineWidth=Math.max(1,wheelR*0.10);l1circ(ctx,wx,-wheelR,wheelR*0.82);ctx.stroke();
+    var rg=ctx.createRadialGradient(wx-wheelR*0.25,-wheelR-wheelR*0.25,wheelR*0.1,wx,-wheelR,wheelR*0.55);
+    rg.addColorStop(0,'#e6ebf0');rg.addColorStop(1,'#98a3ad');
+    ctx.fillStyle=rg;l1circ(ctx,wx,-wheelR,wheelR*0.52);ctx.fill();
     ctx.save();ctx.translate(wx,-wheelR);ctx.rotate(lock?0:spin);
     ctx.strokeStyle='#6b7684';ctx.lineWidth=Math.max(1.2,wheelR*0.14);
     ctx.beginPath();
     for(var k=0;k<4;k++){var a=k*Math.PI/2;ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*wheelR*0.46,Math.sin(a)*wheelR*0.46);}
     ctx.stroke();ctx.restore();
-    ctx.fillStyle='#6b7684';l1circ(ctx,wx,-wheelR,wheelR*0.14);ctx.fill();
+    ctx.fillStyle='#5b6672';l1circ(ctx,wx,-wheelR,wheelR*0.15);ctx.fill();
+    ctx.fillStyle='#c7ced6';l1circ(ctx,wx,-wheelR,wheelR*0.07);ctx.fill();
     if(lock){
       ctx.strokeStyle='#d92b2b';ctx.lineWidth=Math.max(1.6,wheelR*0.18);ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(wx-wheelR*0.72,-wheelR*1.55);ctx.lineTo(wx+wheelR*0.72,-wheelR*1.55);ctx.stroke();
     }
   }
   wheel(-wb);wheel(wb);
+  ctx.fillStyle='#343a43';ctx.fillRect(bx0+3*sc,fy-6*sc,W-6*sc,6*sc);   /* 底盘大梁 */
   if(bedOn){
     var kg=wallT/depth;
-    ctx.fillStyle='#c9ced6';
-    ctx.beginPath();ctx.moveTo(-W/2,rimY);ctx.lineTo(W/2,rimY);ctx.lineTo(W/2+dxo,rimY+dyo);ctx.lineTo(-W/2+dxo,rimY+dyo);ctx.closePath();ctx.fill();
-    var hg=ctx.createLinearGradient(0,rimY+dyo,0,rimY);
-    hg.addColorStop(0,'#6b211c');hg.addColorStop(1,'#9aa4ae');
-    ctx.fillStyle=hg;
+    /* 斗内：后壁阴影→木底板（顶面开口投影） */
+    var ig=ctx.createLinearGradient(0,rimY+dyo,0,rimY+dyo*kg);
+    ig.addColorStop(0,'#5d6672');ig.addColorStop(0.42,'#7d6a55');ig.addColorStop(0.5,'#b08968');ig.addColorStop(1,'#9c7757');
+    ctx.fillStyle=ig;
     ctx.beginPath();
-    ctx.moveTo(-W/2+wallT,rimY+dyo*kg);ctx.lineTo(W/2-wallT,rimY+dyo*kg);
-    ctx.lineTo(W/2-wallT+dxo*(1-2*kg),rimY+dyo*(1-kg));ctx.lineTo(-W/2+wallT+dxo*(1-2*kg),rimY+dyo*(1-kg));
+    ctx.moveTo(bx0+wallT,rimY+dyo*kg);ctx.lineTo(bx1-wallT,rimY+dyo*kg);
+    ctx.lineTo(bx1-wallT+dxo*(1-2*kg),rimY+dyo*(1-kg));ctx.lineTo(bx0+wallT+dxo*(1-2*kg),rimY+dyo*(1-kg));
     ctx.closePath();ctx.fill();
-    var ng=ctx.createLinearGradient(0,rimY,0,fy);
-    ng.addColorStop(0,'#d5544a');ng.addColorStop(1,'#a8322c');
-    ctx.fillStyle=ng;ctx.fillRect(-W/2,rimY,W,fy-rimY);
-    ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(-W/2,rimY+(fy-rimY)*0.14,W,(fy-rimY)*0.14);
-    ctx.strokeStyle='rgba(60,20,20,.45)';ctx.lineWidth=1.4;
-    ctx.strokeRect(-W/2,rimY,W,fy-rimY);
-    ctx.strokeStyle='#8792a0';ctx.lineWidth=1.2;
-    ctx.beginPath();ctx.moveTo(-W/2,rimY);ctx.lineTo(-W/2+dxo,rimY+dyo);ctx.lineTo(W/2+dxo,rimY+dyo);ctx.lineTo(W/2,rimY);ctx.stroke();
-    if(opt.massKg!=null)l1txt(ctx,opt.massKg+'kg',0,(rimY+fy)/2,'#fff',Math.max(9,11*sc),'center');
+    ctx.strokeStyle='rgba(80,52,26,.4)';ctx.lineWidth=1;
+    for(var pl=1;pl<=2;pl++){
+      var pyy=rimY+dyo*kg+(dyo*(1-2*kg))*pl/3;
+      ctx.beginPath();ctx.moveTo(bx0+wallT+(dxo*(1-2*kg))*pl/3,pyy);ctx.lineTo(bx1-wallT+(dxo*(1-2*kg))*pl/3,pyy);ctx.stroke();
+    }
+    /* 斗壁顶面环（钢灰亮） */
+    ctx.fillStyle='#b6c1cf';
+    ctx.beginPath();
+    ctx.moveTo(bx0,rimY);ctx.lineTo(bx1,rimY);ctx.lineTo(bx1+dxo,rimY+dyo);ctx.lineTo(bx0+dxo,rimY+dyo);
+    ctx.closePath();
+    ctx.moveTo(bx0+wallT,rimY+dyo*kg);ctx.lineTo(bx0+wallT+dxo*(1-2*kg),rimY+dyo*(1-kg));
+    ctx.lineTo(bx1-wallT+dxo*(1-2*kg),rimY+dyo*(1-kg));ctx.lineTo(bx1-wallT,rimY+dyo*kg);
+    ctx.closePath();ctx.fill('evenodd');
+    /* 近侧斗壁（钢灰+竖筋+擦轨） */
+    var ng=ctx.createLinearGradient(0,rimY,0,floorTop);
+    ng.addColorStop(0,'#9aa6b8');ng.addColorStop(0.5,'#8d99ae');ng.addColorStop(1,'#75819a');
+    ctx.fillStyle=ng;ctx.fillRect(bx0,rimY,bx1-bx0,floorTop-rimY);
+    ctx.strokeStyle='rgba(255,255,255,.13)';ctx.lineWidth=Math.max(1.4,2.4*sc);
+    for(var rb=bx0+10*sc;rb<bx1-6*sc;rb+=16*sc){ctx.beginPath();ctx.moveTo(rb,rimY+4*sc);ctx.lineTo(rb,floorTop-3*sc);ctx.stroke();}
+    ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(bx0,rimY+(floorTop-rimY)*0.42,bx1-bx0,(floorTop-rimY)*0.14);
+    ctx.strokeStyle='rgba(40,50,66,.5)';ctx.lineWidth=1.3;ctx.strokeRect(bx0,rimY,bx1-bx0,floorTop-rimY);
+    ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(bx0,rimY);ctx.lineTo(bx1,rimY);ctx.stroke();
+    /* 尾门（后端板+铰链） */
+    ctx.fillStyle='#6f7b8d';ctx.fillRect(bx0,rimY,wallT*1.5,floorTop-rimY);
+    ctx.fillStyle='#4b5563';
+    l1circ(ctx,bx0+wallT*0.75,rimY+(floorTop-rimY)*0.3,Math.max(1.4,1.8*sc));ctx.fill();
+    l1circ(ctx,bx0+wallT*0.75,rimY+(floorTop-rimY)*0.75,Math.max(1.4,1.8*sc));ctx.fill();
+    if(opt.massKg!=null)l1txt(ctx,opt.massKg+'kg',(bx0+bx1)/2,(rimY+floorTop)/2+2*sc,'#fff',Math.max(9,11*sc),'center');
+    /* 驾驶室+车头（蓝） */
+    var cg=ctx.createLinearGradient(0,roofY,0,floorTop);
+    cg.addColorStop(0,'#4a94d8');cg.addColorStop(0.45,'#3b82c4');cg.addColorStop(1,'#2e6aa4');
+    ctx.fillStyle=cg;
+    ctx.beginPath();
+    ctx.moveTo(cabX0,floorTop);ctx.lineTo(cabX0,roofY+4*sc);
+    ctx.quadraticCurveTo(cabX0,roofY,cabX0+4*sc,roofY);
+    ctx.lineTo(cabX1,roofY);
+    ctx.lineTo(cabX1+9*sc,hoodTop);                     /* 挡风玻璃斜切 */
+    ctx.lineTo(hoodX1-3*sc,hoodTop);
+    ctx.quadraticCurveTo(hoodX1,hoodTop,hoodX1,floorTop);
+    ctx.closePath();ctx.fill();
+    /* 顶面投影：车顶+机罩 */
+    ctx.fillStyle='#6fb1e8';
+    ctx.beginPath();ctx.moveTo(cabX0+2*sc,roofY);ctx.lineTo(cabX1,roofY);ctx.lineTo(cabX1+dxo*0.5,roofY+dyo*0.5);ctx.lineTo(cabX0+2*sc+dxo*0.5,roofY+dyo*0.5);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#5ea6e0';
+    ctx.beginPath();ctx.moveTo(cabX1+10*sc,hoodTop);ctx.lineTo(hoodX1-2*sc,hoodTop);ctx.lineTo(hoodX1-2*sc+dxo*0.35,hoodTop+dyo*0.35);ctx.lineTo(cabX1+10*sc+dxo*0.35,hoodTop+dyo*0.35);ctx.closePath();ctx.fill();
+    /* 挡风玻璃 */
+    ctx.strokeStyle='#cfe6f5';ctx.lineWidth=Math.max(3,5.5*sc);ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(cabX1-1*sc,roofY+5*sc);ctx.lineTo(cabX1+7*sc,hoodTop+2*sc);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=Math.max(1,1.4*sc);
+    ctx.beginPath();ctx.moveTo(cabX1+0.5*sc,roofY+6*sc);ctx.lineTo(cabX1+6*sc,hoodTop+2*sc);ctx.stroke();
+    /* 侧窗+门缝+把手 */
+    var wx0=cabX0+5*sc,wy0=roofY+6*sc,ww=cabX1-cabX0-11*sc,wh=bedH*0.52;
+    ctx.fillStyle='#cfe6f5';l1rr(ctx,wx0,wy0,ww,wh,3*sc);ctx.fill();
+    ctx.strokeStyle='#2e6aa4';ctx.lineWidth=1.2;l1rr(ctx,wx0,wy0,ww,wh,3*sc);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=Math.max(1,1.3*sc);
+    ctx.beginPath();ctx.moveTo(wx0+ww*0.25,wy0+wh*0.85);ctx.lineTo(wx0+ww*0.6,wy0+wh*0.15);ctx.stroke();
+    ctx.strokeStyle='rgba(18,40,70,.55)';ctx.lineWidth=Math.max(1,1.4*sc);
+    ctx.beginPath();ctx.moveTo(cabX0+(cabX1-cabX0)*0.55,wy0+wh+3*sc);ctx.lineTo(cabX0+(cabX1-cabX0)*0.55,floorTop-2*sc);ctx.stroke();
+    ctx.fillStyle='#dfe6ec';ctx.fillRect(cabX0+(cabX1-cabX0)*0.55+2*sc,wy0+wh+5*sc,6*sc,2.4*sc);
+    /* 前大灯+保险杠 */
+    ctx.fillStyle='#ffd76a';l1rr(ctx,hoodX1-7*sc,hoodTop+4*sc,5*sc,7*sc,2*sc);ctx.fill();
+    ctx.strokeStyle='#b98a00';ctx.lineWidth=1;l1rr(ctx,hoodX1-7*sc,hoodTop+4*sc,5*sc,7*sc,2*sc);ctx.stroke();
+    ctx.fillStyle='#4b5563';ctx.fillRect(hoodX1-1.5*sc,floorTop-9*sc,4*sc,9*sc);
+    ctx.fillStyle='#4b5563';ctx.fillRect(bx0-2.5*sc,floorTop-8*sc,3.5*sc,8*sc);
+    /* 轮拱 */
+    ctx.strokeStyle='rgba(24,29,38,.6)';ctx.lineWidth=Math.max(2,2.6*sc);
+    [-wb,wb].forEach(function(wx2){ctx.beginPath();ctx.arc(wx2,-wheelR,wheelR*1.22,Math.PI,Math.PI*2);ctx.stroke();});
   }
   ctx.restore();
-  var bedLocal=bedOn?wp(dxo*0.5,floorTop+dyo*0.5):wp(0,floorTop);
+  var bedLocal=bedOn?wp((bx0+bx1)/2+dxo*0.5,floorTop+dyo*0.5):wp(0,floorTop);
   var contactW=upright?(bedH+floorT+2*wheelR):(2*wb+2*wheelR);
-  return {w:W,h:bedOn?(fy-rimY):(2*wheelR),wheelR:wheelR,contactW:contactW,spin:spin,
+  return {w:W,h:bedOn?(fy-roofY):(2*wheelR),wheelR:wheelR,contactW:contactW,spin:spin,
     mounts:{bed:bedLocal},
     wheels:[wp(-wb,-wheelR),wp(wb,-wheelR)].map(function(p){p.r=wheelR;return p;})};
 };
 
 /* track_slope: 弧长参数化折线轨道（坡形三预设 concave/deg45/ease＋水平段；H=0 全平；收编 exp-road groundY 内联坡画法入库）
- * (x,y)=轨道地面线中心（底面中心锚点）；表面=实心路基+面线（禁材质色块/名字，材质谱=opt.muSegs 纯参数供页面物理）；
+ * (x,y)=轨道地面线中心（底面中心锚点）；F1好看路面=沥青面层8px#6b7280+sin细斑点+白路缘线2px+路肩草绿带；
+ * 坡段 underside=混凝土护坡墙#9aa5b1+斜hatch；水平段路基=双层土色#b9c2cb/#a8b1bb实心；每1m淡tick(opt.tickPx 像素/米缺省80)；
+ * 统一路面无材质色块/名字（μ仅 opt.muSegs 纯参数供页面物理，边界刻痕示分段）；
  * 单源几何 PROPS.track_slope.geom(opt)→{pts:[{s,x,y,theta}]≥200采样,length,at(s)}（局部坐标,锚点相对；页面禁自算坡几何）；
  * geom 只存逻辑 H/shape/len（同参记忆化），像素现算；muSegs/H/shape 改即重算
- * 返回 {length,at(s)世界坐标版}；变体白名单: H/shape/muSegs/len
+ * 返回 {length,at(s)世界坐标版}；变体白名单: H/shape/muSegs/len/tickPx
  */
 var L1_TRACK_SLAB=12,L1_TRACK_MEMO=null;
 function l1trackH(u,H,shape){
@@ -611,22 +682,77 @@ function l1trackH(u,H,shape){
 PROPS.track_slope=function(ctx,x,y,opt){
   opt=opt||{};
   var g=PROPS.track_slope.geom(opt);
-  var pts=g.pts,i;
+  var pts=g.pts,i,p;
+  var N=pts.length-1;
+  function nrm(pt){return {x:-Math.sin(pt.theta),y:Math.cos(pt.theta)};}
   ctx.save();ctx.translate(x,y);
+  /* 坡/平分段：坡段=混凝土护坡墙+斜hatch；水平段=双层土色实心路基+路肩草绿带 */
+  var runs=[],cur=null;
+  for(i=0;i<=N;i++){
+    var steep=Math.abs(pts[i].theta)>0.045;
+    if(!cur||cur.steep!==steep){cur={steep:steep,i0:i,i1:i};runs.push(cur);}else cur.i1=i;
+  }
+  runs.forEach(function(r){
+    var a=r.i0,b=r.i1,ax=pts[a].x,bx=pts[b].x;
+    ctx.beginPath();ctx.moveTo(ax,pts[a].y);
+    for(var k=a+1;k<=b;k++)ctx.lineTo(pts[k].x,pts[k].y);
+    ctx.lineTo(bx,0);ctx.lineTo(ax,0);ctx.closePath();
+    if(r.steep){
+      ctx.fillStyle='#9aa5b1';ctx.fill();
+      ctx.save();ctx.clip();
+      ctx.strokeStyle='rgba(66,76,88,.30)';ctx.lineWidth=2;
+      for(var hx=ax-160;hx<bx+160;hx+=26){ctx.beginPath();ctx.moveTo(hx,14);ctx.lineTo(hx+170,-260);ctx.stroke();}
+      ctx.fillStyle='rgba(255,255,255,.10)';ctx.fillRect(ax-4,-40,bx-ax+8,6);
+      ctx.restore();
+      ctx.strokeStyle='rgba(52,60,70,.45)';ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.moveTo(ax,0);ctx.lineTo(ax,pts[a].y);ctx.moveTo(bx,0);ctx.lineTo(bx,pts[b].y);ctx.stroke();
+    }else{
+      ctx.fillStyle='#b9c2cb';ctx.fill();
+      ctx.save();ctx.clip();
+      ctx.fillStyle='#a8b1bb';ctx.fillRect(ax-6,-6,bx-ax+12,8);
+      ctx.restore();
+      if(bx-ax>26){
+        ctx.beginPath();
+        ctx.moveTo(ax+8,pts[a].y-4.5);ctx.lineTo(bx-8,pts[b].y-4.5);
+        ctx.lineTo(bx-8,pts[b].y-10.5);ctx.lineTo(ax+8,pts[a].y-10.5);ctx.closePath();
+        ctx.fillStyle='#9ec978';ctx.fill();
+        ctx.strokeStyle='rgba(90,130,50,.5)';ctx.lineWidth=1;
+        for(var gx=ax+14;gx<bx-10;gx+=13){
+          var gh=2.5+(Math.sin(gx*0.7)*0.5+0.5)*2.5;
+          ctx.beginPath();ctx.moveTo(gx,pts[a].y-10.5);ctx.lineTo(gx+1.5,pts[a].y-10.5-gh);ctx.stroke();
+        }
+      }
+    }
+  });
+  /* 沥青面层8px＋sin伪随机细斑点 */
   ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
-  for(i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
-  ctx.lineTo(pts[pts.length-1].x,0);ctx.lineTo(pts[0].x,0);ctx.closePath();
-  ctx.fillStyle='#a8b0ba';ctx.fill();
-  ctx.strokeStyle='#6b7684';ctx.lineWidth=1;ctx.stroke();
-  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
-  for(i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
-  ctx.strokeStyle='#3f4650';ctx.lineWidth=4;ctx.lineCap='round';ctx.stroke();
+  for(i=1;i<=N;i++)ctx.lineTo(pts[i].x,pts[i].y);
+  ctx.strokeStyle='#6b7280';ctx.lineWidth=8;ctx.lineCap='round';ctx.stroke();
+  for(i=0;i<=N;i+=2){
+    p=pts[i];var n0=nrm(p);
+    var wob=Math.sin(i*12.9898)*0.6+Math.sin(i*7.13+1.7)*0.4;
+    var off=wob*2.6;
+    ctx.fillStyle=(i%4<2)?'rgba(255,255,255,.15)':'rgba(18,22,28,.20)';
+    ctx.fillRect(p.x+n0.x*off-0.9,p.y+n0.y*off-0.9,1.8,1.8);
+  }
+  /* 白色路缘线2px（面顶边） */
+  ctx.beginPath();
+  for(i=0;i<=N;i++){p=pts[i];var n1=nrm(p);var qx=p.x-n1.x*2.8,qy=p.y-n1.y*2.8;if(i===0)ctx.moveTo(qx,qy);else ctx.lineTo(qx,qy);}
+  ctx.strokeStyle='#f4f7fa';ctx.lineWidth=2;ctx.lineCap='butt';ctx.stroke();
+  /* 每1m淡刻度tick（opt.tickPx 像素/米 缺省80） */
+  var tickPx=opt.tickPx||80;
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;
+  for(var s=tickPx;s<g.length-4;s+=tickPx){
+    p=g.at(s);var n2=nrm(p);
+    ctx.beginPath();ctx.moveTo(p.x+n2.x*0.5,p.y+n2.y*0.5);ctx.lineTo(p.x+n2.x*4.5,p.y+n2.y*4.5);ctx.stroke();
+  }
+  /* muSegs 边界刻痕（下游契约保留） */
   var segs=opt.muSegs||[];
   ctx.strokeStyle='#6b7684';ctx.lineWidth=2;ctx.lineCap='butt';
   segs.forEach(function(sg){
-    var p=g.at(sg.s0);
-    var nx=-Math.sin(p.theta),ny=Math.cos(p.theta);
-    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+nx*9,p.y+ny*9);ctx.stroke();
+    var q=g.at(sg.s0);
+    var nx=-Math.sin(q.theta),ny=Math.cos(q.theta);
+    ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+nx*9,q.y+ny*9);ctx.stroke();
   });
   ctx.restore();
   return {length:g.length,at:function(s){var p=g.at(s);return {x:x+p.x,y:y+p.y,theta:p.theta};}};
@@ -657,10 +783,11 @@ PROPS.track_slope.geom=function(opt){
   return g;
 };
 
-/* rope_marker: 麻绳+握节+红标（轻绳假设；sheet-v1 左上造型；锚点=红标中心）
+/* rope_marker: 麻绳+握节+红布标（轻绳假设；sheet-v1 左上造型F1提样；锚点=红标中心）
  * (x,y)=红标中心（缺省绳水平居中）；opt.len 绳长(缺省320)；opt.ends=[{x,y},{x,y}] 世界坐标两端(给则覆盖len水平缺省)；
- * opt.markerS 0..1 红标弧长位(缺省0.5)；opt.taut 0..1 松↔绷直(静止=1绳直,张力ramp微绷动画页面传)；opt.cut 剪断态=两半各留缺口(两半被拉走由页面积分ends)；opt.cutGap 缺口px
- * 返回 {mounts:{grips:握节世界坐标数组(人物吸附点)},marker:{x,y},ends:[A,B]}；变体白名单: len/ends/markerS/taut/cut/cutGap
+ * opt.markerS 0..1 红标弧长位(缺省0.5)；opt.taut 0..1 松↔绷直(静止=1绳直,张力ramp微绷动画页面传)；opt.cut 剪断态=两半各留缺口(两半被拉走由页面积分ends)；opt.cutGap 缺口px；
+ * opt.flutter 红布微飘相位(缺省0·静态预览给常数)；F1=三股绞纹(sin相位错开)+握节球shaded+红布标飘带
+ * 返回 {mounts:{grips:握节世界坐标数组(人物吸附点)},marker:{x,y},ends:[A,B]}；变体白名单: len/ends/markerS/taut/cut/cutGap/flutter
  */
 PROPS.rope_marker=function(ctx,x,y,opt){
   opt=opt||{};
@@ -673,6 +800,8 @@ PROPS.rope_marker=function(ctx,x,y,opt){
   var ux=(B.x-A.x)/L,uy=(B.y-A.y)/L;
   var nx=-uy,ny=ux;if(ny<0){nx=-nx;ny=-ny;}
   var amp=(1-taut)*L*0.07;
+  var lw0=Math.max(3.4,L*0.015);
+  var fl=opt.flutter||0;
   function pt(t){
     var sag=Math.sin(Math.PI*l1clamp(t,0,1))*amp;
     return {x:A.x+(B.x-A.x)*t+nx*sag,y:A.y+(B.y-A.y)*t+ny*sag};
@@ -682,33 +811,70 @@ PROPS.rope_marker=function(ctx,x,y,opt){
     ctx.quadraticCurveTo(p.x+ux*6*dirOut+nx*14,p.y+ny*14+10,p.x-ux*4*dirOut+nx*26,p.y+ny*26+22);
     ctx.stroke();
   }
-  function run(t0,t1){
-    var n=Math.max(10,Math.ceil(Math.abs(t1-t0)*28));
+  /* 三股绞纹：底股暗+三股sin相位错开 */
+  function strandRun(t0,t1,offFn,style,width){
+    var n=Math.max(14,Math.ceil(Math.abs(t1-t0)*40));
+    ctx.strokeStyle=style;ctx.lineWidth=width;
     ctx.beginPath();
-    for(var i=0;i<=n;i++){var p=pt(t0+(t1-t0)*i/n);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}
+    for(var i=0;i<=n;i++){
+      var t=t0+(t1-t0)*i/n,p=pt(t),o=offFn(t);
+      var qx=p.x+nx*o,qy=p.y+ny*o;
+      if(i===0)ctx.moveTo(qx,qy);else ctx.lineTo(qx,qy);
+    }
     ctx.stroke();
   }
   ctx.save();
-  ctx.strokeStyle='#8a6a3a';ctx.lineWidth=Math.max(3,L*0.013);ctx.lineCap='round';
+  ctx.lineCap='round';
   var cut=!!opt.cut,gt=(opt.cutGap||16)/L;
-  if(!cut){run(0,1);curl(pt(0),-1);curl(pt(1),1);}
-  else{run(0,Math.max(0,m-gt));curl(pt(0),-1);run(Math.min(1,m+gt),1);curl(pt(1),1);}
+  var segList=cut?[[0,Math.max(0,m-gt)],[Math.min(1,m+gt),1]]:[[0,1]];
+  segList.forEach(function(sg){
+    if(sg[1]<=sg[0])return;
+    strandRun(sg[0],sg[1],function(){return 0;},'#6d5330',lw0*1.05);
+    strandRun(sg[0],sg[1],function(t){return Math.sin(t*L*0.10)*lw0*0.34;},'#c9a86a',lw0*0.45);
+    strandRun(sg[0],sg[1],function(t){return Math.sin(t*L*0.10+2.094)*lw0*0.34;},'#a9834f',lw0*0.45);
+    strandRun(sg[0],sg[1],function(t){return Math.sin(t*L*0.10+4.188)*lw0*0.34;},'#8a6a3a',lw0*0.45);
+  });
+  ctx.strokeStyle='#8a6a3a';ctx.lineWidth=Math.max(2.4,lw0*0.8);
+  if(!cut){curl(pt(0),-1);curl(pt(1),1);}
+  else{curl(pt(0),-1);curl(pt(1),1);}
+  /* 握节球 shaded */
   var grips=[];
   for(var k=0;k<=8;k++)grips.push(pt(k/8));
-  ctx.fillStyle='#c9a23f';ctx.strokeStyle='#8a6a3a';ctx.lineWidth=1.4;
-  grips.forEach(function(gp){l1circ(ctx,gp.x,gp.y,Math.max(4,L*0.017));ctx.fill();ctx.stroke();});
+  var gr0=Math.max(3.5,L*0.012);
+  grips.forEach(function(gp){
+    var rg=ctx.createRadialGradient(gp.x-gr0*0.35,gp.y-gr0*0.4,gr0*0.15,gp.x,gp.y,gr0);
+    rg.addColorStop(0,'#e8c877');rg.addColorStop(0.6,'#c9a23f');rg.addColorStop(1,'#7d5f28');
+    ctx.fillStyle=rg;l1circ(ctx,gp.x,gp.y,gr0);ctx.fill();
+    ctx.strokeStyle='rgba(60,40,10,.55)';ctx.lineWidth=1;l1circ(ctx,gp.x,gp.y,gr0);ctx.stroke();
+  });
+  /* 红布标：菱形结+微飘布尾 */
   var M=pt(m);
   if(!cut){
     var ms=Math.max(9,L*0.045);
-    ctx.fillStyle='#d92b2b';
+    var wv=Math.sin(fl*2.1)*ms*0.22,wv2=Math.sin(fl*2.1+1.3)*ms*0.26;
+    ctx.fillStyle='#b3221c';
+    ctx.beginPath();
+    ctx.moveTo(M.x-ms*0.10,M.y+ms*0.55);
+    ctx.quadraticCurveTo(M.x+wv*0.6,M.y+ms*1.15,M.x+wv2,M.y+ms*1.62);
+    ctx.lineTo(M.x+ms*0.42+wv2,M.y+ms*1.42);
+    ctx.quadraticCurveTo(M.x+ms*0.30+wv*0.5,M.y+ms*0.95,M.x+ms*0.22,M.y+ms*0.45);
+    ctx.closePath();ctx.fill();
+    var fg=ctx.createLinearGradient(M.x-ms,M.y-ms,M.x+ms,M.y+ms);
+    fg.addColorStop(0,'#e8443a');fg.addColorStop(1,'#c02620');
+    ctx.fillStyle=fg;
     ctx.beginPath();ctx.moveTo(M.x,M.y-ms);ctx.lineTo(M.x+ms*0.72,M.y);ctx.lineTo(M.x,M.y+ms);ctx.lineTo(M.x-ms*0.72,M.y);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(120,20,16,.6)';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.35)';
+    ctx.beginPath();ctx.moveTo(M.x,M.y-ms*0.72);ctx.lineTo(M.x+ms*0.34,M.y-ms*0.24);ctx.lineTo(M.x,M.y-ms*0.05);ctx.lineTo(M.x-ms*0.20,M.y-ms*0.30);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#7d1512';l1circ(ctx,M.x,M.y,ms*0.16);ctx.fill();
   }
   ctx.restore();
   return {mounts:{grips:grips},marker:M,ends:[A,B]};
 };
 
-/* person_adult: 成人矢量人偶（sheet-v1 右上造型·非写实几何·禁搬PhET；体型质量参数=3×person_side男孩）
+/* person_adult: 成人矢量人偶（sheet-v1 右上造型F1提样·非写实几何·禁搬PhET；体型质量参数=3×person_side男孩）
  * (x,y)=双足地面中心（底面中心锚点）；opt.pose='idle'微呼吸(opt.t相位)|'pull'后倾蹬地|'slip'碎步打滑；opt.team='red'|'blue' 队色；opt.dir 1朝右/-1朝左；opt.scale 倍率(基准高250)
+ * F1=肢体双色shaded(主色+暗侧)+队服双条纹+头部朝向点+握拳手；比例=3×男孩不变
  * 返回 {h,hand:{x,y}世界坐标握手点(绳端吸附),dir}；变体白名单: pose/team/dir/scale/t
  */
 PROPS.person_adult=function(ctx,x,y,opt){
@@ -717,6 +883,7 @@ PROPS.person_adult=function(ctx,x,y,opt){
   var dir=opt.dir===-1?-1:1;
   var pose=opt.pose||'idle';
   var col=opt.team==='blue'?'#2f6fd0':'#d43a2f';
+  var colD=l1shade(col,-62),colL=l1shade(col,26);
   var t=opt.t||0;
   var breath=(pose==='idle')?Math.sin(t*2.2)*h*0.006:0;
   var hipY=-h*0.46,neckY=-h*0.80+breath,headR=h*0.085;
@@ -730,28 +897,59 @@ PROPS.person_adult=function(ctx,x,y,opt){
   if(pose==='slip'){kneeF={x:(fFoot.x)*0.5+h*0.02,y:hipY*0.5};kneeB={x:bFoot.x-h*0.03,y:hipY*0.42};}
   else{kneeF={x:(fFoot.x)/2+h*0.05,y:hipY*0.5};kneeB={x:(bFoot.x)/2-h*0.04,y:hipY*0.5};}
   var lw=h*0.055;
+  /* 双色肢体：暗侧打底+主色偏亮芯 */
+  function limb(pts2,width,main,dark){
+    ctx.strokeStyle=dark||colD;ctx.lineWidth=width;
+    ctx.beginPath();ctx.moveTo(pts2[0].x,pts2[0].y);
+    for(var i=1;i<pts2.length;i++)ctx.lineTo(pts2[i].x,pts2[i].y);
+    ctx.stroke();
+    ctx.strokeStyle=main||col;ctx.lineWidth=width*0.66;
+    ctx.beginPath();ctx.moveTo(pts2[0].x-width*0.13,pts2[0].y-width*0.13);
+    for(var j=1;j<pts2.length;j++)ctx.lineTo(pts2[j].x-width*0.13,pts2[j].y-width*0.13);
+    ctx.stroke();
+  }
   ctx.save();
   ctx.translate(x,y);ctx.scale(dir,1);
   ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.strokeStyle=col;ctx.lineWidth=lw;
-  ctx.beginPath();ctx.moveTo(0,hipY);ctx.lineTo(kneeB.x,kneeB.y);ctx.lineTo(bFoot.x,bFoot.y);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(0,hipY);ctx.lineTo(kneeF.x,kneeF.y);ctx.lineTo(fFoot.x,fFoot.y);ctx.stroke();
-  ctx.fillStyle=l1shade(col,-70);
-  [fFoot,bFoot].forEach(function(ft){ctx.fillRect(ft.x-h*0.03,ft.y-h*0.045,h*0.15,h*0.045);});
-  ctx.lineWidth=lw*1.3;
-  ctx.beginPath();ctx.moveTo(0,hipY);ctx.lineTo(neckX,neckY);ctx.stroke();
+  /* 远侧腿+臂先画（压暗） */
+  limb([{x:0,y:hipY},{x:kneeB.x,y:kneeB.y},{x:bFoot.x,y:bFoot.y}],lw,l1shade(col,-26),l1shade(col,-84));
   var shX=neckX*0.9,shY=neckY+h*0.03;
-  ctx.globalAlpha=0.8;ctx.lineWidth=lw;
-  ctx.beginPath();ctx.moveTo(shX,shY);ctx.lineTo(hand2X,hand2Y);ctx.stroke();
+  ctx.globalAlpha=0.9;
+  limb([{x:shX,y:shY},{x:hand2X,y:hand2Y}],lw,l1shade(col,-26),l1shade(col,-84));
   ctx.globalAlpha=1;
-  ctx.beginPath();ctx.moveTo(shX,shY);ctx.lineTo(handX,handY);ctx.stroke();
-  ctx.fillStyle=col;l1circ(ctx,headC.x,headC.y,headR);ctx.fill();
+  /* 近侧腿 */
+  limb([{x:0,y:hipY},{x:kneeF.x,y:kneeF.y},{x:fFoot.x,y:fFoot.y}],lw);
+  /* 鞋：双色shaded+鞋底高光 */
+  [fFoot,bFoot].forEach(function(ft){
+    ctx.fillStyle=l1shade(col,-90);ctx.fillRect(ft.x-h*0.03,ft.y-h*0.045,h*0.15,h*0.045);
+    ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(ft.x-h*0.03,ft.y-h*0.012,h*0.15,h*0.012);
+  });
+  /* 躯干双色 */
+  limb([{x:0,y:hipY},{x:neckX,y:neckY}],lw*1.3);
+  /* 队服双条纹（垂直躯干轴） */
+  var tdx=neckX-0,tdy=neckY-hipY,tl=Math.hypot(tdx,tdy)||1;
+  var px2=-tdy/tl,py2=tdx/tl;
+  [0.42,0.58].forEach(function(f2){
+    var cx2=tdx*f2,cy2=hipY+tdy*f2;
+    ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=lw*0.26;
+    ctx.beginPath();ctx.moveTo(cx2-px2*lw*0.62,cy2-py2*lw*0.62);ctx.lineTo(cx2+px2*lw*0.62,cy2+py2*lw*0.62);ctx.stroke();
+  });
+  /* 近侧臂+握拳 */
+  limb([{x:shX,y:shY},{x:handX,y:handY}],lw);
+  ctx.fillStyle=colL;l1circ(ctx,handX,handY,lw*0.52);ctx.fill();
+  ctx.strokeStyle=colD;ctx.lineWidth=1.2;l1circ(ctx,handX,handY,lw*0.52);ctx.stroke();
+  ctx.fillStyle=l1shade(col,-26);l1circ(ctx,hand2X,hand2Y,lw*0.48);ctx.fill();
+  /* 头+朝向点 */
+  var hg=ctx.createRadialGradient(headC.x-headR*0.3,headC.y-headR*0.35,headR*0.2,headC.x,headC.y,headR);
+  hg.addColorStop(0,colL);hg.addColorStop(1,col);
+  ctx.fillStyle=hg;l1circ(ctx,headC.x,headC.y,headR);ctx.fill();
+  ctx.fillStyle='#20262e';l1circ(ctx,headC.x+headR*0.45,headC.y-headR*0.08,headR*0.13);ctx.fill();
   ctx.restore();
   return {h:h,dir:dir,hand:{x:x+dir*handX,y:y+handY}};
 };
 
-/* stop_block: 梯形挡块（sheet-v1 左下造型；顶面斜面迎车2.5D；碰撞=页面事件脉冲,件只画本体不变形）
- * (x,y)=底面中心；opt.w 底宽(缺省120)/opt.h 高(缺省90)
+/* stop_block: 梯形挡块（sheet-v1 左下造型F1提样；顶面斜面迎车2.5D；碰撞=页面事件脉冲,件只画本体不变形）
+ * (x,y)=底面中心；opt.w 底宽(缺省120)/opt.h 高(缺省90)；F1=迎车斜面黄黑hazard条纹+顶面橡胶垫+螺栓shaded
  * 返回 {w,h,faceX:迎车斜面底端x}；变体白名单: w/h
  */
 PROPS.stop_block=function(ctx,x,y,opt){
@@ -760,19 +958,54 @@ PROPS.stop_block=function(ctx,x,y,opt){
   var dxo=PROPS.P25.dx*h*0.5,dyo=PROPS.P25.dy*h*0.5;
   var tx=-w/2+w*0.45;
   ctx.save();
-  ctx.fillStyle='#9aa6b4';
+  ctx.translate(x,y);
+  /* 顶面橡胶垫 */
+  ctx.fillStyle='#343b43';
   ctx.beginPath();ctx.moveTo(tx,-h);ctx.lineTo(w/2,-h);ctx.lineTo(w/2+dxo,-h+dyo);ctx.lineTo(tx+dxo,-h+dyo);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#6b7684';
+  ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(tx,-h);ctx.lineTo(w/2,-h);ctx.stroke();
+  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(tx+dxo,-h+dyo);ctx.lineTo(w/2+dxo,-h+dyo);ctx.stroke();
+  /* 正面钢体渐变 */
+  var fg=ctx.createLinearGradient(-w/2,0,w/2,-h);
+  fg.addColorStop(0,'#5f6b78');fg.addColorStop(0.5,'#7b8794');fg.addColorStop(1,'#697582');
+  ctx.fillStyle=fg;
   ctx.beginPath();ctx.moveTo(-w/2,0);ctx.lineTo(tx,-h);ctx.lineTo(w/2,-h);ctx.lineTo(w/2,0);ctx.closePath();ctx.fill();
-  ctx.strokeStyle='#4b5563';ctx.lineWidth=1.2;ctx.stroke();
-  ctx.fillStyle='#3f4650';
-  for(var i=0;i<3;i++)l1circ(ctx,w*0.06+i*w*0.14,-h*0.42,Math.max(2.5,w*0.028));ctx.fill();
+  /* 迎车斜面黄黑hazard条纹（斜面斜带内竖条纹） */
+  ctx.save();
+  ctx.beginPath();ctx.moveTo(-w/2,0);ctx.lineTo(tx,-h);ctx.lineTo(w/2,-h);ctx.lineTo(w/2,0);ctx.closePath();ctx.clip();
+  var ex=tx-(-w/2),ey=-h-0,el=Math.hypot(ex,ey)||1;
+  var eU={x:ex/el,y:ey/el};
+  var mV={x:-eU.y,y:eU.x};
+  if(mV.x<0){mV.x=-mV.x;mV.y=-mV.y;}
+  ctx.beginPath();
+  ctx.moveTo(-w/2,0);ctx.lineTo(tx,-h);
+  ctx.lineTo(tx+mV.x*h*0.5,-h+mV.y*h*0.5);ctx.lineTo(-w/2+mV.x*h*0.5,mV.y*h*0.5);
+  ctx.closePath();ctx.clip();
+  var band=w*0.14;
+  for(var xx=-w/2,ki=0;xx<w/2;xx+=band*2,ki++){
+    ctx.fillStyle='#f2c200';ctx.fillRect(xx,-h-4,band,h+8);
+    ctx.fillStyle='#262b33';ctx.fillRect(xx+band,-h-4,band,h+8);
+  }
+  ctx.fillStyle='rgba(255,255,255,.10)';ctx.fillRect(-w/2,-h,w,h*0.5);
+  ctx.restore();
+  ctx.strokeStyle='#3d4550';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(-w/2,0);ctx.lineTo(tx,-h);ctx.lineTo(w/2,-h);ctx.lineTo(w/2,0);ctx.closePath();ctx.stroke();
+  /* 螺栓shaded */
+  for(var i=0;i<3;i++){
+    var bx2=w*0.06+i*w*0.14,by2=-h*0.42,br=Math.max(2.5,w*0.028);
+    var bg=ctx.createRadialGradient(bx2-br*0.35,by2-br*0.4,br*0.15,bx2,by2,br);
+    bg.addColorStop(0,'#e6ebf0');bg.addColorStop(0.55,'#9aa5b1');bg.addColorStop(1,'#3f4650');
+    ctx.fillStyle=bg;l1circ(ctx,bx2,by2,br);ctx.fill();
+    ctx.strokeStyle='rgba(20,25,32,.6)';ctx.lineWidth=1;l1circ(ctx,bx2,by2,br);ctx.stroke();
+  }
   ctx.restore();
   return {w:w,h:h,faceX:x-w/2};
 };
 
-/* speedo_probe: 测速仪探针（sheet-v1 右下造型；表盘指针∝v＋吸盘座＋探针杆；拖拽吸附轨道s由页面）
+/* speedo_probe: 测速仪探针（sheet-v1 右下造型F1提样；表盘指针∝v＋吸盘座＋探针杆；拖拽吸附轨道s由页面）
  * (x,y)=吸盘底面中心；opt.v 读数(缺省0)；opt.vmax 满量程(缺省2)；opt.hold=true 保留末次读数态=橙环标记；opt.r 表盘半径(缺省46)
+ * F1=铬合金表圈双环+玻璃高光弧+指针带投影+刻度数字0..vmax+吸盘座shaded；
  * 指针一阶滞后平滑由页面驱动(件按传入v直画)；返回 {r,frac,needle:{x,y},dial:{x,y}}；变体白名单: v/vmax/hold/r
  */
 PROPS.speedo_probe=function(ctx,x,y,opt){
@@ -786,28 +1019,60 @@ PROPS.speedo_probe=function(ctx,x,y,opt){
   var nxp=Math.sin(na),nyp=-Math.cos(na);
   var axp=Math.sin(Math.PI/4),ayp=-Math.cos(Math.PI/4);
   ctx.save();
-  ctx.fillStyle='#8fa0b3';
+  ctx.translate(x,y);
+  /* 吸盘座shaded */
+  var sg=ctx.createLinearGradient(0,-r*0.75,0,-r*0.45);
+  sg.addColorStop(0,'#cfd7de');sg.addColorStop(0.5,'#8fa0b3');sg.addColorStop(1,'#6d7d8f');
+  ctx.fillStyle=sg;
   ctx.fillRect(-r*0.42,-r*0.75,r*0.84,r*0.30);
   ctx.beginPath();ctx.arc(0,-r*0.45,r*0.42,0,Math.PI);ctx.fill();
-  ctx.fillStyle='#e8ebef';l1circ(ctx,0,cy,r);ctx.fill();
-  ctx.strokeStyle='#3f4650';ctx.lineWidth=Math.max(3,r*0.09);l1circ(ctx,0,cy,r);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(-r*0.36,-r*0.72,r*0.20,r*0.06);
+  ctx.strokeStyle='rgba(40,50,62,.5)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(0,-r*0.45,r*0.42,0,Math.PI);ctx.stroke();
+  /* 表盘底+铬合金表圈双环 */
+  var dg=ctx.createRadialGradient(-r*0.3,cy-r*0.35,r*0.15,0,cy,r);
+  dg.addColorStop(0,'#f6f8fa');dg.addColorStop(0.75,'#e8ebef');dg.addColorStop(1,'#d3d9df');
+  ctx.fillStyle=dg;l1circ(ctx,0,cy,r);ctx.fill();
+  var bz=ctx.createLinearGradient(-r,cy-r,r,cy+r);
+  bz.addColorStop(0,'#f2f5f8');bz.addColorStop(0.45,'#9aa5b1');bz.addColorStop(0.7,'#e2e7ec');bz.addColorStop(1,'#7c8996');
+  ctx.strokeStyle=bz;ctx.lineWidth=Math.max(3.4,r*0.11);l1circ(ctx,0,cy,r*1.0);ctx.stroke();
+  ctx.strokeStyle='#6b7684';ctx.lineWidth=Math.max(1.4,r*0.035);l1circ(ctx,0,cy,r*0.90);ctx.stroke();
+  /* 刻度+数字0..vmax */
   ctx.strokeStyle='#5b6672';ctx.lineWidth=Math.max(1.4,r*0.045);
   ctx.beginPath();
   for(var i=0;i<=12;i++){
     var a=(-120+240*i/12)*Math.PI/180;
     var sx=Math.sin(a),cyv=-Math.cos(a);
-    ctx.moveTo(tickX(sx,r*0.78),cy+cyv*r*0.78);ctx.lineTo(tickX(sx,r*0.92),cy+cyv*r*0.92);
+    var maj=(i%3===0);
+    ctx.moveTo(tickX(sx,r*(maj?0.74:0.80)),cy+cyv*r*(maj?0.74:0.80));ctx.lineTo(tickX(sx,r*0.92),cy+cyv*r*0.92);
   }
   ctx.stroke();
+  for(var j=0;j<=12;j+=3){
+    var a2=(-120+240*j/12)*Math.PI/180;
+    var sx2=Math.sin(a2),cyv2=-Math.cos(a2);
+    var val=Math.round(vmax*j/12*100)/100;
+    l1txt(ctx,String(val),tickX(sx2,r*0.56),cy+cyv2*r*0.56,'#4a5560',Math.max(8,r*0.22),'center');
+  }
+  /* 玻璃高光弧 */
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=Math.max(2,r*0.13);ctx.lineCap='round';
+  ctx.beginPath();ctx.arc(0,cy,r*0.70,-2.55,-1.35);ctx.stroke();
   if(opt.hold){
     ctx.strokeStyle='#f08c00';ctx.lineWidth=Math.max(2,r*0.07);
     ctx.beginPath();ctx.arc(0,cy,r*1.10,na-Math.PI/2-0.10,na-Math.PI/2+0.10);ctx.stroke();
   }
+  /* 指针带投影+尾配重 */
+  ctx.strokeStyle='rgba(30,35,45,.28)';ctx.lineWidth=Math.max(2.4,r*0.07);
+  ctx.beginPath();ctx.moveTo(nxp*r*0.05+r*0.04,cy+nyp*r*0.05+r*0.05);ctx.lineTo(nxp*r*0.74+r*0.04,cy+nyp*r*0.74+r*0.05);ctx.stroke();
   ctx.strokeStyle='#d92b2b';ctx.lineWidth=Math.max(2.4,r*0.07);ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(0,cy);ctx.lineTo(nxp*r*0.74,cy+nyp*r*0.74);ctx.stroke();
-  ctx.fillStyle='#3f4650';l1circ(ctx,0,cy,r*0.10);ctx.fill();
-  ctx.strokeStyle='#3f4650';ctx.lineWidth=Math.max(2,r*0.05);
+  ctx.beginPath();ctx.moveTo(-nxp*r*0.20,cy-nyp*r*0.20);ctx.lineTo(nxp*r*0.74,cy+nyp*r*0.74);ctx.stroke();
+  var hg2=ctx.createRadialGradient(-r*0.03,cy-r*0.03,r*0.02,0,cy,r*0.12);
+  hg2.addColorStop(0,'#8b96a2');hg2.addColorStop(1,'#2b323b');
+  ctx.fillStyle=hg2;l1circ(ctx,0,cy,r*0.10);ctx.fill();
+  /* 探针杆+小环 */
+  ctx.strokeStyle='#5b6672';ctx.lineWidth=Math.max(2,r*0.05);
   ctx.beginPath();ctx.moveTo(axp*r*0.98,cy+ayp*r*0.98);ctx.lineTo(axp*r*1.5,cy+ayp*r*1.5);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=Math.max(0.8,r*0.016);
+  ctx.beginPath();ctx.moveTo(axp*r*1.02,cy+ayp*r*1.02-r*0.02);ctx.lineTo(axp*r*1.46,cy+ayp*r*1.46-r*0.02);ctx.stroke();
   ctx.fillStyle='#e8ebef';l1circ(ctx,axp*r*1.58,cy+ayp*r*1.58,r*0.10);ctx.fill();
   ctx.strokeStyle='#3f4650';ctx.lineWidth=Math.max(1.6,r*0.04);l1circ(ctx,axp*r*1.58,cy+ayp*r*1.58,r*0.10);ctx.stroke();
   ctx.restore();
