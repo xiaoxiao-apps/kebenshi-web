@@ -1,5 +1,9 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
-   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）：
+   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）：
+   D10 轮6：case5 改拉停意向状态机（setPull(truthy)＝拉意向pulling助匀速±V_PULL·表针μ_k·N；setPull(null)＝停意向coasting摩擦滑行停——
+     弹簧张力hookX模型已废·__exp.vpull()单源断言）；case6 新增砝码锚硬断言（堆中心x∈cart_bed mounts.plateCenter板中点±2px·排除驾驶室）；
+     case3/4b 碰撞参考点改前轮最前缘x（轮心+轮半径·轮6#1）边沿语义不变；case1 无尽头墙（轮6#4）不影响onFlat断言；
+     坡=0 μ锁0.05（轮6#6）：case4a/5 setMu在setH(0)之后调用＝直接写S.mu/MU_SEGS（__exp.setMu不走滑杆disabled路径·语义照旧）。
    ①刹车删除（轮2#4）：case3 brake-edge → stopblock-edge（拖出式挡块撞停＝急停边沿·brakeStop/hasBraked 由挡块急停承载）；
    ②撞块前飞硬断言（轮2#10）：脱离后 0.3s 砝码水平位移 >0.2m（禁只断言脉冲标志——废标志位假绿）；碰撞响应顺序＝先捕获车v_pre→
      砝码vx=v_pre、vy=0、freeze=0→重力抛物线→车v=0；启动加速脱离留原地分支保留（4a）；
@@ -159,20 +163,19 @@
     };
   }
 
-  /* ---------- case 5 匀速判定边沿（uniform-pull-edge·P8/D6⑧）：手跟随匀速拉→uniform 建立恰一次＋读数=摩擦；破坏拉力→即塌 ---------- */
+  /* ---------- case 5 匀速判定边沿（uniform-pull-edge·P8/D6⑧·轮6#10改拉停意向状态机）：拉意向→助匀速+V_PULL→uniform建立恰一次＋表针=μ_k·N；松手停意向→即塌 ---------- */
   function caseUniformPullEdge(x) {
     x.reset(); x.blockClear();
     x.setH(0); x.setMu(0.10, 0.30); x.setWeights(0); x.setJ(2.4);
     var r = edgeRunner(x);
     x.start();                                                   // 轮5#6：有限时长推力0.3s（F=J/0.3=8N）→推毕 v ≈ J/m − μg·0.3 = 2.4−0.88 ≈ 1.52 m/s
-    var f = 0.30 * 1.0 * 9.8;                                    // 滑动摩擦 = μmg = 2.94 N
-    r.step(0.35);                                                // 等推窗结束才挂钩（防推力与拉力叠加抬高匀速速度）
-    x.setPull(f);
+    var f = 0.30 * 1.0 * 9.8;                                    // 轮6#10：拉意向表针＝μ_k·N = 2.94 N（弹簧张力模型已废）
+    r.step(0.35);                                                // 等推窗结束才进拉意向（防推力与拉力叠加抬高匀速速度）
+    x.setPull(1);                                                // 拉意向＝pulling：助匀速±V_PULL（鼠标快慢不决定速度）
     var uniRise = 0, uniFall = 0, lastU = false;
-    /* 建立段：手跟随小步重锚（0.004s≈1子步·防弹簧锯齿 ΔF=K·v·dt 超 |a| 阈）跑 0.9s > T_UNI=0.5s */
-    for (var i = 0; i < 225; i++) {
-      r.step(0.004);
-      x.setPull(f);                                              // 手跟随：保持张力=摩擦（模拟用户匀速拖测力计）
+    /* 建立段：a=0（运动学给定匀速）→ |a|<A_UNI 持续 T_UNI=0.5s → uniform 建立恰一次 */
+    for (var i = 0; i < 150; i++) {
+      r.step(0.01);
       var u = !!x.RS.uniform;
       if (u && !lastU) uniRise++;
       if (!u && lastU) uniFall++;
@@ -180,22 +183,37 @@
     }
     var c = r.counts();
     var riseOk = uniRise === 1 && uniFall === 0 && (c.uniformPull || 0) === 1 && x.RS.hasUniformPull === true;
-    var readOk = Math.abs(x.RS.pullF - f) < 0.2 && Math.abs(x.RS.v - 1.5) < 0.2;   // 读数稳=摩擦·速度近似恒定
-    /* 破坏段：拉力骤减 → |a|≥阈 → uniform 塌落（判定边沿双向） */
-    x.setPull(0.5);
+    var readOk = Math.abs(x.RS.pullF - f) < 0.2 && Math.abs(x.RS.v - x.vpull()) < 0.2;   // 表针稳=μ_k·N·速度=助匀速V_PULL单源
+    /* 破坏段：松手＝停意向coasting → F=0摩擦滑行减速 → |a|≥阈 → uniform 塌落（判定边沿双向） */
+    x.setPull(null);
     for (var j = 0; j < 50; j++) {
-      r.step(0.004);
+      r.step(0.01);
       var u2 = !!x.RS.uniform;
       if (!u2 && lastU) uniFall++;
       lastU = u2;
     }
     var fallOk = uniFall === 1 && x.RS.uniform === false;
-    x.setPull(null);                                             // 松钩归零
     return {
       ok: riseOk && readOk && fallOk,
       detail: 'uniRise=' + uniRise + ' uniformPull=' + (c.uniformPull || 0) + ' hasUniformPull=' + x.RS.hasUniformPull +
-        ' 读数=' + x.RS.pullF + 'N(摩擦' + f.toFixed(2) + ') v=' + x.RS.v + ' uniFall=' + uniFall
+        ' 表针=' + x.RS.pullF + 'N(μ_k·N=' + f.toFixed(2) + ') v=' + x.RS.v + '(V_PULL=' + x.vpull() + ') uniFall=' + uniFall
     };
+  }
+
+  /* ---------- case 6 砝码锚=后拖板跨度中点（轮6#11）：硬断言砝码堆中心x∈板中点±2px（cart_bed append-only mounts.plateCenter契约·排除驾驶室·≠全幅板中mounts.bed） ---------- */
+  function casePlateCenter(x) {
+    x.reset(); x.blockClear();
+    x.setH(0); x.setMu(0.10, 0.30); x.setWeights(2);
+    x.step(0.05);                                                // __exp.step末调drawCarAndWeights→S.bedMount=mounts.plateCenter刷新
+    var st = x.S, w0 = x.world(st.car.sp);
+    var oc = document.createElement('canvas').getContext('2d');
+    var ret = PROPS.cart_bed(oc, w0.x, w0.y, { bed: false, angle: w0.theta, scale: x.L.cartScale });   // 契约单源：同位姿离屏重调取plateCenter
+    var pc = ret.mounts.plateCenter;
+    var dx = st.bedMount ? Math.abs(st.bedMount.x - pc.x) : 999;
+    var dy = st.bedMount ? Math.abs(st.bedMount.y - pc.y) : 999;
+    var offBed = Math.abs(pc.x - ret.mounts.bed.x);              // 板中点排除驾驶室：与全幅板中偏移≈33sc>0（若页面仍用bed此值不参与但dx断言必红）
+    var ok = dx <= 2 && dy <= 2 && st.wN === 2 && offBed > 10;
+    return { ok: ok, detail: '堆中心Δx=' + dx.toFixed(2) + 'px(须≤2) Δy=' + dy.toFixed(2) + 'px wN=' + st.wN + ' 板中点−全幅板中=' + offBed.toFixed(1) + 'px' };
   }
 
   /* ---------- 电池 ---------- */
@@ -209,7 +227,8 @@
       { id: 'probe-drag-hold', name: '拖探针持触·长窗口', fn: caseProbeDragHold },
       { id: 'stopblock-edge', name: '挡块急停边沿（原brake-edge·D6④）', fn: caseStopblockEdge },
       { id: 'detach-edge', name: '脱离边沿（留原地＋撞块前飞Δx硬断言）', fn: caseDetachEdge },
-      { id: 'uniform-pull-edge', name: '匀速判定边沿（P8建立＋破坏）', fn: caseUniformPullEdge }
+      { id: 'uniform-pull-edge', name: '匀速判定边沿（轮6#10意向状态机建立＋破坏）', fn: caseUniformPullEdge },
+      { id: 'plate-center', name: '砝码锚=后拖板跨度中点±2px（轮6#11）', fn: casePlateCenter }
     ],
     run: function () {
       var x = window.__exp;

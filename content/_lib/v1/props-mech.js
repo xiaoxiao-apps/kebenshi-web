@@ -520,62 +520,79 @@ PROPS.meter_side.IMG=L1_METER_IMG;
 PROPS.meter_side.G={MB:L1_MB,TAB_WF:L1_TAB_WF,TAB_HF:L1_TAB_HF,HOLE_YF:L1_HOLE_YF,HOLE_RF:L1_HOLE_RF,WIRE_U:L1_WIRE_U,slot:l1meterSlot};
 PROPS.meter_side.onLoad=function(cb){L1_METER_CBS.push(cb);};
 
-/* D9轮5#8 append-only：meter_side 横放variant本体（程序绘制·不贴图——sprite数字旋转即倒字，横放要求刻度沿x文字正立）
- * (x,y)=本体中轴中心；opt.bodyH=本体长（横放语义）；opt.dir=+1 环左钩右／-1 镜像（随拉向翻转）；opt.r/range/flash/blRef 同竖放；
- * 全要素横排版：吊环／壳体／白底刻度条(0..range大刻度带正立数字+小刻度)／红指针／拉杆+伸出ext(=extF同式·长语义)／侧向U钩／超限红闪 */
+/* D9轮5#8 append-only：meter_side 横放variant本体（D10轮6#9重写：竖放同造型旋转90°——管身/刻度/挂钩与竖放sprite比例一致·文字正立·废胶囊新造型）
+ * (x,y)=本体中轴中心；opt.bodyH=本体长（横放语义）；opt.dir=+1 环左钩右／-1 镜像（双向随拖向翻转）；opt.r/range/flash/blRef 同竖放；
+ * 比例契约＝竖放件同源：管身厚=长×165/800（sprite宽高比）·刻度带 zero=0.4501..five=0.9024（自环端量起·L1_MB同值）·20分格整值大刻度正立数字·
+ * 红指针横贯刻度槽·拉杆伸出ext=extF同式·挂片tab（TAB_WF/TAB_HF同值旋转90°）＋孔＋U形钩丝·超限红闪；程序绘制不贴图（sprite数字旋转即倒字） */
 function l1meterH(ctx,x,y,opt){
   var len=opt.bodyH||260,range=opt.range||5,r=opt.r||0,flash=opt.flash||0;
   var dir=opt.dir===-1?-1:1;
   var blRef=opt.blRef||len;
-  var th=Math.round(len*0.20);                    /* 本体厚（竖放宽长比165/800≈0.206同族） */
+  var MB=L1_MB;
+  var th=Math.round(len*165/800);                   /* 管身厚＝竖放sprite宽高比165/800同族（同造型旋转90°） */
   var half=len/2;
   var ext=len*(1-86/blRef)*l1clamp(r,0,range)/range;   /* 拉杆伸出（extF同式·bodyH=长语义） */
-  var stripL=len*0.60;
-  function PX(u){return x+dir*(-stripL/2+stripL*u);}   /* 值分数u→世界x（0在环端·range在钩端·dir翻转） */
+  function PX(u){return x+dir*(-half+len*u);}       /* 自环端量起的分数u→世界x（dir翻转镜像） */
+  var u0=MB.zero,u1=MB.five;                        /* 刻度带界（竖放L1_MB同值·zero..five） */
+  var stripX0=PX(u0),stripX1=PX(u1);
+  var stripTop=y-th*0.24,stripH=th*0.42;
   ctx.save();
-  /* 壳体（横放圆角胶囊·钢灰渐变沿厚） */
+  /* 管身（竖放sprite同族矩形壳体·小圆角·钢灰渐变沿厚——废胶囊） */
   var bg=ctx.createLinearGradient(0,y-th/2,0,y+th/2);
-  bg.addColorStop(0,'#eef1f4');bg.addColorStop(0.5,'#d4dae1');bg.addColorStop(1,'#b7c0ca');
-  ctx.fillStyle=bg;l1rr(ctx,x-half,y-th/2,len,th,th*0.35);ctx.fill();
-  ctx.strokeStyle='#6b7684';ctx.lineWidth=1.2;l1rr(ctx,x-half,y-th/2,len,th,th*0.35);ctx.stroke();
-  /* 刻度条白底（沿x） */
+  bg.addColorStop(0,'#f2f5f8');bg.addColorStop(0.45,'#d8dee5');bg.addColorStop(1,'#aab4bf');
+  ctx.fillStyle=bg;l1rr(ctx,x-half,y-th/2,len,th,Math.min(4,th*0.08));ctx.fill();
+  ctx.strokeStyle='#5f6b78';ctx.lineWidth=1.2;l1rr(ctx,x-half,y-th/2,len,th,Math.min(4,th*0.08));ctx.stroke();
+  /* 刻度带白底（zero..five·竖放分度定位槽同值） */
   ctx.fillStyle='#fbfcfd';
-  ctx.fillRect(Math.min(PX(0),PX(1)),y-th*0.30,stripL,th*0.46);
+  ctx.fillRect(Math.min(stripX0,stripX1),stripTop,Math.abs(stripX1-stripX0),stripH);
   ctx.strokeStyle='#94a3b8';ctx.lineWidth=1;
-  ctx.strokeRect(Math.min(PX(0),PX(1)),y-th*0.30,stripL,th*0.46);
-  /* 刻度线＋正立数字（0..range·20分格·整值大刻度） */
-  var fs=Math.max(8,Math.round(th*0.22));
+  ctx.strokeRect(Math.min(stripX0,stripX1),stripTop,Math.abs(stripX1-stripX0),stripH);
+  /* 刻度线＋正立数字（0..range·20分格·整值大刻度——文字不随dir镜像恒正立） */
+  var fs=Math.max(8,Math.round(th*0.24));
   ctx.font='600 '+fs+'px -apple-system,"PingFang SC",sans-serif';
   ctx.textAlign='center';ctx.textBaseline='top';
   for(var vi=0;vi<=range+1e-9;vi+=range/20){
-    var u2=vi/range,px2=PX(u2);
-    var isMaj=Math.abs(u2*range-Math.round(u2*range))<1e-6;
+    var u2=u0+(u1-u0)*(vi/range),px2=PX(u2);
+    var isMaj=Math.abs(vi-Math.round(vi))<1e-6;
     ctx.strokeStyle='#334155';ctx.lineWidth=isMaj?1.4:1;
-    ctx.beginPath();ctx.moveTo(px2,y-th*0.30);ctx.lineTo(px2,y-th*0.30+(isMaj?th*0.16:th*0.09));ctx.stroke();
-    if(isMaj){ctx.fillStyle='#334155';ctx.fillText(String(Math.round(vi*10)/10),px2,y+th*0.02);}
+    ctx.beginPath();ctx.moveTo(px2,stripTop);ctx.lineTo(px2,stripTop+(isMaj?stripH*0.38:stripH*0.22));ctx.stroke();
+    if(isMaj){ctx.fillStyle='#334155';ctx.fillText(String(Math.round(vi*10)/10),px2,stripTop+stripH*0.44);}
   }
-  /* 红指针（读数位竖条） */
-  var prX=PX(l1clamp(r,0,range)/range);
-  ctx.fillStyle='#d92b2b';ctx.fillRect(prX-1.5,y-th*0.34,3,th*0.54);
-  /* 吊环（环端） */
+  /* 红指针（读数位竖条横贯刻度槽·竖放pointer同语义） */
+  var prX=PX(u0+(u1-u0)*(l1clamp(r,0,range)/range));
+  ctx.fillStyle='#d92b2b';ctx.fillRect(prX-1.5,stripTop-2,3,stripH+4);
+  /* 吊环（环端·竖放顶部吊环旋转90°） */
   ctx.strokeStyle='#8595a8';ctx.lineWidth=Math.max(1.6,th*0.09);
-  l1circ(ctx,x-dir*(half+th*0.14),y,th*0.14);ctx.stroke();
-  /* 拉杆＋侧向U钩（钩端·伸出随r） */
-  var rodX1=x+dir*(half+ext+th*0.10);
+  l1circ(ctx,PX(0)-dir*th*0.10,y,th*0.14);ctx.stroke();
+  /* 拉杆＋挂片tab＋U形钩丝（钩端·伸出随r——竖放rod/tabHook同造型旋转90°） */
+  var rodX0=PX(1)-dir*th*0.02,rodX1=x+dir*(half-0.02*len+ext);
   ctx.strokeStyle='#8595a8';ctx.lineWidth=Math.max(1.4,th*0.07);ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(x+dir*half,y);ctx.lineTo(rodX1,y);ctx.stroke();
-  ctx.strokeStyle='#3f3f3f';ctx.lineWidth=Math.max(1.4,th*0.06);
+  ctx.beginPath();ctx.moveTo(rodX0,y);ctx.lineTo(rodX1,y);ctx.stroke();
+  var tabL=L1_TAB_HF*th,tabW=L1_TAB_WF*th;         /* 挂片：竖放tabW×tabH旋转90°＝tabL沿杆×tabW横贯 */
+  var tabX0=rodX1,tabX1=rodX1+dir*tabL;
+  ctx.fillStyle='rgb(220,218,221)';
+  ctx.fillRect(Math.min(tabX0,tabX1),y-tabW/2,tabL,tabW);
+  ctx.strokeStyle='#9aa3ad';ctx.lineWidth=1;
+  ctx.strokeRect(Math.min(tabX0,tabX1),y-tabW/2,tabL,tabW);
+  ctx.fillStyle='#fff';l1circ(ctx,tabX1-dir*L1_HOLE_YF*th,y,L1_HOLE_RF*th);ctx.fill();
+  ctx.strokeStyle='#3f3f3f';ctx.lineWidth=Math.max(1.3,th*0.055);
+  var hx0=tabX1+dir*L1_HOLE_RF*th,hr=th*0.20;      /* U形钩丝（开口朝钩向·吊线钩同族） */
   ctx.beginPath();
-  ctx.moveTo(rodX1,y);
-  ctx.quadraticCurveTo(rodX1+dir*th*0.30,y,rodX1+dir*th*0.30,y+th*0.22);
-  ctx.quadraticCurveTo(rodX1+dir*th*0.30,y+th*0.40,rodX1+dir*th*0.08,y+th*0.40);
+  ctx.moveTo(hx0,y);
+  ctx.quadraticCurveTo(hx0+dir*hr*1.5,y,hx0+dir*hr*1.5,y+hr*0.9);
+  ctx.quadraticCurveTo(hx0+dir*hr*1.5,y+hr*1.8,hx0+dir*hr*0.4,y+hr*1.8);
+  ctx.stroke();
+  ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(0.7,th*0.026);
+  ctx.beginPath();
+  ctx.moveTo(hx0,y);
+  ctx.quadraticCurveTo(hx0+dir*hr*1.5,y,hx0+dir*hr*1.5,y+hr*0.9);
   ctx.stroke();
   /* 超限红闪 */
   if(flash>0&&Math.floor(flash*10)%2===0){
-    ctx.fillStyle='rgba(220,38,38,.28)';l1rr(ctx,x-half,y-th/2,len,th,th*0.35);ctx.fill();
+    ctx.fillStyle='rgba(220,38,38,.28)';l1rr(ctx,x-half,y-th/2,len,th,Math.min(4,th*0.08));ctx.fill();
   }
   ctx.restore();
-  return {bodyW:th,py:prX,hookX:rodX1+dir*th*0.30,hookY:y,ready:true,orient:'h'};
+  return {bodyW:th,py:prX,hookX:hx0+dir*hr*1.5,hookY:y+hr*1.8,ready:true,orient:'h'};
 }
 
 /* ================================================================================
@@ -609,7 +626,8 @@ PROPS.C8_ROPE_TILE={id:'c8_rope_hemp_tile',baseH:24};
  * (x,y)=轮地接触线中心（底面中心锚点）；opt.bed 是否画斗+车头(缺省true)；opt.wheels='roll'|'lock'（roll 轮辐随 opt.spin 弧度转=页面按 v/r 积分传入；lock 轮辐归零+红锁定杠）；
  * opt.angle 车姿态弧度(绕锚点,坡上贴切角)；opt.side='flat' 轮着地(接触宽=轮距跨)|'upright' 竖立端放(整体绕锚-90°,接触宽=车身进深)；opt.massKg 斗侧印质量字；opt.scale 倍率
  * 造型F1：驾驶室蓝#3b82c4(挡风玻璃斜切+侧窗+门缝+前大灯)+开放货斗钢灰#8d99ae(侧板+尾门+斗内木底#b08968)+底盘+轮毂两轮；
- * 返回 {w,h,wheelR,contactW,spin,mounts:{bed:{x,y,angle}:斗内底板中心世界坐标+车姿态角(叠砝码锚·轮2砝码随斗倾=页面绕bed旋转ctx按angle画,轴向垂直斗底;脱离态由页面判定后回世界竖直)},wheels:[{x,y,r}世界]}；变体白名单: bed/wheels/spin/angle/side/massKg/scale
+ * 返回 {w,h,wheelR,contactW,spin,mounts:{bed:{x,y,angle}:斗内底板中心世界坐标+车姿态角(叠砝码锚·轮2砝码随斗倾=页面绕bed旋转ctx按angle画,轴向垂直斗底;脱离态由页面判定后回世界竖直),
+ *   plateCenter:{x,y,angle}:后拖板跨度中点(C8-D10轮6#11 append-only：排除驾驶室·底盘平板后段跨度[bx0+3sc,bx1]中点·砝码锚新契约；bed=全幅板中保留不改零diff)},wheels:[{x,y,r}世界]}；变体白名单: bed/wheels/spin/angle/side/massKg/scale
  */
 PROPS.cart_bed=function(ctx,x,y,opt){
   opt=opt||{};
@@ -732,9 +750,11 @@ PROPS.cart_bed=function(ctx,x,y,opt){
   ctx.restore();
   var bedLocal=bedOn?wp((bx0+bx1)/2+dxo*0.5,floorTop+dyo*0.5):wp(0,floorTop);
   bedLocal.angle=ang;   /* 轮2项1：砝码随斗倾=页面绕 bed 旋转 angle 后叠画（垂直斗底）；脱离后页面回世界竖直 */
+  var plateLocal=wp((bx0+3*sc+bx1)/2,floorTop);   /* C8-D10轮6#11 append-only：mounts.plateCenter=后拖板跨度中点（排除驾驶室·底盘平板后段[bx0+3sc,bx1]中点=-33sc·bed零diff保留） */
+  plateLocal.angle=ang;
   var contactW=upright?(bedH+floorT+2*wheelR):(2*wb+2*wheelR);
   return {w:W,h:bedOn?(fy-roofY):(2*wheelR),wheelR:wheelR,contactW:contactW,spin:spin,
-    mounts:{bed:bedLocal},
+    mounts:{bed:bedLocal,plateCenter:plateLocal},
     wheels:[wp(-wb,-wheelR),wp(wb,-wheelR)].map(function(p){p.r=wheelR;return p;})};
 };
 

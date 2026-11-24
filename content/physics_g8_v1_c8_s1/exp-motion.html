@@ -33,9 +33,8 @@
 
 <div class="scene-wrap">
   <canvas id="scene"></canvas>
-  <!-- 轮4#7 复选面板右中（原右上→与曲线换位；top=曲线底缘+8由core layout写）：合力/数值/车轮抱死/倒置（轮朝上）四项一列 -->
+  <!-- 轮4#7 复选面板右中（原右上→与曲线换位；top=曲线底缘+8由core layout写）：数值/车轮抱死/倒置（轮朝上）三项一列（轮6#8：合净力复选已砍） -->
   <div class="chk-panel panel">
-    <span class="ctl-row"><label><input type="checkbox" id="chk-net">合力</label></span>
     <span class="ctl-row"><label><input type="checkbox" id="chk-num" checked>数值</label></span>
     <span class="ctl-row"><label><input type="checkbox" id="chk-lock">车轮抱死</label></span>
     <span class="ctl-row"><label><input type="checkbox" id="chk-upright">倒置（轮朝上）</label></span>
@@ -50,11 +49,11 @@
       <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变">慢放0.2×</button>
     </span>
     <span class="zgroup">
-      <span class="zlabel" id="lbl-mu-s">坡μ</span>
-      <span class="ctl-row"><input type="range" id="rng-mu-slope" min="0" max="0.8" step="0.01" value="0.10"></span>
+      <span class="zlabel" id="lbl-mu-s">坡μ</span><!-- 轮6#6：坡=0两段μ锁0.05＋μ滑杆组隐藏（syncHSlot单点显隐+disabled·H>0恢复保留上次值） -->
+      <span class="ctl-row" id="wrap-mu-s"><input type="range" id="rng-mu-slope" min="0" max="0.8" step="0.01" value="0.10"></span>
       <span class="readout" id="ro-mu-slope">0.10</span>
       <span class="zlabel" id="lbl-mu-f">水平μ</span>
-      <span class="ctl-row"><input type="range" id="rng-mu-flat" min="0" max="0.8" step="0.01" value="0.35"></span>
+      <span class="ctl-row" id="wrap-mu-f"><input type="range" id="rng-mu-flat" min="0" max="0.8" step="0.01" value="0.35"></span>
       <span class="readout" id="ro-mu-flat">0.35</span>
     </span>
     <span class="zgroup">
@@ -93,10 +92,10 @@
 <script src="../_lib/v1/props.js?v=20261024"></script>
 <script>/* SPRITE_BASE 声明（工程红线：props-mech 加载前覆写；人物/麻绳sprite=库sprites、person_side/meter_body素材=c7 assets） */
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="../_lib/v1/props-mech.js?v=20261124D9"></script>
+<script src="../_lib/v1/props-mech.js?v=20261125D10"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261124D9"></script>
-<script src="exp-motion-core.js?v=20261124D9"></script>
-<script src="probe-s1.js?v=20261124D9"></script>
+<script src="exp-motion-core.js?v=20261125D10"></script>
+<script src="probe-s1.js?v=20261125D10"></script>
 <script src="guide-data.js?v=20261124D7"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
