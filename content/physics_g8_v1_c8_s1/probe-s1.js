@@ -1,6 +1,9 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
-   D1 骨架四 case＋D2 加密（2026-11-23）：脱离双分支拆三支（4a 冲量留原地／4b 撞挡块前飞／4c 刹车急停前飞=必修缺陷回归位）；
-   新增 case5 匀速判定边沿（P8 匀速拉：建立恰一次＋读数=摩擦±0.2N＋破坏即塌·手跟随小步重锚防弹簧锯齿）。
+   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）：
+   ①刹车删除（变更单#4）：case3 brake-edge → stopblock-edge（拖出式挡块撞停＝急停边沿·brakeStop/hasBraked 由挡块急停承载）；
+   ②撞块前飞硬断言（变更单#10）：脱离后 0.3s 砝码水平位移 >0.2m（禁只断言脉冲标志——废标志位假绿）；碰撞响应顺序＝先捕获车v_pre→
+     砝码vx=v_pre、vy=0、freeze=0→重力抛物线→车v=0；启动加速脱离留原地分支保留（4a）；
+   ③case1/2/5 去 setBrake（刹车API已删）；case4b 挡块经 __exp.blockAdd 放置。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    竞态防护：run() 先清 trans 锁（飞入 600ms 可能未走完→startRun 静默拒发）。 */
 (function () {
@@ -9,12 +12,12 @@
   var STEP = 0.05;                       // 采样步长（<脉冲1s窗，边沿不漏）
 
   function edgeRunner(x) {
-    /* 返回：step(sec) 小步推进＋采样 RS 脉冲边沿计数的运行器 */
+    /* 返回：step(sec) 小步推进＋采样 RS 脉冲边沿计数的运行器（D6：brakeEdge 已随刹车删除出列） */
     var counts = {}, last = {};
     function sample() {
       var RS = x.RS;
       ['start', 'pushDone', 'stopRough', 'stopSmooth', 'zeroUniform', 'detachStay', 'detach', 'crashFly',
-        'crash', 'brakeStop', 'probeHit', 'probeThird', 'uniformPull', 'weightPullUniform', 'muUniform', 'brakeEdge'].forEach(function (k) {
+        'crash', 'brakeStop', 'probeHit', 'probeThird', 'uniformPull', 'weightPullUniform', 'muUniform'].forEach(function (k) {
           var now = RS[k] ? 1 : 0;
           if (now && !last[k]) counts[k] = (counts[k] || 0) + 1;
           last[k] = now;
@@ -31,10 +34,14 @@
     };
   }
 
-  /* ---------- case 1 越坡持触（slope-hold）：坡≠0 静止释放→持续加速越坡→入水平段边沿恰一次 ---------- */
+  /* ---------- case 1 越坡持触（slope-hold）：坡≠0 静止释放→持续加速越坡→入水平段边沿恰一次（D6⑤held：释放前积分器暂停） ---------- */
   function caseSlopeHold(x) {
-    x.reset();
-    x.setH(150, 'deg45'); x.setMu(0.10, 0.35); x.setBed(0.9); x.setWeights(0); x.setBrake(false);
+    x.reset(); x.blockClear();
+    x.setH(150, 'deg45'); x.setMu(0.10, 0.35); x.setBed(0.9); x.setWeights(0);
+    /* D6⑤ 硬断言：held 待命——start 前推进 0.5s 车必须纹丝不动（v=0 且 sp 不变） */
+    var sp0 = x.S.car.sp;
+    x.step(0.5);
+    var heldOk = x.S.car.v === 0 && x.S.car.sp === sp0;
     var r = edgeRunner(x);
     x.start();
     /* 持触采样：坡上每 0.25s 记一次 v，断言单调不降（越滑越快·持触非单点） */
@@ -47,15 +54,15 @@
     var mono = vSeq.every(function (v, j) { return j === 0 || v >= vSeq[j - 1] - 0.001; });
     var c = r.counts();
     return {
-      ok: mono && x.RS.onFlat === true && (c.start || 0) === 1 && vSeq.length >= 3,
-      detail: 'vSeq=' + vSeq.map(function (v) { return v.toFixed(2); }).join('>') + ' onFlat=' + x.RS.onFlat + ' 单调=' + mono
+      ok: heldOk && mono && x.RS.onFlat === true && (c.start || 0) === 1 && vSeq.length >= 3,
+      detail: 'held待命=' + heldOk + ' vSeq=' + vSeq.map(function (v) { return v.toFixed(2); }).join('>') + ' onFlat=' + x.RS.onFlat + ' 单调=' + mono
     };
   }
 
-  /* ---------- case 2 拖探针持触（probe-drag-hold·长窗口）：跑动中拖探针→hit 边沿＋过点后 hold 保留末次 ---------- */
+  /* ---------- case 2 拖探针持触（probe-drag-hold·长窗口）：跑动中拖探针→hit 边沿＋过点后 hold 保留末次（D6⑦轨内吸附支） ---------- */
   function caseProbeDragHold(x) {
-    x.reset();
-    x.setH(150, 'deg45'); x.setMu(0.05, 0.02); x.setBed(0.9); x.setWeights(0); x.setBrake(false);
+    x.reset(); x.blockClear();
+    x.setH(150, 'deg45'); x.setMu(0.05, 0.02); x.setBed(0.9); x.setWeights(0);
     var r = edgeRunner(x);
     var split = x.split();
     var pi = x.probeAdd(split + (x.geom().length - split) * 0.5);   // 水平段中点吸附
@@ -73,31 +80,32 @@
     return { ok: ok, detail: 'probeHit=' + (c.probeHit || 0) + ' holdV=' + (holdV == null ? 'null' : holdV.toFixed(2)) + ' hasProbed=' + x.RS.hasProbed };
   }
 
-  /* ---------- case 3 刹车边沿（brake-edge）：入水平段后锁 F 定值→brakeStop 恰一次＋v 不反推 ---------- */
-  function caseBrakeEdge(x) {
-    x.reset();
+  /* ---------- case 3 挡块急停边沿（stopblock-edge·D6④改自 brake-edge）：入水平段放挡块→撞停 brakeStop 恰一次＋v 不反推＋完成度 ---------- */
+  function caseStopblockEdge(x) {
+    x.reset(); x.blockClear();
     x.setH(150, 'deg45'); x.setMu(0.05, 0.00); x.setBed(0.9); x.setWeights(0);
     var r = edgeRunner(x);
     x.start();
-    var split = x.split(), braked = false, vNeg = false;
+    var placed = false, vNeg = false;
     for (var i = 0; i < 160; i++) {
       r.step(0.05);
-      if (!braked && x.RS.onFlat) { braked = true; x.setBrake(true, 2); }   // 联动边沿：入水平段才上刹
+      if (!placed && x.RS.onFlat) { placed = true; x.blockAdd(x.geom().length - 140); }   // 联动边沿：入水平段才放挡块
       if (x.RS.v < -0.001) vNeg = true;
-      if (braked && x.RS.stopped) break;
+      if (placed && x.RS.stopped) break;
     }
     var c = r.counts();
+    x.blockClear();
     return {
-      ok: (c.brakeStop || 0) === 1 && !vNeg && x.RS.stopped === true && x.RS.hasBraked === true,
-      detail: 'brakeStop=' + (c.brakeStop || 0) + ' stopped=' + x.RS.stopped + ' v反推=' + vNeg
+      ok: placed && (c.crash || 0) === 1 && (c.brakeStop || 0) === 1 && !vNeg && x.RS.stopped === true && x.RS.hasCrashed === true && x.RS.hasBraked === true,
+      detail: 'crash=' + (c.crash || 0) + ' brakeStop=' + (c.brakeStop || 0) + ' stopped=' + x.RS.stopped + ' hasCrashed=' + x.RS.hasCrashed + ' hasBraked=' + x.RS.hasBraked + ' v反推=' + vNeg
     };
   }
 
-  /* ---------- case 4 脱离边沿（detach-edge·D2 三支）：4a 冲量留原地；4b 撞挡块前飞；4c 刹车急停前飞（必修缺陷回归位） ---------- */
+  /* ---------- case 4 脱离边沿（detach-edge·D6 两支）：4a 冲量留原地（保留不动）；4b 撞挡块前飞＋Δx>0.2m@0.3s 硬断言＋落地静止 ---------- */
   function caseDetachEdge(x) {
-    /* 4a 冲量留原地 */
-    x.reset();
-    x.setH(0); x.setMu(0.10, 0.02); x.setBed(0.05); x.setWeights(2); x.setJ(2); x.setBrake(false);
+    /* 4a 冲量留原地（启动加速脱离分支保留不动·变更单#10） */
+    x.reset(); x.blockClear();
+    x.setH(0); x.setMu(0.10, 0.02); x.setBed(0.05); x.setWeights(2); x.setJ(2);
     var r1 = edgeRunner(x);
     x.start();
     r1.step(0.4);
@@ -106,49 +114,45 @@
     /* 脱离堆留原地：世界竖直独立积分，水平速度≈0 */
     var wStay = !!(x.S.weights && Math.abs(x.S.weights.vx) < 0.3);
 
-    /* 4b 撞挡块前飞（D2 修复后：行程加速不脱→砝码随车越坡，撞块急停才脱） */
-    x.reset();
-    x.setH(220, 'deg45'); x.setMu(0.02, 0.00); x.setBed(0.05); x.setWeights(1); x.setBrake(false);
+    /* 4b 撞挡块前飞（D6⑩）：碰撞响应顺序＝先捕获v_pre→砝码vx=v_pre/vy=0/freeze=0→重力抛物线→车v=0；
+       硬断言：脱离后 0.3s 砝码水平位移 >0.2m（真抛物·禁只断言 crashFly 脉冲标志） */
+    x.reset(); x.blockClear();
+    x.setH(220, 'deg45'); x.setMu(0.02, 0.00); x.setBed(0.05); x.setWeights(1);
     var r2 = edgeRunner(x);
     x.start();
-    var flew = false;
+    x.blockAdd(x.geom().length - 120);
+    var flew = false, x0 = null, vPre = 0;
     for (var i = 0; i < 200; i++) {
       r2.step(0.05);
       if (r2.counts().crashFly) { flew = true; break; }
     }
+    if (flew && x.S.weights) { x0 = x.S.weights.x; vPre = x.S.weights.vx; }
+    /* 脱离后精确推进 0.3s：Δx（米）=（x−x0）/PXM 必须 >0.2m */
+    var dxM = 0;
+    if (x0 !== null) {
+      r2.step(0.3);
+      dxM = (x.S.weights.x - x0) / x.pxm();
+    }
     var c2 = r2.counts();
     var crashOk = flew && (c2.crashFly || 0) === 1 && (c2.crash || 0) >= 1 && x.RS.hasCrashed === true &&
-      !!(x.S.weights && x.S.weights.vx > 0.3);                    // 水平初速=脱离瞬时车速（前飞非留原地）
-
-    /* 4c 刹车急停前飞：|a|>μ斗·g 且车减速 → crashFly 置 1＋前飞＋落地静止 */
-    x.reset();
-    x.setH(150, 'deg45'); x.setMu(0.02, 0.02); x.setBed(0.25); x.setWeights(1); x.setBrake(false);
-    var r3 = edgeRunner(x);
-    x.start();
-    var braked = false, brakeFlew = false;
-    for (var j = 0; j < 200 && !brakeFlew; j++) {
-      r3.step(0.05);
-      if (!braked && x.RS.onFlat) { braked = true; x.setBrake(true, 3); }   // 入水平段才上刹（联动边沿）
-      if (braked && r3.counts().crashFly) brakeFlew = true;
-    }
-    var c3 = r3.counts();
-    var wFly = !!(x.S.weights && x.S.weights.vx > 0.3 && x.S.wN === 0);
-    for (var k = 0; k < 40 && x.S.weights && !x.S.weights.landed; k++) r3.step(0.05);   // 抛物积分落地静止
+      vPre > 0.3 && dxM > 0.2;                                 // 水平初速=碰前车速（前飞非留原地）＋Δx硬断言
+    /* 抛物积分落地静止 */
+    for (var k = 0; k < 60 && x.S.weights && !x.S.weights.landed; k++) r2.step(0.05);
     var landedOk = !!(x.S.weights && x.S.weights.landed && x.S.weights.vx === 0);
-    var brakeFlyOk = brakeFlew && (c3.crashFly || 0) === 1 && wFly && landedOk;
+    x.blockClear();
 
     return {
-      ok: stayOk && wStay && crashOk && brakeFlyOk,
+      ok: stayOk && wStay && crashOk && landedOk,
       detail: 'detachStay=' + (c1.detachStay || 0) + ' 留原地堆=' + wStay +
         ' 撞块crashFly=' + (c2.crashFly || 0) + '(hasCrashed=' + x.RS.hasCrashed + ')' +
-        ' 刹车crashFly=' + (c3.crashFly || 0) + ' 前飞=' + wFly + ' 落地静止=' + landedOk
+        ' v_pre=' + vPre.toFixed(2) + 'm/s Δx@0.3s=' + dxM.toFixed(3) + 'm(须>0.2) 落地静止=' + landedOk
     };
   }
 
-  /* ---------- case 5 匀速判定边沿（uniform-pull-edge·P8）：手跟随匀速拉→uniform 建立恰一次＋读数=摩擦；破坏拉力→即塌 ---------- */
+  /* ---------- case 5 匀速判定边沿（uniform-pull-edge·P8/D6⑧）：手跟随匀速拉→uniform 建立恰一次＋读数=摩擦；破坏拉力→即塌 ---------- */
   function caseUniformPullEdge(x) {
-    x.reset();
-    x.setH(0); x.setMu(0.10, 0.30); x.setBed(0.9); x.setWeights(0); x.setJ(1.5); x.setBrake(false);
+    x.reset(); x.blockClear();
+    x.setH(0); x.setMu(0.10, 0.30); x.setBed(0.9); x.setWeights(0); x.setJ(1.5);
     var r = edgeRunner(x);
     x.start();                                                   // v0 = J/m = 1.5 m/s（m=1.0·砝码0）
     var f = 0.30 * 1.0 * 9.8;                                    // 滑动摩擦 = μmg = 2.94 N
@@ -157,7 +161,7 @@
     /* 建立段：手跟随小步重锚（0.004s≈1子步·防弹簧锯齿 ΔF=K·v·dt 超 |a| 阈）跑 0.9s > T_UNI=0.5s */
     for (var i = 0; i < 225; i++) {
       r.step(0.004);
-      x.setPull(f);                                              // 手跟随：保持张力=摩擦（模拟用户匀速拖钩）
+      x.setPull(f);                                              // 手跟随：保持张力=摩擦（模拟用户匀速拖测力计）
       var u = !!x.RS.uniform;
       if (u && !lastU) uniRise++;
       if (!u && lastU) uniFall++;
@@ -190,10 +194,10 @@
       { name: 'mobile', w: 390, h: 844 }
     ],
     cases: [
-      { id: 'slope-hold', name: '越坡持触', fn: caseSlopeHold },
+      { id: 'slope-hold', name: '越坡持触＋held待命', fn: caseSlopeHold },
       { id: 'probe-drag-hold', name: '拖探针持触·长窗口', fn: caseProbeDragHold },
-      { id: 'brake-edge', name: '刹车边沿', fn: caseBrakeEdge },
-      { id: 'detach-edge', name: '脱离边沿（留原地＋撞块前飞＋刹车前飞）', fn: caseDetachEdge },
+      { id: 'stopblock-edge', name: '挡块急停边沿（原brake-edge·D6④）', fn: caseStopblockEdge },
+      { id: 'detach-edge', name: '脱离边沿（留原地＋撞块前飞Δx硬断言）', fn: caseDetachEdge },
       { id: 'uniform-pull-edge', name: '匀速判定边沿（P8建立＋破坏）', fn: caseUniformPullEdge }
     ],
     run: function () {
@@ -209,6 +213,7 @@
         results.cases.push({ id: c.id, name: c.name, ok: !!out.ok, detail: out.detail, ms: ms });
         console.log('[PROBE_S1] ' + (out.ok ? 'PASS' : 'FAIL') + ' ' + c.id + '（' + c.name + '）' + ms + 'ms — ' + out.detail);
       });
+      x.blockClear();
       x.reset();
       results.allOk = results.cases.every(function (r) { return r.ok; });
       console.log('[PROBE_S1] 总计 ' + (results.allOk ? '全绿' : '有红') + '：' + results.cases.filter(function (r) { return r.ok; }).length + '/' + results.cases.length);

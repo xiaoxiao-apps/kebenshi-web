@@ -45,7 +45,7 @@
       <label><input type="checkbox" id="chk-probe" checked>测速仪</label>
     </span>
   </div>
-  <!-- 控制栏单行（默认行＝开始/重置/力示意图/慢放/解说；刹车钮仅车入水平段后联动出现；放不下靠联动减钮禁换行） -->
+  <!-- 控制栏单行（默认行＝开始/重置/力示意图/慢放/解说；D6④刹车钮已删·急停＝拖出挡块撞停；D6⑥系统钮组照c7 DOM基线·类名一律ui.css .btn；放不下靠联动减钮禁换行） -->
   <div class="zone">
     <span class="zgroup">
       <button id="btn-start" class="btn primary">开始</button>
@@ -53,7 +53,6 @@
       <button id="btn-force" class="btn">力示意图</button>
       <button id="btn-slow" class="btn">慢放0.2×</button>
       <button id="btn-narr" class="btn primary">解说</button>
-      <button id="btn-brake" class="btn" style="display:none">刹车</button>
     </span>
     <span class="zgroup">
       <span class="zlabel">坡段μ</span>
@@ -88,11 +87,23 @@
       <span class="readout" id="ro-j">2.0 N·s</span>
       <span class="zlabel">（坡=0用）</span>
     </span>
+    <!-- D6① regroup：「车轮☐抱死」「放置☐立放」两checkbox组；油膜/气垫钮已删（μ滑杆到0即达同效果） -->
     <span class="zgroup">
-      <span class="zlabel">表面</span>
+      <span class="zlabel">车轮</span>
       <span class="ctl-row"><label><input type="checkbox" id="chk-lock">抱死</label></span>
+    </span>
+    <span class="zgroup">
+      <span class="zlabel">放置</span>
       <span class="ctl-row"><label><input type="checkbox" id="chk-upright">立放</label></span>
-      <button id="btn-film" class="btn">油膜/气垫</button>
+    </span>
+    <!-- D6⑥ 系统按钮栏（位置照样板间c7＝zone末尾系统组；全屏/退全屏同钮toggle·全页重置=整页重载·声音开关·返回章卡） -->
+    <span class="zgroup">
+      <span class="zlabel">系统</span>
+      <button id="btn-full" class="btn">全屏</button>
+      <button id="btn-page-reset" class="btn">全页重置</button>
+      <button id="btn-mute" class="btn primary">🔊 声音</button>
+      <!-- 章卡页 catalog 登记轮建，先回总站首页防404（照本页 header back 先例） -->
+      <a id="btn-home" class="btn" href="/index.html">返回章卡</a>
     </span>
   </div>
 </div>
@@ -106,8 +117,8 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261123F3"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
-<script src="exp-motion-core.js?v=20261123D2"></script>
-<script src="probe-s1.js?v=20261123D2"></script>
+<script src="exp-motion-core.js?v=20261124D6"></script>
+<script src="probe-s1.js?v=20261124D6"></script>
 <script src="guide-data.js?v=20261123D1"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
