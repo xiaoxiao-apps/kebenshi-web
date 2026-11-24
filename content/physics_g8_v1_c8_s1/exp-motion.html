@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
 <title>探究阻力对运动的影响与惯性</title>
 <link rel="stylesheet" href="../_lib/guide/guide-core.css?v=20261102v2">
-<link rel="stylesheet" href="../_lib/v1/ui.css?v=20261024">
+<link rel="stylesheet" href="../_lib/v1/ui.css?v=20261124D8">
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;-webkit-tap-highlight-color:transparent}
   body{font-family:"Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei",sans-serif;background:#eef2f6;color:#28323d;overflow:hidden}
-  /* 顶栏（c7 样板间 DOM 基线逐字） */
+  /* 顶栏（c7 样板间 DOM 基线逐字·轮4#6：返回章卡＝.back 链接样式+位置照c7） */
   header{position:fixed;top:0;left:0;right:0;height:38px;padding:0 12px;display:flex;align-items:center;gap:10px;background:#f7f9fb;border-bottom:1px solid rgba(0,0,0,.12);z-index:20}
   .title{font-size:13px;font-weight:700;color:#1f2933;white-space:nowrap}
   .back{font-size:13px;color:#2563eb;text-decoration:none;white-space:nowrap}
@@ -20,38 +20,30 @@
   /* 场景画布 */
   .scene-wrap{position:fixed;top:38px;left:0;right:0;bottom:0}
   canvas#scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
-  /* c7 样板间控制栏 DOM 基线（.zone/.zgroup/.zlabel 结构照抄；按钮/滑杆/读数/复选一律 ui.css token，手绘按钮CSS=0）
-     D7③：控制栏单行9控件（实高≤96px硬验收·放不下由 core fitZone 联动减钮禁换行） */
-  .zone{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;z-index:12;pointer-events:none}
-  .zgroup{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.9);border:1px solid #d7dee6;border-radius:10px;padding:6px 10px;pointer-events:auto;box-shadow:0 2px 6px rgba(20,30,45,.10)}
-  .zlabel{font-size:12px;color:#6b7885;white-space:nowrap;letter-spacing:.3px}
-  /* D7③系统簇顶右（仅定位·视觉全走 ui.css .btn）：全屏/退全屏·声音·返回章卡 */
-  .sys-bar{position:absolute;top:8px;right:12px;z-index:13;display:flex;align-items:center;gap:6px}
-  /* D7④右上复选面板（仅定位+一列·视觉走 ui.css .panel/.ctl-row）：合力/数值/车轮抱死/倒置（轮朝上） */
-  .chk-panel{position:absolute;top:46px;right:12px;z-index:11;flex-direction:column;align-items:flex-start;gap:6px}
-  /* D7③窄屏（竖屏手机·mobile-guard引导横屏后的兜底档）：系统簇/复选面板下移避开顶部横条器材dock与读数面板 */
+  /* 轮4#6：控制栏/系统簇按钮样式＝ui.css D8 append段（c7逐字提取 .sys/button基/secondary/toggle/zone/zgroup/zlabel/seg）——本页零手绘按钮CSS；
+     页面内联只留定位件：sys-bar顶右（保持不动项）＋chk-panel右中（top由core layout按曲线底缘单点写·轮4#7换位） */
+  .sys-bar{position:absolute;top:8px;right:12px;z-index:13}
+  .chk-panel{position:absolute;top:290px;right:12px;z-index:11;flex-direction:column;align-items:flex-start;gap:6px}
+  /* 窄屏（竖屏手机·mobile-guard引导横屏后的兜底档）：系统簇下移避开顶部横条器材dock与读数面板；曲线/复选面板降档由core layout算 */
   @media (max-width:639px){
     .sys-bar{top:118px}
-    .chk-panel{top:156px}
   }
-  @media (max-width:640px){ .zgroup{padding:5px 8px} }
 </style>
 </head>
 <body>
 <header>
-  <a class="back" href="/index.html">← 返回总站</a><!-- D1 期本节 index.html 未建（catalog 登记轮补），先回总站首页防404 -->
+  <a class="back" href="/index.html">← 返回章卡</a><!-- 轮4#6：返回章卡钮样式+位置照c7（顶栏.back链接）；章卡页 catalog 登记轮建，先回总站首页防404 -->
   <span class="title">探究阻力对运动的影响与惯性</span>
 </header>
 
 <div class="scene-wrap">
   <canvas id="scene"></canvas>
-  <!-- D7③系统簇顶右：全屏/退全屏同钮toggle·声音开关·返回章卡（全页重置已砍；章卡页 catalog 登记轮建，先回总站首页防404） -->
-  <div class="sys-bar">
-    <button id="btn-full" class="btn">全屏</button>
-    <button id="btn-mute" class="btn primary">🔊 声音</button>
-    <a id="btn-home" class="btn" href="/index.html">返回章卡</a>
+  <!-- 轮4#6 系统簇顶右（c7类名/DOM逐字：声音＝.toggle.on图标钮·全屏＝.secondary；全页重置/返回章卡钮已移出——章卡＝顶栏.back） -->
+  <div class="sys sys-bar">
+    <button id="btn-mute" class="toggle on" title="声音">🔊</button>
+    <button id="btn-full" class="secondary">全屏</button>
   </div>
-  <!-- D7④⑧右上复选面板四项一列（默认数值开·合力关＝渐进披露；抱死/倒置自控制栏并入） -->
+  <!-- 轮4#7 复选面板右中（原右上→与曲线换位；top=曲线底缘+8由core layout写）：合力/数值/车轮抱死/倒置（轮朝上）四项一列 -->
   <div class="chk-panel panel">
     <span class="ctl-row"><label><input type="checkbox" id="chk-net">合力</label></span>
     <span class="ctl-row"><label><input type="checkbox" id="chk-num" checked>数值</label></span>
@@ -59,13 +51,14 @@
     <span class="ctl-row"><label><input type="checkbox" id="chk-upright">倒置（轮朝上）</label></span>
   </div>
   <!-- D7③控制栏单行9控件：开始｜重置⟳｜力示意图｜慢放｜坡μ｜水平μ｜坡高(坡=0该槽换给推力)｜坡形｜砝码步进；
-       类名一律 ui.css（.btn/.zlabel/.ctl-row/.readout）＋c7 DOM基线（.zone/.zgroup）；解说开关/μ床滑杆/J独立组已砍 -->
+       轮4#6：按钮类名逐字c7（开始＝button基蓝·重置/砝码步进＝.secondary·力示意图/慢放＝.toggle+.on态）；
+       滑杆/读数/复选＝ui.css共享（.ctl-row/.readout/.zlabel）；轮4#9：初始砝码0枚 -->
   <div class="zone">
     <span class="zgroup">
-      <button id="btn-start" class="btn primary">开始</button>
-      <button id="btn-reset" class="btn" title="重置：车回起点·探针清空·滑杆回默认">⟳</button>
-      <button id="btn-force" class="btn">力示意图</button>
-      <button id="btn-slow" class="btn">慢放0.2×</button>
+      <button id="btn-start" title="释放小车">开始</button>
+      <button id="btn-reset" class="secondary" title="重置：车回起点·砝码重坐板·曲线清空（μ/坡高/坡形/器材/复选保留）">⟳</button>
+      <button id="btn-force" class="toggle" title="力的示意图">力示意图</button>
+      <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变">慢放0.2×</button>
     </span>
     <span class="zgroup">
       <span class="zlabel" id="lbl-mu-s">坡μ</span>
@@ -91,13 +84,13 @@
     </span>
     <span class="zgroup">
       <span class="zlabel" id="lbl-wn">砝码</span>
-      <button id="btn-w-minus" class="btn">−</button>
-      <span class="readout" id="ro-wn">1枚</span>
-      <button id="btn-w-plus" class="btn">＋</button>
+      <button id="btn-w-minus" class="secondary">−</button>
+      <span class="readout" id="ro-wn">0枚</span>
+      <button id="btn-w-plus" class="secondary">＋</button>
     </span>
   </div>
 </div>
-<div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入（字幕条照开发规则②保留·瞬态状态提示已废） --></div>
+<div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入；轮4#1：解说＝语音clip＋字幕浮标（.gvb-caption 绿图标字幕行·B版标配形态·clip触发·pointer-events:none·避控制栏）双承载，canvas解说条已废 --></div>
 
 <!-- script 顺序基线（照 c7）：sfx → force-overlay → props基座 → SPRITE_BASE声明 → props-mech → ui-c8 → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core -->
 <script src="../_lib/v1/sfx.js?v=20261027r1"></script>
@@ -107,8 +100,8 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261123F3"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
-<script src="exp-motion-core.js?v=20261124D7"></script>
-<script src="probe-s1.js?v=20261124D7"></script>
+<script src="exp-motion-core.js?v=20261124D8"></script>
+<script src="probe-s1.js?v=20261124D8"></script>
 <script src="guide-data.js?v=20261124D7"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
