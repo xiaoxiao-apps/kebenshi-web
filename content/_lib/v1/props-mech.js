@@ -520,79 +520,20 @@ PROPS.meter_side.IMG=L1_METER_IMG;
 PROPS.meter_side.G={MB:L1_MB,TAB_WF:L1_TAB_WF,TAB_HF:L1_TAB_HF,HOLE_YF:L1_HOLE_YF,HOLE_RF:L1_HOLE_RF,WIRE_U:L1_WIRE_U,slot:l1meterSlot};
 PROPS.meter_side.onLoad=function(cb){L1_METER_CBS.push(cb);};
 
-/* D9轮5#8 append-only：meter_side 横放variant本体（D10轮6#9重写：竖放同造型旋转90°——管身/刻度/挂钩与竖放sprite比例一致·文字正立·废胶囊新造型）
- * (x,y)=本体中轴中心；opt.bodyH=本体长（横放语义）；opt.dir=+1 环左钩右／-1 镜像（双向随拖向翻转）；opt.r/range/flash/blRef 同竖放；
- * 比例契约＝竖放件同源：管身厚=长×165/800（sprite宽高比）·刻度带 zero=0.4501..five=0.9024（自环端量起·L1_MB同值）·20分格整值大刻度正立数字·
- * 红指针横贯刻度槽·拉杆伸出ext=extF同式·挂片tab（TAB_WF/TAB_HF同值旋转90°）＋孔＋U形钩丝·超限红闪；程序绘制不贴图（sprite数字旋转即倒字） */
+/* D9轮5#8 append-only：meter_side 横放variant本体（D11轮7#7重写：竖放同一绘制函数 ctx.rotate(±90°) 真旋转——
+ * 造型/刻度/环/钩与竖放sprite完全一致，数字随体转；D10轮6#9程序体横排造型已废）
+ * (x,y)=本体中轴中心；opt.bodyH=本体长（横放语义）；opt.dir=+1 环左钩右（左拉·钩朝右）／-1 镜像（右拉·钩朝左）；opt.r/range/flash/blRef/img 同竖放；
+ * 实现＝translate(x,y)→rotate(−dir·90°)→在局部(0,−len/2)调竖放默认段（竖放段零改）→钩点/指针局部y变换回世界x；
+ * 返回 {bodyW:厚,py:指针世界x,hookX,hookY,ready,orient:'h'}；变体白名单追加: orient/dir
+ */
 function l1meterH(ctx,x,y,opt){
-  var len=opt.bodyH||260,range=opt.range||5,r=opt.r||0,flash=opt.flash||0;
-  var dir=opt.dir===-1?-1:1;
-  var blRef=opt.blRef||len;
-  var MB=L1_MB;
-  var th=Math.round(len*165/800);                   /* 管身厚＝竖放sprite宽高比165/800同族（同造型旋转90°） */
-  var half=len/2;
-  var ext=len*(1-86/blRef)*l1clamp(r,0,range)/range;   /* 拉杆伸出（extF同式·bodyH=长语义） */
-  function PX(u){return x+dir*(-half+len*u);}       /* 自环端量起的分数u→世界x（dir翻转镜像） */
-  var u0=MB.zero,u1=MB.five;                        /* 刻度带界（竖放L1_MB同值·zero..five） */
-  var stripX0=PX(u0),stripX1=PX(u1);
-  var stripTop=y-th*0.24,stripH=th*0.42;
+  var len=opt.bodyH||260,dir=opt.dir===-1?-1:1;
   ctx.save();
-  /* 管身（竖放sprite同族矩形壳体·小圆角·钢灰渐变沿厚——废胶囊） */
-  var bg=ctx.createLinearGradient(0,y-th/2,0,y+th/2);
-  bg.addColorStop(0,'#f2f5f8');bg.addColorStop(0.45,'#d8dee5');bg.addColorStop(1,'#aab4bf');
-  ctx.fillStyle=bg;l1rr(ctx,x-half,y-th/2,len,th,Math.min(4,th*0.08));ctx.fill();
-  ctx.strokeStyle='#5f6b78';ctx.lineWidth=1.2;l1rr(ctx,x-half,y-th/2,len,th,Math.min(4,th*0.08));ctx.stroke();
-  /* 刻度带白底（zero..five·竖放分度定位槽同值） */
-  ctx.fillStyle='#fbfcfd';
-  ctx.fillRect(Math.min(stripX0,stripX1),stripTop,Math.abs(stripX1-stripX0),stripH);
-  ctx.strokeStyle='#94a3b8';ctx.lineWidth=1;
-  ctx.strokeRect(Math.min(stripX0,stripX1),stripTop,Math.abs(stripX1-stripX0),stripH);
-  /* 刻度线＋正立数字（0..range·20分格·整值大刻度——文字不随dir镜像恒正立） */
-  var fs=Math.max(8,Math.round(th*0.24));
-  ctx.font='600 '+fs+'px -apple-system,"PingFang SC",sans-serif';
-  ctx.textAlign='center';ctx.textBaseline='top';
-  for(var vi=0;vi<=range+1e-9;vi+=range/20){
-    var u2=u0+(u1-u0)*(vi/range),px2=PX(u2);
-    var isMaj=Math.abs(vi-Math.round(vi))<1e-6;
-    ctx.strokeStyle='#334155';ctx.lineWidth=isMaj?1.4:1;
-    ctx.beginPath();ctx.moveTo(px2,stripTop);ctx.lineTo(px2,stripTop+(isMaj?stripH*0.38:stripH*0.22));ctx.stroke();
-    if(isMaj){ctx.fillStyle='#334155';ctx.fillText(String(Math.round(vi*10)/10),px2,stripTop+stripH*0.44);}
-  }
-  /* 红指针（读数位竖条横贯刻度槽·竖放pointer同语义） */
-  var prX=PX(u0+(u1-u0)*(l1clamp(r,0,range)/range));
-  ctx.fillStyle='#d92b2b';ctx.fillRect(prX-1.5,stripTop-2,3,stripH+4);
-  /* 吊环（环端·竖放顶部吊环旋转90°） */
-  ctx.strokeStyle='#8595a8';ctx.lineWidth=Math.max(1.6,th*0.09);
-  l1circ(ctx,PX(0)-dir*th*0.10,y,th*0.14);ctx.stroke();
-  /* 拉杆＋挂片tab＋U形钩丝（钩端·伸出随r——竖放rod/tabHook同造型旋转90°） */
-  var rodX0=PX(1)-dir*th*0.02,rodX1=x+dir*(half-0.02*len+ext);
-  ctx.strokeStyle='#8595a8';ctx.lineWidth=Math.max(1.4,th*0.07);ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(rodX0,y);ctx.lineTo(rodX1,y);ctx.stroke();
-  var tabL=L1_TAB_HF*th,tabW=L1_TAB_WF*th;         /* 挂片：竖放tabW×tabH旋转90°＝tabL沿杆×tabW横贯 */
-  var tabX0=rodX1,tabX1=rodX1+dir*tabL;
-  ctx.fillStyle='rgb(220,218,221)';
-  ctx.fillRect(Math.min(tabX0,tabX1),y-tabW/2,tabL,tabW);
-  ctx.strokeStyle='#9aa3ad';ctx.lineWidth=1;
-  ctx.strokeRect(Math.min(tabX0,tabX1),y-tabW/2,tabL,tabW);
-  ctx.fillStyle='#fff';l1circ(ctx,tabX1-dir*L1_HOLE_YF*th,y,L1_HOLE_RF*th);ctx.fill();
-  ctx.strokeStyle='#3f3f3f';ctx.lineWidth=Math.max(1.3,th*0.055);
-  var hx0=tabX1+dir*L1_HOLE_RF*th,hr=th*0.20;      /* U形钩丝（开口朝钩向·吊线钩同族） */
-  ctx.beginPath();
-  ctx.moveTo(hx0,y);
-  ctx.quadraticCurveTo(hx0+dir*hr*1.5,y,hx0+dir*hr*1.5,y+hr*0.9);
-  ctx.quadraticCurveTo(hx0+dir*hr*1.5,y+hr*1.8,hx0+dir*hr*0.4,y+hr*1.8);
-  ctx.stroke();
-  ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(0.7,th*0.026);
-  ctx.beginPath();
-  ctx.moveTo(hx0,y);
-  ctx.quadraticCurveTo(hx0+dir*hr*1.5,y,hx0+dir*hr*1.5,y+hr*0.9);
-  ctx.stroke();
-  /* 超限红闪 */
-  if(flash>0&&Math.floor(flash*10)%2===0){
-    ctx.fillStyle='rgba(220,38,38,.28)';l1rr(ctx,x-half,y-th/2,len,th,Math.min(4,th*0.08));ctx.fill();
-  }
+  ctx.translate(x,y);
+  ctx.rotate(-dir*Math.PI/2);   /* dir=+1：竖放"下"转向世界"右"＝环左钩右；dir=-1 镜像 */
+  var ret=PROPS.meter_side(ctx,0,-len/2,{r:opt.r,range:opt.range,flash:opt.flash,blRef:opt.blRef||len,img:opt.img,bodyH:len});
   ctx.restore();
-  return {bodyW:th,py:prX,hookX:hx0+dir*hr*1.5,hookY:y+hr*1.8,ready:true,orient:'h'};
+  return {bodyW:ret.bodyW||Math.round(len*165/800),py:x+dir*ret.py,hookX:x+dir*ret.hookY,hookY:y,ready:!!ret.ready,orient:'h'};
 }
 
 /* ================================================================================
@@ -765,6 +706,8 @@ PROPS.cart_bed=function(ctx,x,y,opt){
  * 单源几何 PROPS.track_slope.geom(opt)→{pts:[{s,x,y,theta}]≥200采样,length,at(s)}（局部坐标,锚点相对；页面禁自算坡几何）；
  * geom 只存逻辑 H/shape/len（同参记忆化），像素现算；muSegs/H/shape 改即重算
  * 返回 {length,at(s)世界坐标版}；变体白名单: H/shape/muSegs/len/tickPx
+ * C8-D11轮7#1 append-only：opt.extendLeft＝左端同坡度外推水平px（true＝len）——raw 前插沿首段切向的外推采样点，s=0 落在外推左端；
+ * 缺省/0/false 零diff（记忆化 key 含 ext）；变体白名单追加: extendLeft
  */
 var L1_TRACK_SLAB=12,L1_TRACK_MEMO=null;
 function l1trackH(u,H,shape){
@@ -856,20 +799,26 @@ PROPS.track_slope=function(ctx,x,y,opt){
 PROPS.track_slope.geom=function(opt){
   opt=opt||{};
   var H=opt.H||0,shape=opt.shape||'ease',len=opt.len||640;
-  var key=H+'|'+shape+'|'+len;
+  var ext=opt.extendLeft===true?len:(typeof opt.extendLeft==='number'&&opt.extendLeft>0?opt.extendLeft:0);   /* D11轮7#1：左端同坡度外推水平px */
+  var key=H+'|'+shape+'|'+len+'|'+ext;
   if(L1_TRACK_MEMO&&L1_TRACK_MEMO.key===key)return L1_TRACK_MEMO.g;
   var N=240,raw=[],i,u;
   for(i=0;i<=N;i++){u=i/N;raw.push({x:-len/2+len*u,y:-(L1_TRACK_SLAB+l1trackH(u,H,shape))});}
-  var pts=[],s=0;
-  for(i=0;i<=N;i++){
+  if(ext>0){   /* D11轮7#1 append-only：沿首段切向前插外推点（x线性ext·y同坡度）——s=0在外推左端，禁左端水平shelf */
+    var k0=(raw[1].y-raw[0].y)/(raw[1].x-raw[0].x),M=Math.max(1,Math.ceil(ext/(len/N))),pre=[];
+    for(i=M;i>=1;i--){var tx=ext*i/M;pre.push({x:raw[0].x-tx,y:raw[0].y-tx*k0});}
+    raw=pre.concat(raw);
+  }
+  var pts=[],s=0,N2=raw.length-1;
+  for(i=0;i<=N2;i++){
     if(i>0)s+=Math.hypot(raw[i].x-raw[i-1].x,raw[i].y-raw[i-1].y);
-    var th=(i<N)?Math.atan2(raw[i+1].y-raw[i].y,raw[i+1].x-raw[i].x)
+    var th=(i<N2)?Math.atan2(raw[i+1].y-raw[i].y,raw[i+1].x-raw[i].x)
                 :Math.atan2(raw[i].y-raw[i-1].y,raw[i].x-raw[i-1].x);
     pts.push({s:s,x:raw[i].x,y:raw[i].y,theta:th});
   }
   var g={pts:pts,length:s,at:function(ss){
     ss=Math.max(0,Math.min(s,ss));
-    var lo=0,hi=N;
+    var lo=0,hi=N2;
     while(lo<hi){var mid=(lo+hi)>>1;if(pts[mid].s<ss)lo=mid+1;else hi=mid;}
     var b=pts[lo],a=pts[Math.max(0,lo-1)];
     var f=(b.s>a.s)?(ss-a.s)/(b.s-a.s):0;

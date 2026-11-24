@@ -319,9 +319,9 @@ function initL1Cards(){return [
     paint:function(ctx){PROPS.spring_helix(ctx,110,20,{ext:280,sw:36,color:'#b9c5d1',k:2});PROPS.spring_helix(ctx,260,20,{ext:280,sw:36,color:'#d4dce5',k:0.7});PROPS.spring_helix(ctx,410,20,{ext:330,sw:36,color:'#a5713f',k:0.2});},
     labels:[{text:'变体1:钢色 k=2.0',x:110,y:388},{text:'变体2:浅色 k=0.7',x:260,y:388},{text:'变体3:陶土色 k=0.2 塑性弯折态(ext更长)',x:410,y:388}]}),
   initL1TopCard({id:'meter_side',name:'侧视教学测力计(balance实物贴图体)',w:520,h:420,
-    desc:'来源 exp-bench 测力计参照图sprite本体+参数化overlay；锚=表体顶面中心(悬挂向下画)故用自定义卡；实物贴图 meter_body.png(分度定位槽)+内簧+拉杆+红指针+挂片tab+吊线+超限红闪；C7V6-D4 删 mode=spring 程序体整件分支（11-12否决/11-14舍弃旧样式，活页仅balance在用）与冷缓存程序体回退——MECH_SPRITE_BASE 指 c7_s1/assets 零404，sprite缺失=不画+console.warn；opt.bodyH/r读数/range量程/flash超限红闪/img页面Image引用/blRef贴图ext基准；返回{bodyW,py,hookY,tabTop,ext,ready}',
+    desc:'来源 exp-bench 测力计参照图sprite本体+参数化overlay；锚=表体顶面中心(悬挂向下画)故用自定义卡；实物贴图 meter_body.png(分度定位槽)+内簧+拉杆+红指针+挂片tab+吊线+超限红闪；C7V6-D4 删 mode=spring 程序体整件分支（11-12否决/11-14舍弃旧样式，活页仅balance在用）与冷缓存程序体回退——MECH_SPRITE_BASE 指 c7_s1/assets 零404，sprite缺失=不画+console.warn；opt.bodyH/r读数/range量程/flash超限红闪/img页面Image引用/blRef贴图ext基准；返回{bodyW,py,hookY,tabTop,ext,ready}；C8-D11轮7#7：横放 orient:h＝竖放同一绘制函数 ctx.rotate(±90°) 真旋转（造型/刻度/环/钩一致·数字随体转·废胶囊/程序体），(x,y)=本体中轴中心·bodyH=本体长·dir=+1环左钩右/-1镜像，返回{bodyW:厚,py:指针世界x,hookX,hookY,ready,orient:h}',
     onReady:function(paint){PROPS.meter_side.onLoad(paint);},
-    paint:function(ctx){PROPS.meter_side(ctx,110,26,{mode:'balance',bodyH:260,r:0});PROPS.meter_side(ctx,260,26,{mode:'balance',bodyH:260,r:2.5});PROPS.meter_side(ctx,420,26,{mode:'balance',bodyH:260,r:5,flash:1.05});},
+    paint:function(ctx){PROPS.meter_side(ctx,110,26,{mode:'balance',bodyH:260,r:0});PROPS.meter_side(ctx,260,26,{mode:'balance',bodyH:260,r:2.5});PROPS.meter_side(ctx,420,26,{mode:'balance',bodyH:260,r:5,flash:1.05});PROPS.meter_side(ctx,180,368,{orient:'h',dir:1,bodyH:220,r:2.5});PROPS.meter_side(ctx,420,368,{orient:'h',dir:-1,bodyH:220,r:4});},
     labels:[{text:'变体1:balance r=0 指零',x:110,y:410},{text:'变体2:balance r=2.5 指针半程',x:260,y:410},{text:'变体3:balance r=5 超量程红闪',x:420,y:410}]})
 ];}
 function initC8TopCard(cfg){

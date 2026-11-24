@@ -1,5 +1,9 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
-   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）：
+   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）：
+   D11 轮7：case3/4b 新增挡块停止间隙硬断言（轮7#3：停时前轮前缘与挡块面间隙∈±1px＝blockFaceX==轮心x+轮半径·__exp.frontX/blockFaceX 单源）；
+     case7 新增 lock-eject 双分支（轮7#4：抱死瞬间 v≥1.0→撞块同款脱离砝码继承v前飞 Δx@0.3s>0.2m＋crashFly恰一次；v<1.0→不甩 wN保留＋减速限抓力内 maxA≤μ板·g+0.15＝lockSoft）；
+     case8 新增 push-threshold 三枚数（轮7#5：J阈=μ板·g·0.3·m=1.47×(1+0.5n) 涌现禁硬编码表——μ路=0 时判据|a|>4.9恰以J阈为界；n=1/2/3 各 J阈±0.15 甩/不甩·
+     n=1 甩J=2.355>2.2 不甩J=2.055<2.2 满足钦定边界±0.1）；case6 板中点±2px 照旧（cart_bed 冻结零diff）。
    D10 轮6：case5 改拉停意向状态机（setPull(truthy)＝拉意向pulling助匀速±V_PULL·表针μ_k·N；setPull(null)＝停意向coasting摩擦滑行停——
      弹簧张力hookX模型已废·__exp.vpull()单源断言）；case6 新增砝码锚硬断言（堆中心x∈cart_bed mounts.plateCenter板中点±2px·排除驾驶室）；
      case3/4b 碰撞参考点改前轮最前缘x（轮心+轮半径·轮6#1）边沿语义不变；case1 无尽头墙（轮6#4）不影响onFlat断言；
@@ -31,7 +35,7 @@
     function sample() {
       var RS = x.RS;
       ['start', 'pushDone', 'stopRough', 'stopSmooth', 'zeroUniform', 'detachStay', 'detach', 'crashFly',
-        'crash', 'brakeStop', 'probeHit', 'probeThird', 'uniformPull', 'weightPullUniform', 'muUniform'].forEach(function (k) {
+        'crash', 'brakeStop', 'probeHit', 'probeThird', 'uniformPull', 'weightPullUniform', 'muUniform', 'inertiaHold', 'flipGrip'].forEach(function (k) {
           var now = RS[k] ? 1 : 0;
           if (now && !last[k]) counts[k] = (counts[k] || 0) + 1;
           last[k] = now;
@@ -108,10 +112,11 @@
       if (placed && x.RS.stopped) break;
     }
     var c = r.counts();
+    var gap = placed ? x.frontX() - x.blockFaceX(0) : 999;       // 轮7#3硬断言：停时前轮前缘与挡块面间隙∈±1px（blockFaceX==轮心x+轮半径·右/前缘齐平零穿入）
     x.blockClear();
     return {
-      ok: placed && (c.crash || 0) === 1 && (c.brakeStop || 0) === 1 && !vNeg && x.RS.stopped === true && x.RS.hasCrashed === true && x.RS.hasBraked === true,
-      detail: 'crash=' + (c.crash || 0) + ' brakeStop=' + (c.brakeStop || 0) + ' stopped=' + x.RS.stopped + ' hasCrashed=' + x.RS.hasCrashed + ' hasBraked=' + x.RS.hasBraked + ' v反推=' + vNeg
+      ok: placed && (c.crash || 0) === 1 && (c.brakeStop || 0) === 1 && !vNeg && x.RS.stopped === true && x.RS.hasCrashed === true && x.RS.hasBraked === true && Math.abs(gap) <= 1,
+      detail: 'crash=' + (c.crash || 0) + ' brakeStop=' + (c.brakeStop || 0) + ' stopped=' + x.RS.stopped + ' hasCrashed=' + x.RS.hasCrashed + ' hasBraked=' + x.RS.hasBraked + ' v反推=' + vNeg + ' 前缘间隙=' + gap.toFixed(2) + 'px(须∈±1)'
     };
   }
 
@@ -153,13 +158,14 @@
     /* 抛物积分落地静止 */
     for (var k = 0; k < 60 && x.S.weights && !x.S.weights.landed; k++) r2.step(0.05);
     var landedOk = !!(x.S.weights && x.S.weights.landed && x.S.weights.vx === 0);
+    var gapB = x.frontX() - x.blockFaceX(0);                     // 轮7#3硬断言：撞停时前轮前缘与挡块面间隙∈±1px
     x.blockClear();
 
     return {
-      ok: stayOk && wStay && crashOk && landedOk,
+      ok: stayOk && wStay && crashOk && landedOk && Math.abs(gapB) <= 1,
       detail: 'detachStay=' + (c1.detachStay || 0) + ' 留原地堆=' + wStay +
         ' 撞块crashFly=' + (c2.crashFly || 0) + '(hasCrashed=' + x.RS.hasCrashed + ')' +
-        ' v_pre=' + vPre.toFixed(2) + 'm/s Δx@0.3s=' + dxM.toFixed(3) + 'm(须>0.2) 落地静止=' + landedOk
+        ' v_pre=' + vPre.toFixed(2) + 'm/s Δx@0.3s=' + dxM.toFixed(3) + 'm(须>0.2) 落地静止=' + landedOk + ' 前缘间隙=' + gapB.toFixed(2) + 'px(须∈±1)'
     };
   }
 
@@ -216,6 +222,58 @@
     return { ok: ok, detail: '堆中心Δx=' + dx.toFixed(2) + 'px(须≤2) Δy=' + dy.toFixed(2) + 'px wN=' + st.wN + ' 板中点−全幅板中=' + offBed.toFixed(1) + 'px' };
   }
 
+  /* ---------- case 7 抱死瞬间甩码（lock-eject·轮7#4双分支）：高速(v≥1.0)勾选瞬间→撞块同款脱离（继承v前飞Δx@0.3s>0.2m·crashFly恰一次）；低速(v<1.0)→不甩（wN保留）＋减速限抓力内（maxA≤μ板·g+0.15·lockSoft） ---------- */
+  function caseLockEject(x) {
+    /* 高速甩：坡滑至v≥1.2勾选抱死→砝码继承v前飞抛物 */
+    x.reset(); x.blockClear(); x.setLocked(false);
+    x.setH(150, 'deg45'); x.setMu(0.05, 0.05); x.setWeights(2);
+    var r1 = edgeRunner(x);
+    x.start();
+    for (var i = 0; i < 100 && x.RS.v < 1.2; i++) r1.step(0.05);
+    var vAt = x.S.car.v;
+    x.setLocked(true);                                           // 勾选抱死瞬间（applyLock单入口·checkbox同路径）
+    var eject = !!x.S.weights;
+    var x0 = eject ? x.S.weights.x : null, vxW = eject ? x.S.weights.vx : 0;
+    r1.step(0.3);
+    var dxM = (x0 !== null && x.S.weights) ? (x.S.weights.x - x0) / x.pxm() : 0;
+    var highOk = vAt >= 1.0 && eject && Math.abs(vxW - vAt) < 0.15 && dxM > 0.2 && (r1.counts().crashFly || 0) === 1 && x.S.wN === 0;
+    /* 低速不甩：平面弱推v≈0.25<1.0勾选抱死→wN保留＋lockSoft减速限抓力内（路μ0.45+抱死0.35=0.8→限至μ板0.5·a≤4.9判据不触发） */
+    x.reset(); x.blockClear(); x.setLocked(false);
+    x.setH(0); x.setMu(0.02, 0.45); x.setWeights(2); x.setJ(3.24);
+    var r2 = edgeRunner(x);
+    x.start();
+    r2.step(0.31);                                               // 推窗刚毕v≈0.30（a=(10.8−8.82)/2=0.99·0.3s）
+    var vLow = x.S.car.v;
+    x.setLocked(true);
+    var maxA = 0;
+    for (var j = 0; j < 60 && (x.S.car.v > 0 || j === 0); j++) { r2.step(0.01); maxA = Math.max(maxA, Math.abs(x.S.car.a)); }
+    var lowOk = vLow > 0 && vLow < 1.0 && !x.S.weights && x.S.wN === 2 && maxA <= 0.5 * 9.8 + 0.15 && (r2.counts().crashFly || 0) === 0;
+    return {
+      ok: highOk && lowOk,
+      detail: '高速甩=' + highOk + '(v=' + vAt.toFixed(2) + ' vx继承=' + vxW.toFixed(2) + ' Δx@0.3s=' + dxM.toFixed(3) + 'm须>0.2 crashFly=' + (r1.counts().crashFly || 0) + ')' +
+        ' 低速不甩=' + lowOk + '(v=' + vLow.toFixed(2) + ' wN=' + x.S.wN + ' maxA=' + maxA.toFixed(2) + '须≤' + (0.5 * 9.8 + 0.15).toFixed(2) + ' crashFly=' + (r2.counts().crashFly || 0) + ')'
+    };
+  }
+
+  /* ---------- case 8 推力甩出阈值物理递增（push-threshold·轮7#5）：J阈=μ板·g·0.3·m=1.47×(1+0.5n)涌现（禁硬编码阈值表）——μ路=0时判据|a|>μ板·g=4.9恰以J阈为界；三枚数各 J阈±0.15 甩/不甩（n=1甩2.355>2.2·不甩2.055<2.2·钦定边界±0.1满足） ---------- */
+  function casePushThreshold(x) {
+    var rows = [];
+    [1, 2, 3].forEach(function (n) {
+      var m = 1 + 0.5 * n, jTh = 1.47 * m;
+      function trial(J) {
+        x.reset(); x.blockClear(); x.setLocked(false);           // case7 留抱死态（reset 仅车态·勾选保留）——本case判据须 μ路=0 纯净
+        x.setH(0); x.setMu(0, 0); x.setWeights(n); x.setJ(J);
+        var r = edgeRunner(x);
+        x.start(); r.step(0.4);                                  // 0.3s推窗＋余量（pushDone/inertiaHold窗内）
+        return { det: !!x.S.weights && x.S.wN === 0, stay: (r.counts().detachStay || 0), inertia: (r.counts().inertiaHold || 0) };
+      }
+      var hi = trial(jTh + 0.15), lo = trial(jTh - 0.15);
+      rows.push({ n: n, jTh: jTh, hiOk: hi.det && hi.stay === 1, loOk: !lo.det && lo.stay === 0 && (n < 2 || lo.inertia === 1) });
+    });
+    var ok = rows.every(function (t) { return t.hiOk && t.loOk; });
+    return { ok: ok, detail: rows.map(function (t) { return 'n=' + t.n + ' J阈=' + t.jTh.toFixed(2) + '(甩=' + t.hiOk + ' 不甩=' + t.loOk + ')'; }).join(' ') + ' inertiaHold(n≥2弱推)=' + rows[rows.length - 1].loOk };
+  }
+
   /* ---------- 电池 ---------- */
   window.PROBE_S1 = {
     viewports: [
@@ -228,7 +286,9 @@
       { id: 'stopblock-edge', name: '挡块急停边沿（原brake-edge·D6④）', fn: caseStopblockEdge },
       { id: 'detach-edge', name: '脱离边沿（留原地＋撞块前飞Δx硬断言）', fn: caseDetachEdge },
       { id: 'uniform-pull-edge', name: '匀速判定边沿（轮6#10意向状态机建立＋破坏）', fn: caseUniformPullEdge },
-      { id: 'plate-center', name: '砝码锚=后拖板跨度中点±2px（轮6#11）', fn: casePlateCenter }
+      { id: 'plate-center', name: '砝码锚=后拖板跨度中点±2px（轮6#11）', fn: casePlateCenter },
+      { id: 'lock-eject', name: '抱死瞬间甩码双分支（轮7#4：高速Δx>0.2m/低速不甩限抓力）', fn: caseLockEject },
+      { id: 'push-threshold', name: '推力甩出阈值物理递增三枚数（轮7#5：J阈=1.47×(1+0.5n)涌现）', fn: casePushThreshold }
     ],
     run: function () {
       var x = window.__exp;

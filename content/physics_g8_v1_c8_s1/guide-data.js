@@ -2,6 +2,8 @@
    设计书 v4 块4 s1-* 表17条全接线；音频文件 D4 供（edge-tts 晓晓·门3文本冻结后合成）——文件缺失暂静音不报错（vB-core play catch 兜底）。
    D7 轮3新增：s1-tap＝坡≠0静持时start自动轻推v0≈0.3（变更单轮3#9钦定文本）；s1-full＝器材满员（上限6/2/1）静默拒绝时语音一句（轮3#2）——
    两条mp3主会话结算供，暂静音不报错。
+   D11 轮7新增：s1-inertia＝多载（≥2枚）弱推不甩（inertiaHold脉冲＝推毕时wN≥2且未脱离·轮7#5「砝码越多越难甩出去，因为惯性越大」）；
+   s1-flip＝倒置勾上瞬间（flipGrip脉冲·轮7#6 μ_eff=μ路+0.6「翻车以后车顶蹭地，摩擦大增，车很快就被拦住了」）——两条mp3主会话结算供，暂静音不报错。
    状态源=window.MRR（core 每 tick 原地 mutate）；引擎轮询 R.mode='motion'。
    触发映射：s1-a1/a2=车停对应μ段脉冲；a3=μ零匀速建立；tap=坡≠0静持轻推；b1=脱离留原地/b2=急停前飞；c1=推毕/c2=刹车停稳/c3=第三次过探针；
    d1=匀速拉建立/d2=加砝码后首匀速/d3=倒置切换(D7⑦ chk-upright→sideFlip)/d4=滚动分离(chk-lock→rollSwitch)/d5=μ改后首匀速/d6=力示意图首开；
@@ -28,6 +30,8 @@ window.C8S1_GUIDE={
       {id:'s1-d5',repeat:true,trigger:'R.s1.muUniform===true',say:'压力相同，把μ拖得越粗糙读数越大。粗糙程度是摩擦的因素；材料也影响摩擦，比如冰面就比橡胶面滑得多。',audio:'s1-d5'},
       {id:'s1-d6',repeat:false,trigger:'R.s1.diagram===true',say:'打开力示意图：重力向下、支持力垂直接触面、摩擦力逆着相对滑动方向。坡上支持力不做功但一直在。',audio:'s1-d6'},
       {id:'s1-full',repeat:true,trigger:'R.s1.limitFull===true',say:'这类器材放满啦，拖回顶部器材条删掉一些再放。',audio:'s1-full'},
+      {id:'s1-inertia',repeat:true,trigger:'R.s1.inertiaHold===true',say:'砝码越多越难甩出去，因为惯性越大。',audio:'s1-inertia'},
+      {id:'s1-flip',repeat:true,trigger:'R.s1.flipGrip===true',say:'翻车以后车顶蹭地，摩擦大增，车很快就被拦住了。',audio:'s1-flip'},
       {id:'s1-end',repeat:false,queue:true,trigger:'R.s1.hasStarted===true && R.s1.hasUniformZero===true && R.s1.hasDetached===true && R.s1.hasBraked===true && R.s1.hasProbed===true && R.s1.hasDiagramOn===true && R.s1.hasUniformPull===true',say:'总结一下：阻力越小滑越远，零阻力就永远匀速；力是改变运动状态的原因；惯性人人都有，质量量它的大小；摩擦看压力、粗糙和材料。',audio:'s1-end'}
     ],
     errors:[],free:[],tasks:[]
@@ -41,6 +45,7 @@ window.C8S1_GUIDE={
     's1-d1':'guide/audio/s1-d1.mp3?v=20261123D1','s1-d2':'guide/audio/s1-d2.mp3?v=20261123D1','s1-d3':'guide/audio/s1-d3.mp3?v=20261123D1',
     's1-d4':'guide/audio/s1-d4.mp3?v=20261123D1','s1-d5':'guide/audio/s1-d5.mp3?v=20261123D1','s1-d6':'guide/audio/s1-d6.mp3?v=20261123D1',
     's1-tap':'guide/audio/s1-tap.mp3?v=20261124D7','s1-full':'guide/audio/s1-full.mp3?v=20261124D7',
+    's1-inertia':'guide/audio/s1-inertia.mp3?v=20261125D11','s1-flip':'guide/audio/s1-flip.mp3?v=20261125D11',
     's1-end':'guide/audio/s1-end.mp3?v=20261123D1'
   }
 };
