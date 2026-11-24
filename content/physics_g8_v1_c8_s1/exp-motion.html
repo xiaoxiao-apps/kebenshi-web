@@ -20,14 +20,9 @@
   /* 场景画布 */
   .scene-wrap{position:fixed;top:38px;left:0;right:0;bottom:0}
   canvas#scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
-  /* 轮4#6：控制栏/系统簇按钮样式＝ui.css D8 append段（c7逐字提取 .sys/button基/secondary/toggle/zone/zgroup/zlabel/seg）——本页零手绘按钮CSS；
-     页面内联只留定位件：sys-bar顶右（保持不动项）＋chk-panel右中（top由core layout按曲线底缘单点写·轮4#7换位） */
-  .sys-bar{position:absolute;top:8px;right:12px;z-index:13}
+  /* 轮4#6：控制栏按钮样式＝ui.css D8 append段（c7逐字提取 .sys/button基/secondary/toggle/zone/zgroup/zlabel/seg）——本页零手绘按钮CSS；
+     轮5#10：顶右系统簇已撤（定位件删净）——系统钮icon-only归控制栏右端.sys组；页面内联只留定位件：chk-panel右中（top由core layout按曲线底缘单点写·轮4#7换位） */
   .chk-panel{position:absolute;top:290px;right:12px;z-index:11;flex-direction:column;align-items:flex-start;gap:6px}
-  /* 窄屏（竖屏手机·mobile-guard引导横屏后的兜底档）：系统簇下移避开顶部横条器材dock与读数面板；曲线/复选面板降档由core layout算 */
-  @media (max-width:639px){
-    .sys-bar{top:118px}
-  }
 </style>
 </head>
 <body>
@@ -38,11 +33,6 @@
 
 <div class="scene-wrap">
   <canvas id="scene"></canvas>
-  <!-- 轮4#6 系统簇顶右（c7类名/DOM逐字：声音＝.toggle.on图标钮·全屏＝.secondary；全页重置/返回章卡钮已移出——章卡＝顶栏.back） -->
-  <div class="sys sys-bar">
-    <button id="btn-mute" class="toggle on" title="声音">🔊</button>
-    <button id="btn-full" class="secondary">全屏</button>
-  </div>
   <!-- 轮4#7 复选面板右中（原右上→与曲线换位；top=曲线底缘+8由core layout写）：合力/数值/车轮抱死/倒置（轮朝上）四项一列 -->
   <div class="chk-panel panel">
     <span class="ctl-row"><label><input type="checkbox" id="chk-net">合力</label></span>
@@ -50,12 +40,11 @@
     <span class="ctl-row"><label><input type="checkbox" id="chk-lock">车轮抱死</label></span>
     <span class="ctl-row"><label><input type="checkbox" id="chk-upright">倒置（轮朝上）</label></span>
   </div>
-  <!-- D7③控制栏单行9控件：开始｜重置⟳｜力示意图｜慢放｜坡μ｜水平μ｜坡高(坡=0该槽换给推力)｜坡形｜砝码步进；
-       轮4#6：按钮类名逐字c7（开始＝button基蓝·重置/砝码步进＝.secondary·力示意图/慢放＝.toggle+.on态）；
-       滑杆/读数/复选＝ui.css共享（.ctl-row/.readout/.zlabel）；轮4#9：初始砝码0枚 -->
+  <!-- D7③控制栏单行fitZone联动减钮（轮5#2：开始钮已移出控制栏＝车旁浮动canvas钮·坡=0文案「给推力」）：
+       重置⟳｜力示意图｜慢放｜坡μ｜水平μ｜坡高(常驻·轮5#4)｜坡形select槽(坡=0换给推力滑杆·轮5#4)｜砝码步进｜系统钮icon组(轮5#10右端)；
+       轮4#6：按钮类名逐字c7（重置/砝码步进＝.secondary·力示意图/慢放＝.toggle+.on态）；滑杆/读数/复选＝ui.css共享（.ctl-row/.readout/.zlabel）；轮4#9：初始砝码0枚 -->
   <div class="zone">
     <span class="zgroup">
-      <button id="btn-start" title="释放小车">开始</button>
       <button id="btn-reset" class="secondary" title="重置：车回起点·砝码重坐板·曲线清空（μ/坡高/坡形/器材/复选保留）">⟳</button>
       <button id="btn-force" class="toggle" title="力的示意图">力示意图</button>
       <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变">慢放0.2×</button>
@@ -69,24 +58,30 @@
       <span class="readout" id="ro-mu-flat">0.35</span>
     </span>
     <span class="zgroup">
-      <!-- D7⑨坡高槽联动：坡=0时本槽换「给推力」滑杆（N·s＝冲量·语音解释由clip承载），坡≠0给推力隐藏 -->
+      <!-- 轮5#4：坡高滑杆常驻（坡=0也可随时调回）；坡=0时坡形select槽换「给推力」滑杆（N·s＝冲量·语音解释由clip承载） -->
       <span class="zlabel" id="lbl-h">坡高</span>
       <span class="ctl-row" id="wrap-h"><input type="range" id="rng-h" min="0" max="300" step="5" value="150"></span>
       <span class="readout" id="ro-h">150px</span>
-      <span class="zlabel" id="lbl-j" style="display:none">给推力</span>
-      <span class="ctl-row" id="wrap-j" style="display:none"><input type="range" id="rng-j" min="0.5" max="6" step="0.1" value="2"></span>
-      <span class="readout" id="ro-j" style="display:none" title="给推力＝冲量，单位牛·秒（N·s）：同样的推力作用一下，车获得速度">2.0 N·s</span>
-      <span class="ctl-row"><select id="sel-shape">
+      <span class="ctl-row" id="wrap-shape"><select id="sel-shape">
         <option value="ease">缓坡</option>
         <option value="deg45" selected>直坡45°</option>
         <option value="concave">凹坡</option>
       </select></span>
+      <span class="zlabel" id="lbl-j" style="display:none">给推力</span>
+      <span class="ctl-row" id="wrap-j" style="display:none"><input type="range" id="rng-j" min="0.5" max="6" step="0.1" value="2"></span>
+      <span class="readout" id="ro-j" style="display:none" title="给推力＝冲量，单位牛·秒（N·s）：同样的推力作用一下，车获得速度">2.0 N·s</span>
     </span>
     <span class="zgroup">
       <span class="zlabel" id="lbl-wn">砝码</span>
       <button id="btn-w-minus" class="secondary">−</button>
       <span class="readout" id="ro-wn">0枚</span>
       <button id="btn-w-plus" class="secondary">＋</button>
+    </span>
+    <!-- 轮5#10：系统钮归控制栏右端 icon-only .sys组（ui.css提取集样式·全屏/退全屏⛶🗗·声音🔊🔇·返回章卡←）；顶右系统簇已撤 -->
+    <span class="zgroup sys" style="margin-left:auto">
+      <button id="btn-full" class="secondary" title="全屏">⛶</button>
+      <button id="btn-mute" class="toggle on" title="声音">🔊</button>
+      <button id="btn-back" class="secondary" title="返回章卡">←</button>
     </span>
   </div>
 </div>
@@ -98,10 +93,10 @@
 <script src="../_lib/v1/props.js?v=20261024"></script>
 <script>/* SPRITE_BASE 声明（工程红线：props-mech 加载前覆写；人物/麻绳sprite=库sprites、person_side/meter_body素材=c7 assets） */
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="../_lib/v1/props-mech.js?v=20261123F3"></script>
-<script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
-<script src="exp-motion-core.js?v=20261124D8"></script>
-<script src="probe-s1.js?v=20261124D8"></script>
+<script src="../_lib/v1/props-mech.js?v=20261124D9"></script>
+<script src="../_lib/v1/ui-c8.js?v=20261124D9"></script>
+<script src="exp-motion-core.js?v=20261124D9"></script>
+<script src="probe-s1.js?v=20261124D9"></script>
 <script src="guide-data.js?v=20261124D7"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>

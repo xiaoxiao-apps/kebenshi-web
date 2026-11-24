@@ -420,6 +420,8 @@ PROPS.spring_helix=function(ctx,x,y,opt){
  * (x,y)=本体顶面中心（悬挂件顶锚点，向下绘制）；opt.mode='balance' 参照图sprite本体（唯一渲染路径；C7V6-D4 删 mode=spring 程序体整件分支——旧样式11-12否决/11-14舍弃，活页仅balance贴图体在用；img未加载=不画+console.warn，禁静默画旧程序体）；
  * opt.bodyH 本体高；opt.r 读数N；opt.range 量程默认5；opt.flash 超限红闪秒；opt.img 页面已加载Image（可选，避免双图竞态）；opt.blRef 弹簧ext参考高（zoom用，=场景L.BL）
  * 返回 {bodyW,py,hookY,tabTop,ext,ready}；变体白名单: bodyH/r/range/flash/img/blRef
+ * D9轮5#8 append-only：opt.orient='h' 横放variant（刻度沿x·文字正立·opt.dir=±1随拉向翻转·(x,y)=本体中轴中心·opt.bodyH=本体长·程序绘制不贴图；默认无orient竖放sprite画法零diff保c7）；
+ * 横放variant返回 {bodyW:厚,py:指针x,hookX,hookY,ready:true,orient:'h'}；变体白名单追加: orient/dir
  */
 var L1_METER_CBS=[],L1_METER_WARNED=false;
 var L1_METER_IMG=new Image();
@@ -491,6 +493,7 @@ function l1meterFlash(ctx,hx,top,bodyW,bodyH,flash){
 }
 PROPS.meter_side=function(ctx,x,y,opt){
   opt=opt||{};
+  if(opt.orient==='h')return l1meterH(ctx,x,y,opt);   /* D9轮5#8 横放variant（append-only·以下竖放默认段零diff） */
   var img=opt.img||L1_METER_IMG;
   var ready=img.complete&&img.naturalWidth>0;
   var bodyH=opt.bodyH||260,range=opt.range||5,r=opt.r||0,flash=opt.flash||0;
@@ -516,6 +519,64 @@ PROPS.meter_side=function(ctx,x,y,opt){
 PROPS.meter_side.IMG=L1_METER_IMG;
 PROPS.meter_side.G={MB:L1_MB,TAB_WF:L1_TAB_WF,TAB_HF:L1_TAB_HF,HOLE_YF:L1_HOLE_YF,HOLE_RF:L1_HOLE_RF,WIRE_U:L1_WIRE_U,slot:l1meterSlot};
 PROPS.meter_side.onLoad=function(cb){L1_METER_CBS.push(cb);};
+
+/* D9轮5#8 append-only：meter_side 横放variant本体（程序绘制·不贴图——sprite数字旋转即倒字，横放要求刻度沿x文字正立）
+ * (x,y)=本体中轴中心；opt.bodyH=本体长（横放语义）；opt.dir=+1 环左钩右／-1 镜像（随拉向翻转）；opt.r/range/flash/blRef 同竖放；
+ * 全要素横排版：吊环／壳体／白底刻度条(0..range大刻度带正立数字+小刻度)／红指针／拉杆+伸出ext(=extF同式·长语义)／侧向U钩／超限红闪 */
+function l1meterH(ctx,x,y,opt){
+  var len=opt.bodyH||260,range=opt.range||5,r=opt.r||0,flash=opt.flash||0;
+  var dir=opt.dir===-1?-1:1;
+  var blRef=opt.blRef||len;
+  var th=Math.round(len*0.20);                    /* 本体厚（竖放宽长比165/800≈0.206同族） */
+  var half=len/2;
+  var ext=len*(1-86/blRef)*l1clamp(r,0,range)/range;   /* 拉杆伸出（extF同式·bodyH=长语义） */
+  var stripL=len*0.60;
+  function PX(u){return x+dir*(-stripL/2+stripL*u);}   /* 值分数u→世界x（0在环端·range在钩端·dir翻转） */
+  ctx.save();
+  /* 壳体（横放圆角胶囊·钢灰渐变沿厚） */
+  var bg=ctx.createLinearGradient(0,y-th/2,0,y+th/2);
+  bg.addColorStop(0,'#eef1f4');bg.addColorStop(0.5,'#d4dae1');bg.addColorStop(1,'#b7c0ca');
+  ctx.fillStyle=bg;l1rr(ctx,x-half,y-th/2,len,th,th*0.35);ctx.fill();
+  ctx.strokeStyle='#6b7684';ctx.lineWidth=1.2;l1rr(ctx,x-half,y-th/2,len,th,th*0.35);ctx.stroke();
+  /* 刻度条白底（沿x） */
+  ctx.fillStyle='#fbfcfd';
+  ctx.fillRect(Math.min(PX(0),PX(1)),y-th*0.30,stripL,th*0.46);
+  ctx.strokeStyle='#94a3b8';ctx.lineWidth=1;
+  ctx.strokeRect(Math.min(PX(0),PX(1)),y-th*0.30,stripL,th*0.46);
+  /* 刻度线＋正立数字（0..range·20分格·整值大刻度） */
+  var fs=Math.max(8,Math.round(th*0.22));
+  ctx.font='600 '+fs+'px -apple-system,"PingFang SC",sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='top';
+  for(var vi=0;vi<=range+1e-9;vi+=range/20){
+    var u2=vi/range,px2=PX(u2);
+    var isMaj=Math.abs(u2*range-Math.round(u2*range))<1e-6;
+    ctx.strokeStyle='#334155';ctx.lineWidth=isMaj?1.4:1;
+    ctx.beginPath();ctx.moveTo(px2,y-th*0.30);ctx.lineTo(px2,y-th*0.30+(isMaj?th*0.16:th*0.09));ctx.stroke();
+    if(isMaj){ctx.fillStyle='#334155';ctx.fillText(String(Math.round(vi*10)/10),px2,y+th*0.02);}
+  }
+  /* 红指针（读数位竖条） */
+  var prX=PX(l1clamp(r,0,range)/range);
+  ctx.fillStyle='#d92b2b';ctx.fillRect(prX-1.5,y-th*0.34,3,th*0.54);
+  /* 吊环（环端） */
+  ctx.strokeStyle='#8595a8';ctx.lineWidth=Math.max(1.6,th*0.09);
+  l1circ(ctx,x-dir*(half+th*0.14),y,th*0.14);ctx.stroke();
+  /* 拉杆＋侧向U钩（钩端·伸出随r） */
+  var rodX1=x+dir*(half+ext+th*0.10);
+  ctx.strokeStyle='#8595a8';ctx.lineWidth=Math.max(1.4,th*0.07);ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x+dir*half,y);ctx.lineTo(rodX1,y);ctx.stroke();
+  ctx.strokeStyle='#3f3f3f';ctx.lineWidth=Math.max(1.4,th*0.06);
+  ctx.beginPath();
+  ctx.moveTo(rodX1,y);
+  ctx.quadraticCurveTo(rodX1+dir*th*0.30,y,rodX1+dir*th*0.30,y+th*0.22);
+  ctx.quadraticCurveTo(rodX1+dir*th*0.30,y+th*0.40,rodX1+dir*th*0.08,y+th*0.40);
+  ctx.stroke();
+  /* 超限红闪 */
+  if(flash>0&&Math.floor(flash*10)%2===0){
+    ctx.fillStyle='rgba(220,38,38,.28)';l1rr(ctx,x-half,y-th/2,len,th,th*0.35);ctx.fill();
+  }
+  ctx.restore();
+  return {bodyW:th,py:prX,hookX:rodX1+dir*th*0.30,hookY:y,ready:true,orient:'h'};
+}
 
 /* ================================================================================
  * C8-E1 新增6件第八章「运动和力」实验绘制器材（2026-11-23 器材制作单·阶段3第二件；
@@ -1077,11 +1138,12 @@ PROPS.stop_block=function(ctx,x,y,opt){
   return {w:w,h:h,faceX:x-w/2};
 };
 
-/* speedo_probe: 测速探针（门2轮3器材修订·蔡总18:13：去科技感改朴素；10Hz语义=页面按10Hz喂 opt.v、件直显数字+m/s）
- * 轮3造型：废铬合金双环/玻璃高光弧/指针投影/小天线/金属吸盘/金属渐变/青色数显/采样灯——改朴素浅灰圆角矩形小盒（#e5e7eb体+#94a3b8边1px）＋单色LCD窗（#cbd5e1底+#334155数字，字体照 ui.css .readout token：-apple-system,"PingFang SC",sans-serif）＋底部简单三角尖（定位针·同色实心）；无渐变无高光无金属
- * 多实例语义（管理逻辑在页面）：角落缩略源图标=opt.thumb 态常驻；拖出新增一个实例、可多个共存各自吸附读 v/hold、拖回角落删除该实例、上限6防clutter
- * (x,y)=针尖定位点（吸附轨道 s 的锚）；opt.v 读数直显(缺省0)；opt.vmax 满量程(缺省2·超量程显OL红字)；opt.hold=true 保留末次读数态=橙HOLD字+橙LCD边；opt.thumb=true 角落缩略源图标态(迷你壳体·屏显"探针"图形不显数)；opt.w 壳宽(缺省92)
- * 返回 {w,h,screen:{x,y}屏中心,tip:{x,y}针尖=锚点,hold,thumb}；变体白名单: v/vmax/hold/thumb/w
+/* speedo_probe: 测速徽章（D9轮5#7重设计·蔡总22:03：废枪形/灰盒三竖线——改关于竖直中轴镜像对称徽章：
+ * 镜像圆角盒身＋顶中提环(轮廓圆·中轴)＋中央LCD活数字+m/s居中直显(thumb缩略态也显数字·缺省0.0)＋中轴尖底三角定位针；
+ * 朴素浅灰语言不变(#e5e7eb体+#94a3b8边1px+#cbd5e1 LCD+#334155墨·字体照ui.css .readout token·无渐变无高光无金属)；
+ * 10Hz语义=页面按10Hz喂 opt.v 件直显；opt.hold=橙HOLD字+橙LCD边；超量程OL红字；多实例管理逻辑在页面（thumb源图标→拖出新增·上限6·拖回删除）
+ * (x,y)=针尖定位点（吸附轨道 s 的锚）；opt.v 读数直显(缺省0)；opt.vmax 满量程(缺省2)；opt.thumb 缩略源图标态；opt.w 壳宽(缺省92·thumb缺省38)
+ * 返回 {w,h,screen:{x,y}LCD中心,tip:{x,y}针尖=锚点,hold,thumb}；变体白名单: v/vmax/hold/thumb/w
  */
 PROPS.speedo_probe=function(ctx,x,y,opt){
   opt=opt||{};
@@ -1089,53 +1151,51 @@ PROPS.speedo_probe=function(ctx,x,y,opt){
   var w=opt.w||(thumb?38:92);
   var bw=w,bodyH=thumb?w*0.72:w*0.56;
   var vmax=opt.vmax||2,v=opt.v||0,over=v>vmax;
-  var topY=-(bodyH+w*0.30);                        /* 壳体顶（针尖上方留收尖段） */
-  var scrW=bw*0.80,scrH=bodyH*0.52,scrY=topY+bodyH*0.16;
+  var ringR=w*0.075,ringCY,r0=ringR*0.66;
+  var tipSeg=w*0.30;                              /* 中轴尖底段（针尖→盒底） */
+  var boxB=-tipSeg,boxT=boxB-bodyH;               /* 盒底/盒顶（关于中轴对称） */
+  ringCY=boxT-r0+1;                               /* 顶中提环（环底缘切盒顶） */
+  var scrW=bw*0.78,scrH=bodyH*0.54,scrY=boxT+bodyH*0.16;
   var BODY='#e5e7eb',EDGE='#94a3b8',LCD='#cbd5e1',INK='#334155',HOLD='#f08c00',OVER='#b91c1c';
   var FONT='-apple-system,"PingFang SC",sans-serif'; /* ui.css .readout 读数 token 字体 */
   ctx.save();
   ctx.translate(x,y);
-  /* 底部简单三角尖（定位针=吸附轨道 s；同色实心·无渐变） */
+  /* 中轴尖底定位针（同色实心对称三角·吸附轨道 s） */
   ctx.fillStyle=EDGE;
   ctx.beginPath();
-  ctx.moveTo(-bw*0.14,topY+bodyH);ctx.lineTo(bw*0.14,topY+bodyH);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
-  /* 朴素浅灰圆角矩形小盒（1px边·无渐变无高光无金属无挂环无天线） */
-  ctx.fillStyle=BODY;l1rr(ctx,-bw/2,topY,bw,bodyH,bw*0.10);ctx.fill();
-  ctx.strokeStyle=EDGE;ctx.lineWidth=1;l1rr(ctx,-bw/2,topY,bw,bodyH,bw*0.10);ctx.stroke();
-  /* 单色LCD窗（hold=橙边） */
+  ctx.moveTo(-bw*0.12,boxB);ctx.lineTo(bw*0.12,boxB);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
+  /* 镜像盒身（圆角矩形·左右对称·1px边·无渐变无高光无金属） */
+  ctx.fillStyle=BODY;l1rr(ctx,-bw/2,boxT,bw,bodyH,bw*0.12);ctx.fill();
+  ctx.strokeStyle=EDGE;ctx.lineWidth=1;l1rr(ctx,-bw/2,boxT,bw,bodyH,bw*0.12);ctx.stroke();
+  /* 顶中提环（中轴轮廓圆） */
+  ctx.strokeStyle=EDGE;ctx.lineWidth=Math.max(1.3,w*0.024);
+  l1circ(ctx,0,ringCY,r0);ctx.stroke();
+  /* 中央LCD（hold=橙边；数字+m/s 中轴居中直显·thumb态也显数字） */
   ctx.fillStyle=LCD;l1rr(ctx,-scrW/2,scrY,scrW,scrH,2);ctx.fill();
   ctx.strokeStyle=opt.hold?HOLD:EDGE;ctx.lineWidth=1;l1rr(ctx,-scrW/2,scrY,scrW,scrH,2);ctx.stroke();
-  if(thumb){
-    /* 源图标态：朴素针形图形（不显数） */
-    ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.2,bw*0.05);ctx.lineCap='round';
-    ctx.beginPath();
-    ctx.moveTo(-scrW*0.18,scrY+scrH*0.28);ctx.lineTo(-scrW*0.18,scrY+scrH*0.62);
-    ctx.moveTo(0,scrY+scrH*0.22);ctx.lineTo(0,scrY+scrH*0.68);
-    ctx.moveTo(scrW*0.18,scrY+scrH*0.28);ctx.lineTo(scrW*0.18,scrY+scrH*0.62);
-    ctx.stroke();
-  }else{
-    var dgt=over?'OL':(Math.round(v*10)/10).toFixed(1);
-    ctx.font='700 '+Math.round(scrH*0.62)+'px '+FONT;
-    ctx.textAlign='right';ctx.textBaseline='middle';
-    ctx.fillStyle=over?OVER:INK;
-    ctx.fillText(dgt,scrW/2-scrW*0.30,scrY+scrH*0.52);
-    ctx.font=Math.round(scrH*0.30)+'px '+FONT;
-    ctx.fillStyle=INK;
-    ctx.fillText('m/s',scrW/2-scrW*0.04,scrY+scrH*0.60);
-    if(opt.hold){
-      ctx.font='700 '+Math.round(scrH*0.26)+'px '+FONT;
-      ctx.textAlign='left';
-      ctx.fillStyle=HOLD;
-      ctx.fillText('HOLD',-scrW/2+scrW*0.05,scrY+scrH*0.24);
-    }
-    /* 量程条（v/vmax 水平条·屏下·单色朴素） */
-    var barW=scrW,barY=scrY+scrH+bw*0.055;
+  var holdTag=!!opt.hold&&!over&&!thumb;
+  var dgt=over?'OL':(Math.round(v*10)/10).toFixed(1);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(holdTag){
+    ctx.font='700 '+Math.max(6,Math.round(scrH*0.20))+'px '+FONT;
+    ctx.fillStyle=HOLD;
+    ctx.fillText('HOLD',0,scrY+scrH*0.17);
+  }
+  ctx.font='700 '+Math.round(scrH*(thumb?0.52:(holdTag?0.44:0.48)))+'px '+FONT;
+  ctx.fillStyle=over?OVER:INK;
+  ctx.fillText(dgt,0,scrY+scrH*(holdTag?0.55:0.44));
+  ctx.font=Math.max(5,Math.round(scrH*0.21))+'px '+FONT;
+  ctx.fillStyle=INK;
+  ctx.fillText('m/s',0,scrY+scrH*0.82);
+  /* 量程条（框居中对称·thumb省） */
+  if(!thumb){
+    var barW=scrW,barY=scrY+scrH+bw*0.05;
     ctx.fillStyle=EDGE;l1rr(ctx,-barW/2,barY,barW,bw*0.05,2);ctx.fill();
     ctx.fillStyle=over?OVER:INK;
     l1rr(ctx,-barW/2,barY,barW*l1clamp(v/vmax,0,1),bw*0.05,2);ctx.fill();
   }
   ctx.restore();
-  return {w:bw,h:-topY+1,screen:{x:x,y:scrY+scrH/2},tip:{x:x,y:y},hold:!!opt.hold,thumb:thumb};
+  return {w:bw,h:-ringCY+r0+1,screen:{x:x,y:scrY+scrH/2},tip:{x:x,y:y},hold:!!opt.hold,thumb:thumb};
 };
 
 })(typeof window !== 'undefined' ? window : globalThis);

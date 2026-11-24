@@ -68,6 +68,8 @@ global.ConfettiBurst={
  * push(t,s,v)：把新子步与上一子步直线段画进两层离屏（连续笔迹，无标记点、无样条、无补画）
  * draw(ctx,rect,axis)：rect 区画框+网格+轴字（底图层）后 blit 所选轴笔迹层；axis 缺省=setAxis 当前
  * setAxis('t'|'s') / reset() 清两层与末点
+ * D9轮5#9：nice-step 刻度——步长 1/2/5×10ⁿ（候选中取格数最接近6者·目标每轴5-7格）；v/t/s 三轴标刻度值＋淡网格＋轴端单位
+ * （y顶 v/(m/s)·x末端 t/s 或 s/m）；坐标域仍 create 预置不跳轴、增量笔迹两层离屏照旧零改
  */
 global.TraceChart={
   create:function(opt){
@@ -78,23 +80,50 @@ global.TraceChart={
     function mk(){var c=document.createElement('canvas');c.width=w;c.height=h;return c;}
     function mx(kind,val){return pad+(val/(kind==='t'?tmax:smax))*(w-2*pad);}
     function my(v){return h-pad-(v/vmax)*(h-2*pad);}
+    /* D9轮5#9 nice-step：1/2/5×10ⁿ 候选中格数(2..12)最接近6者（目标每轴5-7格） */
+    function niceStep(range){
+      if(!(range>0))return 1;
+      var mag=Math.pow(10,Math.floor(Math.log(range)/Math.LN10));
+      var best=range/6,bd=1e9;
+      for(var k=-1;k<=1;k++){
+        var m=mag*Math.pow(10,k),cands=[1,2,5];
+        for(var ci=0;ci<3;ci++){
+          var st=cands[ci]*m,n=Math.round(range/st);
+          if(n<2||n>12)continue;
+          var d=Math.abs(n-6);
+          if(d<bd||(d===bd&&st<best)){bd=d;best=st;}
+        }
+      }
+      return best;
+    }
+    function fmtN(v){return String(Math.round(v*1000)/1000);}
     function baseLayer(xLabel,xMax){
       var c=mk(),g=c.getContext('2d');
       g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
-      g.strokeStyle='#e2e8f0';g.lineWidth=1;
-      for(var i=1;i<4;i++){
-        var gx=pad+(w-2*pad)*i/4,gy=pad+(h-2*pad)*i/4;
-        g.beginPath();g.moveTo(gx,pad);g.lineTo(gx,h-pad);g.stroke();
+      var xs=niceStep(xMax),ys=niceStep(vmax),i,vv,gx,gy;
+      /* 淡网格＋刻度值（y轴左对齐·x轴居中） */
+      g.font='9px sans-serif';
+      for(i=1;(vv=ys*i)<=vmax+1e-9;i++){
+        gy=my(vv);
+        g.strokeStyle='#e2e8f0';g.lineWidth=1;
         g.beginPath();g.moveTo(pad,gy);g.lineTo(w-pad,gy);g.stroke();
+        g.fillStyle='#475569';g.textAlign='right';g.textBaseline='middle';
+        g.fillText(fmtN(vv),pad-4,gy);
+      }
+      for(i=1;(vv=xs*i)<=xMax+1e-9;i++){
+        gx=mx(xLabel,vv);
+        g.strokeStyle='#e2e8f0';g.lineWidth=1;
+        g.beginPath();g.moveTo(gx,pad);g.lineTo(gx,h-pad);g.stroke();
+        g.fillStyle='#475569';g.textAlign='center';g.textBaseline='top';
+        g.fillText(fmtN(vv),gx,h-pad+4);
       }
       g.strokeStyle='#64748b';g.lineWidth=1.5;
       g.beginPath();g.moveTo(pad,pad);g.lineTo(pad,h-pad);g.lineTo(w-pad,h-pad);g.stroke();
-      g.fillStyle='#475569';g.font='10px sans-serif';
-      g.textAlign='center';g.textBaseline='top';
-      g.fillText('0',pad,h-pad+4);g.fillText(String(xMax),w-pad,h-pad+4);
-      g.fillText(xLabel,(pad+w-pad)/2,h-pad+14);
-      g.textAlign='right';g.textBaseline='middle';
-      g.fillText(String(vmax),pad-4,pad);g.fillText('v',pad-4,pad-12);
+      /* 原点0＋轴端单位（y顶 v/(m/s)·x末端 t/s|s/m） */
+      g.fillStyle='#475569';g.font='9px sans-serif';
+      g.textAlign='right';g.textBaseline='top';g.fillText('0',pad-4,h-pad+4);
+      g.textAlign='left';g.textBaseline='alphabetic';g.fillText('v/(m/s)',pad+2,pad-4);
+      g.textAlign='right';g.textBaseline='bottom';g.fillText(xLabel==='t'?'t/s':'s/m',w-pad,h-pad-4);
       return c;
     }
     var baseT=baseLayer('t',tmax),baseS=baseLayer('s',smax);

@@ -62,7 +62,7 @@
 // 不动 PROPS.SPRITE_BASE='sprites/'（props.js 全库通用 sprite 基址，覆写会 404 其它卡）
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../../physics_g8_v1_c7_s1/assets/';
 </script>
-<script src="./props-mech.js?v=20261123F4"></script>
+<script src="./props-mech.js?v=20261124D9"></script>
 <!-- C8-E1 第八章UI共享件（ConfettiBurst喝彩粒子/TraceChart增量笔迹；全矢量零sprite零404） -->
 <script src="./ui-c8.js?v=20261123E2"></script>
 <script src="./sfx.js?v=20261024"></script>
@@ -395,14 +395,14 @@ function initC8Cards(){const z1=[],z3=[];
       PROPS.person_child_c8(ctx,485,250,{pose:'slip',team:'blue',h:120});
     },
     labels:[{text:'idle 红/蓝(衣裤变色·脸手原色)',x:102,y:288},{text:'pull 红/蓝',x:272,y:288},{text:'slip 红/蓝',x:442,y:288}]}));
-  z1.push(initC8TopCard({id:'speedo_probe',name:'测速探针(朴素灰盒单色LCD·三角尖定位针·多实例)',w:520,h:300,
-    desc:'门2轮3器材修订：去科技感改朴素——废铬合金双环/玻璃高光弧/指针投影/小天线/金属吸盘/金属渐变/青色数显/采样灯；改朴素浅灰圆角矩形小盒(#e5e7eb体+#94a3b8边1px)＋单色LCD窗(#cbd5e1底+#334155数字·字体照ui.css .readout读数token)＋底部简单三角尖(定位针·同色实心)；无渐变无高光无金属；10Hz语义不变=页面按10Hz喂opt.v件直显数字+m/s·超量程OL红字；opt.hold=橙HOLD字+橙LCD边；多实例管理逻辑在页面：opt.thumb角落缩略源图标常驻→拖出新增、多实例共存各自吸附读v/hold、拖回删除、上限6；opt{v,vmax,hold,thumb,w}签名不变；返回{w,h,screen,tip针尖=锚点,hold,thumb}',
+  z1.push(initC8TopCard({id:'speedo_probe',name:'测速徽章(竖直中轴对称·顶提环·中央LCD活数字·尖底定位针·多实例)',w:520,h:300,
+    desc:'D9轮5#7重设计：废枪形/灰盒三竖线——改关于竖直中轴镜像对称测速徽章：镜像圆角盒身(#e5e7eb体+#94a3b8边1px·无渐变无高光无金属)＋顶中提环(中轴轮廓圆)＋中央LCD活数字+m/s居中直显(#cbd5e1底+#334155墨·thumb缩略态也显数字·缺省0.0)＋中轴尖底三角定位针；10Hz语义不变=页面按10Hz喂opt.v件直显·超量程OL红字；opt.hold=橙HOLD字+橙LCD边；多实例管理逻辑在页面：opt.thumb源图标常驻→拖出新增、多实例共存各自吸附读v/hold、拖回删除、上限6；opt{v,vmax,hold,thumb,w}签名不变；返回{w,h,screen,tip针尖=锚点,hold,thumb}',
     paint:function(ctx){
       ctx.save();ctx.strokeStyle='#94a3b8';ctx.setLineDash([5,4]);ctx.lineWidth=1.4;
       ctx.strokeRect(24,24,66,66);ctx.setLineDash([]);ctx.restore();
       PROPS.speedo_probe(ctx,57,84,{thumb:true});
       ctx.fillStyle='#999';ctx.font='11px sans-serif';ctx.textAlign='center';
-      ctx.fillText('源图标 thumb态(常驻)',57,108);
+      ctx.fillText('源图标 thumb态(也显数字0.0)',57,108);
       PROPS.speedo_probe(ctx,190,250,{v:0.8,vmax:2});
       PROPS.speedo_probe(ctx,330,220,{v:1.6,vmax:2,hold:true});
       PROPS.speedo_probe(ctx,460,250,{v:2.4,vmax:2});

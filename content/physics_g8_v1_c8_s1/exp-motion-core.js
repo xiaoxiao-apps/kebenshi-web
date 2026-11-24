@@ -1,6 +1,16 @@
 /* ============================================================
- * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8·2026-11-24）
- * 基线＝0b1049f。设计书 v7＋变更单轮4十项（15:42拍板）权威；样板间＝c7_s1 exp-road。
+ * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9·2026-11-24）
+ * 基线＝9a8f6ec。设计书 v7＋变更单轮5十项（22:03「开工吧」拍板）权威；样板间＝c7_s1 exp-road。
+ * D9 轮5十项：①碰撞参考点＝前轮接地点x（FRONT_AXLE_SC＝cart_bed前轴距契约单源48sc）·停时前轮切挡块面·撞前v继承照旧；
+ *   ②开始钮＝车旁浮动canvas钮（锚起点位姿·坡高改动跟摆·点击车动＋钮隐·重置复现·坡=0文案「给推力」）·控制栏开始钮已删；
+ *   ③车侧质量标签已删（页面kg文字=0）·砝码锚点＝平板几何中心（mounts.bed）板中起堆；④坡高滑杆常驻·坡=0时坡形select槽换给推力滑杆（坡高随时调回）；
+ *   ⑤μ连续程序纹理morph：路面面层纹理颗粒密度/粒径/色温随μ连续插值（μ小玻璃平滑细密→μ中木纹颗粒→μ大碎石粗糙）·禁材质名字/离散色块·sin伪随机确定性·μ标签仍只编辑器条内；
+ *   ⑥推力＝有限时长力：PUSH_T=0.3s内F=J/0.3·a=F/m−摩擦·|a|>μ板·g砝码才滑出（小J砝码跟车）·静持自动轻推同改有限时长线性ramp至v0=0.3（禁瞬时Δv尖峰）；
+ *   ⑦⑧件层：speedo_probe对称测速徽章重设计/meter_side append-only横放variant（props-mech）——页面测力计实例挂钩后用orient:'h'+dir随拉向·钩线水平连车钩点；
+ *   ⑨件层：TraceChart nice-step刻度（1/2/5×10ⁿ·每轴5-7格·标值+淡网格+轴端单位·ui-c8）；
+ *   ⑩系统钮（全屏/退全屏⛶🗗·声音🔊🔇·返回章卡←）归控制栏右端icon-only .sys组·顶右系统簇已撤·顶右只留曲线面板/右中复选面板·单行≤96px照旧fitZone。
+ * D8 轮4遗产保留：解说＝语音clip＋字幕浮标双承载（canvas解说条废）／零唇平板车cart_bed(bed:false)+页面clip露驾驶室／脱离判据切向-only |a_t|>μ板·g／
+ *   held/重置起点位姿跟当前geom／挡块高≤车高0.8自由拖吸附激活／按钮类名逐字c7零手绘／曲线右上复选右中／重置=仅车状态／init 0枚500g总质量carMass单源。
  * D8 轮4十项：①解说条/瞬态横幅全废（验收grep禁字零出现）——解说＝语音clip＋字幕浮标双承载：字幕浮标＝vB-core
  *   .gvb-caption 绿图标字幕行（B版标配形态·clip触发显示·pointer-events:none·避控制栏），与本文件零耦合、旧章同款保留；
  *   ②车改零唇平板（平板小卡车＝驾驶室+车轮+平板）：PROPS.cart_bed(bed:false)＝轮+底盘全幅平板（厚6sc·无侧板无唇·
@@ -42,7 +52,9 @@
   var LOCK_MU_ADD = 0.35;      // 车轮抱死附加μ（滚动→滑动阻力骤增·P12·抱死减速可超μ板·仍甩出）
   var DETACH_FREEZE = 0.15;    // s 脱离帧保留原位再积分（手感：车走了码愣一下；撞块crash=0立即抛物·D6⑩）
   var J_DEF = 2;               // N·s 给推力（原同冲量·D7⑨：仅坡=0出现·坡≠0隐藏；对比序列锁同值）
-  var TAP_V0 = 0.3;            // m/s 坡≠0静持时start自动轻推初速（D7⑨·clip s1-tap）
+  var PUSH_T = 0.3;            // s 推力有限时长（轮5#6：0.3s内F=J/0.3·a=F/m−摩擦·|a|>μ板·g砝码才滑出；静持轻推同改有限时长ramp禁瞬时Δv尖峰）
+  var TAP_V0 = 0.3;            // m/s 坡≠0静持时start自动轻推末速（D7⑨·clip s1-tap·轮5#6改PUSH_T内线性ramp至此值）
+  var FRONT_AXLE_SC = 48;      // sc 前轮接地点偏移（轮5#1碰撞参考点单源＝cart_bed前轴距 wb=W×0.32=150×0.32·契约同源）
   var MU_FLAT_DEF = 0.35, MU_SLOPE_DEF = 0.10, H_DEF = 150, SHAPE_DEF = 'deg45', WN_DEF = 0;   // 滑杆默认＋初始砝码0枚（轮4#9）
   var CART_H_SC = 2 * 17 + 8 + 44 + 44 * 0.42;   // 车高sc单位单源（cart_bed契约：轮径34＋底8＋车身44＋驾驶室顶 rise 44×0.42≈104.5·轮4#2⑤倒置/挡块共用）
   var BLOCK_H_FRAC = 0.8;      // 挡块高上限＝车高×0.8（轮4#5单源）
@@ -81,6 +93,7 @@
     muBed: MU_BED_DEF, wN: WN_DEF, wNReq: WN_DEF, jImp: J_DEF,  // μ板常量(轮4#3=0.5)/砝码数(当前在板)/请求数(重置重坐·轮4#8保留)/给推力
     car: { sp: CART_S0_SLOPE, v: 0, a: 0, spin: 0, moved: false },   // sp=弧长px v/a=m/s制
     held: true,                             // D6⑤：初始/重置后车held坡顶待命v=0积分器暂停；点开始才释放
+    push: { active: false, mode: 'impulse', t: 0 },   // 轮5#6：有限时长推力（impulse=给推力J 0.3s恒力F=J/PUSH_T／tap=静持轻推0.3s线性ramp至TAP_V0）
     weights: null,                          // 脱离砝码堆 {x,y,vx,vy,freeze,landed,n}（y=底柱顶世界坐标·底= y+单柱高）
     pull: { active: false, dragging: false, hookX: 0, F: 0 },
     blocks: [],                             // 挡块实例（轮4#5）：激活{active:true,sp}=吸附路面带碰撞／惰性{active:false,x,y}=停置自由位可再拖；上限2·拖回dock删除
@@ -173,7 +186,7 @@
     for (var i = 0; i < 3; i++) L.dockCells.push({ x: L.dockBar.x + i * (dw + 8), y: L.dockBar.y, w: dw, h: dh });
     var cw = clamp(Math.round(W * 0.24), 240, 360);
     var chH = Math.round(cw * 0.62) + 44;
-    /* 轮4#7：曲线面板右上（顶右·避系统簇top8+高≈30→y=44；窄屏系统簇下移118→y=156）；复选面板右中＝曲线底缘+8（layout单点写·reserved清单同步） */
+    /* 轮4#7：曲线面板右上（轮5#10顶右系统簇已撤——顶右只留曲线面板·y=44照旧；窄屏156避顶部器材dock）；复选面板右中＝曲线底缘+8（layout单点写·reserved清单同步） */
     L.chartOuter = { x: W - cw - 14, y: W < 640 ? 156 : 44, w: cw, h: chH };
     L.chart = { x: L.chartOuter.x + 10, y: L.chartOuter.y + 34, w: cw - 20, h: Math.round(cw * 0.62) };
     var chk = document.querySelector('.chk-panel');
@@ -198,10 +211,10 @@
       FIT_STAGES[s].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
     }
   }
-  /* D7⑨：坡高槽联动——坡=0时该槽换「给推力」滑杆（N·s），坡≠0隐藏给推力 */
+  /* D7⑨→轮5#4：坡高滑杆常驻（坡=0也可随时调回）；坡=0时坡形select槽换「给推力」滑杆（N·s），坡≠0恢复坡形隐藏给推力 */
   function syncHSlot() {
     var h0 = (S.hPx === 0);
-    ['lbl-h', 'wrap-h', 'ro-h'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = h0 ? 'none' : ''; });
+    var sh = document.getElementById('wrap-shape'); if (sh) sh.style.display = h0 ? 'none' : '';
     ['lbl-j', 'wrap-j', 'ro-j'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = h0 ? '' : 'none'; });
   }
   function resize() {
@@ -243,6 +256,7 @@
     S.car.sp = S.hPx > 0 ? CART_S0_SLOPE : CART_S0_FLAT;         // 轮4#4：起点位姿按当前geom(H)重算
     S.car.v = 0; S.car.a = 0; S.car.moved = false;
     S.held = true;                                           // D6⑤：车held坡顶v=0积分器暂停，点开始才释放
+    S.push.active = false; S.push.t = 0;                     // 轮5#6：推力窗口随重置清零
     S.weights = null; S.wN = S.upright ? 0 : S.wNReq;          // 轮4#8：砝码按当前枚数设置重坐板（倒置态板上禁砝码恒0）
     S.run = false; S.tRun = 0;
     S.uniformT = 0; S.uniform = false;
@@ -271,19 +285,17 @@
     S.run = true; RS.running = true; RS.hasStarted = true;
     pulse('start');
     if (S.hPx > 0) {
-      /* 分支1：坡≠0＝坡顶静止释放；D7⑨静持（重力沿坡分量≤最大静摩擦）时自动轻推v0≈0.3克服静摩擦（clip s1-tap） */
+      /* 分支1：坡≠0＝坡顶静止释放；D7⑨静持（重力沿坡分量≤最大静摩擦）时自动轻推——轮5#6改有限时长：PUSH_T内线性ramp至v0=0.3克服静摩擦（clip s1-tap·禁瞬时Δv尖峰） */
       S.car.sp = CART_S0_SLOPE; S.car.v = 0;
       var m0 = carMass(), th0 = GEOM.at(CART_S0_SLOPE).theta;
       var mu0 = Math.min(0.95, muAt(CART_S0_SLOPE) + (S.locked ? LOCK_MU_ADD : 0));
       var drive0 = m0 * G * Math.sin(th0), hold0 = mu0 * m0 * G * Math.cos(th0);
-      if (Math.abs(drive0) <= hold0) { S.car.v = TAP_V0; pulse('tap'); }
+      if (Math.abs(drive0) <= hold0) { S.push.active = true; S.push.mode = 'tap'; S.push.t = 0; pulse('tap'); }
     } else {
-      /* 分支2：坡=0＝给推力（冲量J·D7⑨滑杆仅坡=0出现）释放（对比序列锁同值） */
-      S.car.sp = CART_S0_FLAT;
-      S.car.v = S.jImp / carMass();
-      /* 冲量瞬间 |Δv/Δt|≫μ板·g → 砝码留原地（P3：车弹走码愣一下·D6⑩保留不动） */
-      detachStack('impulse', 0);
-      pulse('pushDone');                                       // 推毕瞬间（s1-c1）
+      /* 分支2：坡=0＝给推力——轮5#6：有限时长力（PUSH_T=0.3s内F=J/PUSH_T恒力·physicsSub积分·a=F/m−摩擦）；
+         砝码去留由 |a|>μ板·g 判（大J滑出留原地detachStay·小J砝码跟车）；pushDone＝推毕0.3s时脉冲（s1-c1） */
+      S.car.sp = CART_S0_FLAT; S.car.v = 0;
+      S.push.active = true; S.push.mode = 'impulse'; S.push.t = 0;
     }
     sfx('Click');
     dirty = true;
@@ -338,6 +350,24 @@
     var mu = muAt(car.sp);
     if (S.locked) mu = Math.min(0.95, mu + LOCK_MU_ADD);         // 抱死＝滑动摩擦骤增（P12）
     var onFlat = car.sp >= S_SPLIT;
+    /* 轮5#6：有限时长推力窗口——tap＝PUSH_T内线性ramp至TAP_V0（运动学给定v/a·跳过力积分·禁瞬时Δv尖峰）；
+       impulse＝恒力F=J/PUSH_T入力合成（a=F/m−摩擦·砝码|a|>μ板·g才滑出·小J砝码跟车） */
+    var pushing = S.push.active && S.push.t < PUSH_T;
+    var Fpush = 0;
+    if (pushing) {
+      S.push.t += dt;
+      if (S.push.mode === 'tap') {
+        car.v = TAP_V0 * Math.min(1, S.push.t / PUSH_T);
+        car.a = TAP_V0 / PUSH_T;
+      } else {
+        Fpush = S.jImp / PUSH_T;
+      }
+      if (S.push.t >= PUSH_T) {
+        S.push.active = false;
+        if (S.push.mode === 'impulse') pulse('pushDone');        // 推毕瞬间（s1-c1）
+      }
+    }
+    if (!(pushing && S.push.mode === 'tap')) {
     var Fg = m * G * Math.sin(th);                             // 重力沿坡分量（+s向下坡）
     var N = m * G * Math.cos(th);
     var f = 0;
@@ -346,7 +376,7 @@
     var Fp = (S.pull.active && onFlat) ? S.pull.F : 0;
     if (Math.abs(car.v) < V_EPS) {
       /* 驻停判据 |g sinθ|≤μg cosθ */
-      var drive = Fg + Fp;
+      var drive = Fg + Fp + Fpush;
       var holdF = mu * N;
       if (Math.abs(drive) <= holdF) { car.v = 0; car.a = 0; }
       else {
@@ -359,7 +389,7 @@
       var sv = car.v > 0 ? 1 : -1;
       f = mu * N * sv;                                         // 摩擦逆相对滑动
       var vOld = car.v;
-      car.a = (Fg + Fp - f) / m;
+      car.a = (Fg + Fp + Fpush - f) / m;
       car.v += car.a * dt;
       if (car.v * vOld < 0) {                                  // 摩擦不得反推
         car.v = 0;
@@ -367,26 +397,30 @@
       }
       /* 砝码脱离（轮4#3·D2双分支保留）：行程中只认切向减速度 |a_t|>μ板·g（0.5·常规路面μ≤0.35永不甩出；抱死滑动μ0.7可甩出）
          →前飞抛物（crashFly·水平初速=脱离瞬时车速）。判据只含切向项：car.a 由沿轨切向力合成，无法向/向心项——
-         折点（坡→水平）切向v连续、θ跳变只改后续切向力，法向尖峰不入判据（轮4#3）。
-         启动加速脱离＝startRun 冲量分支留原地（P3·detachStay·D6⑩保留不动）——行程加速不脱 */
+         折点（坡→水平）切向v连续、θ跳变只改后续切向力，法向尖峰不入判据（轮4#3） */
       if (!S.weights && S.wN > 0 && vOld * car.a < 0 && Math.abs(car.a) > S.muBed * G) detachStack('crash', vOld);
+    }
+    /* 轮5#6：impulse推力期加速脱离＝|a|>μ板·g 才滑出留原地（detachStay·P3车弹走码愣一下）；小J（a≤μ板·g）砝码跟车不脱 */
+    if (pushing && S.push.mode === 'impulse' && !S.weights && S.wN > 0 && Math.abs(car.a) > S.muBed * G) detachStack('impulse', 0);
     }
     car.sp += car.v * PXM * dt;
     car.spin += car.v * PXM * dt / (17 * L.cartScale);         // 轮转速=v/r
     if (Math.abs(car.v) > 0.3) car.moved = true;
-    /* 边界：左端clamp；挡块碰撞＝急停事件（D6④⑩：急停统一走拖出式挡块·轮4#5只认激活挡块） */
+    /* 边界：左端clamp；挡块碰撞＝急停事件（轮5#1：碰撞参考点＝前轮接地点x＝车x＋前轮偏移FRONT_AXLE_SC单源·停时前轮切挡块面；D6④⑩响应顺序不变·轮4#5只认激活挡块） */
     if (car.sp < 8) { car.sp = 8; if (car.v < 0) car.v = 0; }
-    var half = 75 * L.cartScale * 0.45;                        // 车头前伸（弧长px）
-    var front = car.sp + half;
+    var half = 75 * L.cartScale * 0.45;                        // 车头前伸（弧长px·右端边界用）
+    var wc = world(car.sp), cth = Math.abs(Math.cos(wc.theta)) > 1e-6 ? Math.cos(wc.theta) : 1e-6;
+    var frontX = wc.x + FRONT_AXLE_SC * L.cartScale * cth;     // 前轮接地点x（世界）
     var bd = blockDims();
     for (var bi = 0; bi < S.blocks.length; bi++) {
       if (!S.blocks[bi].active) continue;                      // 惰性停置挡块不碰撞（轮4#5）
-      var face = S.blocks[bi].sp - bd.w * 0.05;                // stop_block 迎车斜面底端（契约 faceX=-w/2+w*0.45=-0.05w 单源）
-      if (front >= face && car.v > 0) {
-        /* D6⑩ 碰撞响应顺序：①先捕获车碰前速度v_pre→②砝码脱离vx=v_pre、vy=0→③重力抛物线渲染(stepWeights)→④车v=0 */
+      var wbk = world(S.blocks[bi].sp);
+      var faceX = wbk.x - bd.w * 0.05;                         // stop_block 迎车斜面底端（契约 faceX=-w/2+w*0.45=-0.05w 单源）
+      if (frontX >= faceX && car.v > 0) {
+        /* D6⑩ 碰撞响应顺序：①先捕获车碰前速度v_pre→②砝码脱离vx=v_pre、vy=0→③重力抛物线渲染(stepWeights)→④车v=0（撞前v继承照旧·轮5#1） */
         var vPre = car.v;
         if (!S.weights && S.wN > 0) detachStack('crash', vPre);
-        car.sp = face - half;
+        car.sp -= (frontX - faceX) / cth;                      // 前轮接地点切挡块面（世界x差沿切向投影回弧长）
         car.v = 0; car.a = -(vPre / dt);
         pulse('crash'); RS.hasCrashed = true;
         pulse('brakeStop'); RS.hasBraked = true;               // 急停语音链（s1-c2/s1-end·刹车删除后由挡块急停承载）
@@ -482,7 +516,7 @@
     S.meter.hooked = Math.hypot(S.meter.x - a.x, meterHookY() - a.y) < HOOK_R;
   }
   function carAnchor() { var c = world(S.car.sp); return { x: c.x + 75 * L.cartScale * 0.45, y: c.y - 24 * L.cartScale }; }
-  function meterHookY() { return S.meter.y + L.meterH * 0.86; }
+  function meterHookY() { return S.meter.hooked ? carAnchor().y : S.meter.y + L.meterH * 0.86; }   // 轮5#8：横放态钩点=车钩点高（钩线水平）／竖放提携态=本体下部
   function syncMRR() {
     var car = S.car;
     RS.v = Math.round(car.v * 100) / 100; RS.a = Math.round(car.a * 100) / 100;
@@ -553,6 +587,53 @@
   function drawTrack() {
     PROPS.track_slope(ctx, TAN.x, TAN.y, { H: S.hPx, shape: S.shape, len: L.trackLen, muSegs: MU_SEGS, tickPx: PXM });
     /* D6②③：canvas禁μ字（μ标签只进编辑器条＝底栏坡段μ/水平μ滑杆读数） */
+    drawRoadTexture();                                         // 轮5#5：μ连续程序纹理morph（面层纹理参数=μ插值）
+  }
+  /* 轮5#5：μ连续程序纹理morph——路面面层下层纹理参数＝μ插值（μ小＝玻璃平滑细密→μ中＝木纹颗粒→μ大＝碎石粗糙；
+     颗粒密度/粒径/色温/沿切向拉长全部连续随μ）；禁材质名字/禁离散色块；sin伪随机确定性禁内建随机；分段μ取muAt(s)坡/水平各自插值 */
+  function texHash(n) { var s2 = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s2 - Math.floor(s2); }
+  function texLerpC(c0, c1, t2) { return [Math.round(c0[0] + (c1[0] - c0[0]) * t2), Math.round(c0[1] + (c1[1] - c0[1]) * t2), Math.round(c0[2] + (c1[2] - c0[2]) * t2)]; }
+  var TEX_C0 = [238, 244, 250], TEX_C1 = [178, 140, 98], TEX_C2 = [104, 96, 90];   // 玻璃冷白→木纹暖棕→碎石灰棕（连续插值·非离散色块）
+  function drawRoadTexture() {
+    var pts = GEOM.pts, i, p, t2;
+    ctx.save();
+    ctx.translate(TAN.x, TAN.y);
+    for (i = 0; i < pts.length - 1; i++) {
+      p = pts[i];
+      t2 = clamp(muAt(p.s) / 0.8, 0, 1);                        // μ满程0..0.8→纹理参数t 0..1
+      var nx = -Math.sin(p.theta), ny = Math.cos(p.theta);
+      if (t2 < 0.55) {
+        /* 低μ玻璃平滑：沿面连续细高光滑条（密度/透明度随μ增连续淡出） */
+        var q = pts[i + 1];
+        var o1 = (texHash(i * 1.7) - 0.5) * 5.2;
+        ctx.strokeStyle = 'rgba(255,255,255,' + ((0.55 - t2) * 0.5).toFixed(3) + ')';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(p.x + nx * o1, p.y + ny * o1);
+        ctx.lineTo(q.x + nx * o1, q.y + ny * o1);
+        ctx.stroke();
+      }
+      if (texHash(i * 3.31) < 0.30 + 0.62 * t2) {
+        /* 颗粒pass：出粒概率＝密度随μ连续；粒径0.8→3.4px连续；色温冷白→暖棕→灰棕连续；μ中段沿切向拉长最大＝木纹感 */
+        var c = t2 < 0.5 ? texLerpC(TEX_C0, TEX_C1, t2 * 2) : texLerpC(TEX_C1, TEX_C2, (t2 - 0.5) * 2);
+        var size = (0.8 + 2.6 * Math.pow(t2, 1.35)) * (0.65 + 0.7 * texHash(i * 7.77));
+        var off = (texHash(i * 5.13) - 0.5) * 6.8;
+        var stretch = 1 + 1.3 * Math.sin(Math.PI * t2);
+        ctx.save();
+        ctx.translate(p.x + nx * off, p.y + ny * off);
+        ctx.rotate(p.theta);
+        ctx.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (0.16 + 0.5 * t2).toFixed(3) + ')';
+        ctx.fillRect(-size * stretch / 2, -size * 0.4, size * stretch, size * 0.8);
+        ctx.restore();
+        if (t2 > 0.62 && texHash(i * 9.71) < (t2 - 0.62) * 1.6) {
+          /* 大μ碎石：追加深色阴影粒（双色粗糙度仍是连续参数·非离散色块） */
+          var off2 = (texHash(i * 2.37) - 0.5) * 6.8;
+          ctx.fillStyle = 'rgba(60,54,50,' + ((t2 - 0.62) * 0.7).toFixed(3) + ')';
+          ctx.fillRect(p.x + nx * off2 - size * 0.4, p.y + ny * off2 - size * 0.4, size * 0.8, size * 0.8);
+        }
+      }
+    }
+    ctx.restore();
   }
   function blockDims() {                                       // 轮4#5：挡块高＝车高×0.8单源（车高=CART_H_SC·sc随画布）·宽=高×4/3（stop_block比例）
     var h = Math.round(CART_H_SC * L.cartScale * BLOCK_H_FRAC);
@@ -567,17 +648,21 @@
     }
   }
   function drawMeter() {
-    /* D6⑧：测力计实例＝dock拖出才在场（手持自由位·近车自动钩线·水平拖它拉车） */
+    /* D6⑧：测力计实例＝dock拖出才在场（手持自由位·近车自动钩线·水平拖它拉车）；轮5#8：挂钩后改横放variant
+       （orient:'h'·刻度沿x文字正立·dir=±1随拉向翻转·本体中轴=车钩点高保证钩线水平连车钩点）；未挂钩=竖放提携态（默认竖放件零改） */
     if (!S.meter.on) return;
-    var topY = S.meter.y;
     var r = S.pull.active ? S.pull.F : 0;
-    var ret = PROPS.meter_side(ctx, S.meter.x, topY, { r: r, range: 5, bodyH: L.meterH, flash: r >= 5 ? 1 : 0 });
     var a = carAnchor();
     if (S.meter.hooked) {
+      var dir = a.x >= S.meter.x ? 1 : -1;
+      var ret = PROPS.meter_side(ctx, S.meter.x, a.y, { r: r, range: 5, bodyH: L.meterH, orient: 'h', dir: dir, flash: r >= 5 ? 1 : 0 });
       ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(S.meter.x, ret.hookY); ctx.lineTo(a.x, a.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ret.hookX, ret.hookY); ctx.lineTo(a.x, a.y); ctx.stroke();
+      txt('匀速拉：水平拖动测力计', S.meter.x, a.y - L.meterH * 0.10 - 14, 11, '#64748b', 'center');
+    } else {
+      PROPS.meter_side(ctx, S.meter.x, S.meter.y, { r: r, range: 5, bodyH: L.meterH, flash: r >= 5 ? 1 : 0 });
+      txt('拖近小车自动挂钩', S.meter.x, S.meter.y - 12, 11, '#64748b', 'center');
     }
-    txt(S.meter.hooked ? '匀速拉：水平拖动测力计' : '拖近小车自动挂钩', S.meter.x, topY - 12, 11, '#64748b', 'center');
   }
   /* 轮4#2：平板小卡车＝驾驶室+车轮+平板（零唇）——冻结库零改合成：
      ①PROPS.cart_bed(bed:false)＝车轮(roll/lock两态)+底盘全幅平板（厚6sc·无侧板无唇·mounts.bed＝契约板面中心wp(0,floorTop)）；
@@ -595,8 +680,8 @@
   }
   function drawCarAndWeights() {
     var car = S.car, w = world(car.sp);
-    var kg = Math.round((M_CART + S.wN * M_WEIGHT) * 10) / 10;   // 轮4#9：总质量标签=1+0.5n kg（N/f/惯性读数carMass同源联动）
     var sc = L.cartScale;
+    /* 轮5#3：车侧质量标签已删（页面车侧kg文字=0）；总质量仍由 carMass() 单源联动物理/读数面板 */
     if (S.upright) {
       /* D7⑦倒置＝180°轮朝上：页面变换rotate(θ+π)·车锚放局部(0,车高)→车顶触路滑（轮4#2 rimAbs＝CART_H_SC单源·库零改）；
          倒置态板上禁画砝码（无板锚·滑行动力学不变＝面积证伪） */
@@ -610,12 +695,7 @@
     }
     var c1 = drawTruck(w.x, w.y, w.theta, S.locked ? 'lock' : 'roll', car.spin);
     S.bedMount = c1.mounts.bed;
-    /* 轮4#2⑨：总质量标签贴板侧（平板后段·随车切角·页面文字层） */
-    ctx.save();
-    ctx.translate(w.x, w.y); ctx.rotate(w.theta);
-    txt(kg + 'kg', -45 * sc, -37 * sc, Math.max(9, Math.round(11 * sc)), '#fff', 'center', '700');
-    ctx.restore();
-    /* 轮4#2：砝码叠坐板面全见·叠放露顶（严格按count画·count=0零绘制·旧遮挡复画已删）；尺寸＝bedDims单源显式w/h·克重印500g（轮4#9） */
+    /* 轮5#3：砝码锚点＝平板几何中心（mounts.bed·cart_bed契约板面中心wp(0,floorTop)）叠放板中起堆·叠坐板面全见露顶（尺寸bedDims单源·克重印500g·count=0零绘制） */
     if (S.wN > 0) {
       var uw = weightUnitW(), uh = weightUnitH();
       ctx.save();
@@ -680,6 +760,38 @@
     ctx.restore();
   }
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  /* 轮5#2：开始钮＝车旁浮动canvas钮——锚起点位姿旁（held车跟坡高/坡形实时重摆，钮同步跟摆）；点击→车动＋钮隐；重置复现；坡=0文案「给推力」 */
+  function rrect(rx, ry, rw, rh, rr) {
+    ctx.beginPath();
+    ctx.moveTo(rx + rr, ry);
+    ctx.arcTo(rx + rw, ry, rx + rw, ry + rh, rr);
+    ctx.arcTo(rx + rw, ry + rh, rx, ry + rh, rr);
+    ctx.arcTo(rx, ry + rh, rx, ry, rr);
+    ctx.arcTo(rx, ry, rx + rw, ry, rr);
+    ctx.closePath();
+  }
+  function startBtnRect() {
+    var w0 = world(S.car.sp);
+    var bw = 84, bh = 30, sc = L.cartScale;
+    var tx2 = Math.cos(w0.theta), ty2 = Math.sin(w0.theta);       // 切向（下坡方向）
+    var ux = Math.sin(w0.theta), uy = -Math.cos(w0.theta);        // 路面上法向
+    var cx = w0.x + tx2 * 100 * sc + ux * 42 * sc;
+    var cy = w0.y + ty2 * 100 * sc + uy * 42 * sc;
+    cx = clamp(cx, bw / 2 + 6, W - bw / 2 - 6);
+    cy = clamp(cy, bh / 2 + 6, H - L.zoneH - bh / 2 - 10);
+    return { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh };
+  }
+  function drawStartBtn() {
+    if (!S.held || S.trans.active) { S._startBtn = null; return; }
+    var r = startBtnRect();
+    S._startBtn = r;
+    ctx.save();
+    ctx.shadowColor = 'rgba(20,30,45,.30)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#2563eb';                                    // ui.css button基蓝同token
+    rrect(r.x, r.y, r.w, r.h, 8); ctx.fill();
+    ctx.restore();
+    txt(S.hPx > 0 ? '开始' : '给推力', r.x + r.w / 2, r.y + r.h / 2 + 1, 14, '#fff', 'center', '700');
+  }
   function draw(now) {
     ctx.clearRect(0, 0, W, H);
     /* 场景切换飞入飞出600ms（本章单场景但留接口） */
@@ -693,6 +805,7 @@
     drawSky();                                                 // 天空
     drawGround(); drawTrack();                                 // 路面
     drawBlocks(); drawMeter(); drawCarAndWeights(); drawDetached(); drawProbes(); drawDockBar();   // 器材
+    drawStartBtn();                                              // 轮5#2：车旁浮动开始钮（held才显·器材层上）
     drawChart(); drawReadout();                                // 标签/面板（轮4#1：canvas解说条已废·解说＝语音clip＋字幕浮标）
     if (window.ForceOverlay) ForceOverlay.draw(ctx, { w: W, h: H });
     ctx.restore();
@@ -740,6 +853,10 @@
   }
   function meterHit(p) {
     if (!S.meter.on) return false;
+    if (S.meter.hooked) {                                       // 轮5#8横放态命中：车钩点高中轴横带（本体长=L.meterH横放语义）
+      var a2 = carAnchor();
+      return Math.abs(p.x - S.meter.x) < L.meterH / 2 + 14 && Math.abs(p.y - a2.y) < L.meterH * 0.14 + 14;
+    }
     return Math.abs(p.x - S.meter.x) < 46 && p.y > S.meter.y - 14 && p.y < S.meter.y + L.meterH + 14;
   }
   function dockCellAt(p) {
@@ -749,6 +866,8 @@
   function onDown(ev) {
     if (S.trans.active) return;                                // 转场锁输入
     var p = canvasXY(ev);
+    /* 轮5#2：车旁浮动开始钮最优先命中——点击→startRun（车动＋钮隐·held=false） */
+    if (S.held && S._startBtn && inRect(p, S._startBtn)) { startRun(); return; }
     /* 既有实例优先（探针→挡块→测力计） */
     var hi = probeHit(p);
     if (hi >= 0) { S.ps = { mode: 'probe', idx: hi }; cv.setPointerCapture(ev.pointerId); ev.preventDefault(); return; }
@@ -846,10 +965,10 @@
   /* ===== 控件 wiring（DOM写仅在输入事件·动画期间禁逐帧DOM写） ===== */
   function syncWnRo() { var el = document.getElementById('ro-wn'); if (el) el.textContent = S.wN + '枚'; }
   function onBtn(id, on) { var b = document.getElementById(id); if (b) b.classList.toggle('on', !!on); }   // 轮4#6：按钮态类＝ui.css c7段 .toggle.on
-  function syncFullBtn() {                                       // D6⑥：照c7——btn-full 文案 toggle＋.back 随 fullscreenElement 隐/现
+  function syncFullBtn() {                                       // 轮5#10：btn-full＝icon-only（⛶全屏/🗗退全屏·title承载语义）；.back 随 fullscreenElement 隐/现照旧
     var fs = !!document.fullscreenElement;
     var b = document.getElementById('btn-full');
-    if (b) b.textContent = fs ? '退出全屏' : '全屏';
+    if (b) b.textContent = fs ? '🗗' : '⛶';
     var back = document.querySelector('header .back');
     if (back) back.style.display = fs ? 'none' : '';
   }
@@ -860,7 +979,8 @@
   function wire() {
     function on(id, ev, fn) { var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); }
     ['pointerdown', 'keydown', 'wheel'].forEach(function (e) { window.addEventListener(e, markUser, true); });
-    on('btn-start', 'click', function () { startRun(); });
+    /* 轮5#2：控制栏开始钮已删——startRun 入口＝车旁浮动canvas钮（drawStartBtn/onDown命中）＋__exp.start（探针电池） */
+    on('btn-back', 'click', function () { location.href = '/index.html'; });   // 轮5#10：系统钮组「返回章卡」icon（去向照顶栏.back＝总站首页防404）
     on('btn-reset', 'click', function () { resetRun(false); syncWnRo(); sfx('Click'); });   // 轮4#8：重置＝仅车状态（参数/器材/探针/复选全保留）
     on('btn-force', 'click', function () {
       S.diagram = !S.diagram; RS.diagram = S.diagram;
