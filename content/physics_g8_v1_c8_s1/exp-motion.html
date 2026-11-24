@@ -20,12 +20,20 @@
   /* 场景画布 */
   .scene-wrap{position:fixed;top:38px;left:0;right:0;bottom:0}
   canvas#scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
-  /* c7 样板间控制栏 DOM 基线（.zone/.zgroup/.zlabel 结构照抄；按钮/滑杆/读数/复选一律 ui.css token，禁手写按钮CSS） */
+  /* c7 样板间控制栏 DOM 基线（.zone/.zgroup/.zlabel 结构照抄；按钮/滑杆/读数/复选一律 ui.css token，手绘按钮CSS=0）
+     D7③：控制栏单行9控件（实高≤96px硬验收·放不下由 core fitZone 联动减钮禁换行） */
   .zone{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;z-index:12;pointer-events:none}
   .zgroup{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.9);border:1px solid #d7dee6;border-radius:10px;padding:6px 10px;pointer-events:auto;box-shadow:0 2px 6px rgba(20,30,45,.10)}
   .zlabel{font-size:12px;color:#6b7885;white-space:nowrap;letter-spacing:.3px}
-  /* 右上紧凑复选面板（PhET 范式③借入·ui.css .panel/.ctl-row token·零手写控件CSS） */
-  .chk-panel{position:absolute;top:8px;right:12px;z-index:11;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:10px;padding:6px 10px;box-shadow:0 2px 6px rgba(20,30,45,.10)}
+  /* D7③系统簇顶右（仅定位·视觉全走 ui.css .btn）：全屏/退全屏·声音·返回章卡 */
+  .sys-bar{position:absolute;top:8px;right:12px;z-index:13;display:flex;align-items:center;gap:6px}
+  /* D7④右上复选面板（仅定位+一列·视觉走 ui.css .panel/.ctl-row）：合力/数值/车轮抱死/倒置（轮朝上） */
+  .chk-panel{position:absolute;top:46px;right:12px;z-index:11;flex-direction:column;align-items:flex-start;gap:6px}
+  /* D7③窄屏（竖屏手机·mobile-guard引导横屏后的兜底档）：系统簇/复选面板下移避开顶部横条器材dock与读数面板 */
+  @media (max-width:639px){
+    .sys-bar{top:118px}
+    .chk-panel{top:156px}
+  }
   @media (max-width:640px){ .zgroup{padding:5px 8px} }
 </style>
 </head>
@@ -37,35 +45,44 @@
 
 <div class="scene-wrap">
   <canvas id="scene"></canvas>
-  <!-- 右上复选面板：合力/数值/测速仪（默认数值+测速仪开、合力关＝渐进披露） -->
-  <div class="chk-panel panel">
-    <span class="ctl-row">
-      <label><input type="checkbox" id="chk-net">合力</label>
-      <label><input type="checkbox" id="chk-num" checked>数值</label>
-      <label><input type="checkbox" id="chk-probe" checked>测速仪</label>
-    </span>
+  <!-- D7③系统簇顶右：全屏/退全屏同钮toggle·声音开关·返回章卡（全页重置已砍；章卡页 catalog 登记轮建，先回总站首页防404） -->
+  <div class="sys-bar">
+    <button id="btn-full" class="btn">全屏</button>
+    <button id="btn-mute" class="btn primary">🔊 声音</button>
+    <a id="btn-home" class="btn" href="/index.html">返回章卡</a>
   </div>
-  <!-- 控制栏单行（默认行＝开始/重置/力示意图/慢放/解说；D6④刹车钮已删·急停＝拖出挡块撞停；D6⑥系统钮组照c7 DOM基线·类名一律ui.css .btn；放不下靠联动减钮禁换行） -->
+  <!-- D7④⑧右上复选面板四项一列（默认数值开·合力关＝渐进披露；抱死/倒置自控制栏并入） -->
+  <div class="chk-panel panel">
+    <span class="ctl-row"><label><input type="checkbox" id="chk-net">合力</label></span>
+    <span class="ctl-row"><label><input type="checkbox" id="chk-num" checked>数值</label></span>
+    <span class="ctl-row"><label><input type="checkbox" id="chk-lock">车轮抱死</label></span>
+    <span class="ctl-row"><label><input type="checkbox" id="chk-upright">倒置（轮朝上）</label></span>
+  </div>
+  <!-- D7③控制栏单行9控件：开始｜重置⟳｜力示意图｜慢放｜坡μ｜水平μ｜坡高(坡=0该槽换给推力)｜坡形｜砝码步进；
+       类名一律 ui.css（.btn/.zlabel/.ctl-row/.readout）＋c7 DOM基线（.zone/.zgroup）；解说开关/μ床滑杆/J独立组已砍 -->
   <div class="zone">
     <span class="zgroup">
       <button id="btn-start" class="btn primary">开始</button>
-      <button id="btn-reset" class="btn" title="重置">⟳ 重置</button>
+      <button id="btn-reset" class="btn" title="重置：车回起点·探针清空·滑杆回默认">⟳</button>
       <button id="btn-force" class="btn">力示意图</button>
       <button id="btn-slow" class="btn">慢放0.2×</button>
-      <button id="btn-narr" class="btn primary">解说</button>
     </span>
     <span class="zgroup">
-      <span class="zlabel">坡段μ</span>
+      <span class="zlabel" id="lbl-mu-s">坡μ</span>
       <span class="ctl-row"><input type="range" id="rng-mu-slope" min="0" max="0.8" step="0.01" value="0.10"></span>
       <span class="readout" id="ro-mu-slope">0.10</span>
-      <span class="zlabel">水平μ</span>
+      <span class="zlabel" id="lbl-mu-f">水平μ</span>
       <span class="ctl-row"><input type="range" id="rng-mu-flat" min="0" max="0.8" step="0.01" value="0.35"></span>
       <span class="readout" id="ro-mu-flat">0.35</span>
     </span>
     <span class="zgroup">
-      <span class="zlabel">坡高</span>
-      <span class="ctl-row"><input type="range" id="rng-h" min="0" max="300" step="5" value="150"></span>
+      <!-- D7⑨坡高槽联动：坡=0时本槽换「给推力」滑杆（N·s＝冲量·语音解释由clip承载），坡≠0给推力隐藏 -->
+      <span class="zlabel" id="lbl-h">坡高</span>
+      <span class="ctl-row" id="wrap-h"><input type="range" id="rng-h" min="0" max="300" step="5" value="150"></span>
       <span class="readout" id="ro-h">150px</span>
+      <span class="zlabel" id="lbl-j" style="display:none">给推力</span>
+      <span class="ctl-row" id="wrap-j" style="display:none"><input type="range" id="rng-j" min="0.5" max="6" step="0.1" value="2"></span>
+      <span class="readout" id="ro-j" style="display:none" title="给推力＝冲量，单位牛·秒（N·s）：同样的推力作用一下，车获得速度">2.0 N·s</span>
       <span class="ctl-row"><select id="sel-shape">
         <option value="ease">缓坡</option>
         <option value="deg45" selected>直坡45°</option>
@@ -73,41 +90,14 @@
       </select></span>
     </span>
     <span class="zgroup">
-      <span class="zlabel">砝码</span>
+      <span class="zlabel" id="lbl-wn">砝码</span>
       <button id="btn-w-minus" class="btn">−</button>
       <span class="readout" id="ro-wn">1枚</span>
       <button id="btn-w-plus" class="btn">＋</button>
-      <span class="zlabel">斗μ</span>
-      <span class="ctl-row"><input type="range" id="rng-mu-bed" min="0" max="1" step="0.01" value="0.45"></span>
-      <span class="readout" id="ro-mu-bed">0.45</span>
-    </span>
-    <span class="zgroup">
-      <span class="zlabel">同冲量J</span>
-      <span class="ctl-row"><input type="range" id="rng-j" min="0.5" max="6" step="0.1" value="2"></span>
-      <span class="readout" id="ro-j">2.0 N·s</span>
-      <span class="zlabel">（坡=0用）</span>
-    </span>
-    <!-- D6① regroup：「车轮☐抱死」「放置☐立放」两checkbox组；油膜/气垫钮已删（μ滑杆到0即达同效果） -->
-    <span class="zgroup">
-      <span class="zlabel">车轮</span>
-      <span class="ctl-row"><label><input type="checkbox" id="chk-lock">抱死</label></span>
-    </span>
-    <span class="zgroup">
-      <span class="zlabel">放置</span>
-      <span class="ctl-row"><label><input type="checkbox" id="chk-upright">立放</label></span>
-    </span>
-    <!-- D6⑥ 系统按钮栏（位置照样板间c7＝zone末尾系统组；全屏/退全屏同钮toggle·全页重置=整页重载·声音开关·返回章卡） -->
-    <span class="zgroup">
-      <span class="zlabel">系统</span>
-      <button id="btn-full" class="btn">全屏</button>
-      <button id="btn-page-reset" class="btn">全页重置</button>
-      <button id="btn-mute" class="btn primary">🔊 声音</button>
-      <!-- 章卡页 catalog 登记轮建，先回总站首页防404（照本页 header back 先例） -->
-      <a id="btn-home" class="btn" href="/index.html">返回章卡</a>
     </span>
   </div>
 </div>
-<div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入 --></div>
+<div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入（字幕条照开发规则②保留·瞬态状态提示已废） --></div>
 
 <!-- script 顺序基线（照 c7）：sfx → force-overlay → props基座 → SPRITE_BASE声明 → props-mech → ui-c8 → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core -->
 <script src="../_lib/v1/sfx.js?v=20261027r1"></script>
@@ -117,9 +107,9 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261123F3"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
-<script src="exp-motion-core.js?v=20261124D6"></script>
-<script src="probe-s1.js?v=20261124D6"></script>
-<script src="guide-data.js?v=20261123D1"></script>
+<script src="exp-motion-core.js?v=20261124D7"></script>
+<script src="probe-s1.js?v=20261124D7"></script>
+<script src="guide-data.js?v=20261124D7"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
 <script src="../_lib/guide/vB-core.js?v=20261102v3"></script>

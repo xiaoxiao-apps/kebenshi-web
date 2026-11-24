@@ -1,9 +1,12 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
-   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）：
-   ①刹车删除（变更单#4）：case3 brake-edge → stopblock-edge（拖出式挡块撞停＝急停边沿·brakeStop/hasBraked 由挡块急停承载）；
-   ②撞块前飞硬断言（变更单#10）：脱离后 0.3s 砝码水平位移 >0.2m（禁只断言脉冲标志——废标志位假绿）；碰撞响应顺序＝先捕获车v_pre→
+   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（2026-11-24·十项）：
+   ①刹车删除（轮2#4）：case3 brake-edge → stopblock-edge（拖出式挡块撞停＝急停边沿·brakeStop/hasBraked 由挡块急停承载）；
+   ②撞块前飞硬断言（轮2#10）：脱离后 0.3s 砝码水平位移 >0.2m（禁只断言脉冲标志——废标志位假绿）；碰撞响应顺序＝先捕获车v_pre→
      砝码vx=v_pre、vy=0、freeze=0→重力抛物线→车v=0；启动加速脱离留原地分支保留（4a）；
-   ③case1/2/5 去 setBrake（刹车API已删）；case4b 挡块经 __exp.blockAdd 放置。
+   ③case1/2/5 去 setBrake（刹车API已删）；case4b 挡块经 __exp.blockAdd 放置；
+   ④D7：setBed 调用已随μ床滑杆砍除出列（内部常量0.3——冲量/撞块脱离分支不经阈值，各case脱离语义不变）；
+     坡≠0静持start自动轻推v0≈0.3＋tap脉冲（s1-tap）为新增行为，本电池case均为可自滑坡面不触轻推，断言零依赖；
+     砝码尺寸改斗内单源（轮3#6）只影响绘制尺寸，脱离/落地物理坐标语义（底柱顶=路面−单柱高）不变。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    竞态防护：run() 先清 trans 锁（飞入 600ms 可能未走完→startRun 静默拒发）。 */
 (function () {
@@ -37,7 +40,7 @@
   /* ---------- case 1 越坡持触（slope-hold）：坡≠0 静止释放→持续加速越坡→入水平段边沿恰一次（D6⑤held：释放前积分器暂停） ---------- */
   function caseSlopeHold(x) {
     x.reset(); x.blockClear();
-    x.setH(150, 'deg45'); x.setMu(0.10, 0.35); x.setBed(0.9); x.setWeights(0);
+    x.setH(150, 'deg45'); x.setMu(0.10, 0.35); x.setWeights(0);
     /* D6⑤ 硬断言：held 待命——start 前推进 0.5s 车必须纹丝不动（v=0 且 sp 不变） */
     var sp0 = x.S.car.sp;
     x.step(0.5);
@@ -62,7 +65,7 @@
   /* ---------- case 2 拖探针持触（probe-drag-hold·长窗口）：跑动中拖探针→hit 边沿＋过点后 hold 保留末次（D6⑦轨内吸附支） ---------- */
   function caseProbeDragHold(x) {
     x.reset(); x.blockClear();
-    x.setH(150, 'deg45'); x.setMu(0.05, 0.02); x.setBed(0.9); x.setWeights(0);
+    x.setH(150, 'deg45'); x.setMu(0.05, 0.02); x.setWeights(0);
     var r = edgeRunner(x);
     var split = x.split();
     var pi = x.probeAdd(split + (x.geom().length - split) * 0.5);   // 水平段中点吸附
@@ -83,7 +86,7 @@
   /* ---------- case 3 挡块急停边沿（stopblock-edge·D6④改自 brake-edge）：入水平段放挡块→撞停 brakeStop 恰一次＋v 不反推＋完成度 ---------- */
   function caseStopblockEdge(x) {
     x.reset(); x.blockClear();
-    x.setH(150, 'deg45'); x.setMu(0.05, 0.00); x.setBed(0.9); x.setWeights(0);
+    x.setH(150, 'deg45'); x.setMu(0.05, 0.00); x.setWeights(0);
     var r = edgeRunner(x);
     x.start();
     var placed = false, vNeg = false;
@@ -105,7 +108,7 @@
   function caseDetachEdge(x) {
     /* 4a 冲量留原地（启动加速脱离分支保留不动·变更单#10） */
     x.reset(); x.blockClear();
-    x.setH(0); x.setMu(0.10, 0.02); x.setBed(0.05); x.setWeights(2); x.setJ(2);
+    x.setH(0); x.setMu(0.10, 0.02); x.setWeights(2); x.setJ(2);
     var r1 = edgeRunner(x);
     x.start();
     r1.step(0.4);
@@ -117,7 +120,7 @@
     /* 4b 撞挡块前飞（D6⑩）：碰撞响应顺序＝先捕获v_pre→砝码vx=v_pre/vy=0/freeze=0→重力抛物线→车v=0；
        硬断言：脱离后 0.3s 砝码水平位移 >0.2m（真抛物·禁只断言 crashFly 脉冲标志） */
     x.reset(); x.blockClear();
-    x.setH(220, 'deg45'); x.setMu(0.02, 0.00); x.setBed(0.05); x.setWeights(1);
+    x.setH(220, 'deg45'); x.setMu(0.02, 0.00); x.setWeights(1);
     var r2 = edgeRunner(x);
     x.start();
     x.blockAdd(x.geom().length - 120);
@@ -152,7 +155,7 @@
   /* ---------- case 5 匀速判定边沿（uniform-pull-edge·P8/D6⑧）：手跟随匀速拉→uniform 建立恰一次＋读数=摩擦；破坏拉力→即塌 ---------- */
   function caseUniformPullEdge(x) {
     x.reset(); x.blockClear();
-    x.setH(0); x.setMu(0.10, 0.30); x.setBed(0.9); x.setWeights(0); x.setJ(1.5);
+    x.setH(0); x.setMu(0.10, 0.30); x.setWeights(0); x.setJ(1.5);
     var r = edgeRunner(x);
     x.start();                                                   // v0 = J/m = 1.5 m/s（m=1.0·砝码0）
     var f = 0.30 * 1.0 * 9.8;                                    // 滑动摩擦 = μmg = 2.94 N
