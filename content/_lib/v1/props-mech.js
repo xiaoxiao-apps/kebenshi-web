@@ -335,12 +335,30 @@ PROPS.stand_side=function(ctx,x,y,opt){
 
 /* weight_cyl: 圆柱钩码（来源 C7V6 exp-bench-core.drawWeights；顶部挂环衔接簧底钩+身印克重；同规格视觉相同）
  * (x,y)=圆柱顶面中心（悬挂件顶锚点，向下绘制）；opt.mass 克重（50/100/150/200/250）；opt.w/h 显式尺寸（页面布局挤压优先，质量比仍由克重定）；缺省按 opt.u 50g基准{w,h}以(mass/50)^(1/3)派生
- * 返回 {w,h,hookTop}；变体白名单: mass/w/h/u
+ * 返回 {w,h,hookTop}；变体白名单: mass/w/h/u/thumb（thumb=dock缩略态省挂环·D14轮9#1 append-only）
  */
 PROPS.weight_cyl=function(ctx,x,y,opt){
   opt=opt||{};
   var mass=opt.mass||50;
   if(mass<=0)return null;
+  /* D14轮9#1 append-only：opt.thumb=器材dock缩略态——省顶部挂环（坐板件不悬挂），体绘制同常规态；返回同构+thumb:true；常规路径零改 */
+  if(opt.thumb){
+    var tw=opt.w||30,th=opt.h||24;
+    var ttry=tw*0.10,tyb=y+th;
+    var tg=ctx.createLinearGradient(x-tw/2,0,x+tw/2,0);
+    tg.addColorStop(0,'#e8edf1');tg.addColorStop(0.5,'#b9c2ca');tg.addColorStop(1,'#87929b');
+    ctx.fillStyle=tg;ctx.beginPath();
+    ctx.moveTo(x-tw/2,y);ctx.lineTo(x-tw/2,tyb);
+    ctx.ellipse(x,tyb,tw/2,ttry,0,Math.PI,0,true);
+    ctx.lineTo(x+tw/2,y);
+    ctx.ellipse(x,y,tw/2,ttry,0,0,Math.PI,true);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle='#dfe6ec';ctx.beginPath();ctx.ellipse(x,y,tw/2,ttry,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#6f7b85';ctx.lineWidth=1;
+    ctx.beginPath();ctx.ellipse(x,tyb,tw/2,ttry,0,0,Math.PI);ctx.stroke();
+    l1txt(ctx,mass+'g',x,y+th*0.5+1,'#333',Math.max(8,Math.min(11,Math.round(th*0.4))),'center');
+    return {w:tw,h:th,hookTop:{x:x,y:y},thumb:true};
+  }
   var w=opt.w,h=opt.h;
   if(w==null||h==null){var u=opt.u||{w:41,h:30},s=Math.pow(mass/50,1/3);w=u.w*s;h=u.h*s;}
   var hr=5,stub=6,ry=w*0.10,yb=y+h;
