@@ -122,3 +122,21 @@ button.seg:hover{background:linear-gradient(#f8fafc,#d2deeb)}
 button.seg.on{background:#b9c7d6;border-color:#64748b;box-shadow:inset 0 2px 5px rgba(30,41,59,.3);transform:translateY(1px)}
 button:active{transform:translateY(1px)}
 button.toggle.on{background:#16a34a;color:#fff;border-color:#15803d}
+/* ===== C8-D18 轮13#2：分段度量单源（开发规则⑭尺寸单源·蔡总2026-11-25 23:56定·全章节适用）——
+   六常量挂 .zone 单点定义：段间距/段padding/滑杆轨宽/值盒min-width(3.5em居中·tabular)/药丸高/组标签宽；
+   各状态各章节节奏一致禁逐态手调；取值＝D17段基线（gap6/pad4·7/轨宽110＝既有全局值）→旧章同名层叠零视觉变；
+   值盒内容约定纯数值（单位由select文案/title承载）→恒宽＝min-width（定宽锚源不随值抖） ===== */
+.zone{
+  --zone-gap:6px;
+  --zone-pad:4px 7px;
+  --zone-track-w:110px;
+  --zone-ro-minw:3.5em;
+  --zone-seg-h:28px;
+  --zone-zlabel-w:3em;
+  gap:var(--zone-gap);
+}
+.zone .zgroup{padding:var(--zone-pad)}
+.zone .zlabel{min-width:var(--zone-zlabel-w);text-align:center}
+.zone .ctl-row input[type=range]{width:var(--zone-track-w)}
+.zone .readout{min-width:var(--zone-ro-minw);text-align:center;font-variant-numeric:tabular-nums}
+.zone button,.zone select{height:var(--zone-seg-h);padding-top:0;padding-bottom:0;display:inline-flex;align-items:center;justify-content:center}

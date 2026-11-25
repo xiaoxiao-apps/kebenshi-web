@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
 <title>探究阻力对运动的影响与惯性</title>
 <link rel="stylesheet" href="../_lib/guide/guide-core.css?v=20261102v2">
-<link rel="stylesheet" href="../_lib/v1/ui.css?v=20261125D17">
+<link rel="stylesheet" href="../_lib/v1/ui.css?v=20261126D18">
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;-webkit-tap-highlight-color:transparent}
@@ -31,19 +31,18 @@
      坡形|推力段内wrap-shape/wrap-jset display互换（推力簇右端自然贴锚左＝无白空洞·D15 grid叠放槽已废）；
      左簇内滑杆可缩（min-width 64px）·右簇内滑杆不缩保坡高定宽；单行≤96四态（fitZone梯队照旧） */
   .zone{flex-wrap:nowrap}
-  #zone-left{display:flex;align-items:center;gap:6px;justify-content:flex-end;flex:1 1 auto;min-width:0}
+  #zone-left{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-end;flex:1 1 auto;min-width:0}
   #zone-left .zgroup{flex:0 1 auto;min-width:0}
   #zone-left .ctl-row,#zone-left .zlabel,#zone-left .readout,#zone-left button,#zone-left select{flex:0 0 auto}
   #zone-left input[type=range]{flex:0 1 auto;min-width:64px}
-  #zone-right{display:flex;align-items:center;gap:6px;justify-content:flex-start;flex:0 0 auto}
+  #zone-right{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-start;flex:0 0 auto}
   #zone-right .ctl-row input[type=range]{flex:0 0 auto;min-width:0}
   #slot-shape-j{align-items:center}
   #wrap-shape{display:flex;align-items:center;gap:5px}
   #wrap-jset{display:none;align-items:center;gap:6px}
-  /* D13轮8#1加固保留：值盒定宽（ro-h/ro-j内容宽随值变防抖）；D15轮10#1：ro-mu两值盒也定宽＋tabular数字 */
-  #ro-h{width:58px;text-align:center}
-  #ro-j{width:74px;text-align:center}
-  #ro-mu-slope,#ro-mu-flat{width:40px;text-align:center;font-variant-numeric:tabular-nums}
+  /* D18轮13#2：值盒度量归 ui.css D18 分段度量单源段（.zone .readout min-width 3.5em居中+tabular·轨宽/药丸高/段padding/组标签宽/段间距六常量同段）——
+     页内逐盒手调宽废止（#ro-h58/#ro-j74/#ro-mu40删）；值盒内容统一纯数值（单位：推力/初速＝select文案·坡高＝ro-h title承载）
+     → 恒宽＝min-width → 坡高滑杆x锚源四态Δx0（case9照过） */
   .zone .zgroup{min-width:0}
   .zone .sys{flex:0 0 auto;margin-left:0}
   .zone .ctl-row{min-width:0}
@@ -95,7 +94,7 @@
           <option value="v0">初始速度 m/s</option>
         </select></span>
         <span class="ctl-row" id="wrap-j"><input type="range" id="rng-j" min="0.5" max="6" step="0.1" value="2"></span>
-        <span class="readout" id="ro-j" title="推力＝冲量，单位牛·秒（N·s）；初始速度＝0.3s内匀加速到的速度（m/s）">2.0 N·s</span>
+        <span class="readout" id="ro-j" title="推力＝冲量，单位牛·秒（N·s）；初始速度＝0.3s内匀加速到的速度（m/s）">2.0</span>
       </span>
     </span>
     </span>
@@ -104,16 +103,16 @@
       <!-- 轮5#4：坡高滑杆常驻（坡=0也可随时调回）；D13轮8#1：坡段只含坡高滑杆+值盒（x锚死） -->
       <span class="zlabel" id="lbl-h">坡高</span>
       <span class="ctl-row" id="wrap-h"><input type="range" id="rng-h" min="0" max="300" step="5" value="150"></span>
-      <span class="readout" id="ro-h">150px</span>
+      <span class="readout" id="ro-h" title="坡高（px）">150</span>
     </span>
     <!-- D17轮12#3：系统段五药丸（力示意图/慢放/重置/声音/全屏·左对齐紧随坡段·返回章卡钮已删）；zlabel「系统」照c7 exp-bench -->
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
       <button id="btn-force" class="toggle" title="力的示意图">力示意图</button>
       <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变">慢放0.2×</button>
-      <button id="btn-reset" class="secondary" title="重置：车回起点·砝码重坐板·曲线清空（μ/坡高/坡形/器材/复选保留）">⟳</button>
+      <button id="btn-reset" class="secondary" title="重置：车回起点·砝码重坐板·曲线清空（μ/坡高/坡形/器材/复选保留）">重置</button>
       <button id="btn-mute" class="toggle on" title="声音">🔊</button>
-      <button id="btn-full" class="secondary" title="全屏">⛶</button>
+      <button id="btn-full" class="secondary" title="全屏">全屏</button>
     </span>
     </span>
   </div>
@@ -128,8 +127,8 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261125D14"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261125D15"></script>
-<script src="exp-motion-core.js?v=20261125D17"></script>
-<script src="probe-s1.js?v=20261125D17"></script>
+<script src="exp-motion-core.js?v=20261126D18"></script>
+<script src="probe-s1.js?v=20261126D18"></script>
 <script src="guide-data.js?v=20261125D13"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>

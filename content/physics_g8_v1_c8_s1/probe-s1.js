@@ -1,5 +1,10 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
-   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）＋D13 轮8（2026-11-25·六项）＋D14 轮9（2026-11-25·五项）＋D15 轮10（2026-11-25·五项）＋D16 轮11（2026-11-25·单项）＋D17 轮12（2026-11-25·三项）：
+   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）＋D13 轮8（2026-11-25·六项）＋D14 轮9（2026-11-25·五项）＋D15 轮10（2026-11-25·五项）＋D16 轮11（2026-11-25·单项）＋D17 轮12（2026-11-25·三项）＋D18 轮13（2026-11-26·三项）：
+   D18 轮13：新增 case14 slope-pull-diff（轮13#1：deg45恒θ坡中段同μ同载·上坡拉(dir=-1)稳态读数−下坡拉(dir=+1)稳态读数≈2·m·g·sinθ(±5%)——
+     公式F=μ_k·mgcosθ−dir·mgsinθ的μ项在差中相消＝纯重力分量断言·clamp≥0/θ恒坡段/μ>tanθ三保·0.45s>PEAK_T取动摩擦稳态·__exp.setPull(on,dir)扩参；
+     水平θ=0退化μ_k·N零回归＝case5匀速拉边沿照跑＋读代码核承载）；
+     新增 case15 panel-top-align（轮13#3：L.readout.y＝L.chartOuter.y＝PANEL_TOP单源·常规屏Δ≤1px·窄屏曲线框落数据框底缘+8避器材dock＝单源推导）；
+     分段度量六常量单源（ui.css D18段）/重置·全屏文字药丸/退出全屏文案/值盒纯数值＝case9锚Δx＋DOM四态量＋grep 图标钮=0承载。
    D17 轮12：case9 改分段药丸式新布局断言（锚源＝右簇坡段+系统段定宽·坡=0摩擦段display:none整段隐藏＋wrap-shape/wrap-jset互换＋推力段贴锚左∈(0,16]）；
      新增 case12 unhook-up-only（轮12#2双断言：右拉300px仍挂钩＝x出带unhook已废·上移y<bbox顶−30px首帧只记时→计时拨回250ms推进→unhooked竖放跟鼠标——__exp.hookTick＝页面updateHook单帧推进）；
      新增 case13 weight-column-recv（轮12#1：落点堆顶+50px∈堆叠柱且∉bbox外扩40＝柱条件独立生效→dropWeight→count+1·堆顶+200px拒·车侧bbox+20px并集仍收——__exp.weightZoneTest/wUnit/dropWeight）；
@@ -450,6 +455,46 @@
     };
   }
 
+  /* ---------- case14 坡道拉车上下坡读数差（D18轮13#1）：deg45恒θ坡中段·同μ同载·上拉稳态F−下拉稳态F ≈ 2·m·g·sinθ（±5%）——
+     μ=0.6>tanθ（桌面θ≈11.5°/窄屏θ≈23°均成立）→下拉读数不触clamp>0；0.45s>PEAK_T=0.2s＝动摩擦稳态；助匀速位移≤36px不出恒θ坡段 ---------- */
+  function caseSlopePullDiff(x) {
+    x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false);
+    x.setH(150, 'deg45'); x.setMu(0.60, 0.60); x.setWeights(1);
+    var split = x.split();
+    x.S.held = false; x.S.car.sp = split * 0.5; x.S.car.v = 0; x.S.car.a = 0;
+    var th = x.world(x.S.car.sp).theta;
+    var m = 1 + 0.5 * x.S.wN, Gv = 9.8;
+    var expected = 2 * m * Gv * Math.sin(th);
+    x.setPull(1, -1); x.step(0.45); var fUp = x.S.pull.F;           // 拉向坡上：F＝μmgcosθ＋mgsinθ
+    x.setPull(1, 1); x.step(0.45); var fDown = x.S.pull.F;          // 拉向坡下：F＝μmgcosθ−mgsinθ（clamp≥0）
+    x.setPull(null);
+    var th2 = x.world(x.S.car.sp).theta;
+    var diff = fUp - fDown, err = Math.abs(diff - expected) / expected;
+    var ok = err <= 0.05 && fUp > 0 && fDown > 0 && th > 0.05 && Math.abs(th2 - th) < 0.01;   // 起止θ同在恒θ坡段双保险
+    return {
+      ok: ok,
+      detail: 'θ=' + (th * 180 / Math.PI).toFixed(1) + '° m=' + m + 'kg 上坡F=' + fUp + 'N 下坡F=' + fDown +
+        'N 差=' + diff.toFixed(2) + ' 期望2mgsinθ=' + expected.toFixed(2) + ' 误差=' + (err * 100).toFixed(1) + '%(须≤5%)'
+    };
+  }
+
+  /* ---------- case15 面板顶齐平（D18轮13#3）：左上数据框top＝曲线框top＝PANEL_TOP单源（常规屏齐平差≤1px；窄屏曲线框落数据框底缘+8避器材dock＝单源推导非魔数） ---------- */
+  function casePanelTopAlign(x) {
+    x.reset();
+    var ro = x.L.readout, co = x.L.chartOuter;
+    var ok, note;
+    if (x.W >= 640) {
+      var d = Math.abs(ro.y - co.y);
+      ok = d <= 1;
+      note = '数据框top=' + ro.y + ' 曲线框top=' + co.y + ' Δ=' + d.toFixed(1) + 'px(须≤1·PANEL_TOP单源)';
+    } else {
+      var want = Math.max(ro.y, ro.y + ro.h + 8);
+      ok = Math.abs(co.y - want) <= 1;
+      note = '窄屏曲线框top=' + co.y + ' 期望数据框底缘+8=' + want + '(避器材dock·单源推导)';
+    }
+    return { ok: ok, detail: note };
+  }
+
   /* ---------- 电池 ---------- */
   window.PROBE_S1 = {
     viewports: [
@@ -469,7 +514,9 @@
       { id: 'curve-continuity', name: '曲线连续性（D15轮10#5③：每像素列≤1点无竖直晕带＋相邻|Δv|≤a_max·Δt）', fn: caseCurveContinuity },
       { id: 'mouse-band-engage', name: '鼠标贴带engage双断言（D16轮11#1：表绳位=mouse触发·表300px外=守卫拒）', fn: caseMouseBandEngage },
       { id: 'unhook-up-only', name: 'unhook只认上双断言（D17轮12#2：右拉300px仍挂钩·上移持续0.2s→unhook竖放）', fn: caseUnhookUpOnly },
-      { id: 'weight-column-recv', name: '砝码堆叠柱接收区（D17轮12#1：落点堆顶+50px→count+1·柱外拒·bbox并集仍收）', fn: caseWeightColumnRecv }
+      { id: 'weight-column-recv', name: '砝码堆叠柱接收区（D17轮12#1：落点堆顶+50px→count+1·柱外拒·bbox并集仍收）', fn: caseWeightColumnRecv },
+      { id: 'slope-pull-diff', name: '坡道拉车上下坡读数差≈2mgsinθ±5%（D18轮13#1：μ项相消纯重力分量断言）', fn: caseSlopePullDiff },
+      { id: 'panel-top-align', name: '数据框/曲线框顶齐平≤1px（D18轮13#3：PANEL_TOP单源·窄屏避dock推导）', fn: casePanelTopAlign }
     ],
     run: function () {
       var x = window.__exp;
