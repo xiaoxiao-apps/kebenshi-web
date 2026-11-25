@@ -1,5 +1,11 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
-   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）＋D13 轮8（2026-11-25·六项）：
+   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）＋D13 轮8（2026-11-25·六项）＋D14 轮9（2026-11-25·五项）＋D15 轮10（2026-11-25·五项）：
+   D15 轮10：case9 slot断言改D15布局——slot-shape-j整盒display:none＋wrap-jset/grp-mu visibility互换（左区slot-mu-j grid叠放槽）·
+     新增推力填槽（|槽宽−簇宽|≤2px＝无白空洞）＋槽右缘贴坡高组左（间距∈(0,16]）断言；
+     新增 case10 curve-continuity（轮10#5③：__exp.tracePoly('t')＝TraceChart decimation后渲染笔迹——col严格递增＝每像素列≤1点无竖直晕带＋相邻|Δv|≤A_MAX·Δt＋同t单v）；
+     砝码接收区外扩40/绳0.5车长/拉力行/侧带60/dwell0.3/v坡道0.2＝读代码核承载（页面交互路径·板中点±2px/push-threshold/lock-eject断言照跑不受影响）。
+   D14 轮9：case9 h-slider-anchor 槽断言改 display swap（轮9#3 grid叠放visibility预留已废——D15轮10#1左区grid叠放槽恢复·见上）；
+     砝码枚数设置照旧走 __exp.setWeights API（轮9#1控制栏stepper已删·dock拖放为页面交互路径·push-threshold/plate-center 断言照跑·W_MAX 3→6 不影响 n=1..3 三枚数）；
    D13 轮8：case3/4b 挡块间隙断言改用渲染face——faceGap()＝frontX−(blockX+PROPS.stop_block.faceXAt(轮心高))（轮8#2斜face几何件层单源·独立于页面blockFaceX核算·差≤1px）；
      新增 case9 h-slider-anchor（轮8#1 DOM硬断言：rng-h getBoundingClientRect().x 在坡>0/坡=0两态差≤1px·__exp.setHUi滑杆同路切换）；
      edgeRunner 采样列追加 v0Run（轮8#6双模下拉v0模推毕脉冲·物理断言由读代码核承载）。
@@ -285,7 +291,9 @@
     return { ok: ok, detail: rows.map(function (t) { return 'n=' + t.n + ' J阈=' + t.jTh.toFixed(2) + '(甩=' + t.hiOk + ' 不甩=' + t.loOk + ')'; }).join(' ') + ' inertiaHold(n≥2弱推)=' + rows[rows.length - 1].loOk };
   }
 
-  /* ---------- case 9 坡高滑杆x锚死（h-slider-anchor·D13轮8#1）：DOM硬断言 rng-h 的 getBoundingClientRect().x 在坡>0/坡=0两态差≤1px（右区定宽槽grid叠放·左区flex吸收） ---------- */
+  /* ---------- case 9 坡高滑杆x锚死（h-slider-anchor·D13轮8#1→D15轮10#1）：DOM硬断言 rng-h 的 getBoundingClientRect().x 在坡>0/坡=0两态差≤1px
+     （左区slot-mu-j grid叠放槽visibility互换＝槽宽两态恒定·右区坡形select盒display互换零预留）；
+     D15轮10#1加断言：坡=0推力簇填满槽（无白空洞·|槽宽−簇宽|≤2px）＋槽右缘贴坡高组左（间距∈(0,16]px＝zone gap） ---------- */
   function caseHSliderAnchor(x) {
     var el = document.getElementById('rng-h');
     if (!el) return { ok: false, detail: 'rng-h 缺失' };
@@ -294,12 +302,57 @@
     var x1 = el.getBoundingClientRect().left, w1 = el.getBoundingClientRect().width;
     x.setHUi(0);
     var x2 = el.getBoundingClientRect().left, w2 = el.getBoundingClientRect().width;
-    var slotHidden = (function () { var sh = document.getElementById('wrap-shape'), js = document.getElementById('wrap-jset'); return sh && js ? (sh.style.visibility === 'hidden' && js.style.visibility === 'visible') : false; })();
+    /* D15轮10#1：坡=0态＝slot-shape-j整盒display:none＋wrap-jset visibility:visible＋grp-mu visibility:hidden */
+    var slotSwap = (function () {
+      var sl = document.getElementById('slot-shape-j'), js = document.getElementById('wrap-jset'), gm = document.getElementById('grp-mu');
+      return !!(sl && js && gm && sl.style.display === 'none' && js.style.visibility === 'visible' && gm.style.visibility === 'hidden');
+    })();
+    /* D15轮10#1：无白空洞——推力簇填满grid槽（宽差≤2px）＋槽右缘贴坡高组左（间距∈(0,16]） */
+    var fillOk = false, adjOk = false, gapAdj = -1, dFill = -1;
+    (function () {
+      var sm = document.getElementById('slot-mu-j'), js = document.getElementById('wrap-jset'), gh = document.getElementById('grp-h');
+      if (!sm || !js || !gh) return;
+      var sr = sm.getBoundingClientRect(), jr = js.getBoundingClientRect(), gr = gh.getBoundingClientRect();
+      dFill = Math.abs(sr.width - jr.width); fillOk = dFill <= 2;
+      gapAdj = gr.left - sr.right; adjOk = gapAdj > 0 && gapAdj <= 16;
+    })();
     x.setHUi(150);                                                 // 还原坡>0（电池后续case自设H·此处保持页面默认态）
     var dx = Math.abs(x1 - x2), dw = Math.abs(w1 - w2);
     return {
-      ok: dx <= 1 && dw <= 1 && slotHidden,
-      detail: '坡高滑杆x: 坡>0=' + x1.toFixed(1) + ' 坡=0=' + x2.toFixed(1) + ' Δx=' + dx.toFixed(2) + 'px(须≤1) Δw=' + dw.toFixed(2) + 'px 槽互换=' + slotHidden
+      ok: dx <= 1 && dw <= 1 && slotSwap && fillOk && adjOk,
+      detail: '坡高滑杆x: 坡>0=' + x1.toFixed(1) + ' 坡=0=' + x2.toFixed(1) + ' Δx=' + dx.toFixed(2) + 'px(须≤1) Δw=' + dw.toFixed(2) + 'px 槽互换=' + slotSwap +
+        ' 推力填槽Δw=' + dFill.toFixed(2) + 'px(须≤2·无白空洞) 槽→坡高组间距=' + gapAdj.toFixed(1) + 'px(须∈(0,16]贴锚)'
+    };
+  }
+
+  /* ---------- case 10 曲线连续性（curve-continuity·D15轮10#5③）：全程滑行（无撞块→|a|≤g·(1+μ)有界）跑至停稳，
+     取 __exp.tracePoly('t')＝TraceChart decimation后实际渲染笔迹，硬断言：
+     ①col严格递增＝每像素列≤1点（min/max取一）→无竖直晕带（同t多v叠笔不可能）；②相邻点|Δv|≤A_MAX·Δt＋eps（笔迹物理连续·无跳变糊带）；③同t桶单v ---------- */
+  function caseCurveContinuity(x) {
+    x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false);
+    x.setH(150, 'deg45'); x.setMu(0.10, 0.30); x.setWeights(0); x.setJ(2);
+    var r = edgeRunner(x);
+    x.start();
+    for (var i = 0; i < 240 && !x.RS.stopped; i++) r.step(0.05);   // 坡滑＋水平摩擦停（无挡块·a有界）
+    var pl = x.tracePoly('t');
+    if (!pl || pl.length < 3) return { ok: false, detail: '笔迹点数不足：' + (pl ? pl.length : 'null') };
+    var A_MAX = 9.8 * 2.5 + 2;                                      // |a|上限：坡g·sinθ≤g＋摩擦μ_eff≤1.5g＋推力余量（无撞块场景）
+    var colOk = true, dvOk = true, tOk = true, maxDv = 0, worst = '';
+    var seen = {}; seen[Math.round(pl[0].t * 1e4)] = pl[0].v;
+    for (var j = 1; j < pl.length; j++) {
+      if (pl[j].col <= pl[j - 1].col) colOk = false;
+      var dt = pl[j].t - pl[j - 1].t, dv = Math.abs(pl[j].v - pl[j - 1].v);
+      if (dv > maxDv) maxDv = dv;
+      if (!(dt > 0) || dv > A_MAX * dt + 0.05) { dvOk = false; if (!worst) worst = 't=' + pl[j].t.toFixed(3) + ' Δv=' + dv.toFixed(2) + ' Δt=' + dt.toFixed(4); }
+      var k = Math.round(pl[j].t * 1e4);
+      if (seen[k] != null && Math.abs(seen[k] - pl[j].v) > 1e-9) tOk = false;
+      seen[k] = pl[j].v;
+    }
+    var ok = colOk && dvOk && tOk;
+    return {
+      ok: ok,
+      detail: '点数=' + pl.length + ' 每像素列≤1点(col严格递增·无竖直晕带)=' + colOk +
+        ' 相邻|Δv|≤A_MAX·Δt=' + dvOk + '(maxΔv=' + maxDv.toFixed(3) + (worst ? ' 首例' + worst : '') + ') 同t单v=' + tOk
     };
   }
 
@@ -318,7 +371,8 @@
       { id: 'plate-center', name: '砝码锚=后拖板跨度中点±2px（轮6#11）', fn: casePlateCenter },
       { id: 'lock-eject', name: '抱死瞬间甩码双分支（轮7#4：高速Δx>0.2m/低速不甩限抓力）', fn: caseLockEject },
       { id: 'push-threshold', name: '推力甩出阈值物理递增三枚数（轮7#5：J阈=1.47×(1+0.5n)涌现）', fn: casePushThreshold },
-      { id: 'h-slider-anchor', name: '坡高滑杆x锚死两态≤1px（D13轮8#1：右区定宽槽grid叠放）', fn: caseHSliderAnchor }
+      { id: 'h-slider-anchor', name: '坡高滑杆x锚死两态≤1px（D15轮10#1：左区grid叠放槽＋推力填槽无洞贴锚）', fn: caseHSliderAnchor },
+      { id: 'curve-continuity', name: '曲线连续性（D15轮10#5③：每像素列≤1点无竖直晕带＋相邻|Δv|≤a_max·Δt）', fn: caseCurveContinuity }
     ],
     run: function () {
       var x = window.__exp;

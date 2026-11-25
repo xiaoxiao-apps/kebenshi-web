@@ -4,7 +4,7 @@
  * ui-c8.js — 第八章「运动和力」UI 共享件 v1（2026-11-23 C8-E1 器材制作单·阶段3第二件）
  * 2件：ConfettiBurst 确定性喝彩粒子 / TraceChart 增量笔迹连续渲染器
  * 断点状态：门2轮2修订（变更单九项·项7 ConfettiBurst 加 opt.region 半屏区域参数已完成；旧点起爆行为不变）
- * 纪律：禁内建随机（sin 伪随机确定性）；TraceChart 禁标记点/禁样条/禁跑后补画整条折线；
+ * 纪律：禁内建随机（sin 伪随机确定性）；TraceChart 禁标记点/禁样条/禁shadow半透明叠笔（D15轮10#5③：实时push数据点列＋每像素列decimation单条1.5px实线polyline）；
  *       坐标域 create 时预置不中途跳轴；代码绘制件不注册 onSprite；v1 追加不升版
  * ============================================================ */
 
@@ -63,15 +63,17 @@ global.ConfettiBurst={
   }
 };
 
-/* TraceChart: 增量笔迹连续渲染器（离屏 canvas 层；push 追加子步段、draw 只 blit 层）
- * create(opt{vmax,smax,tmax,w,h,pad,color})：坐标域预置不中途跳轴；双离屏层(x=t 与 x=s)各存笔迹
- * push(t,s,v)：把新子步与上一子步直线段画进两层离屏（连续笔迹，无标记点、无样条、无补画）
- * draw(ctx,rect,axis)：rect 区画框+网格+轴字（底图层）后 blit 所选轴笔迹层；axis 缺省=setAxis 当前
- * setAxis('t'|'s') / reset() 清两层与末点
+/* TraceChart: 增量笔迹连续渲染器（数据点列实时push＋每像素列decimation单条实线渲染）
+ * create(opt{vmax,smax,tmax,w,h,pad,color})：坐标域 create 时预置不中途跳轴；双轴(x=t 与 x=s)共用同一数据点列（原始坐标存储）
+ * push(t,s,v)：实时追加数据点（增量语义·车动即画）；x域生长在此处理
+ * draw(ctx,rect,axis)：rect 区画框+网格+轴字（底图层）后把数据点列按每像素列decimation成单条1.5px实线polyline描出
+ * polyline(kind)：当前域decimation后笔迹 [{col,t,s,v}]（col=像素列序·严格递增＝每列≤1点·min/max取一）——probe连续性断言用
+ * setAxis('t'|'s') / reset() 清点列
  * D9轮5#9：nice-step 刻度——步长 1/2/5×10ⁿ（候选中取格数最接近6者·目标每轴5-7格）；v/t/s 三轴标刻度值＋淡网格＋轴端单位
- * （y顶 v/(m/s)·x末端 t/s 或 s/m）；坐标域仍 create 预置不跳轴、增量笔迹两层离屏照旧零改
- * D13轮8#3：x域生长——push 时 x-max=max(预置域, ceil(值)) 动态扩（t/s 两轴各自·纵轴v域预置不跳）；
- * 扩容瞬间既有笔迹层按 old/new 比例绕x=pad横向重采样（增量笔迹语义保留·禁整条重画）＋nice-tick底图重算；车出画布笔迹续长
+ * （y顶 v/(m/s)·x末端 t/s 或 s/m）；坐标域仍 create 预置不跳轴（x-max生长除外）
+ * D13轮8#3：x域生长——push 时 x-max=max(预置域, ceil(值)) 动态扩（t/s 两轴各自·纵轴v域预置不跳）＋nice-tick底图重算；车出画布笔迹续长
+ * D15轮10#5③：防晕重造——数据点列原始坐标存储（域生长只重建底图·旧笔迹层drawImage横比重采样已删＝无重采样糊）；
+ * 渲染＝单条1.5px实线polyline（禁shadow/禁半透明叠笔·旧2px圆帽子步逐段叠笔晕带根因已删）；每像素列≤1点（同列min/max取一：取距上一列选值更远者·包络不失真）
  */
 global.TraceChart={
   create:function(opt){
@@ -129,53 +131,75 @@ global.TraceChart={
       return c;
     }
     var baseT=baseLayer('t',tmax),baseS=baseLayer('s',smax);
-    var layT=mk(),layS=mk();
     var tmaxP=tmax,smaxP=smax;   /* D13轮8#3：预置域存档（生长下限=max(预置,ceil值)·缩不回） */
     var cur='t';
-    var last=null;
-    function growX(kind,val){   /* x域生长：越域才扩——既有笔迹层绕x=pad按old/new横比重采样（一次drawImage·非整条重画）＋底图nice-tick重算 */
+    var pts=[];                  /* D15轮10#5③：数据点列（原始坐标·域生长免重采样） */
+    function growX(kind,val){   /* x域生长：越域才扩——底图nice-tick重建（数据点列原始坐标存储·零重采样） */
       var need=Math.ceil(val);
       if(!(need>0))return;
       if(kind==='t'){
         if(need<=tmax)return;
-        var oldT=tmax;tmax=Math.max(tmaxP,need);
-        var cT=mk(),gT=cT.getContext('2d');
-        gT.save();gT.translate(pad,0);gT.scale(oldT/tmax,1);gT.translate(-pad,0);gT.drawImage(layT,0,0);gT.restore();
-        layT=cT;baseT=baseLayer('t',tmax);
+        tmax=Math.max(tmaxP,need);
+        baseT=baseLayer('t',tmax);
       }else{
         if(need<=smax)return;
-        var oldS=smax;smax=Math.max(smaxP,need);
-        var cS=mk(),gS=cS.getContext('2d');
-        gS.save();gS.translate(pad,0);gS.scale(oldS/smax,1);gS.translate(-pad,0);gS.drawImage(layS,0,0);gS.restore();
-        layS=cS;baseS=baseLayer('s',smax);
+        smax=Math.max(smaxP,need);
+        baseS=baseLayer('s',smax);
       }
     }
-    function strokeLayer(layer,kind,x0,y0,x1,y1){
-      var g=layer.getContext('2d');
-      g.strokeStyle=color;g.lineWidth=2;g.lineJoin='round';g.lineCap='round';
-      g.beginPath();g.moveTo(mx(kind,x0),my(y0));g.lineTo(mx(kind,x1),my(y1));g.stroke();
+    /* D15轮10#5③：每像素列decimation——col=round(px)每列只留1点（同列min/max取一：取距上一列选值更远者·首列取max）；返回[{col,t,s,v}] col严格递增 */
+    var dcK='',dcN=-1,dcT=0,dcS=0,dcOut=null;
+    function decimate(kind){
+      if(dcOut&&dcK===kind&&dcN===pts.length&&dcT===tmax&&dcS===smax)return dcOut;
+      var cols=[],i,p,c,e;
+      for(i=0;i<pts.length;i++){
+        p=pts[i];
+        c=Math.round(mx(kind,kind==='t'?p.t:p.s));
+        if(c<0)c=0;if(c>w)c=w;
+        e=cols[c];
+        if(!e)cols[c]={col:c,t:p.t,s:p.s,vmin:p.v,vmax:p.v,tmin:p.t,tmax:p.t,smin:p.s,smax:p.s};
+        else{
+          if(p.v<e.vmin){e.vmin=p.v;e.tmin=p.t;e.smin=p.s;}
+          if(p.v>e.vmax){e.vmax=p.v;e.tmax=p.t;e.smax=p.s;}
+        }
+      }
+      var out=[],lastV=null;
+      for(i=0;i<cols.length;i++){
+        e=cols[i];if(!e)continue;
+        var hi=(lastV===null)||Math.abs(e.vmax-lastV)>=Math.abs(e.vmin-lastV);
+        out.push({col:e.col,t:hi?e.tmax:e.tmin,s:hi?e.smax:e.smin,v:hi?e.vmax:e.vmin});
+        lastV=hi?e.vmax:e.vmin;
+      }
+      dcK=kind;dcN=pts.length;dcT=tmax;dcS=smax;dcOut=out;
+      return out;
     }
     return {
       push:function(t,s,v){
-        growX('t',t);growX('s',s);   /* D13轮8#3：先扩域再落笔（新段即用新比例·纵轴v域预置不跳） */
-        var vt=Math.max(0,Math.min(vmax,v));
-        if(last){
-          strokeLayer(layT,'t',last.t,last.v,t,vt);
-          strokeLayer(layS,'s',last.s,last.v,s,vt);
-        }
-        last={t:t,s:s,v:vt};
+        growX('t',t);growX('s',s);   /* D13轮8#3：先扩域再落点（纵轴v域预置不跳） */
+        pts.push({t:t,s:s,v:Math.max(0,Math.min(vmax,v))});
       },
+      polyline:function(kind){return decimate(kind==='s'?'s':'t');},
       draw:function(ctx,rect,axis){
-        var a=axis||cur;
+        var a=(axis==='t'||axis==='s')?axis:cur;
         ctx.drawImage(a==='t'?baseT:baseS,rect.x,rect.y,rect.w,rect.h);
-        ctx.drawImage(a==='t'?layT:layS,rect.x,rect.y,rect.w,rect.h);
+        var pl=decimate(a);
+        if(pl.length<2)return;
+        /* D15轮10#5③：单条1.5px实线polyline（禁shadow/禁半透明叠笔；rect≠create尺寸时按比例映射） */
+        var sx=rect.w/w,sy=rect.h/h,i,q;
+        ctx.save();
+        ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.shadowColor='rgba(0,0,0,0)';
+        ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.lineCap='round';
+        ctx.beginPath();
+        for(i=0;i<pl.length;i++){
+          q=pl[i];
+          var X=rect.x+mx(a,a==='t'?q.t:q.s)*sx,Y=rect.y+my(q.v)*sy;
+          if(i===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y);
+        }
+        ctx.stroke();
+        ctx.restore();
       },
       setAxis:function(a){if(a==='t'||a==='s')cur=a;},
-      reset:function(){
-        layT.getContext('2d').clearRect(0,0,w,h);
-        layS.getContext('2d').clearRect(0,0,w,h);
-        last=null;
-      }
+      reset:function(){pts=[];}
     };
   }
 };
