@@ -24,8 +24,12 @@
   .zone{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;z-index:12;pointer-events:none}
   .zgroup{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.9);border:1px solid #d7dee6;border-radius:10px;padding:6px 10px;pointer-events:auto;box-shadow:0 2px 6px rgba(20,30,45,.10)}
   .zlabel{font-size:12px;color:#6b7885;white-space:nowrap;letter-spacing:.3px}
-  /* 右上紧凑复选面板（PhET 范式③借入·ui.css .panel/.ctl-row token·零手写控件CSS）：合力/数值/质量＋力示意图四层子开关＋摩擦动力卡 */
-  .chk-panel{position:absolute;top:8px;right:12px;z-index:11;flex-direction:column;align-items:flex-start;gap:4px;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:10px;padding:6px 10px;box-shadow:0 2px 6px rgba(20,30,45,.10)}
+  /* 右上复选面板（D19轮14#4：两组两栏 grid——显示组｜受力分析组·组头小灰字·旧圈号编号删除·功能零删减；
+     样式照 c8_s1 右中面板基线：圆角白底细描边＝.chk-panel.panel 既有 token） */
+  .chk-panel{display:block;position:absolute;top:8px;right:12px;z-index:11;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:10px;padding:6px 10px;box-shadow:0 2px 6px rgba(20,30,45,.10)}
+  .chk-grid{display:grid;grid-template-columns:auto auto;column-gap:16px;row-gap:4px;align-items:center}
+  .chk-grid .ghead{font-size:11px;color:#8a94a0;letter-spacing:.3px;white-space:nowrap}
+  .chk-grid .ctl-row{flex-wrap:nowrap;gap:5px}
   /* 顶中纯文本合力播报行（PhET 范式⑤借入：无面板纯文本，教 8.4-2/3） */
   #netline{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:11;pointer-events:none;font-size:15px;font-weight:700;color:#334155;text-shadow:0 1px 0 rgba(255,255,255,.85);white-space:nowrap}
   @media (max-width:640px){ .zgroup{padding:5px 8px} #netline{font-size:13px} }
@@ -41,43 +45,48 @@
   <canvas id="scene"></canvas>
   <!-- 顶中合力播报行：core 只在文本变化时写 DOM（PhET 笔记#10：动画期禁逐帧 DOM 写） -->
   <div id="netline">拖动人物到绳两端组队，调好两边摩擦后点开始</div>
-  <!-- 右上复选面板：合力/数值/质量（默认数值开其余关＝渐进披露）＋力示意图四层子开关＋摩擦动力卡 -->
+  <!-- 右上复选面板（D19轮14#4：两组两栏——显示组(数值/力图示/质量/摩擦动力卡)｜受力分析组(每人拉力/绳端平衡对/队T-f-合/人绳相互作用)；组头小灰字·grid两栏对齐·圈号删除） -->
   <div class="chk-panel panel">
-    <span class="ctl-row">
-      <label><input type="checkbox" id="chk-net">合力</label>
-      <label><input type="checkbox" id="chk-num" checked>数值</label>
-      <label><input type="checkbox" id="chk-mass">质量</label>
-      <label><input type="checkbox" id="chk-drive">摩擦动力卡</label>
-    </span>
-    <span class="ctl-row">
-      <span class="zlabel">力图示</span>
-      <label><input type="checkbox" id="chk-l1">①每人拉力</label>
-      <label><input type="checkbox" id="chk-l2">②绳端平衡对</label>
-    </span>
-    <span class="ctl-row">
-      <label><input type="checkbox" id="chk-l3">③队T/f/合</label>
-      <label><input type="checkbox" id="chk-l4">④人绳相互作用</label>
+    <span class="chk-grid">
+      <span class="ghead">显示</span>
+      <span class="ghead">受力分析</span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-net">合力</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-l1">每人拉力</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-num" checked>数值</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-l2">绳端平衡对</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-force">力图示</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-l3">队T-f-合</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-mass">质量</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-l4">人绳相互作用</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-drive">摩擦动力卡</label></span>
+      <span></span>
     </span>
   </div>
-  <!-- 控制栏单行（默认行＝开始/重置/力示意图/慢放/解说；剪绳/合成冻结仅开赛后联动出现；放不下靠联动减钮禁换行） -->
+  <!-- D19轮14#7：控制栏分段药丸（开发规则⑭·类名全出自ui.css·页内零手绘分段CSS）——
+       段「摩擦」(红μ/蓝μ滑杆+值盒)｜段「玩法」(换边/剪绳/定格三药丸·剪绳/定格仅开赛后联动出现)｜段「系统」五药丸(力图示/慢放/重置/声音/全屏·重置/全屏文字·全屏激活变「退出全屏」·声音🔊icon)；
+       D19轮14#3：控制栏开始钮已删——开赛入口＝绳结正上方浮动canvas药丸；D19轮14#7：解说钮已删（语音字幕浮标保留） -->
   <div class="zone">
-    <span class="zgroup">
-      <button id="btn-start" class="btn primary">开始</button>
-      <button id="btn-reset" class="btn pill" title="重置">⟳</button>
-      <button id="btn-force" class="btn">力示意图</button>
-      <button id="btn-slow" class="btn">慢放0.2×</button>
-      <button id="btn-narr" class="btn primary">解说</button>
-      <button id="btn-swap" class="btn" title="一边恰3小孩、另一边恰1成人时可一键等效互换">等效换人</button>
-      <button id="btn-cut" class="btn" style="display:none">剪绳</button>
-      <button id="btn-freeze" class="btn" style="display:none">合成冻结</button>
-    </span>
-    <span class="zgroup">
-      <span class="zlabel">红方μ</span>
+    <span class="zgroup" id="grp-mu">
+      <span class="zlabel">红μ</span>
       <span class="ctl-row"><input type="range" id="rng-mu-red" min="0" max="1.2" step="0.01" value="0.60"></span>
       <span class="readout" id="ro-mu-red">0.60</span>
-      <span class="zlabel">蓝方μ</span>
+      <span class="zlabel">蓝μ</span>
       <span class="ctl-row"><input type="range" id="rng-mu-blue" min="0" max="1.2" step="0.01" value="0.60"></span>
       <span class="readout" id="ro-mu-blue">0.60</span>
+    </span>
+    <span class="zgroup" id="grp-play">
+      <span class="zlabel">玩法</span>
+      <button id="btn-swap" class="seg" title="一键等效互换：3小孩边↔1成人边（同总重同拉力）">换边</button>
+      <button id="btn-cut" class="seg" style="display:none">剪绳</button>
+      <button id="btn-freeze" class="seg" style="display:none">定格</button>
+    </span>
+    <span class="zgroup sys" id="grp-sys">
+      <span class="zlabel">系统</span>
+      <button id="btn-force" class="toggle" title="力的示意图">力图示</button>
+      <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变">慢放0.2×</button>
+      <button id="btn-reset" class="secondary" title="重置：人物回池·μ回缺省·动力学清零">重置</button>
+      <button id="btn-mute" class="toggle on" title="声音">🔊</button>
+      <button id="btn-full" class="secondary" title="全屏">全屏</button>
     </span>
   </div>
 </div>
@@ -89,10 +98,10 @@
 <script src="../_lib/v1/props.js?v=20261024"></script>
 <script>/* SPRITE_BASE 声明（工程红线：props-mech 加载前覆写；人物/衣裤mask/麻绳sprite=库sprites） */
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="../_lib/v1/props-mech.js?v=20261123F4"></script>
+<script src="../_lib/v1/props-mech.js?v=20261126D19"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
-<script src="exp-tug-core.js?v=20261123D3"></script>
-<script src="probe-s2.js?v=20261123D3"></script>
+<script src="exp-tug-core.js?v=20261126D19"></script>
+<script src="probe-s2.js?v=20261126D19"></script>
 <script src="guide-data.js?v=20261123D3"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* tug 单场景页：R.mode='tug' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S2_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>

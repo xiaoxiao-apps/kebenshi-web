@@ -3,7 +3,7 @@
  * 物理规格（轻绳·评审稿§§1-9锁定）：
  *   每队 ΣF=Σ拉力−f；f静摩擦=min(μN,需求)、滑动=μN；N=队总重；绳张力 T 两端恒等（轻绳）；
  *   未剪断时两队 |a| 同（绳约束·整绳同向平动）；剪断→两半各自积分独立。
- *   拉力=每人定值×人数（成人=3孩拉力且=3孩质量）；μ每边连续滑杆；红丝带结过阈值三角判胜→
+ *   拉力=每人定值×人数（成人=3孩拉力且=3孩质量）；μ每边连续滑杆；红丝带结过阈值判胜→
  *   赢方半屏 ConfettiBurst(region) 浮出喝彩≈2.5s淡出。
  *   模型：D_i=min(F_i, μ_i·N_i)=地面实际摩擦（静=min(μN,需求)/滑动=μN）；
  *         a=(D_R−D_L)/(m_L+m_R)（右为正）；T=(D_L·m_R+D_R·m_L)/(m_L+m_R) 两端恒等；
@@ -60,7 +60,7 @@
     L.personW = Math.round(L.childH * 0.32);
     L.ropeLen = clamp(Math.round(W * 0.60), 240, Math.max(240, W - 60));
     L.cx = Math.round(W / 2);
-    L.winThresh = Math.round(W * 0.14);                      // 红丝带结过阈值三角判胜
+    L.winThresh = Math.round(W * 0.14);                      // 红丝带结过阈值判胜
     var pw = clamp(Math.round(W * 0.17), 140, 260), ph = Math.round(L.adultH * 0.56) + 22;
     L.poolRed = { x: 12, y: uH - ph - 8, w: pw, h: ph };
     L.poolBlue = { x: W - 12 - pw, y: uH - ph - 8, w: pw, h: ph };
@@ -118,7 +118,7 @@
     pulseTimers[key] = setTimeout(function () { RS[key] = false; pulseTimers[key] = null; }, 1000);
   }
   function clearPulses() { for (var pk in pulseTimers) { clearTimeout(pulseTimers[pk]); pulseTimers[pk] = null; } }
-  var hasLayer3 = false, hasLayer4 = false;   // ③④层「首开」粘性（clip s2-e5/e8 只播一次）
+  var hasLayer3 = false, hasLayer4 = false;   // l3/l4层「首开」粘性（clip s2-e5/e8 只播一次）
 
   /* ===== 队伍派生量 ===== */
   function ropePeople(team) { return S.teams[team].people.filter(function (p) { return p.place === 'rope'; }); }
@@ -244,7 +244,7 @@
         burst(lx, L.groundY - 6, 7.7, { gray: true });   // 败方脚滑尘土（手感：蹭蹭蹭碎步+尘土）
       }
       if (S.swapArmed && Math.abs(S.s) > L.winThresh * 0.5) { S.swapArmed = false; pulse('swapDone'); }
-      /* 胜负：红丝带结过阈值三角 */
+      /* 胜负：红丝带结过阈值（D19轮14#5：地面三角标记已删·判胜逻辑不动） */
       if (Math.abs(S.s) >= L.winThresh) {
         S.winner = S.s > 0 ? 'blue' : 'red';
         S.race = 'over'; S.v = 0;
@@ -310,6 +310,14 @@
     ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
     ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
+  function muBandColor(mu) {
+    /* μ/MU_MAX 连续插值：绿(0)→黄(0.5)→红(1) 分段线性 */
+    var t = clamp(mu / MU_MAX, 0, 1);
+    var g = [76, 175, 80], y = [253, 216, 53], r = [229, 57, 53];
+    var a = t < 0.5 ? g : y, b = t < 0.5 ? y : r, k = t < 0.5 ? t / 0.5 : (t - 0.5) / 0.5;
+    var c = [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * k); });
+    return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+  }
   function drawGround() {
     /* 淡蓝天 */
     var sg = ctx.createLinearGradient(0, 0, 0, L.groundY);
@@ -321,12 +329,16 @@
     dg.addColorStop(0, COL.dirt); dg.addColorStop(1, COL.dirtDk);
     ctx.fillStyle = dg;
     ctx.beginPath(); ctx.moveTo(0, L.groundY); ctx.lineTo(W, L.groundY); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-    /* 胜负阈值小三角（PhET 范式⑦借入·绳端地面标记） */
-    [-1, 1].forEach(function (sg2) {
-      var tx = L.cx + sg2 * L.winThresh, ty = L.groundY + 2;
-      ctx.fillStyle = sg2 < 0 ? COL.red : COL.blue;
-      ctx.beginPath(); ctx.moveTo(tx, ty + 12); ctx.lineTo(tx - sg2 * 12, ty + 12); ctx.lineTo(tx, ty); ctx.closePath(); ctx.fill();
-    });
+    /* D19轮14#6：草地下摩擦色阶层（红/蓝半场各按本队μ有效值连续插值绿→黄→红·联动滑杆）；顶层草地绿不变 */
+    var bandH = 12, bandY = L.groundY;
+    ctx.fillStyle = muBandColor(S.teams.red.mu); ctx.fillRect(0, bandY, W / 2, bandH);
+    ctx.fillStyle = muBandColor(S.teams.blue.mu); ctx.fillRect(W / 2, bandY, W - W / 2, bandH);
+    /* 色阶层下方各半场跨度中点纯中文标签（值联动·禁μ字母） */
+    ctx.save();
+    ctx.fillStyle = COL.text; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText('红队摩擦系数 ' + S.teams.red.mu.toFixed(2), W * 0.25, bandY + bandH + 4);
+    ctx.fillText('蓝队摩擦系数 ' + S.teams.blue.mu.toFixed(2), W * 0.75, bandY + bandH + 4);
+    ctx.restore();
     /* 中线 */
     ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
     ctx.beginPath(); ctx.moveTo(L.cx, L.groundY + 2); ctx.lineTo(L.cx, L.groundY + 16); ctx.stroke(); ctx.setLineDash([]);
@@ -348,7 +360,7 @@
         var px = x0 + i * gapx + ph * 0.16;
         if (px > r.x + r.w - 10) return;
         var fn = p.kind === 'adult' ? PROPS.person_adult : PROPS.person_child_c8;
-        fn(ctx, px, yBase, { pose: 'idle', team: tm, dir: tm === 'red' ? 1 : -1, h: ph, t: S.t + p.id });
+        fn(ctx, px, yBase, { pose: 'idle', team: tm, pantsTint: true, dir: tm === 'red' ? 1 : -1, h: ph, t: S.t + p.id });
       });
       ctx.restore();
     });
@@ -382,11 +394,11 @@
   }
   function drawTeam(tm) {
     var rp = ropePeople(tm);
-    var dir = tm === 'red' ? -1 : 1;
+    var dir = tm === 'red' ? 1 : -1;      // D19轮14#1：手/脸朝绳结（场内）身体后仰场外——红队sprite原生脸右抓绳仰左(dir=1)、蓝队镜像(dir=-1)
     rp.forEach(function (p, i) {
       var q = personPos(tm, p, i);
       var fn = p.kind === 'adult' ? PROPS.person_adult : PROPS.person_child_c8;
-      fn(ctx, q.x, q.y, { pose: poseOf(tm, p), team: tm, dir: dir, h: personH(p), t: S.t + p.id });
+      fn(ctx, q.x, q.y, { pose: poseOf(tm, p), team: tm, pantsTint: true, dir: dir, h: personH(p), t: S.t + p.id });
     });
     /* 质量标注（复选面板·质量） */
     if (S.chk.mass && rp.length) {
@@ -399,7 +411,7 @@
   function drawDrag() {
     var d = S.drag; if (!d) return;
     var fn = d.p.kind === 'adult' ? PROPS.person_adult : PROPS.person_child_c8;
-    fn(ctx, d.x, d.y, { pose: 'pull', team: d.team, dir: d.team === 'red' ? -1 : 1, h: personH(d.p), t: S.t });
+    fn(ctx, d.x, d.y, { pose: 'pull', team: d.team, pantsTint: true, dir: d.team === 'red' ? 1 : -1, h: personH(d.p), t: S.t });
   }
   function drawFx() {
     S.fx.forEach(function (f) {
@@ -490,14 +502,14 @@
       rp.forEach(function (p, i) {
         var q = personPos(tm, p, i);
         var hy = handY(p);
-        /* ①每人拉力（琥珀·指向本方） */
+        /* l1 每人拉力（琥珀·指向本方） */
         if (S.layers.l1) {
           foReg('l1-' + tm + '-' + p.id, {
             point: { x: q.x + dirOut * 6, y: hy }, dir: { x: dirOut, y: 0 }, magN: PULL[p.kind] / DISP, maxLen: 90,
             color: COL.tension, label: num ? '拉力' + PULL[p.kind] + 'N' : ''
           });
         }
-        /* ④人绳相互作用对（首人：人拉绳↔绳拉人·等大反向共线） */
+        /* l4 人绳相互作用对（首人：人拉绳↔绳拉人·等大反向共线） */
         if (S.layers.l4 && i === 0 && S.T > 0.5) {
           foReg('l4-' + tm, {
             point: { x: q.x, y: hy - 14 }, dir: { x: dirOut, y: 0 }, magN: S.T / DISP, maxLen: 90,
@@ -506,7 +518,7 @@
           });
         }
       });
-      /* ③队 T/f/合（队脚底：T指向对方·f指向本方·合=紫） */
+      /* l3 队 T/f/合（队脚底：T指向对方·f指向本方·合=紫） */
       if (S.layers.l3 && rp.length) {
         var ax = teamAnchorX(tm), ay = L.groundY - 10;
         if (S.T > 0.5) {
@@ -531,7 +543,7 @@
         }
       }
     });
-    /* ②绳端平衡对（相持时 T 等大反向共线作用在绳两端·一对平衡力） */
+    /* l2 绳端平衡对（相持时 T 等大反向共线作用在绳两端·一对平衡力） */
     if (S.layers.l2 && S.ropeRet && S.T > 0.5) {
       var A = S.ropeRet.ends[0], B = S.ropeRet.ends[1];
       foReg('l2', {
@@ -540,6 +552,29 @@
         pair: { point: { x: B.x - 14, y: B.y - 16 }, dir: { x: 1, y: 0 }, magN: S.T / DISP, maxLen: 90, color: COL.blue, label: num ? '蓝端拉绳 ' + Math.round(S.T) + 'N' : '' }
       });
     }
+  }
+
+  /* ===== D19轮14#3：开始药丸＝绳结正上方浮动 canvas 药丸（场景1车旁钮基线：点击开赛+隐藏·重置复现·控制栏内禁开始钮） ===== */
+  function startPillRect() {
+    var mk = (S.ropeRet && S.ropeRet.marker) || { x: L.cx, y: L.ropeY };
+    var bw = 64, bh = 28;
+    var cx = clamp(mk.x, bw / 2 + 6, W - bw / 2 - 6);
+    var cy = clamp(mk.y - 46, bh / 2 + 6, H - bh / 2 - 6);
+    return { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh };
+  }
+  function drawStartPill() {
+    if (S.race === 'run') { S._startPill = null; return; }
+    var r = startPillRect();
+    S._startPill = r;
+    ctx.save();
+    ctx.shadowColor = 'rgba(20,30,45,.30)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#2563eb';                                   // ui.css button基蓝同token
+    rr(r.x, r.y, r.w, r.h, 14); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.fillStyle = '#fff'; ctx.font = '700 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(S.race === 'over' ? '再赛' : '开始', r.x + r.w / 2, r.y + r.h / 2 + 1);
+    ctx.restore();
   }
 
   /* ===== 顶中合力播报行（只在文本变化时写 DOM） ===== */
@@ -566,6 +601,7 @@
     drawDrag();
     drawFx();
     drawFreezeMerge();
+    drawStartPill();                  // D19轮14#3：绳结正上方开始药丸（idle/over显·run隐）
     syncOverlay();
     if (window.ForceOverlay) ForceOverlay.draw(ctx, { w: W, h: H });
     syncNetline();
@@ -605,6 +641,7 @@
   function canvasXY(ev) { var r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
   function onDown(ev) {
     var p0 = canvasXY(ev);
+    if (S._startPill && inRect(p0, S._startPill)) { startRace(); return; }   // D19轮14#3：开始药丸最优先命中（点击开赛+隐藏）
     if (S.race === 'run' && Math.abs(S.v) > 2) return;      // 滑行中禁拖（相持中可加人破相持=Q5）
     var hit = hitRope(p0) || hitPool(p0);
     if (!hit) return;
@@ -616,7 +653,7 @@
   function onMove(ev) {
     var p0 = canvasXY(ev);
     if (S.ps.mode === 'drag' && S.drag) { S.drag.x = p0.x; S.drag.y = p0.y; dirty = true; return; }
-    cv.style.cursor = (hitRope(p0) || hitPool(p0)) ? 'pointer' : 'default';
+    cv.style.cursor = ((S._startPill && inRect(p0, S._startPill)) || hitRope(p0) || hitPool(p0)) ? 'pointer' : 'default';
   }
   function onUp(ev) {
     if (S.ps.mode !== 'drag' || !S.drag) { S.ps.mode = 'idle'; return; }
@@ -650,12 +687,29 @@
     var bc = document.getElementById('btn-cut'), bf = document.getElementById('btn-freeze');
     if (bc) bc.style.display = run ? '' : 'none';
     if (bf) bf.style.display = run ? '' : 'none';
-    var bs = document.getElementById('btn-start');
-    if (bs) bs.textContent = S.race === 'over' ? '再赛' : '开始';
-  }
+  }                                        // D19轮14#3：控制栏开始钮已删——开赛入口＝绳结正上方浮动药丸（drawStartPill/onDown命中）＋__exp2.start（探针电池）
   function syncToggle(id, on) {
     var b = document.getElementById(id);
-    if (b) b.classList.toggle('primary', !!on);
+    if (b) b.classList.toggle('on', !!on);      // 开发规则⑭：.toggle.on/.seg.on 深填白字
+  }
+  function syncFullBtn() {                                       // D19轮14#7：btn-full＝文字药丸（全屏/退出全屏·文案逐字c7/场景1）
+    var fs = !!document.fullscreenElement;
+    var b = document.getElementById('btn-full');
+    if (b) b.textContent = fs ? '退出全屏' : '全屏';
+    var back = document.querySelector('header .back');
+    if (back) back.style.display = fs ? 'none' : '';
+  }
+  function syncMuteBtn() {                                       // D19轮14#7：声音🔊/🔇 icon＋.toggle.on 态（照场景1）
+    var b = document.getElementById('btn-mute');
+    if (b) { b.textContent = S.muted ? '🔇' : '🔊'; b.classList.toggle('on', !S.muted); }
+  }
+  function setDiagram(v) {
+    S.diagram = !!v;
+    if (window.ForceOverlay) ForceOverlay.setOn(S.diagram);
+    syncToggle('btn-force', S.diagram);
+    var cf = document.getElementById('chk-force');
+    if (cf) cf.checked = S.diagram;
+    dirty = true;
   }
   function syncSwap() {
     var b = document.getElementById('btn-swap'); if (!b) return;
@@ -733,21 +787,18 @@
   function wire() {
     function on(id, ev, fn) { var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); }
     ['pointerdown', 'keydown', 'wheel'].forEach(function (e) { window.addEventListener(e, markUser, true); });
-    on('btn-start', 'click', function () { startRace(); });
     on('btn-reset', 'click', function () {
       resetAll(true); sfx('Click');
       if (window.GUIDE_RESET) window.GUIDE_RESET.all();       // 接口契约3：重置后语音字幕全部从头
     });
-    on('btn-force', 'click', function () {
-      S.diagram = !S.diagram;
-      if (window.ForceOverlay) ForceOverlay.setOn(S.diagram);
-      syncToggle('btn-force', S.diagram); sfx('Click'); dirty = true;
-    });
+    on('btn-force', 'click', function () { setDiagram(!S.diagram); sfx('Click'); });
+    on('chk-force', 'change', function (e) { setDiagram(e.target.checked); sfx('Click'); });   // D19轮14#4：面板力图示复选与系统段药丸同源
     on('btn-slow', 'click', function () { S.slow = !S.slow; syncToggle('btn-slow', S.slow); sfx('Click'); });
-    on('btn-narr', 'click', function () {
-      S.narr = !S.narr;
-      if (window.GUIDE_PAUSE) window.GUIDE_PAUSE.set(!S.narr);   // 接口契约4：解说钮=引导暂停
-      syncToggle('btn-narr', S.narr);
+    on('btn-mute', 'click', function () { S.muted = !S.muted; syncMuteBtn(); });
+    on('btn-full', 'click', function () {
+      var el = document.documentElement;
+      if (!document.fullscreenElement) { if (el.requestFullscreen) el.requestFullscreen(); }
+      else if (document.exitFullscreen) document.exitFullscreen();
     });
     on('btn-swap', 'click', function () { doSwap(); });
     on('btn-cut', 'click', function () {
@@ -779,12 +830,12 @@
     on('chk-l2', 'change', function (e) { S.layers.l2 = e.target.checked; if (!S.diagram) document.getElementById('btn-force').click(); dirty = true; });
     on('chk-l3', 'change', function (e) {
       S.layers.l3 = e.target.checked; if (!S.diagram) document.getElementById('btn-force').click();
-      if (S.layers.l3 && !hasLayer3) { hasLayer3 = true; pulse('layer3'); }   // s2-e5 ③层首开
+      if (S.layers.l3 && !hasLayer3) { hasLayer3 = true; pulse('layer3'); }   // s2-e5 l3层首开
       dirty = true;
     });
     on('chk-l4', 'change', function (e) {
       S.layers.l4 = e.target.checked; if (!S.diagram) document.getElementById('btn-force').click();
-      if (S.layers.l4 && !hasLayer4) { hasLayer4 = true; pulse('layer4'); }   // s2-e8 ④层首开
+      if (S.layers.l4 && !hasLayer4) { hasLayer4 = true; pulse('layer4'); }   // s2-e8 l4层首开
       dirty = true;
     });
     cv.addEventListener('pointerdown', onDown);
@@ -792,7 +843,7 @@
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (e) { cv.addEventListener(e, onUp); });
     window.addEventListener('resize', resize);
     /* resize 三件套：进全屏/退全屏/拖窗口 */
-    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (e) { document.addEventListener(e, function () { setTimeout(resize, 60); }); });
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (e) { document.addEventListener(e, function () { syncFullBtn(); setTimeout(resize, 60); }); });
   }
 
   /* ===== resize（三件套：进全屏/退全屏/拖窗口） ===== */
@@ -816,7 +867,7 @@
   PROPS.person_adult.onSprite(function () { dirty = true; });
   PROPS.person_child_c8.onSprite(function () { dirty = true; });
   PROPS.rope_marker.onSprite(function () { dirty = true; });
-  syncToggle('btn-narr', true);
+  syncMuteBtn(); syncFullBtn();
   syncMuReadout(); syncRunButtons(); syncSwap();
   resize();
   requestAnimationFrame(tick);

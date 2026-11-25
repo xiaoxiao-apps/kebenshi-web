@@ -151,6 +151,20 @@
     check('等效换人 赛果不变', a.winner === b.winner && a.winner !== '', 'swap后=' + a.winner + ' 直接组=' + b.winner);
   }
 
+  /* ---------- case 7 D19轮14#3：开始药丸＝绳结正上方（idle显·run隐·重置复现） ---------- */
+  function caseStartPill(x) {
+    x.reset(); x.drawOnce();
+    var r = x.S._startPill;
+    var mk = x.ropeGeom() && x.ropeGeom().marker;
+    var okShow = !!r && !!mk && Math.abs((r.x + r.w / 2) - mk.x) <= 2 && (r.y + r.h) <= mk.y - 6;
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start(); x.drawOnce();
+    var okHide = !x.S._startPill;
+    x.reset(); x.drawOnce();
+    check('开始药丸绳结正上方（idle显·run隐·重置复现）', okShow && okHide && !!x.S._startPill,
+      'pill=' + (r ? (r.x | 0) + ',' + (r.y | 0) : 'null') + ' marker=' + (mk ? (mk.x | 0) + ',' + (mk.y | 0) : 'null'));
+  }
+
   function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -161,6 +175,7 @@
     caseFreezeEdge(x);
     caseHandAlign(x);
     caseSwapEquiv(x);
+    caseStartPill(x);
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;

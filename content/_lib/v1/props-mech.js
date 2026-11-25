@@ -990,7 +990,8 @@ PROPS.rope_marker.onSprite=function(cb){PROPS.onSprite(PROPS.C8_ROPE_TILE.id,cb)
  * (x,y)=双足地面中心（底面中心锚点）；opt.pose='idle'微呼吸(opt.t相位)|'pull'后倾拉姿|'slip'碎步打滑；opt.team='red'|'blue'队色tint(缺省=中性原色)；opt.dir 1朝右/-1朝左；opt.h 人高(成人缺省250/孩缺省140)；opt.scale 倍率(与h二选一)
  * fn.onSprite(cb)=sprite就绪钩子（sprite件必须·sprite 6 id＋mask 6 id 全注册＝mask 迟到重绘补色）；fn.SPRITE_IDS=本件 sprite＋mask id 清单（gallery/页面预热用）
  * 轮3手高标准化（门2轮3·蔡总18:13）：GRIP_Y_FRAC_ADULT=0.52／GRIP_Y_FRAC_CHILD=0.78（常量区单源·×各自H后绝对绳高相等，H_child=2/3H_adult）；sprite pull/slip 姿由主会话按此手高重生成（同名PNG覆盖）；idle 姿不变（池内不持绳）；绘制序约定=绳先、人物后（手盖绳=握持感）
- * 返回 {sprite,h,hand:{x,y}世界坐标握手点,mounts:{hands:{x,y}}局部坐标双手中心（相对底面锚点·pull/slip 手高=gripFrac×h·页面/演示卡摆到 hands.y==ropeY）,dir,team,pose}；变体白名单: pose/team/dir/h/scale/t
+ * 返回 {sprite,h,hand:{x,y}世界坐标握手点,mounts:{hands:{x,y}}局部坐标双手中心（相对底面锚点·pull/slip 手高=gripFrac×h·页面/演示卡摆到 hands.y==ropeY）,dir,team,pose}；变体白名单: pose/team/dir/h/scale/t/pantsTint
+ * D19轮14#2：opt.pantsTint=true＝只染裤（part mask 短裤色域·裤色 C8_PANTS_TINT 低饱和单源·上衣/皮肤/鞋回sprite原色）；无 opt 默认零 diff（c7 等旧调用不受影响）
  */
 var C8_PERSON_SPR={
   adult:{idle:'c8_person_adult_idle',pull:'c8_person_adult_pull',slip:'c8_person_adult_slip'},
@@ -999,24 +1000,70 @@ var C8_PERSON_SPR={
 /* 门2轮3b：衣裤 mask id=sprite id+'_team_mask'（白=衣裤区·随pose切换同名加载·主会话供给） */
 function c8MaskId(id){return id+'_team_mask';}
 var C8_TEAM_COL={red:'#dc2626',blue:'#2563eb'};
+/* D19轮14#2：opt.pantsTint 只染裤（append-only·无opt默认零diff走team_mask旧路）——part mask 运行时自中性sprite派生（不新增PNG）：
+ * 短裤色域＝低饱和灰(max−min≤22·lum∈[40,108])∩y∈[0.30h,0.78h]（上排头发/领·下排鞋袜）；
+ * 裤色低饱和单源常量 PANTS_TINT；上衣/皮肤/鞋回sprite原色（禁team色染衣） */
+var C8_PANTS_TINT={red:'#d98c8c',blue:'#8ca3d9'};
+var C8_PANTS_CACHE={};
+function c8PantsMask(id){
+  if(!PROPS.spriteReady(id))return null;
+  if(C8_PANTS_CACHE[id])return C8_PANTS_CACHE[id];
+  var img=PROPS.img(id);
+  var nw=img.naturalWidth,nh=img.naturalHeight;
+  var c=document.createElement('canvas');c.width=nw;c.height=nh;
+  var g=c.getContext('2d');g.drawImage(img,0,0);
+  var d=g.getImageData(0,0,nw,nh),px=d.data;
+  var y0=nh*0.30,y1=nh*0.78;
+  for(var y=0;y<nh;y++){
+    var inBand=y>=y0&&y<=y1;
+    for(var x=0;x<nw;x++){
+      var i=(y*nw+x)*4,ok=inBand&&px[i+3]>200;
+      if(ok){
+        var r=px[i],gg=px[i+1],b=px[i+2];
+        var lum=(r+gg+b)/3;
+        ok=(Math.max(r,gg,b)-Math.min(r,gg,b))<=22&&lum>=40&&lum<=108;
+      }
+      if(!ok)px[i+3]=0;
+    }
+  }
+  g.putImageData(d,0,0);
+  C8_PANTS_CACHE[id]=c;
+  return c;
+}
 var C8_TINT_CACHE={},C8_PERSON_WARNED={},C8_MASK_WARNED={};
 /* 队色衣裤 tint 离屏缓存（门2轮3b·废全身 source-atop）：
  * 中性sprite→离屏A；team_mask→离屏B画mask→'source-in'填队色(alpha .85)＝纯色衣裤层→把B叠drawImage到A上（只衣裤变色，皮肤/头发/鞋袜原色）；
  * 同 id+team+高 复用；队色不烧进PNG=白名单律；mask 缺失=不叠色+console.warn（禁全身tint回退·中性sprite照画）；未叠色帧不入缓存（mask迟到 onSprite 重绘可补） */
-function c8Tinted(id,team,hPx){
+function c8Tinted(id,team,hPx,pants){
   if(!PROPS.spriteReady(id))return null;
   var img=PROPS.img(id);
-  var key=id+'|'+(team||'')+'|'+hPx;
+  var key=id+'|'+(team||'')+'|'+hPx+(pants?'|p':'');
   if(C8_TINT_CACHE[key])return C8_TINT_CACHE[key];
   var nw=img.naturalWidth,nh=img.naturalHeight;
   var h=Math.max(1,Math.round(hPx)),w=Math.max(1,Math.round(nw*(h/nh)));
   var c=document.createElement('canvas');c.width=w;c.height=h;
   var g=c.getContext('2d');
   g.drawImage(img,0,0,w,h);
-  var wantTint=team&&C8_TEAM_COL[team];
+  var wantPants=!!pants&&!!C8_PANTS_TINT[pants];
+  var wantTint=!wantPants&&team&&C8_TEAM_COL[team];
   var mid=c8MaskId(id);
   var maskOk=wantTint&&PROPS.spriteReady(mid);
-  if(wantTint&&maskOk){
+  var pantsOk=false;
+  if(wantPants){
+    /* D19轮14#2：pantsTint 只染短裤——part mask（短裤色域）source-in 填低饱和裤色；上衣/皮肤/鞋袜不叠色回原色 */
+    var pm=c8PantsMask(id);
+    if(pm){
+      var player=document.createElement('canvas');player.width=w;player.height=h;
+      var pg=player.getContext('2d');
+      pg.drawImage(pm,0,0,w,h);
+      pg.globalCompositeOperation='source-in';
+      pg.globalAlpha=0.85;
+      pg.fillStyle=C8_PANTS_TINT[pants];
+      pg.fillRect(0,0,w,h);
+      g.drawImage(player,0,0);
+      pantsOk=true;
+    }
+  }else if(wantTint&&maskOk){
     var layer=document.createElement('canvas');layer.width=w;layer.height=h;
     var lg=layer.getContext('2d');
     lg.drawImage(PROPS.img(mid),0,0,w,h);
@@ -1029,7 +1076,7 @@ function c8Tinted(id,team,hPx){
     C8_MASK_WARNED[mid]=true;
     console.warn('[props-mech] C8人物队色 mask 未就绪('+mid+'.png)：本帧不叠队色（禁全身tint回退，中性sprite照画；mask就绪 onSprite 重绘补色）');
   }
-  if(!wantTint||maskOk)C8_TINT_CACHE[key]=c;   /* mask缺失帧不入缓存：mask迟到后可重绘补色 */
+  if((!wantTint&&!wantPants)||maskOk||pantsOk)C8_TINT_CACHE[key]=c;   /* mask缺失帧不入缓存：mask迟到后可重绘补色 */
   return c;
 }
 /* 件工厂（轮3手高标准化）：pull/slip 手高=GRIP_Y_FRAC×h（sprite 姿已由主会话按此手高重生成；dy 表值仅 idle 保留）；handTab={idle:[dx,dy],pullDx,slipDx}（dx=h 比例系数）；成人3×孩=体重参数（视觉基准高250/140） */
@@ -1041,7 +1088,8 @@ function c8MakePerson(kind,baseH,handTab,gripFrac){
     var h=opt.h||(baseH*(opt.scale||1));
     var dir=opt.dir===-1?-1:1;
     var team=(opt.team==='red'||opt.team==='blue')?opt.team:null;
-    var tw=c8Tinted(spr[pose],team,h);
+    var pants=(opt.pantsTint&&team)?team:null;   /* D19轮14#2：opt.pantsTint=true 只染裤（裤色PANTS_TINT低饱和·上衣回原色）；缺省零diff */
+    var tw=c8Tinted(spr[pose],team,h,pants);
     if(!tw){
       if(!C8_PERSON_WARNED[kind]){C8_PERSON_WARNED[kind]=true;console.warn('[props-mech] person_'+kind+'(C8轮2项6): sprite 未就绪('+spr[pose]+'.png)，本帧不绘制（sprite 唯一渲染路径，矢量回退体已删）');}
       return {sprite:false,h:h,dir:dir,hand:null,mounts:{hands:null},team:team,pose:pose};
