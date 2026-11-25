@@ -1,5 +1,7 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
-   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）＋D13 轮8（2026-11-25·六项）＋D14 轮9（2026-11-25·五项）＋D15 轮10（2026-11-25·五项）：
+   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）＋D13 轮8（2026-11-25·六项）＋D14 轮9（2026-11-25·五项）＋D15 轮10（2026-11-25·五项）＋D16 轮11（2026-11-25·单项）：
+   D16 轮11：新增 case11 mouse-band-engage（轮11#1第三engage条件双断言：A鼠标贴车+表在绳位→engage=true且触发源='mouse'＝并集第三条件生效（钩点两旧条件该位形不触发）；
+     B鼠标贴车+表300px外→engage=false＝守卫（表体中心距车bbox≤200px）拒横穿误触——__exp.engageTest＝页面meterEngageAt同谓词无头直断·0.15s吸附/0.2s出带滞回＝读代码核承载）；
    D15 轮10：case9 slot断言改D15布局——slot-shape-j整盒display:none＋wrap-jset/grp-mu visibility互换（左区slot-mu-j grid叠放槽）·
      新增推力填槽（|槽宽−簇宽|≤2px＝无白空洞）＋槽右缘贴坡高组左（间距∈(0,16]）断言；
      新增 case10 curve-continuity（轮10#5③：__exp.tracePoly('t')＝TraceChart decimation后渲染笔迹——col严格递增＝每像素列≤1点无竖直晕带＋相邻|Δv|≤A_MAX·Δt＋同t单v）；
@@ -356,6 +358,33 @@
     };
   }
 
+  /* ---------- case 11 鼠标贴带engage（mouse-band-engage·D16轮11#1/#5）：第三engage条件双断言（__exp.engageTest＝页面meterEngageAt同谓词）——
+     A 鼠标贴车（bbox中心∈侧带）＋表在绳位（稳态位·表体中心距车bbox≤200px守卫内）→engage 且触发源='mouse'（钩点两旧条件该位形不触发＝第三条件独立生效）；
+     B 鼠标贴车＋表300px外（>守卫200px）→不engage（守卫拒横穿误触） ---------- */
+  function caseMouseBandEngage(x) {
+    x.reset(); x.blockClear();
+    x.setH(0); x.setMu(0.10, 0.30); x.setWeights(0);
+    var m = x.S.meter;
+    var keep = { on: m.on, hooked: m.hooked, dragging: m.dragging, side: m.side, x: m.x, y: m.y };
+    var bb = x.carBBox();
+    var mx = (bb.x0 + bb.x1) / 2, my = (bb.y0 + bb.y1) / 2;          // 鼠标贴车＝bbox中心（必在侧带内：水平外扩60＋垂直车高带）
+    m.on = true; m.hooked = false; m.dragging = true; m.side = 1;    // 竖放拖拽态·表在车左侧
+    var a = x.meterAnchor();
+    /* A：表在绳位（x＝钩点+绳长沿拉向稳态·表体中心取轮心高）→守卫内→鼠标条件成立 */
+    m.x = x.meterRopeX(); m.y = a.y - x.L.meterH / 2;
+    var rA = x.engageTest(mx, my);
+    var dA = Math.abs(bb.x0 - m.x);                                  // 表距车bbox左缘（须>60＝钩点旧侧带条件确不触发·<200守卫内）
+    /* B：表在bbox右缘外300px（>守卫200px）→鼠标虽贴车不engage */
+    m.x = bb.x1 + 300; m.y = (bb.y0 + bb.y1) / 2;
+    var rB = x.engageTest(mx, my);
+    m.on = keep.on; m.hooked = keep.hooked; m.dragging = keep.dragging; m.side = keep.side; m.x = keep.x; m.y = keep.y;   // 还原现场
+    var ok = rA === 'mouse' && dA > 60 && dA <= 200 && rB === '';
+    return {
+      ok: ok,
+      detail: 'A表绳位+鼠标贴车=' + (rA || '不engage') + "(须'mouse') 表距车=" + dA.toFixed(1) + 'px(须>60旧带不触发·≤200守卫内) B表300px外=' + (rB || '不engage') + "(须空＝守卫拒)"
+    };
+  }
+
   /* ---------- 电池 ---------- */
   window.PROBE_S1 = {
     viewports: [
@@ -372,7 +401,8 @@
       { id: 'lock-eject', name: '抱死瞬间甩码双分支（轮7#4：高速Δx>0.2m/低速不甩限抓力）', fn: caseLockEject },
       { id: 'push-threshold', name: '推力甩出阈值物理递增三枚数（轮7#5：J阈=1.47×(1+0.5n)涌现）', fn: casePushThreshold },
       { id: 'h-slider-anchor', name: '坡高滑杆x锚死两态≤1px（D15轮10#1：左区grid叠放槽＋推力填槽无洞贴锚）', fn: caseHSliderAnchor },
-      { id: 'curve-continuity', name: '曲线连续性（D15轮10#5③：每像素列≤1点无竖直晕带＋相邻|Δv|≤a_max·Δt）', fn: caseCurveContinuity }
+      { id: 'curve-continuity', name: '曲线连续性（D15轮10#5③：每像素列≤1点无竖直晕带＋相邻|Δv|≤a_max·Δt）', fn: caseCurveContinuity },
+      { id: 'mouse-band-engage', name: '鼠标贴带engage双断言（D16轮11#1：表绳位=mouse触发·表300px外=守卫拒）', fn: caseMouseBandEngage }
     ],
     run: function () {
       var x = window.__exp;

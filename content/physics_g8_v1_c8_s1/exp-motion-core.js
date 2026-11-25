@@ -1,6 +1,9 @@
 /* ============================================================
- * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9＋D10＋D11＋D12＋D13＋D14＋D15·2026-11-25）
- * 基线＝5f40d41。设计书 v7＋变更单轮10五项（16:34「开工」拍板）权威；样板间＝c7_s1 exp-road。
+ * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9＋D10＋D11＋D12＋D13＋D14＋D15＋D16·2026-11-25）
+ * 基线＝588bade。设计书 v7＋变更单轮11单项（20:47「开工」拍板）权威；样板间＝c7_s1 exp-road。
+ * D16 轮11单项（只动engage触发逻辑·库零改）：①第三engage条件＝拖拽中鼠标位置进车侧带（bbox水平外扩METER_BAND_X=60px＋垂直车高带）·与钩重叠/钩点侧带取并集（meterEngageAt单源）·守卫＝表体中心距车bbox最近点≤METER_GUARD_R=200px才认鼠标条件（防横穿误触）；
+ *   ②engage瞬间METER_ENG_T=0.15s吸附动画（easeOut从拖拽位→「车钩点+绳长沿拉向」稳态位·engT0/engX0/engY0·旧snap瞬跳已废）·钩自动朝车绳连前/后轮随dir照旧；
+ *   ③出带滞回＝鼠标x出带须持续UNHOOK_HOLD_T=0.2s才unhook（outT计时tick每帧推进·回带即清）·松手/上挪(−20px)照旧unhook回竖放自由拖；④engage后鼠标只决定拉/停/方向（intent/dwell照旧·表位不跟鼠标）；⑤probe case11双断言（鼠标贴车+表绳位=engage·鼠标贴车+表300px外=守卫拒）。
  * D15 轮10五项：①推力滑杆槽入左区最右（slot-mu-j grid叠放：grp-mu｜wrap-jset visibility互换→槽宽两态恒定＝坡高锚源·坡=0推力簇rng-j flex:1填满槽贴坡高组左＝整栏无白空洞·左区flex-end恒右对齐·右区=坡形select(坡>0)/空(坡=0)+sys贴锚右）；
  *   ②砝码接收区＝车bbox外扩W_RECV_PAD=40px（weightAdd/weightTake同判）·松手区内→吸附动画（W_SNAP_T=0.18s easeOut幽灵飞板中下一枚叠放位→addWeight(1)）；
  *   ③绳长单源＝车长×0.5（METER_ROPE_FRAC 0.25→0.5）·左上数据栏加「拉力」行（面板h104→128·S.pull.F单源：engage破静μ_s·N峰值→稳态μ_k·N·coast/未挂钩0·琥珀COL.pull）；
@@ -112,6 +115,9 @@
   var DWELL_MS = 300, DWELL_DX = 3;   // ms/px D15轮10#5①：intent双向最小dwell 0.3s＋位移阈（候选方向持续≥DWELL_MS且累计位移≥DWELL_DX才切换mode·防逐帧颤振）
   var UNHOOK_DY = 20;          // px D13轮8#5：上挪离开车bbox顶缘此距=unhook回竖放
   var METER_BAND_X = 60;       // px D15轮10#4：engage侧带＝车bbox水平外扩60px＋垂直车高带；出带（鼠标x越界）/上挪=unhook回竖放自由拖
+  var METER_GUARD_R = 200;     // px D16轮11#1：鼠标入带engage守卫＝表体中心距车bbox最近点≤200px才认鼠标条件（防横穿误触·钩重叠/钩点侧带两旧条件不受守卫）
+  var METER_ENG_T = 0.15;      // s D16轮11#2：engage瞬间吸附动画时长（easeOut拖拽位→稳态位·禁瞬跳·旧snap直达已废）
+  var UNHOOK_HOLD_T = 0.2;     // s D16轮11#3：出带滞回＝鼠标x出带持续≥0.2s才unhook（回带即清计时·上挪/松手照旧）
   var A_UNI = 0.15, T_UNI = 0.5;   // 匀速判定 |a|<阈值 持续0.5s
   var V_EPS = 0.02;            // m/s 静止判据
   var PROBE_HZ = 10;           // 探针电子数显采样
@@ -147,7 +153,7 @@
     weights: null,                          // 脱离砝码堆 {x,y,vx,vy,freeze,landed,n}（y=底柱顶世界坐标·底= y+单柱高）
     pull: { active: false, dragging: false, mode: 'idle', F: 0, dir: 1, peakT: 0, lastDist: 0, cand: '', candT: 0, candD0: 0 },   // 轮6#10意向状态机：mode idle→pulling→coasting→idle（D15轮10#5①：双向dwell候选 cand/candT/candD0·防逐帧颤振）
     blocks: [],                             // 挡块实例（轮4#5）：激活{active:true,sp}=吸附路面带碰撞／惰性{active:false,x,y}=停置自由位可再拖；上限2·拖回dock删除
-    meter: { on: false, x: 0, y: 0, hooked: false, dragging: false, side: 1, snap: false },   // 测力计实例（顶部器材条拖出·上限1·D13轮8#5：bbox重叠才engage·side=表在车侧(+1左/-1右)·snap=engage瞬间表位直达）
+    meter: { on: false, x: 0, y: 0, hooked: false, dragging: false, side: 1, engT0: 0, engX0: 0, engY0: 0, outT: 0, ptrX: 0, ptrY: 0 },   // 测力计实例（顶部器材条拖出·上限1·side=表在车侧(+1左/-1右)·D16轮11：engT0/engX0/engY0=engage 0.15s吸附动画起止（旧snap瞬跳已废）·outT=出带滞回计时·ptrX/ptrY=最近鼠标位（tick每帧推进滞回））
     probes: [],                             // [{sp,v,hold,passed,free,fx,fy}] 多实例（free=轨外整车模式）
     slow: false, diagram: false, narr: true, muted: false,
     locked: false, upright: false,          // P12车轮抱死／D7⑦倒置（轮朝上·180°车顶触路·轮7#6 μ_eff=μ路+0.6 clamp≤1.5）
@@ -383,7 +389,7 @@
     S.pull.active = false; S.pull.dragging = false; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.peakT = 0; S.pull.lastDist = 0;   // 轮6#10意向状态机随重置归idle
     S.pull.cand = ''; S.pull.candT = 0; S.pull.candD0 = 0;       // D15轮10#5①：dwell候选随重置清空
     S.wSnap = null; S.wDrag = null;                              // D15轮10#2：吸附动画/幽灵随重置清空
-    S.meter.hooked = false; S.meter.dragging = false;
+    S.meter.hooked = false; S.meter.dragging = false; S.meter.engT0 = 0; S.meter.outT = 0;   // D16轮11：engage吸附动画/出带滞回计时随重置清空
     S.probes.forEach(function (p) { p.v = 0; p.hold = false; p.passed = false; });
     probeHits = 0; weightUniformFired = false; muUniformFired = false;
     clearPulses();
@@ -694,11 +700,43 @@
     var dir = meterDir(), a = wheelAnchor(dir);
     return a.x - dir * (meterHookOff(dir) + CART_LEN_SC * L.cartScale * METER_ROPE_FRAC);
   }
-  function updateHook() {                                      // D13轮8#5：挂钩态表位低通跟随派生位（车动表随动·鼠标只传intent不定表位）；未挂钩态零动作（engage/unhook全在onMove）
+  function updateHook() {                                      // D13轮8#5：挂钩态表位低通跟随派生位（车动表随动·鼠标只传intent不定表位）；未挂钩态零动作（engage全在onMove·D16轮11#3出带滞回unhook在此每帧推进＝鼠标停住也能到时脱钩）
     if (!S.meter.on || !S.meter.hooked) return;
+    /* D16轮11#3：出带滞回——拖拽中鼠标x出带（越bb±METER_BAND_X）须持续≥UNHOOK_HOLD_T=0.2s才unhook（回带即清计时）；上挪/松手照旧（onMove/onUp） */
+    if (S.meter.dragging) {
+      var bbH = carBBox();
+      if (S.meter.ptrX < bbH.x0 - METER_BAND_X || S.meter.ptrX > bbH.x1 + METER_BAND_X) {
+        if (!S.meter.outT) S.meter.outT = performance.now();
+        else if (performance.now() - S.meter.outT >= UNHOOK_HOLD_T * 1000) { meterUnhookFree(); return; }
+      } else S.meter.outT = 0;
+    }
     var tx = meterTargetX();
-    if (S.meter.snap) { S.meter.x = tx; S.meter.snap = false; }
-    else S.meter.x += (tx - S.meter.x) * METER_SMOOTH;
+    /* D16轮11#2：engage瞬间0.15s吸附动画——easeOut从拖拽起始位engX0→稳态位tx（禁瞬跳·旧snap直达已废）；动画期跳过低通 */
+    if (S.meter.engT0) {
+      var kE = Math.min(1, (performance.now() - S.meter.engT0) / (METER_ENG_T * 1000)), eE = easeOut(kE);
+      S.meter.x = S.meter.engX0 + (tx - S.meter.engX0) * eE;
+      if (kE >= 1) S.meter.engT0 = 0;
+      return;
+    }
+    S.meter.x += (tx - S.meter.x) * METER_SMOOTH;
+  }
+  function meterUnhookFree() {                                 // D16轮11：unhook回竖放自由拖（位跟最近鼠标·pull归idle）——上挪（onMove）/出带滞回到时（updateHook）共用
+    S.meter.hooked = false; S.meter.outT = 0; S.meter.engT0 = 0;
+    S.meter.x = S.meter.ptrX; S.meter.y = S.meter.ptrY - L.meterH / 2;
+    S.pull.dragging = false; S.pull.active = false; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.cand = '';
+  }
+  /* D16轮11#1：engage并集谓词单源（onMove拖拽中＋__exp.engageTest探针共用）＝①钩点与车bbox重叠 OR ②钩点在车侧带（水平外扩METER_BAND_X＋垂直车高带） OR ③鼠标位置进车侧带；
+     ③守卫＝表体中心(S.meter.x, S.meter.y+meterH/2)距车bbox最近点≤METER_GUARD_R=200px（防横穿误触·①②不受守卫）；返回触发源'bbox'/'band'/'mouse'/''（空=不engage） */
+  function meterEngageAt(p, bbM) {
+    var hk = { x: S.meter.x, y: meterHookY() };
+    if (hk.x > bbM.x0 && hk.x < bbM.x1 && hk.y > bbM.y0 && hk.y < bbM.y1) return 'bbox';
+    if (hk.x > bbM.x0 - METER_BAND_X && hk.x < bbM.x1 + METER_BAND_X && hk.y > bbM.y0 && hk.y < bbM.y1) return 'band';
+    if (p.x > bbM.x0 - METER_BAND_X && p.x < bbM.x1 + METER_BAND_X && p.y > bbM.y0 && p.y < bbM.y1) {
+      var mcx = S.meter.x, mcy = S.meter.y + L.meterH * 0.5;
+      var gdx = Math.max(bbM.x0 - mcx, 0, mcx - bbM.x1), gdy = Math.max(bbM.y0 - mcy, 0, mcy - bbM.y1);
+      if (Math.sqrt(gdx * gdx + gdy * gdy) <= METER_GUARD_R) return 'mouse';
+    }
+    return '';
   }
   function meterHookY() { return S.meter.y + L.meterH * 0.86; }   // 竖放提携态钩点＝本体下部（engage重叠判定用·横放态表位/钩线全派生自wheelAnchor）
   /* D15轮10#5①：intent双向最小dwell——onMove只登记候选方向（cand/candT/candD0），本函数（tick每帧＋onMove同路）判：
@@ -856,6 +894,12 @@
     if (S.meter.hooked) {
       var dir = meterDir();
       var a = wheelAnchor(dir);
+      /* D16轮11#2：engage 0.15s吸附动画期表体y从拖拽位engY0 easeOut插值→稳态a.y（x插值在updateHook·禁瞬跳）；绳端点恒a.y照旧 */
+      var my = a.y;
+      if (S.meter.engT0) {
+        var kD = Math.min(1, (performance.now() - S.meter.engT0) / (METER_ENG_T * 1000));
+        my = S.meter.engY0 + (a.y - S.meter.engY0) * easeOut(kD);
+      }
       var mo = { r: r, range: 5, bodyH: L.meterH, orient: 'h', dir: dir, flash: r >= 5 ? 1 : 0 };
       function ropeWith(ret) {
         if (!ret || !ret.ready) return;
@@ -866,14 +910,14 @@
         if (S.pull.mode === 'pulling' || dRope >= ropeNat * 1.02) ctx.lineTo(a.x, a.y);            // 张紧直线（D13轮8#5：派生表位dRope≈ropeNat·coasting/idle绳松垂弧）
         else ctx.quadraticCurveTo((ret.hookX + a.x) / 2, (ret.hookY + a.y) / 2 + (ropeNat - dRope) * 0.7, a.x, a.y);   // 松弛垂弧（coasting/idle绳松）
         ctx.stroke();
-        txt('匀速拉：水平拖动测力计', S.meter.x, a.y - L.meterH * 0.10 - 14, 11, '#64748b', 'center');
+        txt('匀速拉：水平拖动测力计', S.meter.x, my - L.meterH * 0.10 - 14, 11, '#64748b', 'center');
       }
       if (dir === -1) {
         if (!METER_OC) METER_OC = document.createElement('canvas').getContext('2d');
-        ropeWith(PROPS.meter_side(METER_OC, S.meter.x, a.y, mo));   // 离屏同参几何预取（绳先画）
-        PROPS.meter_side(ctx, S.meter.x, a.y, mo);                  // 表后画（绳在表下）
+        ropeWith(PROPS.meter_side(METER_OC, S.meter.x, my, mo));   // 离屏同参几何预取（绳先画）
+        PROPS.meter_side(ctx, S.meter.x, my, mo);                  // 表后画（绳在表下）
       } else {
-        ropeWith(PROPS.meter_side(ctx, S.meter.x, a.y, mo));        // 表先画·绳后画（车最后画＝表→绳→车）
+        ropeWith(PROPS.meter_side(ctx, S.meter.x, my, mo));        // 表先画·绳后画（车最后画＝表→绳→车）
       }
     } else {
       PROPS.meter_side(ctx, S.meter.x, S.meter.y, { r: r, range: 5, bodyH: L.meterH, flash: r >= 5 ? 1 : 0 });
@@ -1215,13 +1259,13 @@
       dirty = true; return;
     }
     if (S.ps.mode === 'meter') {
-      /* D15轮10#4/#5①：挂钩态表位＝派生量（updateHook低通·鼠标不定表位）；unhook＝上挪(p.y<bb.y0−20) OR 出侧带(p.x越bb水平外扩60px)→回竖放自由拖；
+      /* D15轮10#4/#5①→D16轮11：挂钩态表位＝派生量（updateHook低通·鼠标不定表位）；unhook＝上挪(p.y<bb.y0−20)即脱／出带(x越bb±60)须持续0.2s滞回（updateHook每帧判·回带即清）→回竖放自由拖；
          intent只登记候选方向（cand/candT/candD0·dwell 0.3s＋位移阈3px由syncPullIntent提交·双向防逐帧颤振） */
       var bbM = carBBox();
+      S.meter.ptrX = p.x; S.meter.ptrY = p.y;                      // D16轮11#3：最近鼠标位登记（出带滞回计时在updateHook每帧推进＝鼠标停住带外也能到时脱钩）
       if (S.meter.hooked) {
-        if (p.y < bbM.y0 - UNHOOK_DY || p.x < bbM.x0 - METER_BAND_X || p.x > bbM.x1 + METER_BAND_X) {   // 上挪/出带＝unhook回竖放（自由位跟鼠标）
-          S.meter.hooked = false; S.meter.x = p.x; S.meter.y = p.y - L.meterH / 2;
-          S.pull.dragging = false; S.pull.active = false; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.cand = '';
+        if (p.y < bbM.y0 - UNHOOK_DY) {                            // 上挪远离＝即unhook回竖放照旧（出带滞回分支已移updateHook）
+          meterUnhookFree();
           dirty = true; return;
         }
         var cwM = world(S.car.sp).x;
@@ -1242,13 +1286,11 @@
         syncPullIntent();
       } else {
         S.meter.x = p.x; S.meter.y = p.y - L.meterH / 2;           // 竖放全屏自由拖（y clamp已删）
-        var hk = { x: S.meter.x, y: meterHookY() };
-        /* D15轮10#4：engage触发＝钩与车bbox重叠 OR 测力计（钩点）在车侧带（bbox水平外扩METER_BAND_X=60px＋垂直车高带内）；
-           侧贴时钩自动朝车（meter_side orient:'h' dir随side真旋转）·绳连前/后轮随dir（wheelAnchor）；出带/上挪=unhook回竖放自由拖 */
-        var inBBox = hk.x > bbM.x0 && hk.x < bbM.x1 && hk.y > bbM.y0 && hk.y < bbM.y1;
-        var inBand = hk.x > bbM.x0 - METER_BAND_X && hk.x < bbM.x1 + METER_BAND_X && hk.y > bbM.y0 && hk.y < bbM.y1;
-        if (inBBox || inBand) {
-          S.meter.hooked = true; S.meter.snap = true;
+        /* D15轮10#4→D16轮11#1：engage触发＝三条件并集（meterEngageAt单源）＝钩与车bbox重叠 OR 钩点在车侧带 OR 鼠标位置进车侧带（bbox水平外扩METER_BAND_X=60px＋垂直车高带·守卫＝表体中心距车bbox≤200px防横穿误触）；
+           侧贴时钩自动朝车（meter_side orient:'h' dir随side真旋转）·绳连前/后轮随dir（wheelAnchor）照旧；engage瞬间0.15s吸附动画到稳态位（engT0/engX0/engY0·updateHook/drawMeter插值·禁瞬跳） */
+        if (meterEngageAt(p, bbM)) {
+          S.meter.hooked = true; S.meter.outT = 0;
+          S.meter.engT0 = performance.now(); S.meter.engX0 = S.meter.x; S.meter.engY0 = S.meter.y;
           S.meter.side = p.x < world(S.car.sp).x ? 1 : -1;
           S.pull.active = true; S.pull.dragging = true; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.cand = '';
           S.pull.lastDist = Math.abs(p.x - pullAnchorX());
@@ -1429,6 +1471,10 @@
       setLocked: function (on) { applyLock(on); },                // 轮7#4：走勾选抱死同入口（瞬间甩码/低速lockSoft判定·probe lock-eject双分支用）
       setUpright: function (on) { S.upright = !!on; },
       frontX: function () { return carFrontX(); },                // 轮7#3：前轮最前缘世界x＝轮心x＋轮半径（probe挡块间隙±1px硬断言用）
+      carBBox: carBBox,                                           // D16轮11#5：车bbox世界轴对齐（probe engage双case取带/守卫参考）
+      meterAnchor: function () { return wheelAnchor(meterDir()); },   // D16轮11#5：当前dir钩轮轮心锚（probe绳位y参考）
+      meterRopeX: meterTargetX,                                   // D16轮11#5：稳态表位x＝钩点+绳长沿拉向（probe「表在绳位」摆放）
+      engageTest: function (mx, my) { return meterEngageAt({ x: mx, y: my }, carBBox()); },   // D16轮11#5：engage三条件并集谓词无头断言（返回'bbox'/'band'/'mouse'/''＝触发源/不触发·守卫含在内）
       blockFaceX: function (i) { return blockFaceX(S.blocks[i]); },   // D13轮8#2：挡块迎车斜面在轮心高度处世界x（faceXAt件层单源）
       blockDims: blockDims,                                       // D13轮8#2：挡块w/h单源（probe渲染face独立核算用）
       wheelRpx: function () { return WHEEL_R_SC * L.cartScale; }, // D13轮8#2：轮心高（=轮半径px·碰撞face取样高度）
