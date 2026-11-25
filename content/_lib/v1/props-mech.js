@@ -1106,6 +1106,15 @@ PROPS.stop_block=function(ctx,x,y,opt){
   ctx.restore();
   return {w:w,h:h,faceX:x-w/2};
 };
+/* D13轮8#2 append-only：stop_block.faceXAt(y,opt)＝迎车斜面几何单源（绘制段零改）——
+ * 返回离底面高度 y(px) 处斜面的局部x偏移（相对底面中心·负＝迎车侧左）；斜面线 (-w/2,0)→(-0.05w,-h) 线性插值；
+ * y≤0 clamp 底端 -w/2、y≥h clamp 顶 -0.05w；opt.w/h 缺省同本体 120/90。页面碰撞停止条件＝轮前缘x==faceXAt(轮心高)。 */
+PROPS.stop_block.faceXAt=function(y,opt){
+  opt=opt||{};
+  var w=opt.w||120,h=opt.h||90;
+  var f=(h>0)?Math.max(0,Math.min(1,y/h)):0;
+  return -w/2+w*0.45*f;
+};
 
 /* speedo_probe: 测速徽章（D9轮5#7重设计·蔡总22:03：废枪形/灰盒三竖线——改关于竖直中轴镜像对称徽章：
  * 镜像圆角盒身＋顶中提环(轮廓圆·中轴)＋中央LCD活数字+m/s居中直显(thumb缩略态也显数字·缺省0.0)＋中轴尖底三角定位针；

@@ -4,6 +4,7 @@
    两条mp3主会话结算供，暂静音不报错。
    D11 轮7新增：s1-inertia＝多载（≥2枚）弱推不甩（inertiaHold脉冲＝推毕时wN≥2且未脱离·轮7#5「砝码越多越难甩出去，因为惯性越大」）；
    s1-flip＝倒置勾上瞬间（flipGrip脉冲·轮7#6 μ_eff=μ路+0.6「翻车以后车顶蹭地，摩擦大增，车很快就被拦住了」）——两条mp3主会话结算供，暂静音不报错。
+   D13 轮8新增：s1-v0＝双模下拉v0模推毕（v0Run脉冲·轮8#6「同初始速度时，甩不甩只看加速度，与砝码多少无关。」）——mp3主会话结算供，暂静音不报错。
    状态源=window.MRR（core 每 tick 原地 mutate）；引擎轮询 R.mode='motion'。
    触发映射：s1-a1/a2=车停对应μ段脉冲；a3=μ零匀速建立；tap=坡≠0静持轻推；b1=脱离留原地/b2=急停前飞；c1=推毕/c2=刹车停稳/c3=第三次过探针；
    d1=匀速拉建立/d2=加砝码后首匀速/d3=倒置切换(D7⑦ chk-upright→sideFlip)/d4=滚动分离(chk-lock→rollSwitch)/d5=μ改后首匀速/d6=力示意图首开；
@@ -32,6 +33,7 @@ window.C8S1_GUIDE={
       {id:'s1-full',repeat:true,trigger:'R.s1.limitFull===true',say:'这类器材放满啦，拖回顶部器材条删掉一些再放。',audio:'s1-full'},
       {id:'s1-inertia',repeat:true,trigger:'R.s1.inertiaHold===true',say:'砝码越多越难甩出去，因为惯性越大。',audio:'s1-inertia'},
       {id:'s1-flip',repeat:true,trigger:'R.s1.flipGrip===true',say:'翻车以后车顶蹭地，摩擦大增，车很快就被拦住了。',audio:'s1-flip'},
+      {id:'s1-v0',repeat:true,trigger:'R.s1.v0Run===true',say:'同初始速度时，甩不甩只看加速度，与砝码多少无关。',audio:'s1-v0'},
       {id:'s1-end',repeat:false,queue:true,trigger:'R.s1.hasStarted===true && R.s1.hasUniformZero===true && R.s1.hasDetached===true && R.s1.hasBraked===true && R.s1.hasProbed===true && R.s1.hasDiagramOn===true && R.s1.hasUniformPull===true',say:'总结一下：阻力越小滑越远，零阻力就永远匀速；力是改变运动状态的原因；惯性人人都有，质量量它的大小；摩擦看压力、粗糙和材料。',audio:'s1-end'}
     ],
     errors:[],free:[],tasks:[]
@@ -46,6 +48,7 @@ window.C8S1_GUIDE={
     's1-d4':'guide/audio/s1-d4.mp3?v=20261123D1','s1-d5':'guide/audio/s1-d5.mp3?v=20261123D1','s1-d6':'guide/audio/s1-d6.mp3?v=20261123D1',
     's1-tap':'guide/audio/s1-tap.mp3?v=20261124D7','s1-full':'guide/audio/s1-full.mp3?v=20261124D7',
     's1-inertia':'guide/audio/s1-inertia.mp3?v=20261125D11','s1-flip':'guide/audio/s1-flip.mp3?v=20261125D11',
+    's1-v0':'guide/audio/s1-v0.mp3?v=20261125D13',
     's1-end':'guide/audio/s1-end.mp3?v=20261123D1'
   }
 };

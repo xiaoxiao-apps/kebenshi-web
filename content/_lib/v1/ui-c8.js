@@ -70,6 +70,8 @@ global.ConfettiBurst={
  * setAxis('t'|'s') / reset() 清两层与末点
  * D9轮5#9：nice-step 刻度——步长 1/2/5×10ⁿ（候选中取格数最接近6者·目标每轴5-7格）；v/t/s 三轴标刻度值＋淡网格＋轴端单位
  * （y顶 v/(m/s)·x末端 t/s 或 s/m）；坐标域仍 create 预置不跳轴、增量笔迹两层离屏照旧零改
+ * D13轮8#3：x域生长——push 时 x-max=max(预置域, ceil(值)) 动态扩（t/s 两轴各自·纵轴v域预置不跳）；
+ * 扩容瞬间既有笔迹层按 old/new 比例绕x=pad横向重采样（增量笔迹语义保留·禁整条重画）＋nice-tick底图重算；车出画布笔迹续长
  */
 global.TraceChart={
   create:function(opt){
@@ -128,8 +130,26 @@ global.TraceChart={
     }
     var baseT=baseLayer('t',tmax),baseS=baseLayer('s',smax);
     var layT=mk(),layS=mk();
+    var tmaxP=tmax,smaxP=smax;   /* D13轮8#3：预置域存档（生长下限=max(预置,ceil值)·缩不回） */
     var cur='t';
     var last=null;
+    function growX(kind,val){   /* x域生长：越域才扩——既有笔迹层绕x=pad按old/new横比重采样（一次drawImage·非整条重画）＋底图nice-tick重算 */
+      var need=Math.ceil(val);
+      if(!(need>0))return;
+      if(kind==='t'){
+        if(need<=tmax)return;
+        var oldT=tmax;tmax=Math.max(tmaxP,need);
+        var cT=mk(),gT=cT.getContext('2d');
+        gT.save();gT.translate(pad,0);gT.scale(oldT/tmax,1);gT.translate(-pad,0);gT.drawImage(layT,0,0);gT.restore();
+        layT=cT;baseT=baseLayer('t',tmax);
+      }else{
+        if(need<=smax)return;
+        var oldS=smax;smax=Math.max(smaxP,need);
+        var cS=mk(),gS=cS.getContext('2d');
+        gS.save();gS.translate(pad,0);gS.scale(oldS/smax,1);gS.translate(-pad,0);gS.drawImage(layS,0,0);gS.restore();
+        layS=cS;baseS=baseLayer('s',smax);
+      }
+    }
     function strokeLayer(layer,kind,x0,y0,x1,y1){
       var g=layer.getContext('2d');
       g.strokeStyle=color;g.lineWidth=2;g.lineJoin='round';g.lineCap='round';
@@ -137,6 +157,7 @@ global.TraceChart={
     }
     return {
       push:function(t,s,v){
+        growX('t',t);growX('s',s);   /* D13轮8#3：先扩域再落笔（新段即用新比例·纵轴v域预置不跳） */
         var vt=Math.max(0,Math.min(vmax,v));
         if(last){
           strokeLayer(layT,'t',last.t,last.v,t,vt);

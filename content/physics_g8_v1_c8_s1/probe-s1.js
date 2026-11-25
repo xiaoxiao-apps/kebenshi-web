@@ -1,5 +1,8 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
-   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）：
+   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）＋D13 轮8（2026-11-25·六项）：
+   D13 轮8：case3/4b 挡块间隙断言改用渲染face——faceGap()＝frontX−(blockX+PROPS.stop_block.faceXAt(轮心高))（轮8#2斜face几何件层单源·独立于页面blockFaceX核算·差≤1px）；
+     新增 case9 h-slider-anchor（轮8#1 DOM硬断言：rng-h getBoundingClientRect().x 在坡>0/坡=0两态差≤1px·__exp.setHUi滑杆同路切换）；
+     edgeRunner 采样列追加 v0Run（轮8#6双模下拉v0模推毕脉冲·物理断言由读代码核承载）。
    D11 轮7：case3/4b 新增挡块停止间隙硬断言（轮7#3：停时前轮前缘与挡块面间隙∈±1px＝blockFaceX==轮心x+轮半径·__exp.frontX/blockFaceX 单源）；
      case7 新增 lock-eject 双分支（轮7#4：抱死瞬间 v≥1.0→撞块同款脱离砝码继承v前飞 Δx@0.3s>0.2m＋crashFly恰一次；v<1.0→不甩 wN保留＋减速限抓力内 maxA≤μ板·g+0.15＝lockSoft）；
      case8 新增 push-threshold 三枚数（轮7#5：J阈=μ板·g·0.3·m=1.47×(1+0.5n) 涌现禁硬编码表——μ路=0 时判据|a|>4.9恰以J阈为界；n=1/2/3 各 J阈±0.15 甩/不甩·
@@ -29,13 +32,21 @@
 
   var STEP = 0.05;                       // 采样步长（<脉冲1s窗，边沿不漏）
 
+  /* D13轮8#2：挡块间隙＝前轮前缘x − 渲染face（PROPS.stop_block.faceXAt(轮心高)斜face几何件层单源·独立于页面blockFaceX核算） */
+  function faceGap(x) {
+    var b = x.S.blocks[0];
+    if (!b) return 999;
+    var face = x.world(b.sp).x + PROPS.stop_block.faceXAt(x.wheelRpx(), x.blockDims());
+    return x.frontX() - face;
+  }
+
   function edgeRunner(x) {
     /* 返回：step(sec) 小步推进＋采样 RS 脉冲边沿计数的运行器（D6：brakeEdge 已随刹车删除出列） */
     var counts = {}, last = {};
     function sample() {
       var RS = x.RS;
       ['start', 'pushDone', 'stopRough', 'stopSmooth', 'zeroUniform', 'detachStay', 'detach', 'crashFly',
-        'crash', 'brakeStop', 'probeHit', 'probeThird', 'uniformPull', 'weightPullUniform', 'muUniform', 'inertiaHold', 'flipGrip'].forEach(function (k) {
+        'crash', 'brakeStop', 'probeHit', 'probeThird', 'uniformPull', 'weightPullUniform', 'muUniform', 'inertiaHold', 'flipGrip', 'v0Run'].forEach(function (k) {
           var now = RS[k] ? 1 : 0;
           if (now && !last[k]) counts[k] = (counts[k] || 0) + 1;
           last[k] = now;
@@ -112,11 +123,11 @@
       if (placed && x.RS.stopped) break;
     }
     var c = r.counts();
-    var gap = placed ? x.frontX() - x.blockFaceX(0) : 999;       // 轮7#3硬断言：停时前轮前缘与挡块面间隙∈±1px（blockFaceX==轮心x+轮半径·右/前缘齐平零穿入）
+    var gap = placed ? faceGap(x) : 999;                           // D13轮8#2硬断言：停时前轮前缘与渲染斜面face(轮心高)间隙∈±1px（faceXAt件层单源）
     x.blockClear();
     return {
       ok: placed && (c.crash || 0) === 1 && (c.brakeStop || 0) === 1 && !vNeg && x.RS.stopped === true && x.RS.hasCrashed === true && x.RS.hasBraked === true && Math.abs(gap) <= 1,
-      detail: 'crash=' + (c.crash || 0) + ' brakeStop=' + (c.brakeStop || 0) + ' stopped=' + x.RS.stopped + ' hasCrashed=' + x.RS.hasCrashed + ' hasBraked=' + x.RS.hasBraked + ' v反推=' + vNeg + ' 前缘间隙=' + gap.toFixed(2) + 'px(须∈±1)'
+      detail: 'crash=' + (c.crash || 0) + ' brakeStop=' + (c.brakeStop || 0) + ' stopped=' + x.RS.stopped + ' hasCrashed=' + x.RS.hasCrashed + ' hasBraked=' + x.RS.hasBraked + ' v反推=' + vNeg + ' 渲染face间隙=' + gap.toFixed(2) + 'px(须∈±1)'
     };
   }
 
@@ -158,14 +169,14 @@
     /* 抛物积分落地静止 */
     for (var k = 0; k < 60 && x.S.weights && !x.S.weights.landed; k++) r2.step(0.05);
     var landedOk = !!(x.S.weights && x.S.weights.landed && x.S.weights.vx === 0);
-    var gapB = x.frontX() - x.blockFaceX(0);                     // 轮7#3硬断言：撞停时前轮前缘与挡块面间隙∈±1px
+    var gapB = faceGap(x);                                         // D13轮8#2硬断言：撞停时前轮前缘与渲染斜面face(轮心高)间隙∈±1px
     x.blockClear();
 
     return {
       ok: stayOk && wStay && crashOk && landedOk && Math.abs(gapB) <= 1,
       detail: 'detachStay=' + (c1.detachStay || 0) + ' 留原地堆=' + wStay +
         ' 撞块crashFly=' + (c2.crashFly || 0) + '(hasCrashed=' + x.RS.hasCrashed + ')' +
-        ' v_pre=' + vPre.toFixed(2) + 'm/s Δx@0.3s=' + dxM.toFixed(3) + 'm(须>0.2) 落地静止=' + landedOk + ' 前缘间隙=' + gapB.toFixed(2) + 'px(须∈±1)'
+        ' v_pre=' + vPre.toFixed(2) + 'm/s Δx@0.3s=' + dxM.toFixed(3) + 'm(须>0.2) 落地静止=' + landedOk + ' 渲染face间隙=' + gapB.toFixed(2) + 'px(须∈±1)'
     };
   }
 
@@ -274,6 +285,24 @@
     return { ok: ok, detail: rows.map(function (t) { return 'n=' + t.n + ' J阈=' + t.jTh.toFixed(2) + '(甩=' + t.hiOk + ' 不甩=' + t.loOk + ')'; }).join(' ') + ' inertiaHold(n≥2弱推)=' + rows[rows.length - 1].loOk };
   }
 
+  /* ---------- case 9 坡高滑杆x锚死（h-slider-anchor·D13轮8#1）：DOM硬断言 rng-h 的 getBoundingClientRect().x 在坡>0/坡=0两态差≤1px（右区定宽槽grid叠放·左区flex吸收） ---------- */
+  function caseHSliderAnchor(x) {
+    var el = document.getElementById('rng-h');
+    if (!el) return { ok: false, detail: 'rng-h 缺失' };
+    x.reset();
+    x.setHUi(150);
+    var x1 = el.getBoundingClientRect().left, w1 = el.getBoundingClientRect().width;
+    x.setHUi(0);
+    var x2 = el.getBoundingClientRect().left, w2 = el.getBoundingClientRect().width;
+    var slotHidden = (function () { var sh = document.getElementById('wrap-shape'), js = document.getElementById('wrap-jset'); return sh && js ? (sh.style.visibility === 'hidden' && js.style.visibility === 'visible') : false; })();
+    x.setHUi(150);                                                 // 还原坡>0（电池后续case自设H·此处保持页面默认态）
+    var dx = Math.abs(x1 - x2), dw = Math.abs(w1 - w2);
+    return {
+      ok: dx <= 1 && dw <= 1 && slotHidden,
+      detail: '坡高滑杆x: 坡>0=' + x1.toFixed(1) + ' 坡=0=' + x2.toFixed(1) + ' Δx=' + dx.toFixed(2) + 'px(须≤1) Δw=' + dw.toFixed(2) + 'px 槽互换=' + slotHidden
+    };
+  }
+
   /* ---------- 电池 ---------- */
   window.PROBE_S1 = {
     viewports: [
@@ -288,7 +317,8 @@
       { id: 'uniform-pull-edge', name: '匀速判定边沿（轮6#10意向状态机建立＋破坏）', fn: caseUniformPullEdge },
       { id: 'plate-center', name: '砝码锚=后拖板跨度中点±2px（轮6#11）', fn: casePlateCenter },
       { id: 'lock-eject', name: '抱死瞬间甩码双分支（轮7#4：高速Δx>0.2m/低速不甩限抓力）', fn: caseLockEject },
-      { id: 'push-threshold', name: '推力甩出阈值物理递增三枚数（轮7#5：J阈=1.47×(1+0.5n)涌现）', fn: casePushThreshold }
+      { id: 'push-threshold', name: '推力甩出阈值物理递增三枚数（轮7#5：J阈=1.47×(1+0.5n)涌现）', fn: casePushThreshold },
+      { id: 'h-slider-anchor', name: '坡高滑杆x锚死两态≤1px（D13轮8#1：右区定宽槽grid叠放）', fn: caseHSliderAnchor }
     ],
     run: function () {
       var x = window.__exp;

@@ -23,15 +23,26 @@
   /* 轮4#6：控制栏按钮样式＝ui.css D8 append段（c7逐字提取 .sys/button基/secondary/toggle/zone/zgroup/zlabel/seg）——本页零手绘按钮CSS；
      轮5#10：顶右系统簇已撤（定位件删净）——系统钮icon-only归控制栏右端.sys组；页面内联只留定位件：chk-panel右中（top由core layout按曲线底缘单点写·轮4#7换位） */
   .chk-panel{position:absolute;top:290px;right:12px;z-index:11;flex-direction:column;align-items:flex-start;gap:6px}
-  /* D12#1-3：控制栏单行硬规则（替换轮7#2定宽方案）——.zone nowrap（页面覆盖ui.css wrap·禁换行禁把.sys挤出）；
-     #zone-left flex:1 1 auto＋flex-end右对齐：grow填满剩余→坡高/砝码/.sys右端定宽簇锚死（坡高x两态不位移），坡=0 μ组收起时左组自然向坡高靠拢；
-     窄屏(<1100px)滑杆flex-shrink收敛（min-width 70px）保单行；.sys icon-only宽固定不缩 */
+  /* D12#1-3→D13轮8#1：控制栏单行硬规则——.zone nowrap（页面覆盖ui.css wrap·禁换行禁把.sys挤出）；
+     坡高滑杆自身x锚死＝右区定宽方案：#zone-right flex:0 0 auto（坡高组+坡形/推力槽+砝码+.sys·右区左对齐·总宽两态恒定）
+     ＋#zone-left flex:1 1 auto右对齐（grow/shrink全吸收·坡=0 μ组收起只影响左区内容不影响右区锚x）；
+     坡形select槽＝grid叠放（#wrap-shape与#wrap-jset同格1/1·visibility互换·槽宽=max两态恒定）——坡=0时select隐、推力(双模select+滑杆+值盒)占其槽；
+     右区内滑杆不缩（flex:0 0 auto）保坡高滑杆定宽；窄屏(<1100px)左区滑杆flex-shrink收敛（min-width 70px）保单行；.sys icon-only宽固定不缩 */
   .zone{flex-wrap:nowrap}
   #zone-left{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex:1 1 auto;min-width:0}
+  #zone-right{display:flex;align-items:center;gap:8px;justify-content:flex-start;flex:0 0 auto}
+  #zone-right .ctl-row input[type=range]{flex:0 0 auto;min-width:0}
+  #slot-shape-j{display:grid;align-items:center;justify-items:start;padding:6px 8px}
+  #slot-shape-j>#wrap-shape,#slot-shape-j>#wrap-jset{grid-area:1/1}
+  #wrap-jset{display:flex;align-items:center;gap:6px}
+  #rng-j{width:64px}
+  /* D13轮8#1加固：值盒定宽——ro-h内容宽随值变（150px→0px缩12px）会带整个右区（定宽右贴）平移破锚x；ro-j两模单位文本宽差同理定宽防槽max-content生长 */
+  #ro-h{width:58px;text-align:center}
+  #ro-j{width:74px;text-align:center}
   .zone .zgroup{min-width:0}
   .zone .sys{flex:0 0 auto}
   .zone .ctl-row{min-width:0}
-  .zone .ctl-row input[type=range]{flex:0 1 auto;min-width:70px}
+  #zone-left .ctl-row input[type=range]{flex:0 1 auto;min-width:70px}
 </style>
 </head>
 <body>
@@ -48,10 +59,10 @@
     <span class="ctl-row"><label><input type="checkbox" id="chk-lock">车轮抱死</label></span>
     <span class="ctl-row"><label><input type="checkbox" id="chk-upright">倒置（轮朝上）</label></span>
   </div>
-  <!-- D7③控制栏单行fitZone联动减钮（轮5#2：开始钮已移出控制栏＝车旁浮动canvas钮·坡=0文案「给推力」）：
-       重置⟳｜力示意图｜慢放｜坡μ｜水平μ｜坡高(常驻·轮5#4)｜坡形select槽(坡=0换给推力滑杆·轮5#4)｜砝码步进｜系统钮icon组(轮5#10右端)；
+  <!-- D7③控制栏单行fitZone联动减钮（轮5#2：开始钮已移出控制栏＝车旁浮动canvas钮·D13轮8#6两模统一「开始」）：
+       重置⟳｜力示意图｜慢放｜坡μ｜水平μ ‖ 坡高(常驻·轮5#4)｜坡形/推力grid叠放槽(D13轮8#1#6：坡=0换双模推力「推力 N·s／初始速度 m/s」)｜砝码步进｜系统钮icon组(轮5#10右端)；
        轮4#6：按钮类名逐字c7（重置/砝码步进＝.secondary·力示意图/慢放＝.toggle+.on态）；滑杆/读数/复选＝ui.css共享（.ctl-row/.readout/.zlabel）；轮4#9：初始砝码0枚；
-       轮7#2→D12#2：坡高滑杆x锚死改flex收敛——zone-left flex:1 1 auto＋右对齐：坡=0 μ组收起时左组向坡高靠拢（右端定宽簇锚死·禁换行·禁挤出.sys），坡高及右组任何状态不位移 -->
+       D13轮8#1：坡高滑杆x锚死＝右区#zone-right flex:0 0 auto定宽（槽宽grid max两态恒定）＋左区flex:1 1 auto右对齐吸收全部伸缩——坡高滑杆x两态差≤1px（probe h-anchor硬断言） -->
   <div class="zone">
     <span id="zone-left">
     <span class="zgroup">
@@ -68,19 +79,29 @@
       <span class="readout" id="ro-mu-flat">0.35</span>
     </span>
     </span>
-    <span class="zgroup">
-      <!-- 轮5#4：坡高滑杆常驻（坡=0也可随时调回）；坡=0时坡形select槽换「给推力」滑杆（N·s＝冲量·语音解释由clip承载） -->
+    <span id="zone-right">
+    <span class="zgroup" id="grp-h">
+      <!-- 轮5#4：坡高滑杆常驻（坡=0也可随时调回）；D13轮8#1：坡高组只含坡高滑杆+值盒（推力移入右侧grid叠放槽） -->
       <span class="zlabel" id="lbl-h">坡高</span>
       <span class="ctl-row" id="wrap-h"><input type="range" id="rng-h" min="0" max="300" step="5" value="150"></span>
       <span class="readout" id="ro-h">150px</span>
+    </span>
+    <span class="zgroup" id="slot-shape-j">
+      <!-- D13轮8#1#6：坡形select与推力簇grid叠放同格（visibility互换·槽宽=max两态恒定保锚x）；
+           坡=0：双模推力占槽——sel-jmode「推力 N·s／初始速度 m/s」默认推力＋滑杆单位/范围随模切换（j:0.5-6 N·s／v0:0.2-3 m/s） -->
       <span class="ctl-row" id="wrap-shape"><select id="sel-shape">
         <option value="ease">缓坡</option>
         <option value="deg45" selected>直坡45°</option>
         <option value="concave">凹坡</option>
       </select></span>
-      <span class="zlabel" id="lbl-j" style="display:none">给推力</span>
-      <span class="ctl-row" id="wrap-j" style="display:none"><input type="range" id="rng-j" min="0.5" max="6" step="0.1" value="2"></span>
-      <span class="readout" id="ro-j" style="display:none" title="给推力＝冲量，单位牛·秒（N·s）：同样的推力作用一下，车获得速度">2.0 N·s</span>
+      <span id="wrap-jset" style="visibility:hidden">
+        <span class="ctl-row" id="wrap-jmode"><select id="sel-jmode" title="坡=0起步方式：给推力＝冲量N·s／初始速度＝0.3s坡道拉至v0">
+          <option value="j" selected>推力 N·s</option>
+          <option value="v0">初始速度 m/s</option>
+        </select></span>
+        <span class="ctl-row" id="wrap-j"><input type="range" id="rng-j" min="0.5" max="6" step="0.1" value="2"></span>
+        <span class="readout" id="ro-j" title="推力＝冲量，单位牛·秒（N·s）；初始速度＝0.3s内匀加速到的速度（m/s）">2.0 N·s</span>
+      </span>
     </span>
     <span class="zgroup">
       <span class="zlabel" id="lbl-wn">砝码</span>
@@ -89,10 +110,11 @@
       <button id="btn-w-plus" class="secondary">＋</button>
     </span>
     <!-- 轮5#10：系统钮归控制栏右端 icon-only .sys组（ui.css提取集样式·全屏/退全屏⛶🗗·声音🔊🔇·返回章卡←）；顶右系统簇已撤 -->
-    <span class="zgroup sys" style="margin-left:auto">
+    <span class="zgroup sys">
       <button id="btn-full" class="secondary" title="全屏">⛶</button>
       <button id="btn-mute" class="toggle on" title="声音">🔊</button>
       <button id="btn-back" class="secondary" title="返回章卡">←</button>
+    </span>
     </span>
   </div>
 </div>
@@ -104,11 +126,11 @@
 <script src="../_lib/v1/props.js?v=20261024"></script>
 <script>/* SPRITE_BASE 声明（工程红线：props-mech 加载前覆写；人物/麻绳sprite=库sprites、person_side/meter_body素材=c7 assets） */
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="../_lib/v1/props-mech.js?v=20261125D11"></script>
-<script src="../_lib/v1/ui-c8.js?v=20261124D9"></script>
-<script src="exp-motion-core.js?v=20261125D12"></script>
-<script src="probe-s1.js?v=20261125D11"></script>
-<script src="guide-data.js?v=20261125D11"></script>
+<script src="../_lib/v1/props-mech.js?v=20261125D13"></script>
+<script src="../_lib/v1/ui-c8.js?v=20261125D13"></script>
+<script src="exp-motion-core.js?v=20261125D13"></script>
+<script src="probe-s1.js?v=20261125D13"></script>
+<script src="guide-data.js?v=20261125D13"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
 <script src="../_lib/guide/vB-core.js?v=20261102v3"></script>
