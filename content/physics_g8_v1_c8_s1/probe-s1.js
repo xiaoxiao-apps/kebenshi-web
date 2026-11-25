@@ -1,5 +1,9 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
-   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）＋D13 轮8（2026-11-25·六项）＋D14 轮9（2026-11-25·五项）＋D15 轮10（2026-11-25·五项）＋D16 轮11（2026-11-25·单项）：
+   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）＋D13 轮8（2026-11-25·六项）＋D14 轮9（2026-11-25·五项）＋D15 轮10（2026-11-25·五项）＋D16 轮11（2026-11-25·单项）＋D17 轮12（2026-11-25·三项）：
+   D17 轮12：case9 改分段药丸式新布局断言（锚源＝右簇坡段+系统段定宽·坡=0摩擦段display:none整段隐藏＋wrap-shape/wrap-jset互换＋推力段贴锚左∈(0,16]）；
+     新增 case12 unhook-up-only（轮12#2双断言：右拉300px仍挂钩＝x出带unhook已废·上移y<bbox顶−30px首帧只记时→计时拨回250ms推进→unhooked竖放跟鼠标——__exp.hookTick＝页面updateHook单帧推进）；
+     新增 case13 weight-column-recv（轮12#1：落点堆顶+50px∈堆叠柱且∉bbox外扩40＝柱条件独立生效→dropWeight→count+1·堆顶+200px拒·车侧bbox+20px并集仍收——__exp.weightZoneTest/wUnit/dropWeight）；
+     虚线幽灵位/吸附动画坐入/控制栏五药丸类名出自ui.css＝读代码核+grep承载（页面交互/样式路径）。
    D16 轮11：新增 case11 mouse-band-engage（轮11#1第三engage条件双断言：A鼠标贴车+表在绳位→engage=true且触发源='mouse'＝并集第三条件生效（钩点两旧条件该位形不触发）；
      B鼠标贴车+表300px外→engage=false＝守卫（表体中心距车bbox≤200px）拒横穿误触——__exp.engageTest＝页面meterEngageAt同谓词无头直断·0.15s吸附/0.2s出带滞回＝读代码核承载）；
    D15 轮10：case9 slot断言改D15布局——slot-shape-j整盒display:none＋wrap-jset/grp-mu visibility互换（左区slot-mu-j grid叠放槽）·
@@ -293,9 +297,9 @@
     return { ok: ok, detail: rows.map(function (t) { return 'n=' + t.n + ' J阈=' + t.jTh.toFixed(2) + '(甩=' + t.hiOk + ' 不甩=' + t.loOk + ')'; }).join(' ') + ' inertiaHold(n≥2弱推)=' + rows[rows.length - 1].loOk };
   }
 
-  /* ---------- case 9 坡高滑杆x锚死（h-slider-anchor·D13轮8#1→D15轮10#1）：DOM硬断言 rng-h 的 getBoundingClientRect().x 在坡>0/坡=0两态差≤1px
-     （左区slot-mu-j grid叠放槽visibility互换＝槽宽两态恒定·右区坡形select盒display互换零预留）；
-     D15轮10#1加断言：坡=0推力簇填满槽（无白空洞·|槽宽−簇宽|≤2px）＋槽右缘贴坡高组左（间距∈(0,16]px＝zone gap） ---------- */
+  /* ---------- case 9 坡高滑杆x锚死（h-slider-anchor·D13轮8#1→D17轮12#3分段药丸式）：DOM硬断言 rng-h 的 getBoundingClientRect().x 在坡>0/坡=0两态差≤1px
+     （新锚源＝右簇「坡段+系统段」flex:0 0 auto定宽左对齐·左簇flex:1 1 auto右对齐贴锚吸收两态宽差）；
+     坡=0态断言：摩擦段grp-mu整段display:none＋坡形|推力段wrap-shape/wrap-jset display互换＋推力段右缘贴坡段左（间距∈(0,16]px＝zone gap·无白空洞） ---------- */
   function caseHSliderAnchor(x) {
     var el = document.getElementById('rng-h');
     if (!el) return { ok: false, detail: 'rng-h 缺失' };
@@ -304,26 +308,25 @@
     var x1 = el.getBoundingClientRect().left, w1 = el.getBoundingClientRect().width;
     x.setHUi(0);
     var x2 = el.getBoundingClientRect().left, w2 = el.getBoundingClientRect().width;
-    /* D15轮10#1：坡=0态＝slot-shape-j整盒display:none＋wrap-jset visibility:visible＋grp-mu visibility:hidden */
-    var slotSwap = (function () {
-      var sl = document.getElementById('slot-shape-j'), js = document.getElementById('wrap-jset'), gm = document.getElementById('grp-mu');
-      return !!(sl && js && gm && sl.style.display === 'none' && js.style.visibility === 'visible' && gm.style.visibility === 'hidden');
+    /* D17轮12#3：坡=0态＝摩擦段整段隐藏＋段内wrap互换 */
+    var segSwap = (function () {
+      var gm = document.getElementById('grp-mu'), ws = document.getElementById('wrap-shape'), js = document.getElementById('wrap-jset');
+      return !!(gm && ws && js && gm.style.display === 'none' && ws.style.display === 'none' && js.style.display !== 'none');
     })();
-    /* D15轮10#1：无白空洞——推力簇填满grid槽（宽差≤2px）＋槽右缘贴坡高组左（间距∈(0,16]） */
-    var fillOk = false, adjOk = false, gapAdj = -1, dFill = -1;
+    /* 无白空洞——推力段（slot-shape-j）右缘贴坡段（grp-h）左（间距∈(0,16]） */
+    var adjOk = false, gapAdj = -1;
     (function () {
-      var sm = document.getElementById('slot-mu-j'), js = document.getElementById('wrap-jset'), gh = document.getElementById('grp-h');
-      if (!sm || !js || !gh) return;
-      var sr = sm.getBoundingClientRect(), jr = js.getBoundingClientRect(), gr = gh.getBoundingClientRect();
-      dFill = Math.abs(sr.width - jr.width); fillOk = dFill <= 2;
-      gapAdj = gr.left - sr.right; adjOk = gapAdj > 0 && gapAdj <= 16;
+      var sj = document.getElementById('slot-shape-j'), gh = document.getElementById('grp-h');
+      if (!sj || !gh) return;
+      gapAdj = gh.getBoundingClientRect().left - sj.getBoundingClientRect().right;
+      adjOk = gapAdj > 0 && gapAdj <= 16;
     })();
     x.setHUi(150);                                                 // 还原坡>0（电池后续case自设H·此处保持页面默认态）
     var dx = Math.abs(x1 - x2), dw = Math.abs(w1 - w2);
     return {
-      ok: dx <= 1 && dw <= 1 && slotSwap && fillOk && adjOk,
-      detail: '坡高滑杆x: 坡>0=' + x1.toFixed(1) + ' 坡=0=' + x2.toFixed(1) + ' Δx=' + dx.toFixed(2) + 'px(须≤1) Δw=' + dw.toFixed(2) + 'px 槽互换=' + slotSwap +
-        ' 推力填槽Δw=' + dFill.toFixed(2) + 'px(须≤2·无白空洞) 槽→坡高组间距=' + gapAdj.toFixed(1) + 'px(须∈(0,16]贴锚)'
+      ok: dx <= 1 && dw <= 1 && segSwap && adjOk,
+      detail: '坡高滑杆x: 坡>0=' + x1.toFixed(1) + ' 坡=0=' + x2.toFixed(1) + ' Δx=' + dx.toFixed(2) + 'px(须≤1) Δw=' + dw.toFixed(2) + 'px 段互换(摩擦隐/坡形隐/推力显)=' + segSwap +
+        ' 推力段→坡段间距=' + gapAdj.toFixed(1) + 'px(须∈(0,16]贴锚左)'
     };
   }
 
@@ -385,6 +388,68 @@
     };
   }
 
+  /* ---------- case 12 unhook只认上（unhook-up-only·D17轮12#2）：双断言（__exp.hookTick＝页面updateHook单帧推进）——
+     A 右拉300px（鼠标x出车侧带任意远·y在车内）→仍engaged（x出带unhook已废＝左右拉保持挂钩）；
+     B 拖到车上方（鼠标y<bbox顶−30px）→首帧只记时不脱·计时拨回250ms再推进→unhooked且表回竖放跟鼠标位 ---------- */
+  function caseUnhookUpOnly(x) {
+    x.reset(); x.blockClear();
+    x.setH(0); x.setMu(0.10, 0.30); x.setWeights(0);
+    var m = x.S.meter;
+    var keep = { on: m.on, hooked: m.hooked, dragging: m.dragging, side: m.side, x: m.x, y: m.y, engT0: m.engT0, outT: m.outT, ptrX: m.ptrX, ptrY: m.ptrY };
+    var bb = x.carBBox();
+    m.on = true; m.hooked = true; m.dragging = true; m.side = -1; m.engT0 = 0; m.outT = 0;   // 挂钩拖拽态·表在车右侧
+    var a = x.meterAnchor();
+    m.x = x.meterRopeX(); m.y = a.y - x.L.meterH / 2;
+    /* A：右拉300px（x远出bbox+60侧带·y居车中带内）→连续推进仍挂钩 */
+    m.ptrX = bb.x1 + 300; m.ptrY = (bb.y0 + bb.y1) / 2;
+    x.hookTick(); x.hookTick();
+    var aOk = m.hooked === true;
+    /* B：拖到车上方（y0−40 < y0−30）→首帧记时不脱；计时拨回250ms（>0.2s）再推进→unhook回竖放跟鼠标 */
+    m.ptrX = (bb.x0 + bb.x1) / 2; m.ptrY = bb.y0 - 40;
+    x.hookTick();
+    var midOk = m.hooked === true && m.outT > 0;
+    m.outT = performance.now() - 250;
+    x.hookTick();
+    var bOk = m.hooked === false && Math.abs(m.x - m.ptrX) <= 1 && Math.abs(m.y - (m.ptrY - x.L.meterH / 2)) <= 1;
+    m.on = keep.on; m.hooked = keep.hooked; m.dragging = keep.dragging; m.side = keep.side; m.x = keep.x; m.y = keep.y;
+    m.engT0 = keep.engT0; m.outT = keep.outT; m.ptrX = keep.ptrX; m.ptrY = keep.ptrY;   // 还原现场
+    return {
+      ok: aOk && midOk && bOk,
+      detail: 'A右拉300px仍挂钩=' + aOk + ' B上方首帧只记时不脱=' + midOk + ' 持续0.25s→unhooked竖放跟鼠标=' + bOk
+    };
+  }
+
+  /* ---------- case 13 砝码堆叠柱接收区（weight-column-recv·D17轮12#1）：落点＝堆顶+50px（板面到堆顶+80px竖直带内）→weightZoneTest=true＋dropWeight→count+1；
+     堆叠柱条件独立生效佐证＝堆顶+70px点（仍在80px带内·且∉车bbox外扩40＝只可能由柱条件收·大sc视口堆顶+50可能恰落bbox外扩内故佐证点上移）；
+     柱顶外点（堆顶+200px）→拒绝；旧bbox外扩40条件并集仍有效（车侧bbox+20px点=true） ---------- */
+  function caseWeightColumnRecv(x) {
+    x.reset(); x.blockClear(); x.setUpright(false); x.setLocked(false);
+    x.setH(0); x.setMu(0.10, 0.30); x.setWeights(1);
+    x.step(0.05);                                                  // __exp.step末调drawCarAndWeights→S.bedMount刷新
+    var st = x.S, m = st.bedMount;
+    if (!m) return { ok: false, detail: 'bedMount 缺失' };
+    var u = x.wUnit(), ang = m.angle || 0;
+    function toWorld(lx, ly) { return { x: m.x + lx * Math.cos(ang) - ly * Math.sin(ang), y: m.y + lx * Math.sin(ang) + ly * Math.cos(ang) }; }
+    var lyTop = -u.h * (st.wN + 1);                                // 堆顶＝下一枚落位（板局部系）
+    var bb = x.carBBox();
+    function inBbox40(p) { return p.x > bb.x0 - 40 && p.x < bb.x1 + 40 && p.y > bb.y0 - 40 && p.y < bb.y1 + 40; }
+    var pIn = toWorld(0, lyTop - 50);                              // 堆顶+50px（∈80px竖直带·规格钦定落点）
+    var zoneOk = x.weightZoneTest(pIn.x, pIn.y) === true;
+    var n0 = st.wN;
+    var addOk = x.dropWeight(pIn.x, pIn.y) === true && st.wN === n0 + 1;
+    var pCol = toWorld(0, lyTop - 70);                             // 堆叠柱独立佐证点：带内(70<80)且∉bbox外扩40
+    var colOk = x.weightZoneTest(pCol.x, pCol.y) === true && !inBbox40(pCol);
+    var pOut = toWorld(0, lyTop - 200);                            // 柱顶外（>80px带·亦高于bbox外扩）
+    var outOk = x.weightZoneTest(pOut.x, pOut.y) === false;
+    var pSide = { x: bb.x1 + 20, y: (bb.y0 + bb.y1) / 2 };         // 旧条件并集仍有效：车侧bbox外扩40内
+    var sideOk = x.weightZoneTest(pSide.x, pSide.y) === true;
+    return {
+      ok: zoneOk && addOk && colOk && outOk && sideOk,
+      detail: '堆顶+50px∈接收区=' + zoneOk + ' dropWeight→count ' + n0 + '→' + st.wN + '=' + addOk +
+        ' 堆顶+70px只由堆叠柱收(∉bbox外扩40)=' + colOk + ' 堆顶+200px拒=' + outOk + ' bbox侧+20px并集仍收=' + sideOk
+    };
+  }
+
   /* ---------- 电池 ---------- */
   window.PROBE_S1 = {
     viewports: [
@@ -402,7 +467,9 @@
       { id: 'push-threshold', name: '推力甩出阈值物理递增三枚数（轮7#5：J阈=1.47×(1+0.5n)涌现）', fn: casePushThreshold },
       { id: 'h-slider-anchor', name: '坡高滑杆x锚死两态≤1px（D15轮10#1：左区grid叠放槽＋推力填槽无洞贴锚）', fn: caseHSliderAnchor },
       { id: 'curve-continuity', name: '曲线连续性（D15轮10#5③：每像素列≤1点无竖直晕带＋相邻|Δv|≤a_max·Δt）', fn: caseCurveContinuity },
-      { id: 'mouse-band-engage', name: '鼠标贴带engage双断言（D16轮11#1：表绳位=mouse触发·表300px外=守卫拒）', fn: caseMouseBandEngage }
+      { id: 'mouse-band-engage', name: '鼠标贴带engage双断言（D16轮11#1：表绳位=mouse触发·表300px外=守卫拒）', fn: caseMouseBandEngage },
+      { id: 'unhook-up-only', name: 'unhook只认上双断言（D17轮12#2：右拉300px仍挂钩·上移持续0.2s→unhook竖放）', fn: caseUnhookUpOnly },
+      { id: 'weight-column-recv', name: '砝码堆叠柱接收区（D17轮12#1：落点堆顶+50px→count+1·柱外拒·bbox并集仍收）', fn: caseWeightColumnRecv }
     ],
     run: function () {
       var x = window.__exp;
