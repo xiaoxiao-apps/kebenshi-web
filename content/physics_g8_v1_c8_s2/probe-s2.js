@@ -1,7 +1,9 @@
 /* content/physics_g8_v1_c8_s2/probe-s2.js — C8-D3 探针电池骨架（?probe=1 自动跑；无头 __exp2.step 推进＋RS 边沿计数断言）
    任务书 D5：双视口＋长窗口（相持→滑移边沿/剪绳边沿/冻结边沿）；骨架随 D3 同步建，case 断言先跑通结构。
    核心不变量：轻绳张力 T 两端恒等（未剪断时由两队运动方程分别反解必相等）；grip对齐（绳polyline穿过每人握点±2px·D23轮18渲染sprite）。
-   D24 轮19：新增 case8 drag-drop-raf（合成PointerEvent序列拖池adult示例落红边绳＋rAF存活＝S.t两帧间递增·draw零异常——旧drawDrag对p:null抛TypeError杀rAF循环画布永冻）＋锚标接口断言（drawAnchors存在·anchorXs每边4）；runAll改async（等真rAF帧·800ms超时兜底判负不悬挂）。
+   D24 轮19：新增 case8 drag-drop-raf（合成PointerEvent序列拖池adult示例落红边绳＋rAF存活＝S.t两帧间递增·draw零异常——旧drawDrag对p:null抛TypeError杀rAF循环画布永冻）。
+   D25 轮20：case8 锚标断言改「绳锚同语言」（D24锚标函数废→rope_marker mounts.grips＝anchors 两队8锚·y=ropeY）＋落子改拳心磁吸逆解 ghostFootForFist；
+   新增 case9 僵持8秒平局（over/draw/RS同步）、case10 再赛＝软重置（人员/μ/复选保留→idle→再开）、case11 力层解耦（FO_IDS 在册清单：力图示只mg/N·l1..l4各画自己·取消只撤自己）。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -164,7 +166,7 @@
       'pill=' + (r ? (r.x | 0) + ',' + (r.y | 0) : 'null') + ' marker=' + (mk ? (mk.x | 0) + ',' + (mk.y | 0) : 'null'));
   }
 
-  /* ---------- case 8 D24轮19：合成PointerEvent拖池示例落子＋rAF存活（旧drawDrag对p:null抛TypeError→rAF循环被杀→画布永冻"只有声音人物不上台"）＋锚标接口 ---------- */
+  /* ---------- case 8 D24轮19/D25轮20：合成PointerEvent拖池示例落子＋rAF存活＋绳锚同语言（grips=anchors 8锚·拳心磁吸逆解落子） ---------- */
   function nextFrames(n) {
     /* 等n个真rAF帧；800ms超时兜底返'timeout'（rAF已死时case可判负不悬挂） */
     return new Promise(function (res) {
@@ -177,30 +179,42 @@
   }
   async function caseDragDropRaf(x) {
     x.reset(); x.drawOnce();
-    /* 锚标断言：idle态绘制函数存在＋anchorXs每边4（x单源禁另算） */
+    /* D25项①绳锚同语言断言：rope_marker mounts.grips＝anchors（两队8锚·x=anchorXs单源·y=ropeY·中段清场零球） */
     var axR = x.anchorXs('red'), axB = x.anchorXs('blue');
-    check('锚标接口（drawAnchors存在·anchorXs每边4）',
-      typeof x.drawAnchors === 'function' && axR.length === 4 && axB.length === 4,
-      'red=' + axR.length + ' blue=' + axB.length);
-    /* 合成PointerEvent序列：pointerdown(池adult示例中心)→真rAF两帧(tick→draw→drawDrag p=null旧崩溃路径)→pointermove(红边绳区锚0)→pointerup */
+    var rg0 = x.ropeGeom();
+    var grips = (rg0 && rg0.mounts) ? rg0.mounts.grips : null;
+    var worstA = 0;
+    var okA = !!grips && grips.length === 8 && axR.length === 4 && axB.length === 4;
+    if (okA) {
+      for (var gi = 0; gi < 4; gi++) {
+        worstA = Math.max(worstA,
+          Math.abs(grips[gi].x - axR[gi]), Math.abs(grips[4 + gi].x - axB[gi]),
+          Math.abs(grips[gi].y - x.L.ropeY), Math.abs(grips[4 + gi].y - x.L.ropeY));
+      }
+      okA = worstA < 0.5;
+    }
+    check('绳锚同语言（mounts.grips=anchors·8锚·y=ropeY）', okA,
+      'n=' + (grips ? grips.length : 0) + ' worst=' + worstA.toFixed(3));
+    /* 合成PointerEvent序列：pointerdown(池adult示例中心)→真rAF两帧(tick→draw→drawDrag p:null旧崩溃路径)→pointermove(拳心落红边锚0的脚位逆解)→pointerup */
     var cv = document.getElementById('scene');
     var rect = cv.getBoundingClientRect();
     var sr = x.poolSampleRects('red').adult;
     var p0 = { x: sr.x, y: sr.y - sr.h * 0.5 };               // 示例命中区内（|Δx|<0.34h·y∈(s.y−1.1h, s.y+8)）
-    var tgt = { x: axR[0], y: x.L.ropeY };                    // 红边绳区＝最内锚·nearRope/ownSide双满足
+    var tgt = x.ghostFootForFist('red', 'adult', axR[0], x.L.ropeY);   // D25项②：拳心恰落锚0→live磁吸（禁探针另算握点几何）
     function pev(type, p) {
       return new PointerEvent(type, { clientX: rect.left + p.x, clientY: rect.top + p.y, pointerId: 7, bubbles: true, cancelable: true });
     }
     var drawErrs = [];
     var origErr = console.error;
     console.error = function () { drawErrs.push(Array.prototype.join.call(arguments, ' ')); origErr.apply(console, arguments); };
-    var f1, f2, dragStateOk, tAlive = false, dt = 0;
+    var f1, f2, dragStateOk, snapOk = false, tAlive = false, dt = 0;
     try {
       cv.dispatchEvent(pev('pointerdown', p0));
       dragStateOk = !!x.S.drag && x.S.drag.p === null && x.S.drag.kind === 'adult' && x.S.drag.from === 'poolSample';
       f1 = await nextFrames(2);
       cv.dispatchEvent(pev('pointermove', tgt));
       await nextFrames(1);
+      snapOk = !!x.S.drag && x.S.drag.snapSlot === 0;         // live磁吸：幽灵已摆到锚0握绳姿
       cv.dispatchEvent(pev('pointerup', tgt));
       /* rAF存活：S.t两帧间递增（循环被异常杀则S.t冻结·step内S.t+=dt单源） */
       var t0 = x.S.t;
@@ -209,12 +223,80 @@
       tAlive = dt > 0;
     } finally { console.error = origErr; }
     var adults = x.S.teams.red.people.filter(function (p) { return p.place === 'rope' && p.kind === 'adult'; });
-    check('拖池示例落子（pointerup后红边绳上含该adult）',
-      adults.length === 1 && adults[0].slot >= 0 && !x.S.drag && dragStateOk,
-      'ropeAdults=' + adults.length + ' dragState=' + dragStateOk);
+    check('拖池示例拳心磁吸落子（pointerup后红边绳上含该adult·锚0）',
+      adults.length === 1 && adults[0].slot === 0 && !x.S.drag && dragStateOk && snapOk,
+      'ropeAdults=' + adults.length + ' slot=' + (adults[0] ? adults[0].slot : -1) + ' dragState=' + dragStateOk + ' snap=' + snapOk);
     check('rAF存活（S.t两帧间递增·draw零异常）',
       tAlive && f1 === 'frames' && f2 === 'frames' && drawErrs.length === 0,
       'ΔS.t=' + dt.toFixed(4) + ' f1=' + f1 + ' f2=' + f2 + ' drawErrs=' + drawErrs.length);
+    x.reset();
+  }
+
+  /* ---------- case 9 D25轮20项⑤：僵持8秒→平局（over/draw/RS.over/win同步） ---------- */
+  function caseStalemateDraw(x) {
+    x.reset();
+    x.setMu('red', 0.77); x.setMu('blue', 0.77);   // 等μ对称队→合力0相持（0.77兼验case10软重置μ保留）
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start();
+    var guard = 0;
+    while (x.S.race === 'run' && guard < 240) { x.step(0.05); guard++; }   // ≤12s
+    check('僵持8秒平局（over/draw·RS.over/win/winner同步）',
+      x.S.race === 'over' && x.S.winner === 'draw' && x.RS.winner === 'draw' && x.RS.over === true && x.RS.win === true && x.S.stalemateT >= 8,
+      'race=' + x.S.race + ' winner=' + x.S.winner + ' stalemateT=' + x.S.stalemateT.toFixed(2));
+  }
+
+  /* ---------- case 10 D25轮20项⑥：再赛＝软重置（人员站位/μ/复选保留→idle艺术字回「开始」→再点开赛） ---------- */
+  function caseRematchSoft(x) {
+    /* 前置＝case9 留下的 draw over 态（禁单独跑） */
+    function ropeN() {
+      return x.S.teams.red.people.filter(function (p) { return p.place === 'rope'; }).length
+           + x.S.teams.blue.people.filter(function (p) { return p.place === 'rope'; }).length;
+    }
+    x.setChk('net', true);                          // 复选态应被软重置保留
+    var before = ropeN();
+    x.startOrRematch();                             // over→resetAll(false)
+    var okSoft = x.S.race === 'idle' && x.S.winner === '' && ropeN() === before && before === 2
+      && Math.abs(x.S.teams.red.mu - 0.77) < 1e-9 && x.S.chk.net === true;
+    x.drawOnce();
+    var pillBack = !!x.S._startPill;                // idle态艺术字「开始」热区复现
+    x.startOrRematch();                             // idle→startRace（人齐→run）
+    check('再赛软重置（人员/μ/复选保留→idle→再点开赛）',
+      okSoft && pillBack && x.S.race === 'run',
+      'soft=' + okSoft + ' pill=' + pillBack + ' race=' + x.S.race);
+    x.setChk('net', false);
+    x.reset();
+  }
+
+  /* ---------- case 11 D25轮20项④：力层解耦（FO_IDS在册清单：力图示只mg/N·l1..l4各画自己·取消只撤自己） ---------- */
+  function caseForceLayers(x) {
+    x.reset();
+    x.setMu('red', 1.0); x.setMu('blue', 0.3);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'child');
+    x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
+    x.start(); x.step(0.2);                         // run中行军（T/f非零·未过阈值）
+    function has(arr, pre) { return arr.some(function (s) { return s.indexOf(pre) === 0; }); }
+    x.setDiagram(true); x.drawOnce();
+    var a = x.foIds();
+    var okDiagram = a.length > 0 && a.every(function (s) { return s.indexOf('mg-') === 0 || s.indexOf('N-') === 0; });
+    x.setDiagram(false); x.setLayer('l1', true); x.drawOnce();
+    var b = x.foIds();
+    var okL1 = has(b, 'l1-') && !has(b, 'mg-') && !has(b, 'N-');
+    x.setLayer('l2', true); x.drawOnce();
+    var c = x.foIds();
+    var okL2 = has(c, 'l2') && has(c, 'dT-') && has(c, 'l1-');   // dT移入l2门·l1不受影响
+    x.setLayer('l1', false); x.drawOnce();
+    var d = x.foIds();
+    var okCancel = !has(d, 'l1-') && has(d, 'l2') && has(d, 'dT-');   // 取消只撤自己
+    x.setLayer('l3', true); x.drawOnce();
+    var e = x.foIds();
+    var okL3 = has(e, 'df-') && has(e, 'l3n-');     // df移入l3门＋全队合力箭头
+    x.setLayer('l2', false); x.setLayer('l3', false); x.setLayer('l4', true); x.drawOnce();
+    var f = x.foIds();
+    var okL4 = has(f, 'l4-') && !has(f, 'dT-') && !has(f, 'df-') && !has(f, 'l3n-');
+    check('力层解耦（diagram=mg/N only·l1/l2/l3/l4各画自己·取消只撤自己）',
+      okDiagram && okL1 && okL2 && okCancel && okL3 && okL4,
+      'diagram=' + okDiagram + ' l1=' + okL1 + ' l2=' + okL2 + ' cancel=' + okCancel + ' l3=' + okL3 + ' l4=' + okL4);
+    x.setLayer('l4', false);
     x.reset();
   }
 
@@ -230,6 +312,9 @@
     caseSwapEquiv(x);
     caseStartPill(x);
     await caseDragDropRaf(x);
+    caseStalemateDraw(x);
+    caseRematchSoft(x);       // 前置＝case9 的 draw over 态（顺序锁定）
+    caseForceLayers(x);
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;

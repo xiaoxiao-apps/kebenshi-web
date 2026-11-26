@@ -574,16 +574,24 @@ PROPS.C8_ROPE_K={dFrac:0.07,gripGapFrac:1.2,personH0:140,personW0:45};
 
 /* D23轮18（蔡总11-26 14:06「人物要渲染不要绘制」）：人物握点单源＝sprite分数常量（主会话实测·禁改）——
  * gripX/gripY=拳心在PNG画布内的分数坐标（左上原点·sprite原生朝右＝红队朝绳结·蓝队页面传dir=-1镜像）；
- * GRIP_Y_FRAC_*＝手上离地高度分数＝1−gripY（D23重定义·由 C8_GRIP 单源派生；旧「手高标准化0.52/0.78绝对绳高相等」契约废→
- * 成人/儿童握高不同＝绳以 rope_marker opt.via 平滑polyline穿过每人握点自然起伏）；
- * 摆放契约（D23）＝人物站地面(x,y)，握点世界y＝y−(1−gripY)×h；页面把握点落绳锚 */
-PROPS.C8_GRIP={adult:{x:0.909,y:0.237},child:{x:0.931,y:0.315}};
-PROPS.GRIP_Y_FRAC_ADULT=1-PROPS.C8_GRIP.adult.y;
-PROPS.GRIP_Y_FRAC_CHILD=1-PROPS.C8_GRIP.child.y;
+ * D25轮20项③：成人重渲sprite（腰际握绳后仰姿）后逐队实测——adult red(0.802,0.518)/blue(0.810,0.512)；child 两队同(0.931,0.315)；
+ * GRIP_Y_FRAC＝手上离地高度分数＝1−gripY（逐队由 C8_GRIP 单源派生；旧 GRIP_Y_FRAC_ADULT/CHILD 导出保留＝红队值·gallery旧卡兼容）；
+ * 摆放契约（D23）＝人物站地面(x,y)，握点世界y＝y−(1−gripY)×h；页面把握点落绳锚；
+ * D25项③儿童比例单源＝childH＝adultH×GRIP_Y_FRAC_ADULT/GRIP_Y_FRAC_CHILD≈0.7036×adultH（禁写死0.62）→儿童握高＝成人红握高→绳via水平共线 */
+PROPS.C8_GRIP={
+  adult:{red:{x:0.802,y:0.518},blue:{x:0.810,y:0.512}},
+  child:{red:{x:0.931,y:0.315},blue:{x:0.931,y:0.315}}
+};
+PROPS.GRIP_Y_FRAC={
+  adult:{red:1-PROPS.C8_GRIP.adult.red.y,blue:1-PROPS.C8_GRIP.adult.blue.y},
+  child:{red:1-PROPS.C8_GRIP.child.red.y,blue:1-PROPS.C8_GRIP.child.blue.y}
+};
+PROPS.GRIP_Y_FRAC_ADULT=PROPS.GRIP_Y_FRAC.adult.red;
+PROPS.GRIP_Y_FRAC_CHILD=PROPS.GRIP_Y_FRAC.child.red;
 /* D23轮18：人物渲染sprite资产（Seedream生图＋主会话cutout·侧面握绳姿·服装队色烘焙·儿童比例sprite自带·PNG禁改）；
- * aspect＝PNG宽高比（红/蓝各微差·运行时以 naturalWidth/Height 为准·常量＝sprite就绪前摆放计算兜底） */
+ * aspect＝PNG宽高比（运行时以 naturalWidth/Height 为准·常量＝sprite就绪前摆放计算兜底）；D25项③成人重渲：red=1406/2617·blue=1468/2767 */
 PROPS.C8_PERSON_SPR={
-  adult:{red:'person_adult_red',blue:'person_adult_blue',aspect:{red:0.65625,blue:0.62}},
+  adult:{red:'person_adult_red',blue:'person_adult_blue',aspect:{red:1406/2617,blue:1468/2767}},
   child:{red:'person_child_red',blue:'person_child_blue',aspect:{red:0.51375,blue:0.4625}}
 };
 /* 人物sprite宽单源（页面定位/命中检测禁自算宽高比）：w＝h×PNG宽高比 */
@@ -864,13 +872,15 @@ PROPS.track_slope.geom=function(opt){
 
 /* rope_marker: 麻绳+握节+红丝带标（轻绳假设；锚点=丝带结中心）
  * 门2轮3器材修订（蔡总18:13）：废三股sin矢量绞纹主画法→纹理贴条sprite平铺真麻绳质感（sprites/c8_rope_hemp_tile.png·seamless横向麻绳条·透明底·源高=ROPE_D基准24px·主会话供给）；沿绳路径逐段drawImage+rotate平铺；sprite缺失=不画+console.warn（第27条纪律·禁静默回退旧矢量绳·占位也不画）；fn.onSprite就绪钩子+fn.SPRITE_IDS（sprite件必须）
- * 保留：松弛微垂/张紧直(opt.taut)／毛边纤维毛刺／末端卷翘／握节球+吸附点(mounts.grips)／红丝带结+蝴蝶耳+两飘尾(opt.flutter)／剪断态(opt.cut/cutGap)；绳径=人高×0.07、握节间距=人宽×1.2 单源=PROPS.C8_ROPE_K(块顶常量区)；opt.n 人数→绳长自适应(缺 len/ends 时)
+ * 保留：松弛微垂/张紧直(opt.taut)／毛边纤维毛刺／末端卷翘／握节球+吸附点(mounts.grips)／红丝带结+蝴蝶耳+单飘尾(opt.flutter·D25轮20项①)／剪断态(opt.cut/cutGap)；绳径=人高×0.07、握节间距=人宽×1.2 单源=PROPS.C8_ROPE_K(块顶常量区)；opt.n 人数→绳长自适应(缺 len/ends 时)
  * (x,y)=丝带结中心（缺省绳水平居中）；opt.len 绳长(缺省320·给 opt.n 则 n×握距+余量自适应)；opt.ends=[{x,y},{x,y}] 世界坐标两端(给则覆盖len水平缺省)；
  * opt.markerS 0..1 丝带结弧长位(缺省0.5)；opt.taut 0..1 松↔绷直(静止=1绳直,张力ramp微绷动画页面传)；opt.cut 剪断态=两半各留缺口(两半被拉走由页面积分ends)；opt.cutGap 缺口px；
  * opt.flutter 丝带飘尾相位(缺省0·静态预览给常数)；opt.personH/personW 基准人尺寸(缺省 C8_ROPE_K.personH0/personW0)
  * D23轮18 append-only：opt.via=[{x,y}...] 世界坐标途经点列表（人物握点·页面排好x升序）——给则绳路径＝Catmull-Rom平滑polyline
- *   穿过 A→via…→B（成人/儿童握高不同→绳自然起伏·taut垂坠旁路）、mounts.grips＝via逐点（拳下握节点）；缺省零diff旧直线+sag路径
- * 返回 {mounts:{grips:握节世界坐标数组(人物吸附点)},marker:{x,y}丝带结,ends:[A,B],pts:采样polyline(D23·探针对齐断言用)}（sprite缺失时几何照返、仅不绘制）；变体白名单: len/n/ends/markerS/taut/cut/cutGap/flutter/personH/personW/via
+ *   穿过 A→via…→B（taut垂坠旁路）；缺省零diff旧直线+sag路径
+ * D25轮20项① append-only：opt.anchors=[{x,y}...] 世界坐标锚位列表（页面传两队每边4锚·绳锚同语言）——给则握节球同款shaded小球只画在anchors位
+ *   （等间距旧grips球/via球全删·中段清场零球）、mounts.grips＝anchors；缺省零diff旧行为（gallery/preview不受影响）
+ * 返回 {mounts:{grips:握节世界坐标数组(人物吸附点·anchors给则=anchors)},marker:{x,y}丝带结,ends:[A,B],pts:采样polyline(D23·探针对齐断言用)}（sprite缺失时几何照返、仅不绘制）；变体白名单: len/n/ends/markerS/taut/cut/cutGap/flutter/personH/personW/via/anchors
  */
 PROPS.rope_marker=function(ctx,x,y,opt){
   opt=opt||{};
@@ -916,6 +926,9 @@ PROPS.rope_marker=function(ctx,x,y,opt){
     var nG=Math.max(2,Math.round(L/gap)+1);
     for(i=0;i<nG;i++)grips.push(ptSag(i/(nG-1)));
   }
+  /* D25轮20项①：anchors 给则握节球位=锚位单源（覆盖等间距/via旧grips球位·中段清场零球·mounts.grips=anchors） */
+  var anchors=(opt.anchors&&opt.anchors.length)?opt.anchors:null;
+  if(anchors){grips=anchors.map(function(a){return {x:a.x,y:a.y};});}
   for(i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
   var total=cum[cum.length-1]||1;
   function pt(t){                                  /* 弧长分数参数化（tile平铺/毛边/丝带结/握节共用单源） */
@@ -980,7 +993,7 @@ PROPS.rope_marker=function(ctx,x,y,opt){
   });
   ctx.strokeStyle='#8a6a3a';ctx.lineWidth=Math.max(2,lw0*0.7);
   curl(pt(0),-1);curl(pt(1),1);
-  /* 握节球 shaded：间距=人宽×1.2（握距随绳长/人数自适应；几何已在绘制前算好） */
+  /* 握节球 shaded（D25项①：anchors给则只画锚位·grips=anchors单源；无anchors＝旧行为：等间距/via逐点） */
   var gr0=Math.max(2.8,lw0*0.42);
   grips.forEach(function(gp){
     var rg=ctx.createRadialGradient(gp.x-gr0*0.35,gp.y-gr0*0.4,gr0*0.15,gp.x,gp.y,gr0);
@@ -988,7 +1001,7 @@ PROPS.rope_marker=function(ctx,x,y,opt){
     ctx.fillStyle=rg;l1circ(ctx,gp.x,gp.y,gr0);ctx.fill();
     ctx.strokeStyle='rgba(60,40,10,.55)';ctx.lineWidth=1;l1circ(ctx,gp.x,gp.y,gr0);ctx.stroke();
   });
-  /* 轮2项8红丝带：结+蝴蝶耳+两飘尾（废红菱形；判胜=丝带结；M 几何已在绘制前算好） */
+  /* 轮2项8红丝带：结+蝴蝶耳+单飘尾（D25轮20项①改单尾·结下方一个尖；判胜=丝带结；M 几何已在绘制前算好） */
   if(!cut){
     var ms=Math.max(8,L*0.038);
     function tail(dx0,phase){
@@ -1005,7 +1018,7 @@ PROPS.rope_marker=function(ctx,x,y,opt){
       ctx.closePath();ctx.fill();
       ctx.strokeStyle='rgba(120,20,16,.45)';ctx.lineWidth=0.8;ctx.stroke();
     }
-    tail(-ms*0.30,0);tail(ms*0.30,2.2);
+    tail(0,0);                                    /* D25项①单飘尾（居中一个尖） */
     ctx.strokeStyle='rgba(120,20,16,.5)';ctx.lineWidth=0.9;
     ctx.save();ctx.translate(M.x-ms*0.46,M.y-ms*0.14);ctx.rotate(-0.42);
     ctx.fillStyle='#d92f27';
@@ -1030,7 +1043,7 @@ PROPS.rope_marker.onSprite=function(cb){PROPS.onSprite(PROPS.C8_ROPE_TILE.id,cb)
 /* person_adult / person_child_c8: C8 人物件（D23轮18：程序化canvas绘制废→渲染sprite资产接入·蔡总11-26 14:06「人物要渲染不要绘制」）
  * 资产＝Seedream生图＋主会话cutout（sprites/person_adult_red/blue.png·person_child_red/blue.png·侧面握绳姿·服装队色烘焙·儿童比例sprite自带·PNG禁改）；
  * opt.team='red'|'blue' 选PNG（缺省red·中性灰程序化身体已废）；sprite原生朝右＝红队朝绳结(dir=1)·蓝队页面传 dir=-1 → scaleX(-1)镜像（手脸朝绳结身体后仰）；
- * 握点单源＝PROPS.C8_GRIP sprite分数（成人(0.909,0.237)/儿童(0.931,0.315)·主会话实测禁改）；mounts.hands＝局部坐标(含dir翻转)＝{dir×(gripX−0.5)×w, −(1−gripY)×h}；
+ * 握点单源＝PROPS.C8_GRIP sprite分数（D25项③逐队：成人red(0.802,0.518)/blue(0.810,0.512)·儿童(0.931,0.315)两队同·主会话实测禁改）；mounts.hands＝局部坐标(含dir翻转)＝{dir×(gripX−0.5)×w, −(1−gripY)×h}；
  * 摆放契约（D23）＝人物站地面(x,y)、握点世界y＝y−(1−gripY)×h；页面把握点落绳锚、绳走 rope_marker opt.via 平滑polyline穿过每人握点（成人/儿童握高不同→绳自然起伏）；
  * sprite未就绪＝不画＋console.warn一次（sprite唯一人物画法·程序化绘制回退已废·禁占位·几何照返）；fn.SPRITE_IDS＝两队PNG·fn.onSprite(cb)真实sprite就绪钩子（页面/gallery置dirty重绘）；
  * (x,y)=双足地面中心；opt.pose='idle'微呼吸(opt.t相位)|'pull'|'slip'（单一姿渲染资产·pose保留入返回契约·外观无差异）；opt.h 人高(成人缺省250/孩缺省140·页面单源=画布高×0.34/×0.62)；opt.scale 倍率(与h二选一)；opt.ropeD 已废(忽略)；
@@ -1048,7 +1061,7 @@ function c8MakePerson(kind,baseH){
     var team=(opt.team==='blue')?'blue':'red';
     var t=opt.t||0;
     var breath=(pose==='idle')?Math.sin(t*2.2)*h*0.006:0;
-    var G=PROPS.C8_GRIP[kind];
+    var G=PROPS.C8_GRIP[kind][team];               /* D25项③：握点分数逐队（重渲成人sprite红/蓝微差） */
     var id=PROPS.C8_PERSON_SPR[kind][team];
     var img=PROPS.spriteReady(id)?PROPS.img(id):null;
     var w=PROPS.personSpriteW(kind,team,h);
