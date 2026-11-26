@@ -4,6 +4,7 @@
    D24 轮19：新增 case8 drag-drop-raf（合成PointerEvent序列拖池adult示例落红边绳＋rAF存活＝S.t两帧间递增·draw零异常——旧drawDrag对p:null抛TypeError杀rAF循环画布永冻）。
    D25 轮20：case8 锚标断言改「绳锚同语言」（D24锚标函数废→rope_marker mounts.grips＝anchors 两队8锚·y=ropeY）＋落子改拳心磁吸逆解 ghostFootForFist；
    新增 case9 僵持8秒平局（over/draw/RS同步）、case10 再赛＝软重置（人员/μ/复选保留→idle→再开）、case11 力层解耦（FO_IDS 在册清单：力图示只mg/N·l1..l4各画自己·取消只撤自己）。
+   D26 轮21：case11 删 l4 层断言改「无 l4*＋chk-num/chk-l4 元素不存在」（项⑦删数值框/人拉绳层）；新增 case12 等效互换单边真替换（项⑩：T1 红3孩→1成人·T/net守恒·两边同满足只红变·不满足横幅提示无变化）。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -290,13 +291,52 @@
     x.setLayer('l3', true); x.drawOnce();
     var e = x.foIds();
     var okL3 = has(e, 'df-') && has(e, 'l3n-');     // df移入l3门＋全队合力箭头
-    x.setLayer('l2', false); x.setLayer('l3', false); x.setLayer('l4', true); x.drawOnce();
-    var f = x.foIds();
-    var okL4 = has(f, 'l4-') && !has(f, 'dT-') && !has(f, 'df-') && !has(f, 'l3n-');
-    check('力层解耦（diagram=mg/N only·l1/l2/l3/l4各画自己·取消只撤自己）',
-      okDiagram && okL1 && okL2 && okCancel && okL3 && okL4,
-      'diagram=' + okDiagram + ' l1=' + okL1 + ' l2=' + okL2 + ' cancel=' + okCancel + ' l3=' + okL3 + ' l4=' + okL4);
-    x.setLayer('l4', false);
+    /* D26轮21项⑦：l4层（人拉绳·绳拉人）＋数值框（chk-num）已删——FO_IDS 永无 l4*·chk-num/chk-l4 元素不存在 */
+    var okNoL4 = !has(a, 'l4-') && !has(b, 'l4-') && !has(c, 'l4-') && !has(d, 'l4-') && !has(e, 'l4-');
+    var okNoNumEl = !document.getElementById('chk-num') && !document.getElementById('chk-l4');
+    x.setLayer('l2', false); x.setLayer('l3', false);
+    check('力层解耦（diagram=mg/N only·l1/l2/l3各画自己·取消只撤自己·l4层/数值框已删）',
+      okDiagram && okL1 && okL2 && okCancel && okL3 && okNoL4 && okNoNumEl,
+      'diagram=' + okDiagram + ' l1=' + okL1 + ' l2=' + okL2 + ' cancel=' + okCancel + ' l3=' + okL3 + ' noL4=' + okNoL4 + ' noNumEl=' + okNoNumEl);
+    x.reset();
+  }
+
+  /* ---------- case 12 D26轮21项⑩：等效互换(a) 单边真替换（T1 红3孩→1成人·拉力/质量守恒→T/net 不变；两边同满足只红变；不满足→横幅提示无变化） ---------- */
+  function caseSwapSingleSide(x) {
+    function counts(tm) { var c = { child: 0, adult: 0 }; x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') c[p.kind]++; }); return c; }
+    function pull(tm) { var f = 0; x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') f += (p.kind === 'adult' ? 120 : 40); }); return f; }
+    function mass(tm) { var m = 0; x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') m += (p.kind === 'adult' ? 90 : 30); }); return m; }
+    /* T1：红3孩+蓝1成人（对称相持）→ 点互换 → 红变1成人（同边真换）·拉力/质量守恒→T/net 不变·蓝边不动 */
+    x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
+    x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child');
+    x.addPerson('blue', 'adult');
+    x.start(); x.step(0.3);
+    var pR0 = pull('red'), mR0 = mass('red'), T0 = x.S.T, net0 = x.S.net, cB0 = counts('blue');
+    x.swap(); x.step(0.05);
+    var cR = counts('red'), cB = counts('blue');
+    var okT1 = cR.child === 0 && cR.adult === 1 && pull('red') === pR0 && mass('red') === mR0
+      && Math.abs(x.S.T - T0) < 1 && Math.abs(x.S.net - net0) < 1
+      && cB.adult === cB0.adult && cB.child === cB0.child;
+    /* 两边同满足（红3孩+蓝3孩）→ 只红变（红优先）·蓝保持3孩 */
+    x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
+    x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child');
+    x.addPerson('blue', 'child'); x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
+    x.swap();
+    var cR2 = counts('red'), cB2 = counts('blue');
+    var okBoth = cR2.adult === 1 && cR2.child === 0 && cB2.child === 3 && cB2.adult === 0;
+    /* 不满足（红2成人+蓝2小孩：两边皆非 child==3 也非 adult==1）→ 无变化＋netline 横幅提示 */
+    x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'adult');
+    x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
+    x.drawOnce();
+    var nlBefore = document.getElementById('netline').textContent;
+    x.swap(); x.drawOnce();
+    var cR3 = counts('red'), cB3 = counts('blue');
+    var nlAfter = document.getElementById('netline').textContent;
+    var okNoOp = cR3.adult === 2 && cR3.child === 0 && cB3.adult === 0 && cB3.child === 2
+      && nlAfter !== nlBefore && nlAfter.indexOf('等效互换') === 0;
+    check('等效互换单边真替换（T1红3孩→1成人·T/net守恒·两边同满足只红变·不满足横幅提示无变化）',
+      okT1 && okBoth && okNoOp, 'T1=' + okT1 + ' both=' + okBoth + ' noop=' + okNoOp);
     x.reset();
   }
 
@@ -315,6 +355,7 @@
     caseStalemateDraw(x);
     caseRematchSoft(x);       // 前置＝case9 的 draw over 态（顺序锁定）
     caseForceLayers(x);
+    caseSwapSingleSide(x);    // D26轮21项⑩：等效互换单边真替换
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;

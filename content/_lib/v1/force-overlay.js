@@ -14,7 +14,7 @@
   var on = false;          // 全局门控开关
   var items = {};          // 活跃矢量注册表（id -> spec）
   var CM = 26;             // 比例尺：1cm = CM px（1cm=1N）
-  var MINLEN = 6;          // 矢量最小可见长度（px）
+  var MINLEN = 10;         // D26轮21项④：矢量最小可见长度（px）＝0N短桩箭头长（勾了即见·物理0也可见）
   var legendN = 1;         // x轮：标尺每 1cm 代表的显示牛数（路页 DISP=50 → '1cm = 50N'）
 
   function setScale(pxPerCm) { if (pxPerCm > 0) CM = pxPerCm; }
@@ -41,20 +41,28 @@
 
   function arrow(ctx, x0, y0, ux, uy, len, color, lw, dash) {
     if (len < MINLEN) len = MINLEN;
+    lw = lw || 3.4;
     var x1 = x0 + ux * len, y1 = y0 + uy * len;
     var hd = Math.max(8, Math.min(16, len * 0.3));
+    var dashArr = dash ? (dash === true ? [7, 5] : dash) : null;   // w轮：虚线矢量（如切向分力）
+    function shaft(w, style) {
+      ctx.strokeStyle = style; ctx.lineWidth = w;
+      if (dashArr) ctx.setLineDash(dashArr); else ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ux * hd * 0.82, y1 - uy * hd * 0.82); ctx.stroke();
+    }
+    function head(style, hds, r) {
+      ctx.setLineDash([]); ctx.fillStyle = style;
+      ctx.beginPath(); ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 - ux * hds - uy * hds * 0.5, y1 - uy * hds + ux * hds * 0.5);
+      ctx.lineTo(x1 - ux * hds + uy * hds * 0.5, y1 - uy * hds - ux * hds * 0.5);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(x0, y0, r, 0, Math.PI * 2); ctx.fill();   // 作用点实心圆
+    }
     ctx.save();
-    ctx.strokeStyle = color; ctx.fillStyle = color;
-    ctx.lineWidth = lw || 3.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    if (dash) ctx.setLineDash(dash === true ? [7, 5] : dash);   // w轮：虚线矢量（如切向分力）
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ux * hd * 0.82, y1 - uy * hd * 0.82); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.beginPath(); ctx.moveTo(x1, y1);
-    ctx.lineTo(x1 - ux * hd - uy * hd * 0.5, y1 - uy * hd + ux * hd * 0.5);
-    ctx.lineTo(x1 - ux * hd + uy * hd * 0.5, y1 - uy * hd - ux * hd * 0.5);
-    ctx.closePath(); ctx.fill();
-    // 作用点实心圆
-    ctx.beginPath(); ctx.arc(x0, y0, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    /* D26轮21项⑧：白描边 halo（先描白宽+3再描色·箭头/作用点同款白底·深色背景上可见） */
+    shaft(lw + 3, '#ffffff'); head('#ffffff', hd + 2, 4.7);
+    shaft(lw, color); head(color, hd, 3.2);
     ctx.restore();
     return { x1: x1, y1: y1 };
   }
@@ -78,8 +86,18 @@
     var color = s.color || defColor || '#dc2626';
     var e = arrow(ctx, s.point.x, s.point.y, u.x, u.y, len, color, 3.4, s.dash);
     if (s.label) {
+      ctx.save();
+      ctx.font = '600 12px "PingFang SC","Microsoft YaHei",sans-serif';
       var lw = ctx.measureText(s.label).width;
-      var lx = e.x1 + (u.x >= 0 ? 4 : -lw - 6), ly = e.y1;
+      ctx.restore();
+      /* D26轮21项⑤：标签画箭杆中段侧面外侧（水平箭→杆上方·竖直箭→杆右侧·盒缘离杆≥6px·箭尖禁挂字） */
+      var mx = (s.point.x + e.x1) / 2, my = (s.point.y + e.y1) / 2;
+      var lx, ly;
+      if (Math.abs(u.x) >= Math.abs(u.y)) {                 // 水平箭：杆上方，盒底缘离杆 6px（label盒底=y+3）·水平居中
+        lx = mx - (lw + 4) / 2; ly = my - 9;
+      } else {                                              // 竖直箭：杆右侧，盒左缘离杆 6px（label盒左=x-2）·垂直居中
+        lx = mx + 8; ly = my + 4.5;
+      }
       if (view) {                                   // 标签不出画布（翻落时箭头尖可能出界）
         lx = Math.max(4, Math.min((view.w || 300) - lw - 10, lx));
         ly = Math.max(18, Math.min((view.h || 300) - 10, ly));
