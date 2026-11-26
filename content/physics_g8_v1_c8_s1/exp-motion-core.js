@@ -1,6 +1,9 @@
 /* ============================================================
- * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9＋D10＋D11＋D12＋D13＋D14＋D15＋D16＋D17＋D18·2026-11-26）
- * 基线＝709bfd1。设计书 v7＋变更单轮13三项（23:56「开工」拍板）权威；样板间＝c7_s1 exp-road/exp-bench。
+ * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9＋D10＋D11＋D12＋D13＋D14＋D15＋D16＋D17＋D18＋D20·2026-11-26）
+ * 基线＝ebd701a。设计书 v7＋变更单轮15单项（11-26 09:22「你加一个试试」拍板）权威；样板间＝c7_s1 exp-road/exp-bench。
+ * D20 轮15单项：左上数据栏新增「抓力储备」双色条组——条A实际摩擦f（持住态＝m·g·|sinθ|静摩擦自调节值/滑动态＝μ_eff·N）vs 条B抓力上限f_max＝μ_eff·N（muEffAt单源·含倒置+0.6）；
+ *   持住态储备段(f_max−f)在条B上浅绿着色（随储备比例加深）·滑动态储备0不画·坡=0持住f=0→条A空/条B全绿同样外显；中文标签「实际摩擦/抓力上限/储备」＋N值(1位小数)·条宽/排版自面板r单源（gripReadout单源函数·probe grip-reserve同读）；
+ *   clip s1-grip「静摩擦会自己调节大小，μ只决定它的上限。」触发＝持住态(|v|≤V_EPS)μ滑杆变动（RS.grip脉冲）。其余物理/面板既有行/分段药丸/单源尺寸零改。
  * D18 轮13三项：①坡道段开放拉车——engage/assist/intent状态机坡道段切向全生效（拉分支onFlat门槛废·held门槛改「拉意向即释放」）；
  *   拉力读数＝μ_k·m·g·cosθ − dir·m·g·sinθ（dir=-1拉向坡上取＋/dir=+1拉向坡下取−·clamp≥0＝重力主导下坡绳松显0）·破静峰同式以μ_s=(μ_k+MU_S_ADD)代入·
  *   水平θ=0退化μ_k·N零回归；匀速助速V_PULL/出带滞回/unhook只认上/coast保持挂钩全照旧（方向由S.meter.side单源）；probe case14同μ同载上坡−下坡读数差≈2·m·g·sinθ(±5%)；
@@ -196,6 +199,7 @@
     /* 脉冲（1s自动归零）；brakeStop＝挡块急停触发（s1-c2语音链承载）；tap＝坡≠0静持轻推（D7⑨s1-tap）；limitFull＝器材满员（D7②语音一句） */
     start: false, pushDone: false, tap: false, limitFull: false, stopRough: false, stopSmooth: false, zeroUniform: false,
     v0Run: false,                           // D13轮8#6：v0模推毕脉冲（clip s1-v0「同初始速度时甩不甩只看加速度」）
+    grip: false,                            // D20轮15#2：持住态μ滑杆变动脉冲（clip s1-grip「静摩擦会自己调节大小，μ只决定它的上限」）
     inertiaHold: false, flipGrip: false,   // 轮7#5多载弱推不甩(s1-inertia)／轮7#6倒置车顶蹭地摩擦大增(s1-flip)
     detachStay: false, detach: false, crashFly: false, crash: false, brakeStop: false,
     probeHit: false, probeThird: false, uniformPull: false, weightPullUniform: false, muUniform: false,
@@ -272,8 +276,9 @@
     L.hMax = Math.min(Math.round(uH * 0.42), TAN.y - 90);
     L.cartScale = clamp(uH / 950, 0.42, 0.85);          // 器材尺寸=画布H比例单点
     L.meterH = clamp(Math.round(uH * 0.30), 130, 210);
-    /* D6②→D18轮13#3：读数面板固定左上天空 reserved rect（禁漂移·禁压路面）——五行：速度/加速度/摩擦力/支持力/拉力；top＝PANEL_TOP单源 */
-    L.readout = { x: 14, y: PANEL_TOP, w: 196, h: 128 };
+    /* D6②→D18轮13#3：读数面板固定左上天空 reserved rect（禁漂移·禁压路面）——五行：速度/加速度/摩擦力/支持力/拉力；top＝PANEL_TOP单源；
+       D20轮15#1：h128→196＝新增「抓力储备」双色条组（实际摩擦/抓力上限/储备）·条宽排版自r单源·窄屏曲线框落底缘+8照单源推导 */
+    L.readout = { x: 14, y: PANEL_TOP, w: 196, h: 196 };
     /* D7②→D14轮9#1：顶部横条器材dock（四裸缩略图横排：测速/挡块/测力计/砝码·无框无标题无提示·砝码格角标n/6＝计数反馈唯一承载）＝入reserved清单；窄屏缩格并右移避读数面板 */
     var dw = W < 640 ? 48 : (W < 900 ? 56 : 76), dh = W < 640 ? 44 : (W < 900 ? 46 : 54);
     var dbW = dw * 4 + 24;
@@ -1055,6 +1060,30 @@
   }
   /* D6②→D15轮10#3：读数面板＝速度/加速度/摩擦力/支持力/拉力＋值单位；固定左上天空reserved rect（禁漂移·禁压路面·全中文禁字母主标签）；
      拉力行＝S.pull.F单源（engage破静瞬间μ_s·N峰值PEAK_T→稳态μ_k·N·coast/未挂钩=0·琥珀色照力示意图拉力同token） */
+  /* D20轮15#1单源：抓力储备读数（drawReadout 与 probe grip-reserve 同读）——
+     持住态(|v|≤V_EPS)实际摩擦 f＝m·g·|sinθ|（静摩擦自调节值·与μ无关）；滑动态 f＝μ_eff·N（动摩擦·μ_eff·N＝f_max→储备0）；
+     抓力上限 f_max＝μ_eff·N（muEffAt单源·含倒置+0.6/抱死+0.35）；储备＝max(0,f_max−f)；ratio＝f/f_max（条A填充/条B已用段）；
+     坡=0持住：sinθ=0→f=0、f_max=μ·m·g、储备=全条（ratio0/reserveRatio1）同样外显 */
+  function gripReadout() {
+    var car = S.car, m = carMass(), th = GEOM.at(car.sp).theta;
+    var N = m * G * Math.cos(th), fmax = muEffAt(car.sp) * N;
+    var held = Math.abs(car.v) <= V_EPS;
+    var f = held ? m * G * Math.abs(Math.sin(th)) : fmax;
+    var reserve = Math.max(0, fmax - f);
+    return {
+      f: f, fmax: fmax, reserve: reserve, held: held,
+      ratio: fmax > 1e-6 ? clamp(f / fmax, 0, 1) : 0,
+      reserveRatio: fmax > 1e-6 ? clamp(reserve / fmax, 0, 1) : 0
+    };
+  }
+  /* 抓力条：底轨浅灰＋已用段(f·COL.fric)＋储备段(浅绿·随储备比例加深)；reserveRatio=0(滑动)不画绿；条宽/排版自面板r单源 */
+  function drawGripBar(x, y, w, h, ratio, reserveRatio) {
+    ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(x, y, w, h);
+    var used = Math.round(ratio * w);
+    if (used > 0) { ctx.fillStyle = COL.fric; ctx.fillRect(x, y, used, h); }
+    if (reserveRatio > 0) { ctx.fillStyle = 'rgba(34,197,94,' + (0.35 + 0.55 * reserveRatio).toFixed(2) + ')'; ctx.fillRect(x + used, y, w - used, h); }
+    ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
   function drawReadout() {
     if (!S.values) return;
     var r = L.readout;
@@ -1068,6 +1097,20 @@
     txt('摩擦力　' + f.toFixed(1) + ' 牛', r.x + 10, r.y + 66, 13, COL.fric);
     txt('支持力　' + N.toFixed(1) + ' 牛', r.x + 10, r.y + 90, 13, COL.norm);
     txt('拉力　　' + (S.pull.active ? S.pull.F : 0).toFixed(1) + ' 牛', r.x + 10, r.y + 114, 13, COL.pull);
+    /* D20轮15#1：抓力储备双色条组（数据栏内·分隔线＋组头＋条A实际摩擦＋条B抓力上限含储备绿段＋储备N值） */
+    var g = gripReadout();
+    var gx0 = r.x + 8, gx1 = r.x + r.w - 8;
+    ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(gx0, r.y + 124); ctx.lineTo(gx1, r.y + 124); ctx.stroke();
+    txt('抓力储备', r.x + 10, r.y + 138, 11, '#64748b', 'left', '700');
+    txt('储备 ' + g.reserve.toFixed(1) + ' 牛', r.x + r.w - 10, r.y + 138, 11, 'rgba(22,163,74,' + (0.45 + 0.5 * g.reserveRatio).toFixed(2) + ')', 'right', '700');
+    var barX = r.x + 66, barW = r.w - 66 - 50, barH = 10;
+    txt('实际摩擦', r.x + 10, r.y + 158, 11, COL.fric, 'left', '700');
+    txt(g.f.toFixed(1) + ' 牛', r.x + r.w - 10, r.y + 158, 11, COL.fric, 'right', '700');
+    drawGripBar(barX, r.y + 153, barW, barH, g.ratio, 0);
+    txt('抓力上限', r.x + 10, r.y + 180, 11, '#1e293b', 'left', '700');
+    txt(g.fmax.toFixed(1) + ' 牛', r.x + r.w - 10, r.y + 180, 11, '#1e293b', 'right', '700');
+    drawGripBar(barX, r.y + 175, barW, barH, g.ratio, g.reserveRatio);
     ctx.restore();
   }
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
@@ -1446,8 +1489,8 @@
         dirty = true;
       });
     }
-    bindRange('rng-mu-slope', 'ro-mu-slope', function (v) { S.mu.slope = v; MU_SEGS[0].mu = v; muDirty = true; RS.muSlope = v; }, function (v) { return v.toFixed(2); });
-    bindRange('rng-mu-flat', 'ro-mu-flat', function (v) { S.mu.flat = v; MU_SEGS[1].mu = v; muDirty = true; RS.muFlat = v; }, function (v) { return v.toFixed(2); });
+    bindRange('rng-mu-slope', 'ro-mu-slope', function (v) { S.mu.slope = v; MU_SEGS[0].mu = v; muDirty = true; RS.muSlope = v; if (Math.abs(S.car.v) <= V_EPS) pulse('grip'); }, function (v) { return v.toFixed(2); });   // D20轮15#2：持住态调μ→s1-grip（静摩擦自调节·μ只定上限）
+    bindRange('rng-mu-flat', 'ro-mu-flat', function (v) { S.mu.flat = v; MU_SEGS[1].mu = v; muDirty = true; RS.muFlat = v; if (Math.abs(S.car.v) <= V_EPS) pulse('grip'); }, function (v) { return v.toFixed(2); });
     /* D7③：μ板滑杆已砍（内部常量·轮4#3=0.5）；D7⑨坡高滑杆联动坡=0⇄给推力槽（held车随rebuildGeom实时重摆坡顶·轮4#4） */
     bindRange('rng-h', 'ro-h', function (v) { S.hPx = v; RS.hPx = v; rebuildGeom(); syncHSlot(); }, function (v) { return String(v); });   // D18轮13#2：值盒纯数值（单位px＝ro-h title承载）→恒宽＝坡高x锚源
     /* D13轮8#6双模下拉：滑杆单位/范围随模切换（j:0.5-6 N·s／v0:0.2-3 m/s·各自记值互不覆盖）；默认推力 */
@@ -1537,6 +1580,7 @@
       wheelRpx: function () { return WHEEL_R_SC * L.cartScale; }, // D13轮8#2：轮心高（=轮半径px·碰撞face取样高度）
       setHUi: function (px) { S.hPx = clamp(px, 0, L.hMax); RS.hPx = S.hPx; var el = document.getElementById('rng-h'); if (el) el.value = String(S.hPx); var ro = document.getElementById('ro-h'); if (ro) ro.textContent = String(S.hPx); rebuildGeom(); syncHSlot(); },   // D13轮8#1：滑杆同路setH（probe h-anchor DOM两态断言用）；D18轮13#2值盒纯数值
       muEffAt: muEffAt,                                           // 轮7#6：μ_eff单源（倒置+0.6/抱死+0.35·clamp≤1.5·lockSoft抓力限）
+      gripReadout: gripReadout,                                   // D20轮15#3：抓力储备单源（f/fmax/reserve/ratio·probe grip-reserve同读drawReadout公式）
       probeAdd: function (sp) { S.probes.push({ sp: sp, v: 0, hold: false, passed: false, free: false, fx: 0, fy: 0 }); return S.probes.length - 1; },
       probeMove: function (i, sp) { if (S.probes[i]) { S.probes[i].sp = sp; S.probes[i].free = false; } },
       probeRemove: function (i) { S.probes.splice(i, 1); },
