@@ -1,6 +1,6 @@
 /* content/physics_g8_v1_c8_s2/probe-s2.js — C8-D3 探针电池骨架（?probe=1 自动跑；无头 __exp2.step 推进＋RS 边沿计数断言）
    任务书 D5：双视口＋长窗口（相持→滑移边沿/剪绳边沿/冻结边沿）；骨架随 D3 同步建，case 断言先跑通结构。
-   核心不变量：轻绳张力 T 两端恒等（未剪断时由两队运动方程分别反解必相等）；手绳对齐（mounts.hands.y==ropeY）。
+   核心不变量：轻绳张力 T 两端恒等（未剪断时由两队运动方程分别反解必相等）；grip对齐（绳polyline穿过每人握点±2px·D23轮18渲染sprite）。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -122,18 +122,16 @@
     check('解冻后续跑', x.S.frozen === false && Math.abs(x.S.s - s0) > 1e-6, 's=' + x.S.s.toFixed(1));
   }
 
-  /* ---------- case 5 手绳对齐断言（mounts.hands.y==ropeY·绳上人逐一核） ---------- */
-  function caseHandAlign(x) {
+  /* ---------- case 5 grip对齐断言（D23轮18：绳polyline穿过每人握点世界位±2px·绳上人逐一核） ---------- */
+  function caseGripAlign(x) {
     x.reset();
     x.addPerson('red', 'adult'); x.addPerson('red', 'child'); x.addPerson('red', 'child');
     x.addPerson('blue', 'adult'); x.addPerson('blue', 'child');
-    x.drawOnce();                         // 刷新 ropeRet（grips 世界坐标）
-    var rows = x.handAlign();
+    x.drawOnce();                         // 刷新 ropeRet（pts polyline＋grips 世界坐标）
+    var rows = x.gripAlign();
     var worst = 0;
-    rows.forEach(function (q) {
-      if (Math.abs(q.dy) < 1e-9) { var d = Math.abs(q.handY - q.ropeY); if (d > worst) worst = d; }
-    });
-    check('手绳对齐（手高==ropeY·' + rows.length + '人）', rows.length >= 5 && worst <= 0.6, 'worst|handY−ropeY|=' + worst.toFixed(3));
+    rows.forEach(function (q) { if (q.dist > worst) worst = q.dist; });
+    check('grip对齐（绳polyline穿过握点·' + rows.length + '人）', rows.length >= 5 && worst <= 2, 'worst dist=' + worst.toFixed(3) + 'px');
   }
 
   /* ---------- case 6 等效换人（3孩↔1成人：同μ同总重→赛果不变） ---------- */
@@ -173,7 +171,7 @@
     caseWinEdge(x);
     caseCutEdge(x);
     caseFreezeEdge(x);
-    caseHandAlign(x);
+    caseGripAlign(x);
     caseSwapEquiv(x);
     caseStartPill(x);
     var pass = results.filter(function (q) { return q.ok; }).length;

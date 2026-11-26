@@ -572,11 +572,27 @@ PROPS.MECH_IDS=PROPS.MECH_IDS.concat(PROPS.MECH_C8_IDS);
  * personH0/personW0=基准小孩尺寸（person_child_c8 缺省 h140，宽≈h×0.32）；绳长自适应人数 opt.n */
 PROPS.C8_ROPE_K={dFrac:0.07,gripGapFrac:1.2,personH0:140,personW0:45};
 
-/* 门2轮3器材-only修订常量（蔡总2026-11-23 18:13拍板·场景过审只修器材）：
- * 手高标准化=GRIP_Y_FRAC×各自H后绝对绳高相等（H_child=2/3 H_adult：0.52×180=0.78×120=93.6）；sprite pull/slip 姿由主会话按此手高重生成；idle 姿不变（池内不持绳）；
- * 页面/演示卡摆放契约=人物 mounts.hands.y==ropeY（脚落地、手够绳）；绘制序=绳先、人物后（手盖绳=握持感） */
-PROPS.GRIP_Y_FRAC_ADULT=0.52;
-PROPS.GRIP_Y_FRAC_CHILD=0.78;
+/* D23轮18（蔡总11-26 14:06「人物要渲染不要绘制」）：人物握点单源＝sprite分数常量（主会话实测·禁改）——
+ * gripX/gripY=拳心在PNG画布内的分数坐标（左上原点·sprite原生朝右＝红队朝绳结·蓝队页面传dir=-1镜像）；
+ * GRIP_Y_FRAC_*＝手上离地高度分数＝1−gripY（D23重定义·由 C8_GRIP 单源派生；旧「手高标准化0.52/0.78绝对绳高相等」契约废→
+ * 成人/儿童握高不同＝绳以 rope_marker opt.via 平滑polyline穿过每人握点自然起伏）；
+ * 摆放契约（D23）＝人物站地面(x,y)，握点世界y＝y−(1−gripY)×h；页面把握点落绳锚 */
+PROPS.C8_GRIP={adult:{x:0.909,y:0.237},child:{x:0.931,y:0.315}};
+PROPS.GRIP_Y_FRAC_ADULT=1-PROPS.C8_GRIP.adult.y;
+PROPS.GRIP_Y_FRAC_CHILD=1-PROPS.C8_GRIP.child.y;
+/* D23轮18：人物渲染sprite资产（Seedream生图＋主会话cutout·侧面握绳姿·服装队色烘焙·儿童比例sprite自带·PNG禁改）；
+ * aspect＝PNG宽高比（红/蓝各微差·运行时以 naturalWidth/Height 为准·常量＝sprite就绪前摆放计算兜底） */
+PROPS.C8_PERSON_SPR={
+  adult:{red:'person_adult_red',blue:'person_adult_blue',aspect:{red:0.65625,blue:0.62}},
+  child:{red:'person_child_red',blue:'person_child_blue',aspect:{red:0.51375,blue:0.4625}}
+};
+/* 人物sprite宽单源（页面定位/命中检测禁自算宽高比）：w＝h×PNG宽高比 */
+PROPS.personSpriteW=function(kind,team,h){
+  var s=PROPS.C8_PERSON_SPR[kind==='child'?'child':'adult'];
+  var tm=(team==='blue')?'blue':'red';
+  var img=PROPS.spriteReady(s[tm])?PROPS.img(s[tm]):null;
+  return h*(img?(img.naturalWidth/img.naturalHeight):s.aspect[tm]);
+};
 /* rope_marker 纹理贴条sprite契约（主会话供给）：sprites/c8_rope_hemp_tile.png seamless横向麻绳条·透明底·源高=ROPE_D基准24px；
  * 沿绳路径逐段drawImage+rotate平铺；缺失=不画+console.warn（第27条纪律，禁静默回退旧矢量绳） */
 PROPS.C8_ROPE_TILE={id:'c8_rope_hemp_tile',baseH:24};
@@ -852,7 +868,9 @@ PROPS.track_slope.geom=function(opt){
  * (x,y)=丝带结中心（缺省绳水平居中）；opt.len 绳长(缺省320·给 opt.n 则 n×握距+余量自适应)；opt.ends=[{x,y},{x,y}] 世界坐标两端(给则覆盖len水平缺省)；
  * opt.markerS 0..1 丝带结弧长位(缺省0.5)；opt.taut 0..1 松↔绷直(静止=1绳直,张力ramp微绷动画页面传)；opt.cut 剪断态=两半各留缺口(两半被拉走由页面积分ends)；opt.cutGap 缺口px；
  * opt.flutter 丝带飘尾相位(缺省0·静态预览给常数)；opt.personH/personW 基准人尺寸(缺省 C8_ROPE_K.personH0/personW0)
- * 返回 {mounts:{grips:握节世界坐标数组(人物吸附点·间距=人宽×1.2)},marker:{x,y}丝带结,ends:[A,B]}（sprite缺失时几何照返、仅不绘制）；变体白名单: len/n/ends/markerS/taut/cut/cutGap/flutter/personH/personW
+ * D23轮18 append-only：opt.via=[{x,y}...] 世界坐标途经点列表（人物握点·页面排好x升序）——给则绳路径＝Catmull-Rom平滑polyline
+ *   穿过 A→via…→B（成人/儿童握高不同→绳自然起伏·taut垂坠旁路）、mounts.grips＝via逐点（拳下握节点）；缺省零diff旧直线+sag路径
+ * 返回 {mounts:{grips:握节世界坐标数组(人物吸附点)},marker:{x,y}丝带结,ends:[A,B],pts:采样polyline(D23·探针对齐断言用)}（sprite缺失时几何照返、仅不绘制）；变体白名单: len/n/ends/markerS/taut/cut/cutGap/flutter/personH/personW/via
  */
 PROPS.rope_marker=function(ctx,x,y,opt){
   opt=opt||{};
@@ -870,9 +888,43 @@ PROPS.rope_marker=function(ctx,x,y,opt){
   var amp=(1-taut)*L*0.07;
   var lw0=Math.max(2.6,pH*K.dFrac);               /* 绳径=人高×0.07 单源 */
   var fl=opt.flutter||0;
-  function pt(t){
-    var sag=Math.sin(Math.PI*l1clamp(t,0,1))*amp;
-    return {x:A.x+(B.x-A.x)*t+nx*sag,y:A.y+(B.y-A.y)*t+ny*sag};
+  /* D23轮18：路径几何（与绘制无关·sprite缺失时也须返回）——
+   * via 给则 Catmull-Rom 平滑穿过 [A,…via,B]（精确过每个握点）·grips=via；缺省走旧直线+sag·grips=人宽×1.2 间距自适应 */
+  var via=(opt.via&&opt.via.length)?opt.via:null;
+  var pts=[],grips=[],cum=[0],i,j;
+  if(via){
+    var C=[A].concat(via,[B]),J=20;
+    for(i=0;i<C.length-1;i++){
+      var p0=C[Math.max(0,i-1)],p1=C[i],p2=C[i+1],p3=C[Math.min(C.length-1,i+2)];
+      for(j=0;j<J;j++){
+        var u=j/J,u2=u*u,u3=u2*u;
+        pts.push({
+          x:0.5*(2*p1.x+(-p0.x+p2.x)*u+(2*p0.x-5*p1.x+4*p2.x-p3.x)*u2+(-p0.x+3*p1.x-3*p2.x+p3.x)*u3),
+          y:0.5*(2*p1.y+(-p0.y+p2.y)*u+(2*p0.y-5*p1.y+4*p2.y-p3.y)*u2+(-p0.y+3*p1.y-3*p2.y+p3.y)*u3)
+        });
+      }
+    }
+    pts.push({x:B.x,y:B.y});
+    grips=via.map(function(v){return {x:v.x,y:v.y};});
+  }else{
+    var NS=Math.max(32,Math.ceil(L/6));
+    function ptSag(tt){
+      var sag=Math.sin(Math.PI*l1clamp(tt,0,1))*amp;
+      return {x:A.x+(B.x-A.x)*tt+nx*sag,y:A.y+(B.y-A.y)*tt+ny*sag};
+    }
+    for(i=0;i<=NS;i++)pts.push(ptSag(i/NS));
+    var nG=Math.max(2,Math.round(L/gap)+1);
+    for(i=0;i<nG;i++)grips.push(ptSag(i/(nG-1)));
+  }
+  for(i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
+  var total=cum[cum.length-1]||1;
+  function pt(t){                                  /* 弧长分数参数化（tile平铺/毛边/丝带结/握节共用单源） */
+    var s=l1clamp(t,0,1)*total;
+    var lo=0,hi=cum.length-1;
+    while(lo<hi){var mid=(lo+hi)>>1;if(cum[mid]<s)lo=mid+1;else hi=mid;}
+    var b=pts[lo],a=pts[Math.max(0,lo-1)];
+    var f=(cum[lo]>cum[Math.max(0,lo-1)])?(s-cum[Math.max(0,lo-1)])/(cum[lo]-cum[Math.max(0,lo-1)]):0;
+    return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};
   }
   function curl(p,dirOut){
     ctx.beginPath();ctx.moveTo(p.x,p.y);
@@ -881,10 +933,6 @@ PROPS.rope_marker=function(ctx,x,y,opt){
   }
   var cut=!!opt.cut,gt=(opt.cutGap||16)/L;
   var segList=cut?[[0,Math.max(0,m-gt)],[Math.min(1,m+gt),1]]:[[0,1]];
-  /* 几何先算（与绘制无关·sprite缺失时也须返回）：握节=人宽×1.2 间距自适应；丝带结=弧长位 m */
-  var grips=[];
-  var nG=Math.max(2,Math.round(L/gap)+1);
-  for(var k=0;k<nG;k++)grips.push(pt(k/(nG-1)));
   var M=pt(m);
   ctx.save();
   ctx.lineCap='round';
@@ -894,7 +942,7 @@ PROPS.rope_marker=function(ctx,x,y,opt){
   if(!tileImg){
     if(!C8_ROPE_WARNED){C8_ROPE_WARNED=true;console.warn('[props-mech] rope_marker(门2轮3): 纹理贴条sprite未就绪('+TILE.id+'.png)，本帧绳体不绘制（sprite 唯一绳体画法，矢量绞纹回退已废·禁占位）');}
     ctx.restore();
-    return {mounts:{grips:grips},marker:M,ends:[A,B]};
+    return {mounts:{grips:grips},marker:M,ends:[A,B],pts:pts};
   }
   var tH=lw0;                                        /* 绘制绳径=人高×0.07 单源；源高24px等比缩放到位 */
   var tNatH=tileImg.naturalHeight||TILE.baseH;
@@ -972,144 +1020,64 @@ PROPS.rope_marker=function(ctx,x,y,opt){
     ctx.fillStyle='rgba(255,255,255,.4)';l1circ(ctx,M.x-ms*0.09,M.y-ms*0.11,ms*0.08);ctx.fill();
   }
   ctx.restore();
-  return {mounts:{grips:grips},marker:M,ends:[A,B]};
+  return {mounts:{grips:grips},marker:M,ends:[A,B],pts:pts};
 };
 /* 轮3：rope_marker 升级为 sprite 件——就绪钩子必须注册（页面/卡置 dirty 重绘）；warn 一次纪律照 person */
 var C8_ROPE_WARNED=false;
 PROPS.rope_marker.SPRITE_IDS=[PROPS.C8_ROPE_TILE.id];
 PROPS.rope_marker.onSprite=function(cb){PROPS.onSprite(PROPS.C8_ROPE_TILE.id,cb);};
 
-/* person_adult / person_child_c8: C8 人物件（D22轮17项4/5：sprite管线废→程序化canvas重画；
- * 两队服装色烘焙入绘制（红队低饱和红/蓝队低饱和蓝·缺省中性灰＝旧调用零diff）；runtime tint/mask/裤染 管线全废（全库grep=0）；
- * 握绳姿＝拳眼穿绳：拳分上下两瓣留绳径通道（绳透通道＝拳眼穿绳）＋三指跨通道绘于绳前（页面绘制序绳先人后不变→指前掌后）；
- * 握点＝mounts.hands 契约零变（pull/slip 手高=gripFrac×h·页面/演示卡摆 hands.y==ropeY·与 grips mounts 绳线对齐）；
- * 比例：成人头高≈h/6.5正常肢；儿童头高≈h/3·短肢·圆脸童发（禁大人缩放）；
- * (x,y)=双足地面中心；opt.pose='idle'微呼吸(opt.t相位)|'pull'后倾拉姿|'slip'碎步打滑；opt.team='red'|'blue'；opt.dir 1朝右/-1朝左；opt.h 人高(成人缺省250/孩缺省140)；opt.scale 倍率(与h二选一)；opt.ropeD 绳径px（拳眼通道高·缺省h*0.05）
- * 返回 {sprite:true,h,dir,hand世界握手点,mounts:{hands},team,pose} 零变；fn.onSprite(cb)=即时回调（程序化件无sprite等待·页面/gallery重绘钩子兼容）；fn.SPRITE_IDS=[]
- * 变体白名单: pose/team/dir/h/scale/t/ropeD
+/* person_adult / person_child_c8: C8 人物件（D23轮18：程序化canvas绘制废→渲染sprite资产接入·蔡总11-26 14:06「人物要渲染不要绘制」）
+ * 资产＝Seedream生图＋主会话cutout（sprites/person_adult_red/blue.png·person_child_red/blue.png·侧面握绳姿·服装队色烘焙·儿童比例sprite自带·PNG禁改）；
+ * opt.team='red'|'blue' 选PNG（缺省red·中性灰程序化身体已废）；sprite原生朝右＝红队朝绳结(dir=1)·蓝队页面传 dir=-1 → scaleX(-1)镜像（手脸朝绳结身体后仰）；
+ * 握点单源＝PROPS.C8_GRIP sprite分数（成人(0.909,0.237)/儿童(0.931,0.315)·主会话实测禁改）；mounts.hands＝局部坐标(含dir翻转)＝{dir×(gripX−0.5)×w, −(1−gripY)×h}；
+ * 摆放契约（D23）＝人物站地面(x,y)、握点世界y＝y−(1−gripY)×h；页面把握点落绳锚、绳走 rope_marker opt.via 平滑polyline穿过每人握点（成人/儿童握高不同→绳自然起伏）；
+ * sprite未就绪＝不画＋console.warn一次（sprite唯一人物画法·程序化绘制回退已废·禁占位·几何照返）；fn.SPRITE_IDS＝两队PNG·fn.onSprite(cb)真实sprite就绪钩子（页面/gallery置dirty重绘）；
+ * (x,y)=双足地面中心；opt.pose='idle'微呼吸(opt.t相位)|'pull'|'slip'（单一姿渲染资产·pose保留入返回契约·外观无差异）；opt.h 人高(成人缺省250/孩缺省140·页面单源=画布高×0.34/×0.62)；opt.scale 倍率(与h二选一)；opt.ropeD 已废(忽略)；
+ * 返回 {sprite:true,h,dir,w,hand世界握点,mounts:{hands},team,pose}；变体白名单: pose/team/dir/h/scale/t
  */
-var C8_TEAM_WEAR={
-  red:{shirt:'#c98080',pants:'#9c6b6b'},
-  blue:{shirt:'#8098c9',pants:'#6b7a9c'},
-  none:{shirt:'#aeb6bf',pants:'#5b6470'}
-};
-var C8_SKIN='#f2c9a4',C8_SKIN_D='#dfae85',C8_SHOE='#3a4148',C8_SOCK='#f4f6f8';
-function c8Limb(ctx,x0,y0,x1,y1,w,col){
-  ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
-}
-function c8RR(ctx,x,y,w,h,r){
-  ctx.beginPath();
-  ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
-}
-/* 拳眼穿绳拳：上下拳瓣留绳径通道（绳自通道透出）＋三指跨通道（绘于绳前）＋拇指压上瓣 */
-function c8Fist(ctx,fx,fy,h,ropeD){
-  var fw=h*0.11,fh=ropeD*0.85;
-  ctx.fillStyle=C8_SKIN;
-  c8RR(ctx,fx-fw/2,fy-ropeD*0.5-fh,fw,fh,fw*0.35);ctx.fill();
-  c8RR(ctx,fx-fw/2,fy+ropeD*0.5,fw,fh,fw*0.35);ctx.fill();
-  ctx.fillStyle=C8_SKIN_D;
-  for(var i=-1;i<=1;i++){
-    c8RR(ctx,fx+i*fw*0.30-fw*0.11,fy-ropeD*0.62,fw*0.22,ropeD*1.24,fw*0.10);ctx.fill();
-  }
-  ctx.fillStyle=C8_SKIN;
-  ctx.beginPath();ctx.arc(fx-fw*0.42,fy-ropeD*0.55,ropeD*0.34,0,Math.PI*2);ctx.fill();
-}
-/* 单人身体（局部系：原点=双足地面中心·朝+x·y向上负；dir镜像/呼吸平移由调用方）；gripDX=握点x比例系数（handTab单源传入） */
-function c8Body(ctx,kind,h,pose,team,t,ropeD,gripDX){
-  var wear=C8_TEAM_WEAR[team]||C8_TEAM_WEAR.none;
-  var child=kind==='child';
-  var headR=child?h/6:h/7;                       /* 儿童头径=h/3＝大头·成人≈h/3.5 */
-  var hipY=child?-h*0.36:-h*0.50;                /* 儿童短腿 */
-  var shoY=child?-h*0.60:-h*0.80;
-  var headCY=-h+headR;
-  var lean=pose==='pull'?0.30:(pose==='slip'?0.16:0);   /* 后倾角（顶向-x·朝+x拉绳） */
-  var gripX=gripDX*h,gripY=-(child?PROPS.GRIP_Y_FRAC_CHILD:PROPS.GRIP_Y_FRAC_ADULT)*h;
-  var armW=child?h*0.075:h*0.062,legW=child?h*0.085:h*0.075,torW=child?h*0.20:h*0.16;
-  var sdx=(shoY-hipY)*Math.sin(lean),sdy=hipY+(shoY-hipY)*Math.cos(lean);   /* 后倾后肩点（躯干rotate同源） */
-  var fF,bF;
-  if(pose==='pull'){fF=[0.17,0];bF=[-0.24,0];}
-  else if(pose==='slip'){fF=[0.12,0];bF=[-0.16+Math.sin(t*13)*0.015,0];}
-  else{fF=[0.07,0];bF=[-0.07,0];}
-  function legSide(fx){
-    var kx=fx*h*0.5+(fx>0?-0.02:0.03)*h,ky=hipY*0.5;
-    c8Limb(ctx,0,hipY,kx,ky,legW,wear.pants);
-    c8Limb(ctx,kx,ky,fx*h,-h*0.045,legW,wear.pants);
-    ctx.fillStyle=C8_SOCK;ctx.fillRect(fx*h-legW*0.42,-h*0.075,legW*0.84,h*0.035);
-    ctx.fillStyle=C8_SHOE;
-    c8RR(ctx,fx*h-legW*0.55,-h*0.048,legW*1.5,h*0.048,legW*0.3);ctx.fill();
-  }
-  function arm(gx,gy,back){
-    var ex=(sdx+gx)*0.5,ey=(sdy+gy)*0.5+h*0.03;
-    c8Limb(ctx,sdx,sdy,ex,ey,armW,back?C8_SKIN_D:wear.shirt);
-    c8Limb(ctx,ex,ey,gx,gy,armW*0.85,back?C8_SKIN_D:C8_SKIN);
-  }
-  legSide(bF[0]);
-  if(pose!=='idle')arm(gripX-h*0.055,gripY+h*0.02,true);
-  else arm(h*0.02,-h*0.40,true);
-  legSide(fF[0]);
-  ctx.save();
-  ctx.translate(0,hipY);ctx.rotate(-lean);ctx.translate(0,-hipY);
-  c8Limb(ctx,0,hipY+h*0.02,0,shoY,torW,wear.shirt);
-  c8Limb(ctx,0,hipY-h*0.02,0,hipY+h*0.06,torW*1.02,wear.pants);
-  ctx.fillStyle=C8_SKIN;
-  ctx.beginPath();ctx.arc(0,headCY,headR,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=child?'#3f2e22':'#5a4232';
-  ctx.beginPath();ctx.arc(0,headCY,headR*1.04,Math.PI*0.98,Math.PI*2.06);ctx.fill();
-  if(child){
-    ctx.beginPath();ctx.arc(-headR*0.15,headCY-headR*0.98,headR*0.30,0,Math.PI*2);ctx.fill();   /* 童发顶撮 */
-    ctx.beginPath();ctx.arc(-headR*0.85,headCY-headR*0.25,headR*0.28,0,Math.PI*2);ctx.fill();   /* 侧鬓圆脸 */
-  }else{
-    ctx.beginPath();ctx.moveTo(-headR*1.02,headCY-headR*0.15);ctx.lineTo(-headR*0.55,headCY-headR*0.55);ctx.lineTo(-headR*0.95,headCY+headR*0.35);ctx.closePath();ctx.fill();
-  }
-  ctx.fillStyle='#2b2f36';
-  ctx.beginPath();ctx.arc(headR*0.45,headCY-headR*0.08,headR*0.09,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#2b2f36';ctx.lineWidth=headR*0.08;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(headR*0.28,headCY-headR*0.32);ctx.lineTo(headR*0.60,headCY-headR*0.22);ctx.stroke();
-  ctx.beginPath();
-  if(pose==='pull'){ctx.moveTo(headR*0.35,headCY+headR*0.42);ctx.lineTo(headR*0.62,headCY+headR*0.36);}
-  else{ctx.arc(headR*0.42,headCY+headR*0.28,headR*0.16,0.15*Math.PI,0.85*Math.PI);}
-  ctx.stroke();
-  ctx.restore();
-  if(pose!=='idle'){
-    arm(gripX,gripY,false);
-    c8Fist(ctx,gripX-h*0.055,gripY+h*0.02,h,ropeD);
-    c8Fist(ctx,gripX,gripY,h,ropeD);
-  }else{
-    arm(h*0.05,-h*0.40,false);
-    ctx.fillStyle=C8_SKIN;
-    ctx.beginPath();ctx.arc(h*0.05,-h*0.40,armW*0.62,0,Math.PI*2);ctx.fill();
-  }
-}
-/* 件工厂（D22轮17项4/5程序化重画·轮3手高标准化契约零变）：pull/slip 手高=GRIP_Y_FRAC×h；mounts.hands=双手中心局部坐标（含dir翻转）；
- * 成人3×孩=体重参数（视觉基准高250/140）；onSprite=即时回调（程序化件无sprite等待·页面/gallery重绘钩子兼容） */
-function c8MakePerson(kind,baseH,handTab,gripFrac){
+var C8_PERSON_WARNED={adult:false,child:false};
+/* 件工厂（D23轮18渲染sprite版）：drawImage 保API签名(ctx,x,y,h,opt)；宽w＝h×PNG宽高比（就绪后natural单源·未就绪兜底aspect常量）；
+ * 呼吸=idle 态 y 微平移照旧；mounts.hands＝sprite握点分数×w/h（含dir翻转）；成人3×孩=体重参数（视觉基准高250/140） */
+function c8MakePerson(kind,baseH){
   var fn=function(ctx,x,y,opt){
     opt=opt||{};
     var pose=(opt.pose==='pull'||opt.pose==='slip')?opt.pose:'idle';
     var h=opt.h||(baseH*(opt.scale||1));
     var dir=opt.dir===-1?-1:1;
-    var team=(opt.team==='red'||opt.team==='blue')?opt.team:null;
-    var ropeD=opt.ropeD||h*0.05;
+    var team=(opt.team==='blue')?'blue':'red';
     var t=opt.t||0;
     var breath=(pose==='idle')?Math.sin(t*2.2)*h*0.006:0;
-    var dxT=(pose==='idle')?handTab.idle[0]:(pose==='pull'?handTab.pullDx:handTab.slipDx);
-    ctx.save();
-    ctx.translate(x,y-breath);
-    ctx.scale(dir,1);
-    c8Body(ctx,kind,h,pose,team,t,ropeD,dxT);
-    ctx.restore();
-    var hands={x:dir*dxT*h,y:(pose==='idle')?handTab.idle[1]*h:-gripFrac*h};
-    return {sprite:true,h:h,dir:dir,hand:{x:x+hands.x,y:y+hands.y},mounts:{hands:hands},team:team,pose:pose};
+    var G=PROPS.C8_GRIP[kind];
+    var id=PROPS.C8_PERSON_SPR[kind][team];
+    var img=PROPS.spriteReady(id)?PROPS.img(id):null;
+    var w=PROPS.personSpriteW(kind,team,h);
+    if(img){
+      ctx.save();
+      ctx.translate(x,y-breath);
+      ctx.scale(dir,1);                            /* 蓝队 dir=-1 → scaleX镜像（sprite原生朝右＝红队朝绳结） */
+      ctx.drawImage(img,-w/2,-h,w,h);
+      ctx.restore();
+    }else if(!C8_PERSON_WARNED[kind]){
+      C8_PERSON_WARNED[kind]=true;
+      console.warn('[props-mech] person(D23轮18): 渲染sprite未就绪('+id+'.png)，本帧人物本体不绘制（sprite 唯一人物画法·程序化绘制回退已废·禁占位）');
+    }
+    var hands={x:dir*(G.x-0.5)*w,y:-(1-G.y)*h};
+    return {sprite:true,h:h,dir:dir,w:w,hand:{x:x+hands.x,y:y-breath+hands.y},mounts:{hands:hands},team:team,pose:pose};
   };
-  fn.SPRITE_IDS=[];
-  fn.onSprite=function(cb){if(cb){try{cb();}catch(e){}}};
+  fn.SPRITE_IDS=[PROPS.C8_PERSON_SPR[kind].red,PROPS.C8_PERSON_SPR[kind].blue];
+  fn.onSprite=function(cb){fn.SPRITE_IDS.forEach(function(sid){PROPS.onSprite(sid,cb);});};
   return fn;
 }
-PROPS.person_adult=c8MakePerson('adult',250,{idle:[0.06,-0.42],pullDx:0.34,slipDx:0.30},PROPS.GRIP_Y_FRAC_ADULT);
-PROPS.person_child_c8=c8MakePerson('child',140,{idle:[0.06,-0.40],pullDx:0.32,slipDx:0.28},PROPS.GRIP_Y_FRAC_CHILD);
-/* 脚本初始化即预热轮3麻绳纹理贴条（人物件D22轮17改程序化绘制·无sprite等待） */
-(function(){PROPS.img(PROPS.C8_ROPE_TILE.id);})();
+PROPS.person_adult=c8MakePerson('adult',250);
+PROPS.person_child_c8=c8MakePerson('child',140);
+/* 脚本初始化即预热：轮3麻绳纹理贴条＋D23轮18四张人物渲染sprite（就绪走 fn.onSprite 重绘） */
+(function(){
+  PROPS.img(PROPS.C8_ROPE_TILE.id);
+  ['adult','child'].forEach(function(kd){
+    ['red','blue'].forEach(function(tm){PROPS.img(PROPS.C8_PERSON_SPR[kd][tm]);});
+  });
+})();
 
 /* stop_block: 梯形挡块（sheet-v1 左下造型F1提样；顶面斜面迎车2.5D；碰撞=页面事件脉冲,件只画本体不变形）
  * (x,y)=底面中心；opt.w 底宽(缺省120)/opt.h 高(缺省90)；F1=迎车斜面黄黑hazard条纹+顶面橡胶垫+螺栓shaded
