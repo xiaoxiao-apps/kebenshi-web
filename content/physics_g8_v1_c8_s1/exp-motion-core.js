@@ -1,6 +1,9 @@
 /* ============================================================
  * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9＋D10＋D11＋D12＋D13＋D14＋D15＋D16＋D17＋D18＋D20＋D21·2026-11-26）
  * 基线＝a7680ce。设计书 v19（11-26 10:24冻结）＋变更单轮16六项权威；样板间＝c7_s1 exp-road/exp-bench。
+ * D24 轮19R3（摩擦组pre-start待命态·基线4296b1e）：gripReadout增!RS.hasStarted分支＝条A标签「实时静摩擦」值'--'空bar（barFrac=0·条B最大静摩擦照旧数值）；
+ *   持住态标签「静摩擦」→「实时静摩擦」（滑动「滑动摩擦」/天花板「最大静摩擦」零改）；resetRun例外清RS.hasStarted=false（重置回--待开始·start置true照旧）；
+ *   drawReadout条A值文本/填充＝gripReadout.valueText/barFrac单源（valueText优先于数值格式化）。
  * D21 轮16微修（面板摩擦组课本化）：①面板删「加速度/支持力」两显示行＋旧独立「摩擦力」行并进摩擦组（内部a/N计算零改——a仍供甩码判据/曲线·N仍供f_max）；
  *   ②摩擦组课本化三标签状态切换＝持住态(|v|≤V_EPS)bar「静摩擦」实时自调节值f＝m·g·|sinθ|（水平持住sinθ=0→0）/滑动态bar「滑动摩擦」f＝μ_eff·N/天花板bar「最大静摩擦」f_max＝μ_eff·N（muEffAt单源·含倒置+0.6）——破静/停滑边沿即时切换；
  *   ③轮15双色条组改造：绿色段/轮15第三行/其标签/变量全删（gripReadout单源去reserve/reserveRatio键·probe grip-labels同读）；④μ材质单源静动共用（禁任何μ_s≠μ_k比例·破静瞬间mg·sinθ＝μ·N数值连续不跳·坡hold阈值μ=tanθ照旧）。
@@ -420,6 +423,7 @@
     probeHits = 0; weightUniformFired = false; muUniformFired = false;
     clearPulses();
     for (var rk in RS) { if (rk.indexOf('has') !== 0) RS[rk] = false; }   // has*完成度电平重置保留（轮4#8）
+    RS.hasStarted = false;                                   // D24轮19R3例外：重置回「实时静摩擦 --」待开始态（start置true照旧）
     RS.diagram = S.diagram; RS.narr = S.narr; RS.slow = S.slow;
     RS.locked = S.locked; RS.upright = S.upright;
     RS.muSlope = S.mu.slope; RS.muFlat = S.mu.flat; RS.muBed = S.muBed;
@@ -1103,20 +1107,29 @@
   /* D6②→D21轮16#1：读数面板＝速度/拉力两行＋摩擦组（组头/条A/条B三行）；固定左上天空reserved rect（禁漂移·禁压路面·全中文禁字母主标签）；
      旧加速度/支持力/独立摩擦力三显示行已删（内部a/N计算零改：a仍供甩码判据/曲线·N仍供f_max）；
      拉力行＝S.pull.F单源（engage破静瞬间μ_s·N峰值PEAK_T→稳态μ_k·N·coast/未挂钩=0·琥珀色照力示意图拉力同token） */
-  /* D21轮16#2#3#5单源→D22轮17#8静/动两全：摩擦组读数（drawReadout 与 probe grip-labels 同读）——
-     滑杆＝μ_s材质单源；持住态(|v|≤V_EPS)：f＝m·g·|sinθ|（静摩擦实时自调节值·与μ无关·水平持住sinθ=0→0）·标签「静摩擦」；
+  /* D21轮16#2#3#5单源→D22轮17#8静/动两全→D24轮19R3 pre-start待命态：摩擦组读数（drawReadout 与 probe grip-labels/grip-prestart 同读）——
+     滑杆＝μ_s材质单源；未开始(!RS.hasStarted·初始/重置后)：条A标签「实时静摩擦」值'--'空bar（barFrac=0·条B天花板照旧数值）；
+     持住态(|v|≤V_EPS)：f＝m·g·|sinθ|（静摩擦实时自调节值·与μ无关·水平持住sinθ=0→0）·标签「实时静摩擦」；
      滑动态：f＝μ_s/K_STATIC·N·标签「滑动摩擦」；天花板 f_max＝μ_s·N（muEffAt单源·含倒置+0.6/抱死+0.35）·标签「最大静摩擦」；
      hold阈值μ_s=tanθ零改（physicsSub驻停判据）；破静边沿 f 自 mgsinθ(=μ_s·N阈) 掉格到 μ_s/1.1·N 可见；
-     ratio＝f/f_max（条A填充·滑动态=1/1.1）；状态标签逐帧自held派生＝破静/停滑边沿即时切换 */
+     valueText/barFrac＝条A值文本/填充单源（drawReadout valueText优先于数值格式化）；状态标签逐帧自held派生＝破静/停滑边沿即时切换 */
   function gripReadout() {
     var car = S.car, m = carMass(), th = GEOM.at(car.sp).theta;
     var N = m * G * Math.cos(th), fmax = muEffAt(car.sp) * N;
     var held = Math.abs(car.v) <= V_EPS;
     var f = held ? m * G * Math.abs(Math.sin(th)) : fmax / K_STATIC;
+    var ratio = fmax > 1e-6 ? clamp(f / fmax, 0, 1) : 0;
+    if (!RS.hasStarted) {                                // D24轮19R3：未开始＝「实时静摩擦」待命读数'--'（空bar·条B最大静摩擦照常）
+      return {
+        f: f, fmax: fmax, held: held,
+        stateLabel: '实时静摩擦', maxLabel: '最大静摩擦',
+        valueText: '--', barFrac: 0, ratio: 0
+      };
+    }
     return {
       f: f, fmax: fmax, held: held,
-      stateLabel: held ? '静摩擦' : '滑动摩擦', maxLabel: '最大静摩擦',
-      ratio: fmax > 1e-6 ? clamp(f / fmax, 0, 1) : 0
+      stateLabel: held ? '实时静摩擦' : '滑动摩擦', maxLabel: '最大静摩擦',
+      valueText: f.toFixed(1) + ' 牛', barFrac: ratio, ratio: ratio
     };
   }
   /* 摩擦条：底轨浅灰＋填充段(ratio·col)＋描边；条宽/排版自面板r单源（D21轮16#4：轮15绿色段已删） */
@@ -1143,8 +1156,8 @@
     txt('摩擦力', r.x + 10, r.y + 66, 11, '#64748b', 'left', '700');
     var barX = r.x + 66, barW = r.w - 66 - 50, barH = 10;
     txt(g.stateLabel, r.x + 10, r.y + 86, 11, COL.fric, 'left', '700');
-    txt(g.f.toFixed(1) + ' 牛', r.x + r.w - 10, r.y + 86, 11, COL.fric, 'right', '700');
-    drawGripBar(barX, r.y + 81, barW, barH, g.ratio, COL.fric);
+    txt(g.valueText, r.x + r.w - 10, r.y + 86, 11, COL.fric, 'right', '700');   // D24轮19R3：条A值文本＝gripReadout.valueText单源（未开始'--'不带牛）
+    drawGripBar(barX, r.y + 81, barW, barH, g.barFrac, COL.fric);
     txt(g.maxLabel, r.x + 10, r.y + 108, 11, '#1e293b', 'left', '700');
     txt(g.fmax.toFixed(1) + ' 牛', r.x + r.w - 10, r.y + 108, 11, '#1e293b', 'right', '700');
     drawGripBar(barX, r.y + 103, barW, barH, 1, 'rgba(234,88,12,.35)');
@@ -1619,7 +1632,7 @@
       setHUi: function (px) { S.hPx = clamp(px, 0, L.hMax); RS.hPx = S.hPx; var el = document.getElementById('rng-h'); if (el) el.value = String(S.hPx); var ro = document.getElementById('ro-h'); if (ro) ro.textContent = String(S.hPx); rebuildGeom(); syncHSlot(); },   // D13轮8#1：滑杆同路setH（probe h-anchor DOM两态断言用）；D18轮13#2值盒纯数值
       muEffAt: muEffAt,                                           // 轮7#6：μ_eff单源（倒置+0.6/抱死+0.35·clamp≤1.5·lockSoft抓力限）
       kStatic: function () { return K_STATIC; },                  // D22轮17#8：静/动比单源（probe读数断言同步1.1）
-      gripReadout: gripReadout,                                   // D21轮16#6：摩擦组单源（f/fmax/held/stateLabel/maxLabel/ratio·probe grip-labels同读drawReadout公式）
+      gripReadout: gripReadout,                                   // D21轮16#6→D24轮19R3：摩擦组单源（f/fmax/held/stateLabel/maxLabel/valueText/barFrac/ratio·probe grip-labels/grip-prestart同读drawReadout公式）
       probeAdd: function (sp) { S.probes.push({ sp: sp, v: 0, hold: false, passed: false, free: false, fx: 0, fy: 0 }); return S.probes.length - 1; },
       probeMove: function (i, sp) { if (S.probes[i]) { S.probes[i].sp = sp; S.probes[i].free = false; } },
       probeRemove: function (i) { S.probes.splice(i, 1); },

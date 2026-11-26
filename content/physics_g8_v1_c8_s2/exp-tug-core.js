@@ -11,6 +11,7 @@
  * 摆放契约（D23轮18·人物渲染sprite）：人物握点落绳锚（grip分数单源 PROPS.C8_GRIP·蓝队dir=-1镜像）；绳＝rope_marker opt.via
  *   平滑polyline穿过每人握点世界位＋绳结（成人/儿童握高不同→绳微起伏自然）；绘制序=绳先人后（手盖绳=握持感）；
  *   人物＝渲染sprite（服装队色烘焙PNG·程序化绘制/tint/mask已废）；身高单源＝成人画布高×0.34、儿童＝成人×0.62。
+ * D24轮19：拖拽冻屏修复（drawDrag兼容池示例p=null＋tick draw包try/catch保rAF循环）；空锚位可见标记drawAnchors（idle/over态·x=anchorXs单源）。
  * 器材库冻结：person_adult/person_child_c8/rope_marker/stop_block/ForceOverlay/ConfettiBurst 全走 PROPS/共享件调用，禁私画器材。
  * UI：全 ui.css token＋c7 DOM 基线；控制栏单行（剪绳/合成冻结仅开赛后出现）；标题禁章节号；
  *   实心地面（土黄实心体＋草绿薄带·蔡总12:03禁一条线）；顶中纯文本合力行只在变化时写 DOM（PhET 笔记#10）。
@@ -326,7 +327,8 @@
     var left = scaled;
     while (left > 1e-9) { var h = Math.min(SUB, left); ch = step(h) || ch; left -= h; }
     if (S.race === 'run' || S.fx.length || S.drag || S.frozen || ch) dirty = true;
-    if (dirty) { dirty = false; draw(); }
+    /* D24轮19R1防御：draw异常不得杀rAF循环（requestAnimationFrame在其后＝旧路径一抛全冻）——catch内console.error如实报＋dirty=true下帧重画，禁吞错静默 */
+    if (dirty) { dirty = false; try { draw(); } catch (e) { console.error('[exp-tug] draw异常（rAF循环保活）', e); dirty = true; } }
     requestAnimationFrame(tick);
   }
 
@@ -419,6 +421,27 @@
       personH: L.childH, personW: L.personW
     });
   }
+  /* D24轮19R2：idle/over态空锚位可见标记——每边4锚：地面浅灰椭圆footprint(w=personW×0.5·h≈6px)＋绳握高处小环扣(team色低饱和描边环r≈5px)；
+     occupied槽不画（人已站）；中段清场区anchorXs本身零锚＝零标记；run态隐；x=anchorXs(team)[i]单源禁另算 */
+  function drawAnchors() {
+    if (S.race === 'run') return;
+    ['red', 'blue'].forEach(function (tm) {
+      var used = {}; ropePeople(tm).forEach(function (p) { used[p.slot] = 1; });
+      var ax = anchorXs(tm);
+      var gy = handY({ kind: 'adult', dy: 0 });        // 绳握高处＝成人握点世界y（handY单源派生·=L.ropeY）
+      var fw = personW(tm, { kind: 'adult' }) * 0.5;   // footprint宽＝personW×0.5（sprite宽单源）
+      ctx.save();
+      for (var i = 0; i < ax.length; i++) {
+        if (used[i]) continue;
+        ctx.fillStyle = 'rgba(120,120,120,.30)';
+        ctx.beginPath(); ctx.ellipse(ax[i], L.groundY - 2, fw / 2, 3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = tm === 'red' ? 'rgba(220,38,38,.45)' : 'rgba(37,99,235,.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ax[i], gy, 5, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
   function poseOf(tm, p) {
     if (p.place !== 'rope') return 'idle';
     if (S.race === 'run' && !S.frozen && !S.cut.on) {
@@ -446,8 +469,9 @@
   }
   function drawDrag() {
     var d = S.drag; if (!d) return;
-    var fn = d.p.kind === 'adult' ? PROPS.person_adult : PROPS.person_child_c8;
-    fn(ctx, d.x, d.y, { pose: 'pull', team: d.team, dir: d.team === 'red' ? 1 : -1, h: personH(d.p), t: S.t });
+    var kind = (d.p || d).kind;   // D24轮19R1：拖池示例时p=null→kind自drag记录取（＝d.p?d.p的kind:d的kind·旧首行直取对null抛TypeError杀rAF循环→画布永冻）
+    var fn = kind === 'adult' ? PROPS.person_adult : PROPS.person_child_c8;
+    fn(ctx, d.x, d.y, { pose: 'pull', team: d.team, dir: d.team === 'red' ? 1 : -1, h: personH({ kind: kind }), t: S.t });
   }
   function drawFx() {
     S.fx.forEach(function (f) {
@@ -672,6 +696,7 @@
     ctx.clearRect(0, 0, W, H);
     drawGround();
     drawRope();                     // 绳先
+    drawAnchors();                  // D24轮19R2：空锚位可见标记（idle/over态·人前画）
     drawTeam('red'); drawTeam('blue');   // 人后（手盖绳=握持感）
     drawPools();
     drawDrag();
@@ -997,6 +1022,10 @@
       return out;
     },
     ropeGeom: function () { return S.ropeRet; },
-    drawOnce: function () { draw(); }
+    drawOnce: function () { draw(); },
+    /* D24轮19探针接口：锚位/锚标绘制/池示例矩形单源（probe drag-rAF落子＋锚标断言用·禁探针另算布局） */
+    anchorXs: anchorXs,
+    drawAnchors: drawAnchors,
+    poolSampleRects: function (tm) { return poolSampleRects(tm === 'red' ? L.poolRed : L.poolBlue); }
   };
 })();

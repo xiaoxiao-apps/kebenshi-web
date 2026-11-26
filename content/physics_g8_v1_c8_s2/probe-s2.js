@@ -1,6 +1,7 @@
 /* content/physics_g8_v1_c8_s2/probe-s2.js — C8-D3 探针电池骨架（?probe=1 自动跑；无头 __exp2.step 推进＋RS 边沿计数断言）
    任务书 D5：双视口＋长窗口（相持→滑移边沿/剪绳边沿/冻结边沿）；骨架随 D3 同步建，case 断言先跑通结构。
    核心不变量：轻绳张力 T 两端恒等（未剪断时由两队运动方程分别反解必相等）；grip对齐（绳polyline穿过每人握点±2px·D23轮18渲染sprite）。
+   D24 轮19：新增 case8 drag-drop-raf（合成PointerEvent序列拖池adult示例落红边绳＋rAF存活＝S.t两帧间递增·draw零异常——旧drawDrag对p:null抛TypeError杀rAF循环画布永冻）＋锚标接口断言（drawAnchors存在·anchorXs每边4）；runAll改async（等真rAF帧·800ms超时兜底判负不悬挂）。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -163,7 +164,61 @@
       'pill=' + (r ? (r.x | 0) + ',' + (r.y | 0) : 'null') + ' marker=' + (mk ? (mk.x | 0) + ',' + (mk.y | 0) : 'null'));
   }
 
-  function runAll() {
+  /* ---------- case 8 D24轮19：合成PointerEvent拖池示例落子＋rAF存活（旧drawDrag对p:null抛TypeError→rAF循环被杀→画布永冻"只有声音人物不上台"）＋锚标接口 ---------- */
+  function nextFrames(n) {
+    /* 等n个真rAF帧；800ms超时兜底返'timeout'（rAF已死时case可判负不悬挂） */
+    return new Promise(function (res) {
+      var i = 0, done = false;
+      function fin(v) { if (!done) { done = true; res(v); } }
+      function f() { if (++i >= n) fin('frames'); else requestAnimationFrame(f); }
+      requestAnimationFrame(f);
+      setTimeout(function () { fin('timeout'); }, 800);
+    });
+  }
+  async function caseDragDropRaf(x) {
+    x.reset(); x.drawOnce();
+    /* 锚标断言：idle态绘制函数存在＋anchorXs每边4（x单源禁另算） */
+    var axR = x.anchorXs('red'), axB = x.anchorXs('blue');
+    check('锚标接口（drawAnchors存在·anchorXs每边4）',
+      typeof x.drawAnchors === 'function' && axR.length === 4 && axB.length === 4,
+      'red=' + axR.length + ' blue=' + axB.length);
+    /* 合成PointerEvent序列：pointerdown(池adult示例中心)→真rAF两帧(tick→draw→drawDrag p=null旧崩溃路径)→pointermove(红边绳区锚0)→pointerup */
+    var cv = document.getElementById('scene');
+    var rect = cv.getBoundingClientRect();
+    var sr = x.poolSampleRects('red').adult;
+    var p0 = { x: sr.x, y: sr.y - sr.h * 0.5 };               // 示例命中区内（|Δx|<0.34h·y∈(s.y−1.1h, s.y+8)）
+    var tgt = { x: axR[0], y: x.L.ropeY };                    // 红边绳区＝最内锚·nearRope/ownSide双满足
+    function pev(type, p) {
+      return new PointerEvent(type, { clientX: rect.left + p.x, clientY: rect.top + p.y, pointerId: 7, bubbles: true, cancelable: true });
+    }
+    var drawErrs = [];
+    var origErr = console.error;
+    console.error = function () { drawErrs.push(Array.prototype.join.call(arguments, ' ')); origErr.apply(console, arguments); };
+    var f1, f2, dragStateOk, tAlive = false, dt = 0;
+    try {
+      cv.dispatchEvent(pev('pointerdown', p0));
+      dragStateOk = !!x.S.drag && x.S.drag.p === null && x.S.drag.kind === 'adult' && x.S.drag.from === 'poolSample';
+      f1 = await nextFrames(2);
+      cv.dispatchEvent(pev('pointermove', tgt));
+      await nextFrames(1);
+      cv.dispatchEvent(pev('pointerup', tgt));
+      /* rAF存活：S.t两帧间递增（循环被异常杀则S.t冻结·step内S.t+=dt单源） */
+      var t0 = x.S.t;
+      f2 = await nextFrames(2);
+      dt = x.S.t - t0;
+      tAlive = dt > 0;
+    } finally { console.error = origErr; }
+    var adults = x.S.teams.red.people.filter(function (p) { return p.place === 'rope' && p.kind === 'adult'; });
+    check('拖池示例落子（pointerup后红边绳上含该adult）',
+      adults.length === 1 && adults[0].slot >= 0 && !x.S.drag && dragStateOk,
+      'ropeAdults=' + adults.length + ' dragState=' + dragStateOk);
+    check('rAF存活（S.t两帧间递增·draw零异常）',
+      tAlive && f1 === 'frames' && f2 === 'frames' && drawErrs.length === 0,
+      'ΔS.t=' + dt.toFixed(4) + ' f1=' + f1 + ' f2=' + f2 + ' drawErrs=' + drawErrs.length);
+    x.reset();
+  }
+
+  async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
     console.log('=== probe-s2 开始（' + PULSE_KEYS.length + '脉冲键边沿采样·STEP=' + STEP + 's） ===');
@@ -174,6 +229,7 @@
     caseGripAlign(x);
     caseSwapEquiv(x);
     caseStartPill(x);
+    await caseDragDropRaf(x);
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;
