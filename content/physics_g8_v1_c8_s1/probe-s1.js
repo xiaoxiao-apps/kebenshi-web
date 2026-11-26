@@ -1,7 +1,7 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
-   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）＋D13 轮8（2026-11-25·六项）＋D14 轮9（2026-11-25·五项）＋D15 轮10（2026-11-25·五项）＋D16 轮11（2026-11-25·单项）＋D17 轮12（2026-11-25·三项）＋D18 轮13（2026-11-26·三项）＋D20 轮15（2026-11-26·单项）：
-   D20 轮15：新增 case16 grip-reserve（轮15#3：缓坡H=100持住态μ 0.4→0.8扫掠——实际摩擦f＝m·g·sinθ不变(±1%)·抓力上限f_max＝μ·m·g·cosθ线性涨(±2%)·储备(f_max−f)单调涨·tanθ<0.4真持住前提＋推进0.3s车静止双保——__exp.gripReadout＝drawReadout同公式单源）；
-     抓力储备双色条/中文标签/储备绿着色/clip s1-grip触发＝读代码核+DOM量承载（页面渲染/样式路径）。
+   D1 骨架四case＋D2 加密＋D6 首件轮2（2026-11-24·变更单十项）＋D7 轮3（十项）＋D8 轮4（2026-11-24·十项）＋D10 轮6（2026-11-25·十一项）＋D11 轮7（2026-11-25·八项）＋D13 轮8（2026-11-25·六项）＋D14 轮9（2026-11-25·五项）＋D15 轮10（2026-11-25·五项）＋D16 轮11（2026-11-25·单项）＋D17 轮12（2026-11-25·三项）＋D18 轮13（2026-11-26·三项）＋D20 轮15（2026-11-26·单项）＋D21 轮16（2026-11-26·六项）：
+   D21 轮16：case16 grip-reserve 改 grip-labels（轮16#6：缓坡H=100持住态μ 0.4→0.8扫掠——静摩擦f＝m·g·sinθ不变(±1%)·最大静摩擦f_max＝μ·m·g·cosθ线性涨(±2%)·持住标签=静摩擦/滑动标签=滑动摩擦/天花板标签=最大静摩擦·reserve/reserveRatio键清尽·tanθ<0.4真持住前提＋推进0.3s车静止双保——__exp.gripReadout＝drawReadout同公式单源）；
+     面板删加速度/支持力/旧摩擦力三显示行（内部a/N零改）/摩擦组三行布局/状态切换边沿/clip s1-grip触发＝读代码核+DOM量承载（页面渲染/样式路径）。
    D18 轮13：新增 case14 slope-pull-diff（轮13#1：deg45恒θ坡中段同μ同载·上坡拉(dir=-1)稳态读数−下坡拉(dir=+1)稳态读数≈2·m·g·sinθ(±5%)——
      公式F=μ_k·mgcosθ−dir·mgsinθ的μ项在差中相消＝纯重力分量断言·clamp≥0/θ恒坡段/μ>tanθ三保·0.45s>PEAK_T取动摩擦稳态·__exp.setPull(on,dir)扩参；
      水平θ=0退化μ_k·N零回归＝case5匀速拉边沿照跑＋读代码核承载）；
@@ -497,9 +497,10 @@
     return { ok: ok, detail: note };
   }
 
-  /* ---------- case16 抓力储备（D20轮15#3）：持住态μ 0.4→0.8扫掠——实际摩擦f＝m·g·sinθ不变(±1%)·抓力上限f_max＝μ·m·g·cosθ线性涨(±2%)·储备(f_max−f)单调涨；
-     缓坡H=100 deg45（tanθ<0.4 全档 drive≤holdF 真持住）·车置坡中段·每档重置v=0读 __exp.gripReadout（与drawReadout同公式单源） ---------- */
-  function caseGripReserve(x) {
+  /* ---------- case16 摩擦组标签（D21轮16#6）：持住态μ 0.4→0.8扫掠——静摩擦f＝m·g·sinθ不变(±1%)·最大静摩擦f_max＝μ·m·g·cosθ线性涨(±2%)·持住标签=「静摩擦」；
+     滑动态(v>V_EPS)标签=「滑动摩擦」且f＝μ·N＝fmax（μ单源静动共用·破静连续）·天花板标签恒「最大静摩擦」；reserve/reserveRatio键清尽（轮15第三行全删）；
+     缓坡H=100 deg45（tanθ<0.4 全档 drive≤holdF 真持住）·车置坡中段·每档重置v=0读 __exp.gripReadout（与drawReadout同公式单源·三新标签在位/旧行不在DOM量承载） ---------- */
+  function caseGripLabels(x) {
     x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false);
     x.setH(100, 'deg45'); x.setWeights(1);
     var split = x.split();
@@ -511,11 +512,12 @@
     x.setMu(0.40, 0.40); x.S.car.v = 0; x.S.car.a = 0; x.step(0.30);
     var heldStill = Math.abs(x.S.car.v) <= 1e-6;
     var fExpect = m * Gv * Math.abs(Math.sin(th));
-    var mus = [0.40, 0.50, 0.60, 0.70, 0.80], fs = [], fms = [], rs = [];
+    var mus = [0.40, 0.50, 0.60, 0.70, 0.80], fs = [], fms = [], heldLblOk = true;
     for (var i = 0; i < mus.length; i++) {
       x.setMu(mus[i], mus[i]); x.S.car.v = 0; x.S.car.a = 0;       // 持住态（每档重置静止·读公式）
       var g = x.gripReadout();
-      fs.push(g.f); fms.push(g.fmax); rs.push(g.reserve);
+      fs.push(g.f); fms.push(g.fmax);
+      if (g.stateLabel !== '静摩擦' || g.maxLabel !== '最大静摩擦') heldLblOk = false;
     }
     var fDev = 0; for (i = 0; i < fs.length; i++) fDev = Math.max(fDev, Math.abs(fs[i] - fExpect) / fExpect);
     var fOk = fDev <= 0.01;
@@ -524,15 +526,19 @@
       var want = mus[i] * m * Gv * Math.cos(th), dv = Math.abs(fms[i] - want) / want;
       linDev = Math.max(linDev, dv); if (dv > 0.02) linOk = false;
     }
-    var monoOk = true; for (i = 1; i < rs.length; i++) if (!(rs[i] > rs[i - 1] + 1e-9)) monoOk = false;
+    /* 滑动态边沿：v>V_EPS → 标签切「滑动摩擦」·f＝μ·N＝fmax；旧reserve/reserveRatio键清尽 */
+    x.setMu(0.50, 0.50); x.S.car.v = 0.5;
+    var gs = x.gripReadout();
+    var slideOk = gs.stateLabel === '滑动摩擦' && gs.maxLabel === '最大静摩擦' && Math.abs(gs.f - gs.fmax) < 1e-9;
+    var cleanOk = !('reserve' in gs) && !('reserveRatio' in gs);
     var preOk = tanTh < 0.40 && heldStill;
     var fx = function (a) { return a.map(function (v) { return v.toFixed(2); }).join('/'); };
     return {
-      ok: preOk && fOk && linOk && monoOk,
+      ok: preOk && fOk && linOk && heldLblOk && slideOk && cleanOk,
       detail: 'θ=' + (th * 180 / Math.PI).toFixed(1) + '° tanθ=' + tanTh.toFixed(3) + '(须<0.4) 持住静止=' + heldStill +
         ' m=' + m + 'kg f恒=' + fx(fs) + '(偏差' + (fDev * 100).toFixed(2) + '%≤1%)' +
         ' fmax=' + fx(fms) + '(线性偏差' + (linDev * 100).toFixed(2) + '%≤2%)' +
-        ' 储备=' + fx(rs) + '(单调涨=' + monoOk + ')'
+        ' 持住标签静摩擦=' + heldLblOk + ' 滑动标签切换=' + slideOk + ' reserve键清尽=' + cleanOk
     };
   }
 
@@ -558,7 +564,7 @@
       { id: 'weight-column-recv', name: '砝码堆叠柱接收区（D17轮12#1：落点堆顶+50px→count+1·柱外拒·bbox并集仍收）', fn: caseWeightColumnRecv },
       { id: 'slope-pull-diff', name: '坡道拉车上下坡读数差≈2mgsinθ±5%（D18轮13#1：μ项相消纯重力分量断言）', fn: caseSlopePullDiff },
       { id: 'panel-top-align', name: '数据框/曲线框顶齐平≤1px（D18轮13#3：PANEL_TOP单源·窄屏避dock推导）', fn: casePanelTopAlign },
-      { id: 'grip-reserve', name: '抓力储备持住态μ扫掠（D20轮15#3：f＝mgsinθ不变±1%·fmax＝μmgcosθ线性±2%·储备单调涨）', fn: caseGripReserve }
+      { id: 'grip-labels', name: '摩擦组标签持住μ扫掠（D21轮16#6：f＝mgsinθ不变±1%·fmax＝μmgcosθ线性±2%·静摩擦/滑动摩擦/最大静摩擦标签切换·reserve键清尽）', fn: caseGripLabels }
     ],
     run: function () {
       var x = window.__exp;
