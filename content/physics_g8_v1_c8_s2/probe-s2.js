@@ -5,6 +5,7 @@
    D25 轮20：case8 锚标断言改「绳锚同语言」（D24锚标函数废→rope_marker mounts.grips＝anchors 两队8锚·y=ropeY）＋落子改拳心磁吸逆解 ghostFootForFist；
    新增 case9 僵持8秒平局（over/draw/RS同步）、case10 再赛＝软重置（人员/μ/复选保留→idle→再开）、case11 力层解耦（FO_IDS 在册清单：力图示只mg/N·l1..l4各画自己·取消只撤自己）。
    D26 轮21：case11 删 l4 层断言改「无 l4*＋chk-num/chk-l4 元素不存在」（项⑦删数值框/人拉绳层）；新增 case12 等效互换单边真替换（项⑩：T1 红3孩→1成人·T/net守恒·两边同满足只红变·不满足横幅提示无变化）。
+   D27 轮22：case12 扩展 T1 泛化——红4孩+蓝1成人→swap→红=1成人+1小孩（保留槽号最小者·拉力160/质量120守恒·T/net不变·蓝零动）；「两边同满足」子case改红4孩+蓝3孩→只红变。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -301,7 +302,7 @@
     x.reset();
   }
 
-  /* ---------- case 12 D26轮21项⑩：等效互换(a) 单边真替换（T1 红3孩→1成人·拉力/质量守恒→T/net 不变；两边同满足只红变；不满足→横幅提示无变化） ---------- */
+  /* ---------- case 12 D26轮21项⑩＋D27轮22项①：等效互换(a) 单边真替换（T1 红3孩→1成人·T1泛化红4孩→1成人+1小孩（保留槽号最小者）·拉力/质量守恒→T/net 不变；两边同满足只红变；不满足→横幅提示无变化） ---------- */
   function caseSwapSingleSide(x) {
     function counts(tm) { var c = { child: 0, adult: 0 }; x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') c[p.kind]++; }); return c; }
     function pull(tm) { var f = 0; x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') f += (p.kind === 'adult' ? 120 : 40); }); return f; }
@@ -317,14 +318,29 @@
     var okT1 = cR.child === 0 && cR.adult === 1 && pull('red') === pR0 && mass('red') === mR0
       && Math.abs(x.S.T - T0) < 1 && Math.abs(x.S.net - net0) < 1
       && cB.adult === cB0.adult && cB.child === cB0.child;
-    /* 两边同满足（红3孩+蓝3孩）→ 只红变（红优先）·蓝保持3孩 */
+    /* D27轮22项①T1泛化：红4孩（槽0..3）+蓝1成人 → swap → 槽号最大3孩回池：红=1成人+1小孩（保留槽号最小者slot0·成人takeSlot最近空锚slot1连片）·拉力160/质量120守恒→T/net 不变·蓝零动 */
     x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
-    x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child');
+    x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child');
+    x.addPerson('blue', 'adult');
+    x.start(); x.step(0.3);
+    var pR1 = pull('red'), mR1 = mass('red'), T1 = x.S.T, net1 = x.S.net, cB1 = counts('blue');
+    x.swap(); x.step(0.05);
+    var cR4 = counts('red'), cB4 = counts('blue');
+    var ropeR4 = x.S.teams.red.people.filter(function (p) { return p.place === 'rope'; });
+    var kidR4 = ropeR4.filter(function (p) { return p.kind === 'child'; })[0];
+    var adR4 = ropeR4.filter(function (p) { return p.kind === 'adult'; })[0];
+    var okT1gen = cR4.adult === 1 && cR4.child === 1 && !!kidR4 && kidR4.slot === 0 && !!adR4 && adR4.slot === 1
+      && pR1 === 160 && mR1 === 120 && pull('red') === pR1 && mass('red') === mR1
+      && Math.abs(x.S.T - T1) < 1 && Math.abs(x.S.net - net1) < 1
+      && cB4.adult === cB1.adult && cB4.child === cB1.child;
+    /* 两边同满足（D27：红4孩+蓝3孩）→ 只红变（红优先·红=1成人+1小孩）·蓝保持3孩 */
+    x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
+    x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child');
     x.addPerson('blue', 'child'); x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
     x.swap();
     var cR2 = counts('red'), cB2 = counts('blue');
-    var okBoth = cR2.adult === 1 && cR2.child === 0 && cB2.child === 3 && cB2.adult === 0;
-    /* 不满足（红2成人+蓝2小孩：两边皆非 child==3 也非 adult==1）→ 无变化＋netline 横幅提示 */
+    var okBoth = cR2.adult === 1 && cR2.child === 1 && cB2.child === 3 && cB2.adult === 0;
+    /* 不满足（红2成人+蓝2小孩：两边皆非 child>=3&&adult==0 也非 adult==1）→ 无变化＋netline 横幅提示 */
     x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
     x.addPerson('red', 'adult'); x.addPerson('red', 'adult');
     x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
@@ -335,8 +351,8 @@
     var nlAfter = document.getElementById('netline').textContent;
     var okNoOp = cR3.adult === 2 && cR3.child === 0 && cB3.adult === 0 && cB3.child === 2
       && nlAfter !== nlBefore && nlAfter.indexOf('等效互换') === 0;
-    check('等效互换单边真替换（T1红3孩→1成人·T/net守恒·两边同满足只红变·不满足横幅提示无变化）',
-      okT1 && okBoth && okNoOp, 'T1=' + okT1 + ' both=' + okBoth + ' noop=' + okNoOp);
+    check('等效互换单边真替换（T1红3孩→1成人·T1泛化红4孩→1成人+1小孩保留槽号最小者·T/net守恒·两边同满足只红变·不满足横幅提示无变化）',
+      okT1 && okT1gen && okBoth && okNoOp, 'T1=' + okT1 + ' T1gen=' + okT1gen + ' both=' + okBoth + ' noop=' + okNoOp);
     x.reset();
   }
 

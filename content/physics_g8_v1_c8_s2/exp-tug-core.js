@@ -15,6 +15,7 @@
  * D25轮20六项（蔡总16:47拍板＋17:23「僵持改8秒」）：①绳锚同语言（D24锚标函数整段删·绳上握节球只画anchors两队8锚·丝带单飘尾）②手为吸附指示（拖拽幽灵拳心live磁吸空锚·onUp落锚·拳心不近锚静默拒）
  *   ③握点逐队常量＋儿童比例单源childH＝adultH×0.482/0.685≈0.7036（儿童握高＝成人红握高→绳水平共线）④受力分析解耦（chk-l1..l4不再联动开力图示·力图示只管mg/N·dT→l2门/df→l3门·各层只画自己取消只撤自己）
  *   ⑤僵持8秒→平局（winner='draw'·RS.over/win同步·netline「平局·双方力均衡」）⑥再赛＝软重置resetAll(false)（人员/μ/复选保留→idle艺术字回「开始」）。
+ * D27轮22：等效互换T1泛化——触发 child>=3&&adult==0（旧恰3过窄·4孩边也触发）；槽号最大3名小孩回池、其余人slot/dy零动＋池1成人takeSlot最近空锚上绳（与保留小孩连片）；等效不变（3孩≡1成人）。
  * 器材库冻结：person_adult/person_child_c8/rope_marker/stop_block/ForceOverlay/ConfettiBurst 全走 PROPS/共享件调用，禁私画器材。
  * UI：全 ui.css token＋c7 DOM 基线；控制栏单行（剪绳/合成冻结仅开赛后出现）；标题禁章节号；
  *   实心地面（土黄实心体＋草绿薄带·蔡总12:03禁一条线）；顶中纯文本合力行只在变化时写 DOM（PhET 笔记#10）。
@@ -851,7 +852,7 @@
     /* D26轮21项⑩：等效互换——永不 disabled（不满足点击＝netline 横幅提示触发条件＋sfx Click·见 doSwap）；title 恒说明触发条件 */
     var b = document.getElementById('btn-swap'); if (!b) return;
     b.disabled = false;
-    b.title = '等效互换：某边恰3小孩0成人→换1成人上绳；或恰1成人且≤1小孩且本边≥2空锚→换3小孩上绳（成人=3孩等效·红边优先）';
+    b.title = '等效互换：某边≥3小孩0成人→其中3孩换1成人上绳；或恰1成人且≤1小孩且本边≥2空锚→换3小孩上绳（成人=3孩等效·红边优先）';
   }
   function startRace() {
     swapHintUntil = 0;                              // D26轮21项⑩：开赛清除等效互换横幅提示
@@ -909,9 +910,10 @@
   }
   function doSwap() {
     /* D26轮21项⑩：等效互换(a) 单边真替换——触发判据逐边（红=左优先·两边同满足只执行红）：
-       T1 绳上 child==3&&adult==0 → 该边3孩回池＋池1成人上绳（takeSlot最近）；
-       T2 绳上 adult==1&&child<=1&&emptySlots>=2 → 该边绳上成人回池＋池3孩上绳（占3空锚）；
-       同边池↔绳真换组合（修复旧 doSwap 两边回填同组合空操作 bug）；换后 μ/赛果语义不变（成人=3孩等效）；永不 disabled（不满足→横幅提示） */
+       T1 绳上 child>=3&&adult==0（D27轮22项①泛化：4孩边也触发）→ 槽号最大的3名小孩（最外3）回池、
+       其余人 slot/dy 零动＋池1成人上绳（takeSlot最近空锚→与保留小孩连片）；等效不变（3孩≡1成人：PULL/MASS单源）；
+       T2 绳上 adult==1&&child<=1&&emptySlots>=2 → 该边绳上成人回池＋池3孩上绳（占3空锚）＝T1逆·零改；
+       同边池↔绳真换组合；换后 μ/赛果语义不变（成人=3孩等效）；永不 disabled（不满足→横幅提示） */
     function findCand(tm, kind) {
       return S.teams[tm].people.filter(function (p) { return p.place === 'pool' && p.kind === kind; })[0] || null;
     }
@@ -919,17 +921,20 @@
     ['red', 'blue'].forEach(function (tm) {                 // 红=左优先：先命中的边执行（两边同满足只执行红）
       if (side) return;
       var c = teamCounts(tm);
-      if (c.child === 3 && c.adult === 0 && findCand(tm, 'adult')) { side = tm; type = 'T1'; }
+      if (c.child >= 3 && c.adult === 0 && findCand(tm, 'adult')) { side = tm; type = 'T1'; }
       else if (c.adult === 1 && c.child <= 1 && emptySlots(tm).length >= 2 && findCand(tm, 'child')) { side = tm; type = 'T2'; }
     });
     if (!side) {
-      swapHint('等效互换未触发：需某边恰3小孩0成人（换1成人上绳）、或恰1成人且≤1小孩且该边≥2空锚（换3小孩上绳）');
+      swapHint('等效互换未触发：需某边≥3小孩0成人（其中3孩换1成人上绳）、或恰1成人且≤1小孩且该边≥2空锚（换3小孩上绳）');
       sfx('Click'); dirty = true; return;
     }
     if (type === 'T1') {
-      ropePeople(side).forEach(function (p) { p.place = 'pool'; p.slot = -1; p.dy = 0; });   // 该边3孩回池
+      /* D27轮22项①：槽号最大的3名小孩回池（slot0=最内·index越大越外=anchorXs单源）；其余人（含保留小孩）slot/dy零动 */
+      ropePeople(side).filter(function (p) { return p.kind === 'child'; })
+        .sort(function (a, b) { return b.slot - a.slot; }).slice(0, 3)
+        .forEach(function (p) { p.place = 'pool'; p.slot = -1; p.dy = 0; });
       var ad = findCand(side, 'adult'), s1 = takeSlot(side, L.cx);
-      if (ad && s1 >= 0) { ad.place = 'rope'; ad.slot = s1; ad.dy = 0; }                     // 池1成人上绳（takeSlot最近）
+      if (ad && s1 >= 0) { ad.place = 'rope'; ad.slot = s1; ad.dy = 0; }                     // 池1成人上绳（takeSlot最近空锚→与保留小孩连片）
     } else {
       ropePeople(side).forEach(function (p) { if (p.kind === 'adult') { p.place = 'pool'; p.slot = -1; p.dy = 0; } });   // 该边绳上成人回池
       for (var i = 0; i < 3; i++) {
