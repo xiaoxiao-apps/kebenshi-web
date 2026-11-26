@@ -27,8 +27,8 @@
   var PX_M = 40;                             // 物理米→画布px（积分位移用）
   var SUB = 1 / 240;                         // 子步长 s
   var DISP = 50;                             // ForceOverlay 标尺 1cm=50N（magN 传 F/DISP）
-  var CAP = { child: 4, adult: 3 };          // 每边绳上人数上限
-  var POOL = { child: 4, adult: 2 };         // 每边人物池库存
+  var SIDE_SLOTS = 4;                        // item1：每边4锚＝每边人数上限（与item3同源）
+  var POOL = { child: 4, adult: 2 };         // 每边人物池库存（示例拖源背后库存）
   var COL = {
     red: '#dc2626', blue: '#2563eb',         // 队色（=衣裤tint同色·物理量编码）
     tension: '#d97706',                      // 张力=琥珀（块3编码色）
@@ -58,7 +58,7 @@
     L.childH = L.adultH * 2 / 3;                           // h_child=2/3 h_adult → 手高恒等（GRIP_Y_FRAC 0.52/0.78·禁取整防对齐漂移）
     L.ropeY = L.groundY - PROPS.GRIP_Y_FRAC_ADULT * L.adultH;   // mounts.hands.y==ropeY 契约（浮点恒等）
     L.personW = Math.round(L.childH * 0.32);
-    L.ropeLen = clamp(Math.round(W * 0.60), 240, Math.max(240, W - 60));
+    L.ropeLen = clamp(Math.round(W * 0.90), 240, Math.max(240, W - 8));   // item1：绳×1.5铺满画布宽
     L.cx = Math.round(W / 2);
     L.winThresh = Math.round(W * 0.14);                      // 红丝带结过阈值判胜
     var pw = clamp(Math.round(W * 0.17), 140, 260), ph = Math.round(L.adultH * 0.56) + 22;
@@ -69,7 +69,7 @@
 
   /* ===== 状态 ===== */
   var pidSeq = 0;
-  function mkPerson(kind) { return { id: ++pidSeq, kind: kind, place: 'pool', dy: 0 }; }
+  function mkPerson(kind) { return { id: ++pidSeq, kind: kind, place: 'pool', dy: 0, slot: -1 }; }
   function newTeams() {
     function side() {
       var people = [];
@@ -133,17 +133,36 @@
 
   /* ===== 人物世界位（grip 吸附＋手落绳上契约） ===== */
   function personH(p) { return p.kind === 'adult' ? L.adultH : L.childH; }
-  function gripIndexFor(team, i) {
-    var grips = (S.ropeRet && S.ropeRet.mounts && S.ropeRet.mounts.grips) || [];
-    var nG = grips.length; if (!nG) return -1;
-    var mid = Math.floor((nG - 1) / 2);
-    return team === 'red' ? mid - 1 - i : mid + 1 + i;      // 中区留丝带结，两队自中心向外排
+  function anchorXs(team) {
+    /* item1：每边4锚均布外段；绳结±12%绳长＝清场禁锚区；index0＝最内（近结） */
+    var ends = ropeEnds();
+    var knot = L.cx + S.s;
+    var clear = L.ropeLen * 0.12;
+    var a, b;
+    if (team === 'red') { a = ends[0].x; b = knot - clear; }
+    else { a = knot + clear; b = ends[1].x; }
+    var out = [];
+    for (var i = 0; i < SIDE_SLOTS; i++) {
+      var t = (team === 'red') ? (SIDE_SLOTS - 1 - i + 0.5) / SIDE_SLOTS : (i + 0.5) / SIDE_SLOTS;
+      out.push(a + (b - a) * t);
+    }
+    return out;
   }
-  function personPos(team, p, i) {
-    var grips = (S.ropeRet && S.ropeRet.mounts && S.ropeRet.mounts.grips) || [];
-    var k = gripIndexFor(team, i);
-    var gp = grips[clamp(k, 0, grips.length - 1)] || { x: L.cx, y: L.ropeY };
-    return { x: gp.x, y: L.groundY + p.dy };                 // 脚落地；dy=Q7 上下微拖偏移
+  function personPos(team, p) {
+    var ax = anchorXs(team);
+    var k = clamp(p.slot, 0, SIDE_SLOTS - 1);
+    return { x: ax[k], y: L.groundY + p.dy };                 // 脚落地站锚位；dy=Q7 上下微拖偏移
+  }
+  function emptySlots(team) {
+    var used = {}; ropePeople(team).forEach(function (p) { used[p.slot] = 1; });
+    var out = []; for (var i = 0; i < SIDE_SLOTS; i++) if (!used[i]) out.push(i);
+    return out;
+  }
+  function takeSlot(team, x) {
+    var es = emptySlots(team); if (!es.length) return -1;
+    var ax = anchorXs(team), best = -1, bd = 1e9;
+    es.forEach(function (s) { var d = Math.abs(ax[s] - x); if (d < bd) { bd = d; best = s; } });
+    return best;
   }
   function handY(p) {                                        // mounts.hands.y 世界值（=y−GRIP_Y_FRAC×h）
     var fr = p.kind === 'adult' ? PROPS.GRIP_Y_FRAC_ADULT : PROPS.GRIP_Y_FRAC_CHILD;
@@ -274,7 +293,7 @@
     var rp = ropePeople(team);
     if (!rp.length) return team === 'red' ? L.cx - L.ropeLen * 0.3 : L.cx + L.ropeLen * 0.3;
     var x = 0, n = 0;
-    rp.forEach(function (p, i) { var q = personPos(team, p, i); x += q.x; n++; });
+    rp.forEach(function (p) { var q = personPos(team, p); x += q.x; n++; });
     return n ? x / n : L.cx;
   }
   var lastUserT = 0;
@@ -343,25 +362,24 @@
     ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
     ctx.beginPath(); ctx.moveTo(L.cx, L.groundY + 2); ctx.lineTo(L.cx, L.groundY + 16); ctx.stroke(); ctx.setLineDash([]);
   }
+  function poolSampleRects(r) {
+    var h = L.childH * L.poolScale, yBase = r.y + r.h - 6;
+    return {
+      child: { x: r.x + r.w * 0.30, y: yBase, h: h },
+      adult: { x: r.x + r.w * 0.70, y: yBase, h: L.adultH * L.poolScale }
+    };
+  }
   function drawPools() {
     [['red', L.poolRed], ['blue', L.poolBlue]].forEach(function (pr) {
       var tm = pr[0], r = pr[1];
       ctx.save();
       ctx.fillStyle = 'rgba(255,255,255,.92)'; rr(r.x, r.y, r.w, r.h, 12); ctx.fill();
       ctx.strokeStyle = tm === 'red' ? COL.red : COL.blue; ctx.lineWidth = 2; rr(r.x, r.y, r.w, r.h, 12); ctx.stroke();
-      var c = teamCounts(tm);
-      ctx.fillStyle = COL.sub; ctx.font = '600 11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText((tm === 'red' ? '红队' : '蓝队') + '人物池 · 绳上 孩' + c.child + '/' + CAP.child + ' 成' + c.adult + '/' + CAP.adult, r.x + 8, r.y + 5);
-      /* 池内 idle 人物（不持绳·微呼吸） */
-      var pool = S.teams[tm].people.filter(function (p) { return p.place === 'pool'; });
-      var h = L.childH * L.poolScale, gapx = h * 0.42, x0 = r.x + 14, yBase = r.y + r.h - 6;
-      pool.forEach(function (p, i) {
-        var ph = personH(p) * L.poolScale;
-        var px = x0 + i * gapx + ph * 0.16;
-        if (px > r.x + r.w - 10) return;
-        var fn = p.kind === 'adult' ? PROPS.person_adult : PROPS.person_child_c8;
-        fn(ctx, px, yBase, { pose: 'idle', team: tm, pantsTint: true, dir: tm === 'red' ? 1 : -1, h: ph, t: S.t + p.id });
-      });
+      /* item3：每队面板一小孩＋一大人示例拖源（零数字·计数文字已删） */
+      var sr = poolSampleRects(r);
+      var ropeD = PROPS.C8_ROPE_K.dFrac * L.childH;              // D22轮17#5：拳眼通道高＝绳径单源（握绳姿）
+      PROPS.person_child_c8(ctx, sr.child.x, sr.child.y, { pose: 'idle', team: tm, dir: tm === 'red' ? 1 : -1, h: sr.child.h, t: S.t });
+      PROPS.person_adult(ctx, sr.adult.x, sr.adult.y, { pose: 'idle', team: tm, dir: tm === 'red' ? 1 : -1, h: sr.adult.h, t: S.t + 1, ropeD: ropeD });
       ctx.restore();
     });
   }
@@ -395,10 +413,10 @@
   function drawTeam(tm) {
     var rp = ropePeople(tm);
     var dir = tm === 'red' ? 1 : -1;      // D19轮14#1：手/脸朝绳结（场内）身体后仰场外——红队sprite原生脸右抓绳仰左(dir=1)、蓝队镜像(dir=-1)
-    rp.forEach(function (p, i) {
-      var q = personPos(tm, p, i);
+    rp.forEach(function (p) {
+      var q = personPos(tm, p);
       var fn = p.kind === 'adult' ? PROPS.person_adult : PROPS.person_child_c8;
-      fn(ctx, q.x, q.y, { pose: poseOf(tm, p), team: tm, pantsTint: true, dir: dir, h: personH(p), t: S.t + p.id });
+      fn(ctx, q.x, q.y, { pose: poseOf(tm, p), team: tm, dir: dir, h: personH(p), t: S.t + p.id, ropeD: PROPS.C8_ROPE_K.dFrac * L.childH });   // D22轮17#5绳径单源＝拳眼通道
     });
     /* 质量标注（复选面板·质量） */
     if (S.chk.mass && rp.length) {
@@ -411,7 +429,7 @@
   function drawDrag() {
     var d = S.drag; if (!d) return;
     var fn = d.p.kind === 'adult' ? PROPS.person_adult : PROPS.person_child_c8;
-    fn(ctx, d.x, d.y, { pose: 'pull', team: d.team, pantsTint: true, dir: d.team === 'red' ? 1 : -1, h: personH(d.p), t: S.t });
+    fn(ctx, d.x, d.y, { pose: 'pull', team: d.team, dir: d.team === 'red' ? 1 : -1, h: personH(d.p), t: S.t, ropeD: PROPS.C8_ROPE_K.dFrac * L.childH });
   }
   function drawFx() {
     S.fx.forEach(function (f) {
@@ -425,6 +443,24 @@
       ctx.save(); ctx.fillStyle = COL.fric; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('摩擦=动力', ax, ay + 18); ctx.restore();
     }
+  }
+  /* item6 摩擦动力卡：每队 f=μN 浮卡（勾选即画即联动） */
+  function drawDriveCards() {
+    if (!S.chk.drive) return;
+    ['red', 'blue'].forEach(function (tm) {
+      var rp = ropePeople(tm); if (!rp.length) return;
+      var f = tm === 'red' ? S.fRed : S.fBlue;
+      var ax = teamAnchorX(tm), ay = L.groundY - L.adultH * 1.18;
+      var txt = 'f=μN=' + Math.round(f) + 'N';
+      ctx.save();
+      ctx.font = '700 12px sans-serif';
+      var tw = ctx.measureText(txt).width + 16;
+      ctx.fillStyle = 'rgba(255,255,255,.92)'; rr(ax - tw / 2, ay - 12, tw, 24, 8); ctx.fill();
+      ctx.strokeStyle = COL.fric; ctx.lineWidth = 1.5; rr(ax - tw / 2, ay - 12, tw, 24, 8); ctx.stroke();
+      ctx.fillStyle = COL.fric; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, ax, ay);
+      ctx.restore();
+    });
   }
   function arrow(x0, y0, ux, uy, len, color, lw) {
     var x1 = x0 + ux * len, y1 = y0 + uy * len, hd = Math.max(7, Math.min(14, len * 0.3));
@@ -452,8 +488,8 @@
       if (k < 0.55) {
         /* 阶段1：各人箭头沿直线滑向首尾相接链 */
         var q = k / 0.55, acc = 0;
-        rp.forEach(function (p, i) {
-          var pi = personPos(tm, p, i);
+        rp.forEach(function (p) {
+          var pi = personPos(tm, p);
           var fx0 = pi.x, fy0 = L.ropeY - personH(p) * 0.62;   // 原作用点（手上）
           var tx0 = cx0 + dir * (18 + acc), ty0 = cy0;          // 链上目标起点
           acc += PULL[p.kind] * scale;
@@ -486,22 +522,28 @@
     FO_IDS.forEach(function (id) { ForceOverlay.unregister(id); });
     var num = S.chk.num;
     var show = S.diagram;
-    /* 合力大箭头（复选面板·合力：独立于力示意图主开关·PhET 范式） */
-    if (S.chk.net && S.race === 'run' && !S.cut.on && Math.abs(S.net) > 0.5) {
-      var mk = (S.ropeRet && S.ropeRet.marker) || { x: L.cx, y: L.ropeY };
-      var sgn = S.net > 0 ? 1 : -1;
-      foReg('netBig', {
-        point: { x: mk.x, y: mk.y - 26 }, dir: { x: sgn, y: 0 }, magN: Math.abs(S.net) / DISP, maxLen: 130,
-        color: COL.net, label: num ? '合力 ' + Math.abs(Math.round(S.net)) + 'N' : ''
+    /* item6 合力：每队净力箭头(T−f)+值（共享ForceOverlay） */
+    if (S.chk.net && S.race === 'run' && !S.cut.on) {
+      ['red', 'blue'].forEach(function (tm) {
+        var netT = tm === 'red' ? (S.T - S.fRed) : (S.fBlue - S.T);
+        if (Math.abs(netT) < 0.5) return;
+        var ax = teamAnchorX(tm), ay = L.ropeY - L.adultH * 0.98;
+        foReg('net-' + tm, {
+          point: { x: ax, y: ay }, dir: { x: netT > 0 ? 1 : -1, y: 0 }, magN: Math.abs(netT) / DISP, maxLen: 120,
+          color: COL.net, label: num ? '合力 ' + Math.abs(Math.round(netT)) + 'N' : ''
+        });
       });
     }
     if (!show) return;
     ['red', 'blue'].forEach(function (tm) {
       var rp = ropePeople(tm);
       var dirOut = tm === 'red' ? -1 : 1;
-      rp.forEach(function (p, i) {
-        var q = personPos(tm, p, i);
+      rp.forEach(function (p) {
+        var q = personPos(tm, p);
         var hy = handY(p);
+        /* item6 力图示基线：每人 mg↓/N↑（共享ForceOverlay） */
+        foReg('mg-' + tm + '-' + p.id, { point: { x: q.x, y: q.y - personH(p) * 0.5 }, dir: { x: 0, y: 1 }, magN: MASS[p.kind] * G / DISP, maxLen: 80, color: COL.text, label: num ? 'mg' : '' });
+        foReg('N-' + tm + '-' + p.id, { point: { x: q.x, y: q.y - 2 }, dir: { x: 0, y: -1 }, magN: MASS[p.kind] * G / DISP, maxLen: 80, color: COL.react, label: num ? 'N' : '' });
         /* l1 每人拉力（琥珀·指向本方） */
         if (S.layers.l1) {
           foReg('l1-' + tm + '-' + p.id, {
@@ -510,7 +552,7 @@
           });
         }
         /* l4 人绳相互作用对（首人：人拉绳↔绳拉人·等大反向共线） */
-        if (S.layers.l4 && i === 0 && S.T > 0.5) {
+        if (S.layers.l4 && p.slot === 0 && S.T > 0.5) {
           foReg('l4-' + tm, {
             point: { x: q.x, y: hy - 14 }, dir: { x: dirOut, y: 0 }, magN: S.T / DISP, maxLen: 90,
             color: COL.tension, label: num ? '人拉绳 ' + Math.round(S.T) + 'N' : '',
@@ -518,6 +560,13 @@
           });
         }
       });
+      /* item6 力图示基线：队 T（指向结）/f（摩擦）脚底箭头 */
+      if (rp.length) {
+        var bax = teamAnchorX(tm), bay = L.groundY - 10;
+        if (S.T > 0.5) foReg('dT-' + tm, { point: { x: bax, y: bay - 22 }, dir: { x: -dirOut, y: 0 }, magN: S.T / DISP, maxLen: 100, color: COL.tension, label: num ? 'T=' + Math.round(S.T) + 'N' : '' });
+        var bf = tm === 'red' ? S.fRed : S.fBlue;
+        if (bf > 0.5) foReg('df-' + tm, { point: { x: bax, y: bay }, dir: { x: dirOut, y: 0 }, magN: bf / DISP, maxLen: 100, color: COL.fric, label: num ? 'f=' + Math.round(bf) + 'N' : '' });
+      }
       /* l3 队 T/f/合（队脚底：T指向对方·f指向本方·合=紫） */
       if (S.layers.l3 && rp.length) {
         var ax = teamAnchorX(tm), ay = L.groundY - 10;
@@ -555,25 +604,32 @@
   }
 
   /* ===== D19轮14#3：开始药丸＝绳结正上方浮动 canvas 药丸（场景1车旁钮基线：点击开赛+隐藏·重置复现·控制栏内禁开始钮） ===== */
-  function startPillRect() {
-    var mk = (S.ropeRet && S.ropeRet.marker) || { x: L.cx, y: L.ropeY };
-    var bw = 64, bh = 28;
-    var cx = clamp(mk.x, bw / 2 + 6, W - bw / 2 - 6);
-    var cy = clamp(mk.y - 46, bh / 2 + 6, H - bh / 2 - 6);
+  function startTextRect() {
+    /* item2：热区 generous（天空区大字周围放宽） */
+    var cx = L.cx, cy = Math.round(L.uH * 0.20);
+    var bw = 220, bh = 100;
     return { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh };
   }
-  function drawStartPill() {
+  function drawStartText() {
     if (S.race === 'run') { S._startPill = null; return; }
-    var r = startPillRect();
+    var r = startTextRect();
     S._startPill = r;
+    var cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    var label = S.race === 'over' ? '再赛' : '开始';
+    var fs = Math.round(L.uH * 0.17);
     ctx.save();
-    ctx.shadowColor = 'rgba(20,30,45,.30)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-    ctx.fillStyle = '#2563eb';                                   // ui.css button基蓝同token
-    rr(r.x, r.y, r.w, r.h, 14); ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 ' + fs + 'px "Yuanti SC","YouYuan","PingFang SC",sans-serif';
+    ctx.lineJoin = 'round';
+    /* 投影＋白描边（厚） */
+    ctx.save();
+    ctx.shadowColor = 'rgba(20,30,45,.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+    ctx.lineWidth = fs * 0.24; ctx.strokeStyle = '#ffffff';
+    ctx.strokeText(label, cx, cy);
     ctx.restore();
-    ctx.save();
-    ctx.fillStyle = '#fff'; ctx.font = '700 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(S.race === 'over' ? '再赛' : '开始', r.x + r.w / 2, r.y + r.h / 2 + 1);
+    /* 字身暖红（无背景色无蓝底） */
+    ctx.fillStyle = '#e0492f';
+    ctx.fillText(label, cx, cy);
     ctx.restore();
   }
 
@@ -601,7 +657,8 @@
     drawDrag();
     drawFx();
     drawFreezeMerge();
-    drawStartPill();                  // D19轮14#3：绳结正上方开始药丸（idle/over显·run隐）
+    drawStartText();                  // item2：天空区开始艺术字（idle/over显·run隐）
+    drawDriveCards();                 // item6：摩擦动力卡（每队f=μN浮卡）
     syncOverlay();
     if (window.ForceOverlay) ForceOverlay.draw(ctx, { w: W, h: H });
     syncNetline();
@@ -613,12 +670,10 @@
     [['red', L.poolRed], ['blue', L.poolBlue]].forEach(function (pr) {
       var tm = pr[0], r = pr[1];
       if (p0.x < r.x || p0.x > r.x + r.w || p0.y < r.y || p0.y > r.y + r.h) return;
-      var pool = S.teams[tm].people.filter(function (p) { return p.place === 'pool'; });
-      var h = L.childH * L.poolScale, gapx = h * 0.42, x0 = r.x + 14, yBase = r.y + r.h - 6;
-      pool.forEach(function (p, i) {
-        var ph = personH(p) * L.poolScale;
-        var px = x0 + i * gapx + ph * 0.16;
-        if (Math.abs(p0.x - px) < ph * 0.34 && p0.y > yBase - ph * 1.1) out = { p: p, team: tm, from: 'pool' };
+      var sr = poolSampleRects(r);
+      ['child', 'adult'].forEach(function (kd) {
+        var s = sr[kd];
+        if (Math.abs(p0.x - s.x) < s.h * 0.34 && p0.y > s.y - s.h * 1.1 && p0.y < s.y + 8) out = { kind: kd, team: tm, from: 'poolSample' };
       });
     });
     return out;
@@ -626,16 +681,15 @@
   function hitRope(p0) {
     var out = null;
     ['red', 'blue'].forEach(function (tm) {
-      ropePeople(tm).forEach(function (p, i) {
-        var q = personPos(tm, p, i), h = personH(p);
+      ropePeople(tm).forEach(function (p) {
+        var q = personPos(tm, p), h = personH(p);
         if (Math.abs(p0.x - q.x) < L.personW * 0.9 && p0.y > q.y - h * 1.05 && p0.y < q.y + 12) out = { p: p, team: tm, from: 'rope' };
       });
     });
     return out;
   }
   function canAdd(team, kind) {
-    var c = teamCounts(team);
-    return c[kind] < CAP[kind];
+    return ropePeople(team).length < SIDE_SLOTS;   // item1：每边人数上限4（锚位槽）
   }
   function inRect(p0, r) { return p0.x >= r.x && p0.x <= r.x + r.w && p0.y >= r.y && p0.y <= r.y + r.h; }
   function canvasXY(ev) { var r = cv.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
@@ -645,7 +699,7 @@
     if (S.race === 'run' && Math.abs(S.v) > 2) return;      // 滑行中禁拖（相持中可加人破相持=Q5）
     var hit = hitRope(p0) || hitPool(p0);
     if (!hit) return;
-    S.drag = { p: hit.p, team: hit.team, from: hit.from, x: p0.x, y: p0.y, downY: p0.y };
+    S.drag = { p: hit.p || null, kind: hit.kind || null, team: hit.team, from: hit.from, x: p0.x, y: p0.y, downY: p0.y };
     S.ps.mode = 'drag';
     if (cv.setPointerCapture && ev.pointerId != null) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {} }
     ev.preventDefault(); dirty = true;
@@ -660,13 +714,15 @@
     var d = S.drag, p0 = { x: d.x, y: d.y };
     S.drag = null; S.ps.mode = 'idle';
     var ownPool = d.team === 'red' ? L.poolRed : L.poolBlue;
-    if (inRect(p0, ownPool)) { d.p.place = 'pool'; d.p.dy = 0; sfx('Click'); dirty = true; return; }
-    if (d.from === 'pool') {
-      /* 吸附绳端 grips：落点在本方半区且靠近绳高 → snap */
+    if (d.p && inRect(p0, ownPool)) { d.p.place = 'pool'; d.p.slot = -1; d.p.dy = 0; sfx('Click'); dirty = true; return; }
+    if (d.from === 'poolSample') {
+      /* item3：拖示例=该类型占本边最近空锚；锚满/无库存静默拒（不播音效不提示） */
       var nearRope = Math.abs(p0.y - L.ropeY) < L.adultH * 0.6;
       var ownSide = d.team === 'red' ? p0.x < L.cx + S.s : p0.x > L.cx + S.s;
-      if (nearRope && ownSide && canAdd(d.team, d.p.kind) && !S.cut.on) {
-        d.p.place = 'rope'; d.p.dy = 0; sfx('Match');
+      var slot = takeSlot(d.team, p0.x);
+      var cand = S.teams[d.team].people.filter(function (p) { return p.place === 'pool' && p.kind === d.kind; })[0];
+      if (nearRope && ownSide && slot >= 0 && cand && canAdd(d.team, d.kind) && !S.cut.on) {
+        cand.place = 'rope'; cand.slot = slot; cand.dy = 0; sfx('Match');
         if (RS.stalemate) { RS.stalemate = false; S.stalemateT = 0; }   // Q5 相持中加人破相持
       }
     } else {
@@ -675,7 +731,7 @@
       if (stillNear) {
         d.p.dy = clamp(p0.y - d.downY, -L.adultH * 0.20, L.adultH * 0.06);
       } else {
-        d.p.place = 'pool'; d.p.dy = 0; sfx('Click');
+        d.p.place = 'pool'; d.p.slot = -1; d.p.dy = 0; sfx('Click');
       }
     }
     dirty = true;
@@ -745,8 +801,8 @@
     S.teams.blue.people.forEach(function (p) { p.dy = 0; });
     if (full) {
       /* 人物回池、μ回缺省（组队保留=软重置由 resize 用） */
-      S.teams.red.people.forEach(function (p) { p.place = 'pool'; });
-      S.teams.blue.people.forEach(function (p) { p.place = 'pool'; });
+      S.teams.red.people.forEach(function (p) { p.place = 'pool'; p.slot = -1; });
+      S.teams.blue.people.forEach(function (p) { p.place = 'pool'; p.slot = -1; });
       S.teams.red.mu = MU_DEF; S.teams.blue.mu = MU_DEF;
       var rr2 = document.getElementById('rng-mu-red'), rb = document.getElementById('rng-mu-blue');
       if (rr2) rr2.value = MU_DEF; if (rb) rb.value = MU_DEF;
@@ -768,13 +824,13 @@
     var aduSide = kidSide ? other(kidSide) : null;
     if (!kidSide || !(teamCounts(aduSide).adult === 1 && teamCounts(aduSide).child === 0)) return;
     var kids = ropePeople(kidSide), adu = ropePeople(aduSide)[0];
-    kids.forEach(function (p) { p.place = 'pool'; });
-    adu.place = 'pool';
+    kids.forEach(function (p) { p.place = 'pool'; p.slot = -1; });
+    adu.place = 'pool'; adu.slot = -1;
     /* 等效互换：3孩边换1成人、1成人边换3孩（成人=3孩：同总重90kg同拉力120N·同μ→赛果不变） */
     var poolA = S.teams[kidSide].people.filter(function (p) { return p.place === 'pool' && p.kind === 'adult'; });
     var poolB = S.teams[aduSide].people.filter(function (p) { return p.place === 'pool' && p.kind === 'child'; });
-    if (poolA[0]) poolA[0].place = 'rope';
-    for (var i = 0; i < 3 && i < poolB.length; i++) poolB[i].place = 'rope';
+    if (poolA[0]) { poolA[0].place = 'rope'; poolA[0].slot = takeSlot(aduSide, L.cx); }
+    for (var i = 0; i < 3 && i < poolB.length; i++) { poolB[i].place = 'rope'; poolB[i].slot = takeSlot(kidSide, L.cx); }
     S.swapArmed = true;
     RS.stalemate = false; S.stalemateT = 0;
     sfx('Click'); syncSwap(); dirty = true;
@@ -793,7 +849,6 @@
     });
     on('btn-force', 'click', function () { setDiagram(!S.diagram); sfx('Click'); });
     on('chk-force', 'change', function (e) { setDiagram(e.target.checked); sfx('Click'); });   // D19轮14#4：面板力图示复选与系统段药丸同源
-    on('btn-slow', 'click', function () { S.slow = !S.slow; syncToggle('btn-slow', S.slow); sfx('Click'); });
     on('btn-mute', 'click', function () { S.muted = !S.muted; syncMuteBtn(); });
     on('btn-full', 'click', function () {
       var el = document.documentElement;
@@ -826,15 +881,15 @@
       if (S.chk.drive && S.race === 'over') pulse('driveCard');   // s2-e7 开卡播
       dirty = true;
     });
-    on('chk-l1', 'change', function (e) { S.layers.l1 = e.target.checked; if (!S.diagram) document.getElementById('btn-force').click(); dirty = true; });
-    on('chk-l2', 'change', function (e) { S.layers.l2 = e.target.checked; if (!S.diagram) document.getElementById('btn-force').click(); dirty = true; });
+    on('chk-l1', 'change', function (e) { S.layers.l1 = e.target.checked; if (!S.diagram) setDiagram(true); dirty = true; });
+    on('chk-l2', 'change', function (e) { S.layers.l2 = e.target.checked; if (!S.diagram) setDiagram(true); dirty = true; });
     on('chk-l3', 'change', function (e) {
-      S.layers.l3 = e.target.checked; if (!S.diagram) document.getElementById('btn-force').click();
+      S.layers.l3 = e.target.checked; if (!S.diagram) setDiagram(true);
       if (S.layers.l3 && !hasLayer3) { hasLayer3 = true; pulse('layer3'); }   // s2-e5 l3层首开
       dirty = true;
     });
     on('chk-l4', 'change', function (e) {
-      S.layers.l4 = e.target.checked; if (!S.diagram) document.getElementById('btn-force').click();
+      S.layers.l4 = e.target.checked; if (!S.diagram) setDiagram(true);
       if (S.layers.l4 && !hasLayer4) { hasLayer4 = true; pulse('layer4'); }   // s2-e8 l4层首开
       dirty = true;
     });
@@ -884,7 +939,8 @@
     setMu: function (tm, v) { if (S.teams[tm]) S.teams[tm].mu = clamp(v, 0, MU_MAX); },
     addPerson: function (tm, kind) {
       var cand = S.teams[tm].people.filter(function (p) { return p.place === 'pool' && p.kind === kind; })[0];
-      if (cand && canAdd(tm, kind)) { cand.place = 'rope'; cand.dy = 0; return true; }
+      var sl = takeSlot(tm, L.cx);
+      if (cand && sl >= 0 && canAdd(tm, kind)) { cand.place = 'rope'; cand.slot = sl; cand.dy = 0; return true; }
       return false;
     },
     swap: doSwap,
@@ -900,8 +956,8 @@
     handAlign: function () {
       var out = [];
       ['red', 'blue'].forEach(function (tm) {
-        ropePeople(tm).forEach(function (p, i) {
-          personPos(tm, p, i);                           // 触发本帧位（ropeRet 需在 draw 后有效）
+        ropePeople(tm).forEach(function (p) {
+          personPos(tm, p);                           // 触发本帧位（ropeRet 需在 draw 后有效）
           out.push({ team: tm, id: p.id, handY: handY(p), ropeY: L.ropeY, dy: p.dy });
         });
       });

@@ -205,7 +205,7 @@
     x.setH(0); x.setMu(0.10, 0.30); x.setWeights(0); x.setJ(2.4);
     var r = edgeRunner(x);
     x.start();                                                   // 轮5#6：有限时长推力0.3s（F=J/0.3=8N）→推毕 v ≈ J/m − μg·0.3 = 2.4−0.88 ≈ 1.52 m/s
-    var f = 0.30 * 1.0 * 9.8;                                    // 轮6#10：拉意向表针＝μ_k·N = 2.94 N（弹簧张力模型已废）
+    var f = 0.30 / x.kStatic() * 1.0 * 9.8;                      // D22轮17#8：拉意向表针＝μ_k·N＝μ_s/K_STATIC·N（滑杆μ_s=0.30）
     r.step(0.35);                                                // 等推窗结束才进拉意向（防推力与拉力叠加抬高匀速速度）
     x.setPull(1);                                                // 拉意向＝pulling：助匀速±V_PULL（鼠标快慢不决定速度）
     var uniRise = 0, uniFall = 0, lastU = false;
@@ -497,8 +497,8 @@
     return { ok: ok, detail: note };
   }
 
-  /* ---------- case16 摩擦组标签（D21轮16#6）：持住态μ 0.4→0.8扫掠——静摩擦f＝m·g·sinθ不变(±1%)·最大静摩擦f_max＝μ·m·g·cosθ线性涨(±2%)·持住标签=「静摩擦」；
-     滑动态(v>V_EPS)标签=「滑动摩擦」且f＝μ·N＝fmax（μ单源静动共用·破静连续）·天花板标签恒「最大静摩擦」；reserve/reserveRatio键清尽（轮15第三行全删）；
+  /* ---------- case16 摩擦组标签（D21轮16#6→D22轮17#8同步1.1）：持住态μ_s 0.4→0.8扫掠——静摩擦f＝m·g·sinθ不变(±1%)·最大静摩擦f_max＝μ_s·m·g·cosθ线性涨(±2%)·持住标签=「静摩擦」；
+     滑动态(v>V_EPS)标签=「滑动摩擦」且f＝μ_s/K_STATIC·N＝fmax/1.1（静/动两全·破静掉格）·天花板标签恒「最大静摩擦」；reserve/reserveRatio键清尽（轮15第三行全删）；
      缓坡H=100 deg45（tanθ<0.4 全档 drive≤holdF 真持住）·车置坡中段·每档重置v=0读 __exp.gripReadout（与drawReadout同公式单源·三新标签在位/旧行不在DOM量承载） ---------- */
   function caseGripLabels(x) {
     x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false);
@@ -526,10 +526,10 @@
       var want = mus[i] * m * Gv * Math.cos(th), dv = Math.abs(fms[i] - want) / want;
       linDev = Math.max(linDev, dv); if (dv > 0.02) linOk = false;
     }
-    /* 滑动态边沿：v>V_EPS → 标签切「滑动摩擦」·f＝μ·N＝fmax；旧reserve/reserveRatio键清尽 */
+    /* 滑动态边沿：v>V_EPS → 标签切「滑动摩擦」·f＝μ_s/K_STATIC·N＝fmax/1.1（D22轮17#8静/动两全·破静掉格）；旧reserve/reserveRatio键清尽 */
     x.setMu(0.50, 0.50); x.S.car.v = 0.5;
     var gs = x.gripReadout();
-    var slideOk = gs.stateLabel === '滑动摩擦' && gs.maxLabel === '最大静摩擦' && Math.abs(gs.f - gs.fmax) < 1e-9;
+    var slideOk = gs.stateLabel === '滑动摩擦' && gs.maxLabel === '最大静摩擦' && Math.abs(gs.f - gs.fmax / x.kStatic()) < 1e-9;
     var cleanOk = !('reserve' in gs) && !('reserveRatio' in gs);
     var preOk = tanTh < 0.40 && heldStill;
     var fx = function (a) { return a.map(function (v) { return v.toFixed(2); }).join('/'); };

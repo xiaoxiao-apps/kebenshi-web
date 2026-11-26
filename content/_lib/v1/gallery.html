@@ -371,8 +371,8 @@ function initC8Cards(){const z1=[],z3=[];
       PROPS.track_slope(ctx,430,285,{H:0,len:150});
     },
     labels:[{text:'变体1:concave H=110+muSegs刻痕+坡上小车',x:100,y:288},{text:'变体2:deg45',x:270,y:288},{text:'变体3:ease 两组μ(坡段+水平段) / 下:H=0全平',x:430,y:298}]}));
-  z1.push(initC8TopCard({id:'person_adult',name:'成人人物(sprite件·红/蓝队色衣裤tint三态)',w:520,h:300,
-    desc:'轮2项6：矢量体废→sprite管线（统一风格）；路径契约 sprites/c8_person_adult_idle.png/_pull.png/_slip.png（SPRITE_BASE照库·主会话供给PNG）；门2轮3b队色衣裤tint（废全身source-atop）：team_mask路径契约 sprites/c8_person_adult_idle_team_mask.png / sprites/c8_person_adult_pull_team_mask.png / sprites/c8_person_adult_slip_team_mask.png（白=衣裤区·随pose切换同名加载·主会话供给）→离屏画mask→composite source-in 填队色（红#dc2626/蓝#2563eb·alpha .85）→叠到sprite＝只衣裤变色，皮肤/头发/鞋袜原色（禁把队色烧进PNG）；mask缺失=不叠色+console.warn（禁全身tint回退）；onSprite钩子含mask 6路径（mask迟到重绘补色）；成人=3×孩体重参数（基准高250）；锚=双足地面中心；opt.pose idle微呼吸(opt.t)/pull后倾拉姿/slip碎步打滑；opt.team red/blue语义不变/dir/h/scale；sprite缺失=不画+console.warn（照person_side D4纪律）；门2轮3手高标准化：GRIP_Y_FRAC_ADULT=0.52（常量区单源·pull/slip手高=0.52×h·idle不变池内不持绳）；返回增 mounts.hands={x,y}局部坐标双手中心（页面/演示卡摆到hands.y==ropeY·脚落地手够绳·绘制序绳先人后手盖绳=握持感）；返回{sprite,h,hand世界握手点,mounts:{hands},dir,team,pose}；卡面=三pose×红/蓝两态小样（衣裤变色、脸手原色）',
+  z1.push(initC8TopCard({id:'person_adult',name:'成人人物(程序化绘制件·队色服装烘焙三态)',w:520,h:300,
+    desc:'D22轮17项5：sprite管线废→程序化canvas重画（队色服装烘焙入绘制：红队低饱和红/蓝队低饱和蓝·缺省中性灰＝旧调用零diff；runtime tint/mask/裤染全废）；握绳姿＝拳眼穿绳（拳上下瓣留绳径通道＋三指跨通道绘于绳前·页面绘制序绳先人后）；握点mounts.hands契约零变（GRIP_Y_FRAC_ADULT=0.52·pull/slip手高=0.52×h）；onSprite=即时回调（程序化件无sprite等待）；成人=3×孩体重参数（基准高250）；锚=双足地面中心；opt.pose idle微呼吸(opt.t)/pull后倾拉姿/slip碎步打滑；opt.team red/blue/dir/h/scale/ropeD；返回{sprite:true,h,hand世界握手点,mounts:{hands},dir,team,pose}；卡面=三pose×红/蓝两态小样',
     onReady:function(paint){PROPS.person_adult.onSprite(paint);},
     paint:function(ctx){
       PROPS.person_adult(ctx,60,250,{pose:'idle',t:0.8,team:'red',h:150});
@@ -383,8 +383,8 @@ function initC8Cards(){const z1=[],z3=[];
       PROPS.person_adult(ctx,485,250,{pose:'slip',team:'blue',h:150});
     },
     labels:[{text:'idle 红/蓝(衣裤变色·脸手原色)',x:102,y:288},{text:'pull 红/蓝',x:272,y:288},{text:'slip 红/蓝',x:442,y:288}]}));
-  z1.push(initC8TopCard({id:'person_child_c8',name:'小孩人物(新件·sprite制与成人统一风格)',w:520,h:300,
-    desc:'轮2项6新件：sprites/c8_person_child_idle.png/_pull.png/_slip.png；门2轮3b队色衣裤tint同 person_adult 管线（废全身source-atop）：team_mask路径契约 sprites/c8_person_child_idle_team_mask.png / sprites/c8_person_child_pull_team_mask.png / sprites/c8_person_child_slip_team_mask.png（白=衣裤区·随pose切换同名加载）→离屏source-in填队色（红#dc2626/蓝#2563eb·alpha .85）叠sprite＝只衣裤变色，皮肤/头发/鞋袜原色；mask缺失=不叠色+console.warn（禁全身回退）；onSprite钩子含mask；基准高140（成人3×孩=体重参数）；c7 person_side 冻结零碰；锚=双足地面中心；opt.pose/team语义不变/dir/h/scale/t；门2轮3手高标准化：GRIP_Y_FRAC_CHILD=0.78（×各自H后绝对绳高与成人0.52相等·H_child=2/3H_adult·idle不变）；返回增 mounts.hands={x,y}局部坐标双手中心（演示卡摆到hands.y==ropeY·绳先人后）；返回{sprite,h,hand,mounts:{hands},dir,team,pose}；卡面=三pose×红/蓝两态小样（衣裤变色、脸手原色）',
+  z1.push(initC8TopCard({id:'person_child_c8',name:'小孩人物(程序化绘制件·儿童比例与成人统一风格)',w:520,h:300,
+    desc:'D22轮17项4/5：程序化canvas重画——儿童比例＝头高≈h/3大头·短肢·圆脸童发（禁大人缩放）；队色服装烘焙入绘制（红队低饱和红/蓝队低饱和蓝·缺省中性灰）；握绳姿＝拳眼穿绳同 person_adult；握点mounts.hands契约零变（GRIP_Y_FRAC_CHILD=0.78·×各自H后绝对绳高与成人0.52相等）；onSprite=即时回调；基准高140（成人3×孩=体重参数）；c7 person_side 冻结零碰；锚=双足地面中心；opt.pose/team/dir/h/scale/t/ropeD；返回{sprite:true,h,hand,mounts:{hands},dir,team,pose}；卡面=三pose×红/蓝两态小样',
     onReady:function(paint){PROPS.person_child_c8.onSprite(paint);},
     paint:function(ctx){
       PROPS.person_child_c8(ctx,60,250,{pose:'idle',t:0.8,team:'red',h:120});

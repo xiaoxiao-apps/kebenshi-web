@@ -130,7 +130,7 @@
   var SLOWMO = 0.2;            // 慢放倍率（只缩每帧推进仿真时间）
   var V_PULL = 1.0;            // m/s 轮6#10助匀速拉车速单源（拉意向＝匀速±V_PULL·鼠标快慢不决定速度）
   var V_RAMP = 0.2;            // s D15轮10#5②：助匀速v目标坡道渐变时长（禁瞬跳·速率=V_PULL/V_RAMP线性逼近目标）
-  var MU_S_ADD = 0.2;          // 轮6#10破静峰值附加μ（破静瞬间表针μ_s·N＝(μ_k+MU_S_ADD)·N·持续PEAK_T）
+  var K_STATIC = 1.1;          // D22轮17#8静/动比单源常量：滑杆＝μ_s材质单源·滑动摩擦＝μ_s/K_STATIC·N·天花板/hold阈值＝μ_s（破静掉格1−1/1.1可见·旧MU_S_ADD峰值附加废）
   var PEAK_T = 0.2;            // s 破静峰值时长
   var METER_ROPE_FRAC = 0.5;   // D15轮10#3：短绳自然长＝车长×0.5（单源·旧0.25已废）
   var METER_SMOOTH = 0.25;     // D13轮8#5：表位低通平滑系数/帧（表位=钩点+绳长沿拉向·鼠标抖动不晃表）
@@ -177,7 +177,7 @@
     weights: null,                          // 脱离砝码堆 {x,y,vx,vy,freeze,landed,n}（y=底柱顶世界坐标·底= y+单柱高）
     pull: { active: false, dragging: false, mode: 'idle', F: 0, dir: 1, peakT: 0, lastDist: 0, cand: '', candT: 0, candD0: 0 },   // 轮6#10意向状态机：mode idle→pulling→coasting→idle（D15轮10#5①：双向dwell候选 cand/candT/candD0·防逐帧颤振）
     blocks: [],                             // 挡块实例（轮4#5）：激活{active:true,sp}=吸附路面带碰撞／惰性{active:false,x,y}=停置自由位可再拖；上限2·拖回dock删除
-    meter: { on: false, x: 0, y: 0, hooked: false, dragging: false, side: 1, engT0: 0, engX0: 0, engY0: 0, outT: 0, ptrX: 0, ptrY: 0 },   // 测力计实例（顶部器材条拖出·上限1·side=表在车侧(+1左/-1右)·D16轮11：engT0/engX0/engY0=engage 0.15s吸附动画起止（旧snap瞬跳已废）·outT=D17轮12#2上移unhook滞回计时（tick每帧推进）·ptrX/ptrY=最近鼠标位）
+    meter: { on: false, x: 0, y: 0, hy: 0, hooked: false, dragging: false, side: 1, engT0: 0, engX0: 0, engY0: 0, outT: 0, ptrX: 0, ptrY: 0 },   // 测力计实例（顶部器材条拖出·上限1·side=表在车侧(+1左/-1右)·D16轮11：engT0/engX0/engY0=engage 0.15s吸附动画起止（旧snap瞬跳已废）·hy=D22轮17#9挂钩态表位y低通/动画派生（切向）·outT=D17轮12#2上移unhook滞回计时（tick每帧推进）·ptrX/ptrY=最近鼠标位）
     probes: [],                             // [{sp,v,hold,passed,free,fx,fy}] 多实例（free=轨外整车模式）
     slow: false, diagram: false, narr: true, muted: false,
     locked: false, upright: false,          // P12车轮抱死／D7⑦倒置（轮朝上·180°车顶触路·轮7#6 μ_eff=μ路+0.6 clamp≤1.5）
@@ -555,7 +555,7 @@
        ＋D18轮13#1坡道段开放：表针＝μ_k·m·g·cosθ − dir·m·g·sinθ（dir=-1拉向坡上取＋/dir=+1拉向坡下取−·clamp≥0＝重力主导下坡绳松显0·
        破静瞬间以μ_s=(μ_k+MU_S_ADD)代入同式·峰值PEAK_T=0.2s·水平θ=0退化μ_k·N零回归）；coasting＝F=0表针0绳松·摩擦滑行停→停稳归idle */
     if (S.pull.mode === 'pulling' && !pushing) {
-      var muPull = S.pull.peakT > 0 ? (mu + MU_S_ADD) : mu;
+      var muPull = S.pull.peakT > 0 ? mu : mu / K_STATIC;      // D22轮17#8：破静峰＝μ_s·N（滑杆即μ_s）·稳态＝μ_s/K_STATIC·N
       if (S.pull.peakT > 0) S.pull.peakT -= dt;
       S.pull.F = Math.round(Math.max(0, muPull * N - S.pull.dir * m * G * Math.sin(th)) * 10) / 10;
       var vTgt = S.pull.dir * V_PULL, dvR = vTgt - car.v, vStep = (V_PULL / V_RAMP) * dt;
@@ -573,13 +573,13 @@
       if (Math.abs(drive) <= holdF) { car.v = 0; car.a = 0; }
       else {
         var sg = drive > 0 ? 1 : -1;
-        f = mu * N * sg;
+        f = (mu / K_STATIC) * N * sg;                            // D22轮17#8：破静即滑动摩擦μ_k＝μ_s/K_STATIC（掉格可见）
         car.a = (drive - f) / m;
         car.v += car.a * dt;
       }
     } else {
       var sv = car.v > 0 ? 1 : -1;
-      f = mu * N * sv;                                         // 摩擦逆相对滑动
+      f = (mu / K_STATIC) * N * sv;                              // 摩擦逆相对滑动（D22轮17#8滑动摩擦＝μ_s/K_STATIC·N）
       var vOld = car.v;
       car.a = (Fg + Fpush - f) / m;
       car.v += car.a * dt;
@@ -724,10 +724,13 @@
     hookOffCache = { k: key, v: v };
     return v;
   }
-  function meterTargetX() {
+  function meterTarget() {                                       // D22轮17#9：稳态表位＝钩轮心锚−dir·(钩偏移+绳自然长)沿轨道切向(cosθ,sinθ)（θ=0水平退化零diff）
     var dir = meterDir(), a = wheelAnchor(dir);
-    return a.x - dir * (meterHookOff(dir) + CART_LEN_SC * L.cartScale * METER_ROPE_FRAC);
+    var th = world(S.car.sp).theta;
+    var d = meterHookOff(dir) + CART_LEN_SC * L.cartScale * METER_ROPE_FRAC;
+    return { x: a.x - dir * d * Math.cos(th), y: a.y - dir * d * Math.sin(th) };
   }
+  function meterTargetX() { return meterTarget().x; }
   function updateHook() {                                      // D13轮8#5：挂钩态表位低通跟随派生位（车动表随动·鼠标只传intent不定表位）；未挂钩态零动作（engage全在onMove·D17轮12#2上移unhook滞回在此每帧推进＝鼠标停住上方也能到时脱钩）
     if (!S.meter.on || !S.meter.hooked) return;
     /* D17轮12#2：unhook只认上——拖拽中鼠标y高于车bbox顶−UNHOOK_UP_DY=30px须持续≥UNHOOK_HOLD_T=0.2s才unhook回竖放自由拖（回位即清计时）；
@@ -739,15 +742,17 @@
         else if (performance.now() - S.meter.outT >= UNHOOK_HOLD_T * 1000) { meterUnhookFree(); return; }
       } else S.meter.outT = 0;
     }
-    var tx = meterTargetX();
-    /* D16轮11#2：engage瞬间0.15s吸附动画——easeOut从拖拽起始位engX0→稳态位tx（禁瞬跳·旧snap直达已废）；动画期跳过低通 */
+    var tt = meterTarget(), tx = tt.x, ty = tt.y;
+    /* D16轮11#2：engage瞬间0.15s吸附动画——easeOut从拖拽起始位engX0/engY0→稳态位（禁瞬跳·旧snap直达已废）；动画期跳过低通 */
     if (S.meter.engT0) {
       var kE = Math.min(1, (performance.now() - S.meter.engT0) / (METER_ENG_T * 1000)), eE = easeOut(kE);
       S.meter.x = S.meter.engX0 + (tx - S.meter.engX0) * eE;
+      S.meter.hy = S.meter.engY0 + (ty - S.meter.engY0) * eE;
       if (kE >= 1) S.meter.engT0 = 0;
       return;
     }
     S.meter.x += (tx - S.meter.x) * METER_SMOOTH;
+    S.meter.hy += (ty - S.meter.hy) * METER_SMOOTH;
   }
   function meterUnhookFree() {                                 // D16轮11→D17轮12#2：unhook回竖放自由拖（位跟最近鼠标·pull归idle）——上移持续0.2s到时（updateHook单点判定·onMove即时脱已废）
     S.meter.hooked = false; S.meter.outT = 0; S.meter.engT0 = 0;
@@ -810,7 +815,7 @@
     FO.register('grav', { point: com, dir: { x: 0, y: 1 }, magN: m * G, color: COL.grav, label: lbl ? '重力 ' + (m * G).toFixed(1) + 'N' : '' });
     FO.register('norm', { point: com, dir: { x: -Math.sin(th), y: -Math.cos(th) }, magN: N, color: COL.norm, label: lbl ? '支持力 ' + N.toFixed(1) + 'N' : '' });
     var fmag = 0, fdir = null;
-    if (Math.abs(car.v) > V_EPS) { fmag = muEffAt(car.sp) * N; fdir = { x: -Math.cos(th) * (car.v > 0 ? 1 : -1), y: -Math.sin(th) * (car.v > 0 ? 1 : -1) }; }
+    if (Math.abs(car.v) > V_EPS) { fmag = muEffAt(car.sp) / K_STATIC * N; fdir = { x: -Math.cos(th) * (car.v > 0 ? 1 : -1), y: -Math.sin(th) * (car.v > 0 ? 1 : -1) }; }   // D22轮17#8滑动摩擦μ_k·N
     else if (Math.abs(Math.sin(th)) > 1e-4 || S.pull.active) { fmag = Math.min(Math.abs(m * G * Math.sin(th)) + (S.pull.active ? S.pull.F : 0), muEffAt(car.sp) * N); fdir = { x: -Math.cos(th) * (Math.sin(th) > 0 ? 1 : -1), y: -Math.sin(th) * (Math.sin(th) > 0 ? 1 : -1) }; }
     if (fdir && fmag > 0.05) FO.register('fric', { point: com, dir: fdir, magN: fmag, color: COL.fric, label: lbl ? '摩擦力 ' + fmag.toFixed(1) + 'N' : '' });
     else FO.unregister('fric');
@@ -917,36 +922,70 @@
      双向dir±1随拖向·钩点＝随dir切前/后轮中心wheelAnchor＋短绳（自然长=车长×METER_ROPE_FRAC单源·张紧直线/松弛垂弧·轮6#10停意向绳松）；未挂钩=竖放提携态（默认竖放件零改）；
      轮7#7绘制序：右拉(dir=-1)车→短绳→钩朝左表（绳先表后·车已在draw()提前画）／左拉(dir=+1)钩朝右表→短绳→车（表先绳后·车在draw()随后画）——右拉绳在表下需钩点几何，离屏同参预取件返回值（页面禁自算钩点） */
   var METER_OC = null;
+  /* D22轮17#9：engaged表轴＝轨道切向——页面级真旋转compose件层横放variant（总旋转=φ−dir·90°＝90°∓θ随dir）；
+     绳沿切向连轮钩（钩点世界位＝表心+R(φ)·局部钩偏移）；同支表真旋转保轮7造型；刻度数字反旋正立（sprite内数字覆白重画世界正立）；θ=0水平退化 */
+  function meterDigitsUpright(c2, ret, phi, dir) {
+    c2.save();
+    c2.rotate(-dir * Math.PI / 2);                               // 进竖放sprite局部系（l1meterH内旋同源）
+    var len = L.meterH, bw = ret.bodyW || len * 165 / 800, top = -len / 2;
+    var y0 = top + 0.40 * len, y1 = top + 0.94 * len;
+    c2.fillStyle = '#f5f7f8';                                    // 覆白sprite旋转数字两列（刻度中线保留）
+    c2.fillRect(-bw * 0.5, y0, bw * 0.30, y1 - y0);
+    c2.fillRect(bw * 0.20, y0, bw * 0.30, y1 - y0);
+    var up = -(phi - dir * Math.PI / 2);                         // 反旋总旋转＝世界正立
+    function dig(s, cx, cy) {
+      c2.save(); c2.translate(cx, cy); c2.rotate(up);
+      c2.fillStyle = '#20242a'; c2.font = '700 ' + Math.max(6, Math.round(bw * 0.17)) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+      c2.textAlign = 'center'; c2.textBaseline = 'middle';
+      c2.fillText(s, 0, 0);
+      c2.restore();
+    }
+    dig('N', -bw * 0.34, top + 0.425 * len); dig('N', bw * 0.34, top + 0.425 * len);
+    for (var v = 0; v <= 5; v++) {
+      var yy = top + (0.4501 + (0.9024 - 0.4501) * v / 5) * len;
+      dig(String(v), -bw * 0.34, yy); dig(String(v), bw * 0.34, yy);
+    }
+    c2.restore();
+  }
   function drawMeter() {
     if (!S.meter.on) return;
     var r = S.pull.active ? S.pull.F : 0;
     if (S.meter.hooked) {
       var dir = meterDir();
       var a = wheelAnchor(dir);
-      /* D16轮11#2：engage 0.15s吸附动画期表体y从拖拽位engY0 easeOut插值→稳态a.y（x插值在updateHook·禁瞬跳）；绳端点恒a.y照旧 */
-      var my = a.y;
-      if (S.meter.engT0) {
-        var kD = Math.min(1, (performance.now() - S.meter.engT0) / (METER_ENG_T * 1000));
-        my = S.meter.engY0 + (a.y - S.meter.engY0) * easeOut(kD);
-      }
+      var my = S.meter.hy;                                       // D22轮17#9：切向表位y（updateHook低通/engage吸附动画派生）
+      var phi = world(S.car.sp).theta;                           // 轨道切向角（θ=0水平退化）
       var mo = { r: r, range: 5, bodyH: L.meterH, orient: 'h', dir: dir, flash: r >= 5 ? 1 : 0 };
+      function meterAt(c2) {                                     // 真旋转绘制（件层横放variant内旋−dir·90°＋页面φ）＋数字反旋正立
+        c2.save();
+        c2.translate(S.meter.x, my); c2.rotate(phi);
+        var ret = PROPS.meter_side(c2, 0, 0, mo);
+        meterDigitsUpright(c2, ret, phi, dir);
+        c2.restore();
+        return ret;
+      }
+      function hookWorld(ret) {
+        var c = Math.cos(phi), s = Math.sin(phi);
+        return { x: S.meter.x + ret.hookX * c - ret.hookY * s, y: my + ret.hookX * s + ret.hookY * c };
+      }
       function ropeWith(ret) {
         if (!ret || !ret.ready) return;
+        var hk = hookWorld(ret);
         var ropeNat = CART_LEN_SC * L.cartScale * METER_ROPE_FRAC;   // D15轮10#3：短绳自然长＝车长×0.5单源
-        var dRope = Math.hypot(a.x - ret.hookX, a.y - ret.hookY);
+        var dRope = Math.hypot(a.x - hk.x, a.y - hk.y);
         ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(ret.hookX, ret.hookY);
-        if (S.pull.mode === 'pulling' || dRope >= ropeNat * 1.02) ctx.lineTo(a.x, a.y);            // 张紧直线（D13轮8#5：派生表位dRope≈ropeNat·coasting/idle绳松垂弧）
-        else ctx.quadraticCurveTo((ret.hookX + a.x) / 2, (ret.hookY + a.y) / 2 + (ropeNat - dRope) * 0.7, a.x, a.y);   // 松弛垂弧（coasting/idle绳松）
+        ctx.beginPath(); ctx.moveTo(hk.x, hk.y);
+        if (S.pull.mode === 'pulling' || dRope >= ropeNat * 1.02) ctx.lineTo(a.x, a.y);            // 张紧直线（沿切向·coasting/idle绳松垂弧）
+        else ctx.quadraticCurveTo((hk.x + a.x) / 2, (hk.y + a.y) / 2 + (ropeNat - dRope) * 0.7, a.x, a.y);   // 松弛垂弧（coasting/idle绳松）
         ctx.stroke();
         txt('匀速拉：水平拖动测力计', S.meter.x, my - L.meterH * 0.10 - 14, 11, '#64748b', 'center');
       }
       if (dir === -1) {
         if (!METER_OC) METER_OC = document.createElement('canvas').getContext('2d');
-        ropeWith(PROPS.meter_side(METER_OC, S.meter.x, my, mo));   // 离屏同参几何预取（绳先画）
-        PROPS.meter_side(ctx, S.meter.x, my, mo);                  // 表后画（绳在表下）
+        ropeWith(PROPS.meter_side(METER_OC, 0, 0, mo));          // 离屏同参几何预取（局部系·绳先画）
+        meterAt(ctx);                                            // 表后画（绳在表下）
       } else {
-        ropeWith(PROPS.meter_side(ctx, S.meter.x, my, mo));        // 表先画·绳后画（车最后画＝表→绳→车）
+        ropeWith(meterAt(ctx));                                  // 表先画·绳后画（车最后画＝表→绳→车）
       }
     } else {
       PROPS.meter_side(ctx, S.meter.x, S.meter.y, { r: r, range: 5, bodyH: L.meterH, flash: r >= 5 ? 1 : 0 });
@@ -1064,16 +1103,16 @@
   /* D6②→D21轮16#1：读数面板＝速度/拉力两行＋摩擦组（组头/条A/条B三行）；固定左上天空reserved rect（禁漂移·禁压路面·全中文禁字母主标签）；
      旧加速度/支持力/独立摩擦力三显示行已删（内部a/N计算零改：a仍供甩码判据/曲线·N仍供f_max）；
      拉力行＝S.pull.F单源（engage破静瞬间μ_s·N峰值PEAK_T→稳态μ_k·N·coast/未挂钩=0·琥珀色照力示意图拉力同token） */
-  /* D21轮16#2#3#5单源：摩擦组读数（drawReadout 与 probe grip-labels 同读）——
-     持住态(|v|≤V_EPS)：f＝m·g·|sinθ|（静摩擦实时自调节值·与μ无关·水平持住sinθ=0→0）·标签「静摩擦」；
-     滑动态：f＝μ_eff·N·标签「滑动摩擦」；天花板 f_max＝μ_eff·N（muEffAt单源·含倒置+0.6/抱死+0.35）·标签「最大静摩擦」；
-     μ材质单源静动共用（禁任何μ_s≠μ_k比例）：破静边沿 m·g·sinθ＝μ·N 两bar数值连续不跳·坡hold阈值μ=tanθ照旧（physicsSub驻停判据零改）；
-     ratio＝f/f_max（条A填充）；状态标签逐帧自held派生＝破静/停滑边沿即时切换 */
+  /* D21轮16#2#3#5单源→D22轮17#8静/动两全：摩擦组读数（drawReadout 与 probe grip-labels 同读）——
+     滑杆＝μ_s材质单源；持住态(|v|≤V_EPS)：f＝m·g·|sinθ|（静摩擦实时自调节值·与μ无关·水平持住sinθ=0→0）·标签「静摩擦」；
+     滑动态：f＝μ_s/K_STATIC·N·标签「滑动摩擦」；天花板 f_max＝μ_s·N（muEffAt单源·含倒置+0.6/抱死+0.35）·标签「最大静摩擦」；
+     hold阈值μ_s=tanθ零改（physicsSub驻停判据）；破静边沿 f 自 mgsinθ(=μ_s·N阈) 掉格到 μ_s/1.1·N 可见；
+     ratio＝f/f_max（条A填充·滑动态=1/1.1）；状态标签逐帧自held派生＝破静/停滑边沿即时切换 */
   function gripReadout() {
     var car = S.car, m = carMass(), th = GEOM.at(car.sp).theta;
     var N = m * G * Math.cos(th), fmax = muEffAt(car.sp) * N;
     var held = Math.abs(car.v) <= V_EPS;
-    var f = held ? m * G * Math.abs(Math.sin(th)) : fmax;
+    var f = held ? m * G * Math.abs(Math.sin(th)) : fmax / K_STATIC;
     return {
       f: f, fmax: fmax, held: held,
       stateLabel: held ? '静摩擦' : '滑动摩擦', maxLabel: '最大静摩擦',
@@ -1366,6 +1405,7 @@
         if (meterEngageAt(p, bbM)) {
           S.meter.hooked = true; S.meter.outT = 0;
           S.meter.engT0 = performance.now(); S.meter.engX0 = S.meter.x; S.meter.engY0 = S.meter.y;
+          S.meter.hy = S.meter.y;                                // D22轮17#9：切向表位y吸附动画起点＝拖拽位
           S.meter.side = p.x < world(S.car.sp).x ? 1 : -1;
           S.pull.active = true; S.pull.dragging = true; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.cand = '';
           S.pull.lastDist = Math.abs(p.x - pullAnchorX());
@@ -1578,6 +1618,7 @@
       wheelRpx: function () { return WHEEL_R_SC * L.cartScale; }, // D13轮8#2：轮心高（=轮半径px·碰撞face取样高度）
       setHUi: function (px) { S.hPx = clamp(px, 0, L.hMax); RS.hPx = S.hPx; var el = document.getElementById('rng-h'); if (el) el.value = String(S.hPx); var ro = document.getElementById('ro-h'); if (ro) ro.textContent = String(S.hPx); rebuildGeom(); syncHSlot(); },   // D13轮8#1：滑杆同路setH（probe h-anchor DOM两态断言用）；D18轮13#2值盒纯数值
       muEffAt: muEffAt,                                           // 轮7#6：μ_eff单源（倒置+0.6/抱死+0.35·clamp≤1.5·lockSoft抓力限）
+      kStatic: function () { return K_STATIC; },                  // D22轮17#8：静/动比单源（probe读数断言同步1.1）
       gripReadout: gripReadout,                                   // D21轮16#6：摩擦组单源（f/fmax/held/stateLabel/maxLabel/ratio·probe grip-labels同读drawReadout公式）
       probeAdd: function (sp) { S.probes.push({ sp: sp, v: 0, hold: false, passed: false, free: false, fx: 0, fy: 0 }); return S.probes.length - 1; },
       probeMove: function (i, sp) { if (S.probes[i]) { S.probes[i].sp = sp; S.probes[i].free = false; } },
