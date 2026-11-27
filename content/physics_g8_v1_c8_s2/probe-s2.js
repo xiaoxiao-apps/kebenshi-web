@@ -8,6 +8,8 @@
    D27 轮22：case12 扩展 T1 泛化——红4孩+蓝1成人→swap→红=1成人+1小孩（保留槽号最小者·拉力160/质量120守恒·T/net不变·蓝零动）；「两边同满足」子case改红4孩+蓝3孩→只红变。
    D28 轮23：case12 扩展 T1 去成人限制——红3孩+1成人（slot0..3）+蓝2成人（对称相持240/240）→swap→红=2成人（原成人slot3零动＋新成人takeSlot最近空锚slot0）·拉力240/质量180守恒·T/net不变·蓝零动。
    D29 轮24：case12 扩展 T2 泛化——(a)红2成人+蓝2成人（240/240相持）→start→swap→红=1成人+3小孩（原成人slot0零动·最外1成人回池·240/180守恒·T/net不变·蓝零动）；(b)回归红1成人+1小孩→4小孩（160/120守恒）；(c)回归红1成人+3空锚→3小孩+1空锚（120/90守恒）；(d)不满足改红3成人+1空锚（总人数≤2不成立）→无变化＋横幅（旧红2成人配置现触发T2·移作子case(a)）。
+   D31 轮26：case4 适配项⑤新语义（定格＝全画面暂停 S.paused·x.freeze()＝setPaused toggle·run中frozen镜像paused·mergeP wall-dt特例推进→断言不变）；case11 块状箭偏置-44→-24＋三箭组y=groundY−adultH×1.12＋项④前脚跟断言（press/N/pfric 三层同人 point＝contactPoint 单源）；
+   新增 case13 定格全画面暂停（btn-freeze恒显于grp-sys·文案定格↔继续·idle/run paused时 S.t 与 s 两帧不变·step不推进·继续恢复）。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -106,7 +108,7 @@
     check('剪断后系统不再平动', Math.abs(x.S.s) < 1e-6, 's=' + x.S.s);
   }
 
-  /* ---------- case 4 freeze 边沿（合成冻结：物理定格＋合并动画完成脉冲） ---------- */
+  /* ---------- case 4 freeze 边沿（D31轮26项⑤新语义：定格＝全画面暂停 S.paused·run中frozen镜像·mergeP wall-dt特例推进→合并动画完成脉冲） ---------- */
   function caseFreezeEdge(x) {
     x.reset();
     x.setMu('red', 1.0); x.setMu('blue', 0.3);
@@ -342,10 +344,23 @@
       var gm = gripMap[pr[1] + '-' + pr[2]];
       if (!gm || Math.abs(sp[id].point.x - gm.x) > 0.5 || Math.abs(sp[id].point.y - gm.y) > 0.5) okHand = false;
     });
-    /* 合力三箭组：块状箭 style:'block'＋合力偏置上方44px */
-    var okBlock = !!netRed && netRed.style === 'block' && netRed.offset && netRed.offset.y === -44
+    /* 合力三箭组：块状箭 style:'block'＋合力偏置上方24px（D31项①旧-44）＋同源y=groundY−adultH×1.12（D31项①旧1.25） */
+    var okBlock = !!netRed && netRed.style === 'block' && netRed.offset && netRed.offset.y === -24
+      && Math.abs(netRed.point.y - (x.L.groundY - x.L.adultH * 1.12)) < 0.5
       && !!sp['Tpull-red'] && sp['Tpull-red'].style === 'block'
       && !!sp['Tfric-red'] && sp['Tfric-red'].style === 'block';
+    /* D31轮26项④：摩擦作用点＝前脚跟接触面——press-/N-/pfric- 三层同人 point＝contactPoint 单源（旧q.x中心废·拉力手点/重力重心零改不在此核） */
+    var personMap = {};
+    ['red', 'blue'].forEach(function (tm) { x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') personMap[tm + '-' + p.id] = p; }); });
+    var okHeel = true, nHeel = 0;
+    Object.keys(sp).forEach(function (id) {
+      var m = /^(press|N|pfric)-(red|blue)-(\d+)$/.exec(id);
+      if (!m) return;
+      nHeel++;
+      var pp = personMap[m[2] + '-' + m[3]];
+      var cp = pp ? x.contactPoint(m[2], pp) : null;
+      if (!cp || Math.abs(sp[id].point.x - cp.x) > 0.5 || Math.abs(sp[id].point.y - cp.y) > 0.5) okHeel = false;
+    });
 
     /* 勾重力 pulse 上升沿（真实 change 事件触发 handler→pulse('grav')） */
     x.setDiagram(false); x.setLayer('l1', false); x.setChk('net', false); x.setChk('grav', false);
@@ -360,10 +375,10 @@
     check('面板重组＋力层解耦（纵向press/N·横向pull/pfric·合力Tpull/Tfric/net三箭组·重力mg·各画自己·删l2/l3/num/l4·增grav）',
       okVertical && okHorizontal && okNet && okGrav && okRemoved && okGravEl,
       'vert=' + okVertical + ' horz=' + okHorizontal + ' net=' + okNet + ' grav=' + okGrav + ' removed=' + okRemoved + ' gravEl=' + okGravEl);
-    check('D30定量（Σ拉力=T/Σ摩擦=f/合力=|T−f|/重力值=mg/压力·支持=m·g/接触y=groundY/手=grip/块状箭偏置/勾重力pulse）',
-      okSumPull && okSumFric && okNetVal && okGravVal && okPressVal && okContact && okHand && okBlock && okGravPulse && nGrav > 0 && nHand > 0,
+    check('D30定量＋D31（Σ拉力=T/Σ摩擦=f/合力=|T−f|/重力值=mg/压力·支持=m·g/接触y=groundY/手=grip/块状箭偏置-24·三箭y1.12/前脚跟contactPoint单源/勾重力pulse）',
+      okSumPull && okSumFric && okNetVal && okGravVal && okPressVal && okContact && okHand && okBlock && okHeel && okGravPulse && nGrav > 0 && nHand > 0 && nHeel > 0,
       'Σpull=' + okSumPull + '(' + sumPullR.toFixed(1) + '/' + sumPullB.toFixed(1) + ' T=' + T.toFixed(1) + ') Σfric=' + okSumFric + ' net=' + okNetVal
-      + ' gravVal=' + okGravVal + '(n=' + nGrav + ') pressVal=' + okPressVal + ' contact=' + okContact + ' hand=' + okHand + '(n=' + nHand + ') block=' + okBlock + ' gravPulse=' + okGravPulse);
+      + ' gravVal=' + okGravVal + '(n=' + nGrav + ') pressVal=' + okPressVal + ' contact=' + okContact + ' hand=' + okHand + '(n=' + nHand + ') block=' + okBlock + ' heel=' + okHeel + '(n=' + nHeel + ') gravPulse=' + okGravPulse);
     x.reset();
   }
 
@@ -480,6 +495,52 @@
     x.reset();
   }
 
+  /* ---------- case 13 D31轮26项⑤：定格＝全画面暂停（btn-freeze恒显grp-sys·文案定格↔继续·idle/run paused时S.t与s两帧不变·step不推进·run中frozen镜像paused＋RS.frozen电平·继续恢复·开赛清paused） ---------- */
+  function casePauseAll(x) {
+    x.reset();
+    var bf = document.getElementById('btn-freeze');
+    var inSys = !!bf && !!bf.closest && !!bf.closest('#grp-sys');
+    var shownIdle = !!bf && bf.style.display !== 'none';
+    var labelIdle = !!bf && bf.textContent === '定格';
+    /* idle 定格：S.t 两帧不变（step不推进）·继续恢复 */
+    bf.click();
+    var labelOn = bf.textContent === '继续';
+    var t0 = x.S.t;
+    x.step(0.05); x.step(0.05);
+    var okIdleHold = x.S.t === t0 && x.S.paused === true;
+    bf.click();
+    var labelOff = bf.textContent === '定格';
+    x.step(0.05);
+    var okIdleResume = x.S.t > t0 && x.S.paused === false;
+    /* run 定格：s不动·frozen镜像paused·RS.frozen电平直写·继续物理续跑 */
+    x.reset();
+    x.setMu('red', 1.0); x.setMu('blue', 0.3);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'child');
+    x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
+    x.start();
+    for (var i = 0; i < 40 && Math.abs(x.S.v) < 3; i++) x.step(0.1);   // 行军中
+    bf.click();
+    var okMirror = x.S.paused === true && x.S.frozen === true;
+    var s1 = x.S.s, t1 = x.S.t;
+    x.step(0.05); x.step(0.05);
+    var okRunHold = x.S.s === s1 && x.S.t === t1 && x.RS.frozen === true;
+    bf.click();
+    x.step(0.2);
+    var okRunResume = x.S.paused === false && x.S.frozen === false && x.S.t > t1 && Math.abs(x.S.s - s1) > 1e-6;
+    /* 开赛清paused：run中定格→start()直接重置（文案回定格） */
+    bf.click();
+    var okPausedOn = x.S.paused === true;
+    x.start();
+    var okStartClear = x.S.paused === false && x.S.frozen === false && bf.textContent === '定格';
+    check('定格＝全画面暂停（grp-sys恒显/文案定格↔继续/idle+run paused S.t・s两帧不变step不推进/frozen镜像＋RS.frozen/继续恢复/开赛清paused）',
+      inSys && shownIdle && labelIdle && labelOn && labelOff && okIdleHold && okIdleResume
+      && okMirror && okRunHold && okRunResume && okPausedOn && okStartClear,
+      'sys=' + inSys + ' shown=' + shownIdle + ' label=' + labelIdle + '/' + labelOn + '/' + labelOff
+      + ' idleHold=' + okIdleHold + ' idleResume=' + okIdleResume + ' mirror=' + okMirror
+      + ' runHold=' + okRunHold + ' runResume=' + okRunResume + ' startClear=' + okStartClear);
+    x.reset();
+  }
+
   async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -496,6 +557,7 @@
     caseRematchSoft(x);       // 前置＝case9 的 draw over 态（顺序锁定）
     caseForceLayers(x);
     caseSwapSingleSide(x);    // D26轮21项⑩：等效互换单边真替换
+    casePauseAll(x);          // D31轮26项⑤：定格＝全画面暂停
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;

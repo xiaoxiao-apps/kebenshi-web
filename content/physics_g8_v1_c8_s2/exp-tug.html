@@ -24,11 +24,10 @@
   .zone{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;z-index:12;pointer-events:none}
   .zgroup{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.9);border:1px solid #d7dee6;border-radius:10px;padding:6px 10px;pointer-events:auto;box-shadow:0 2px 6px rgba(20,30,45,.10)}
   .zlabel{font-size:12px;color:#6b7885;white-space:nowrap;letter-spacing:.3px}
-  /* 右上复选面板（D19轮14#4：两组两栏 grid——显示组｜受力分析组·组头小灰字·旧圈号编号删除·功能零删减；
+  /* 右上复选面板（D31轮26项②：无组头两栏 grid·3行×2列（左 合力/质量/摩擦动力卡｜右 重力/纵向力/横向力）·旧「显示/受力分析」小标题与.ghead规则整段删；
      样式照 c8_s1 右中面板基线：圆角白底细描边＝.chk-panel.panel 既有 token） */
   .chk-panel{display:block;position:absolute;top:8px;right:12px;z-index:11;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:10px;padding:6px 10px;box-shadow:0 2px 6px rgba(20,30,45,.10)}
   .chk-grid{display:grid;grid-template-columns:auto auto;column-gap:16px;row-gap:4px;align-items:center}
-  .chk-grid .ghead{font-size:11px;color:#8a94a0;letter-spacing:.3px;white-space:nowrap}
   .chk-grid .ctl-row{flex-wrap:nowrap;gap:5px}
   /* 顶中纯文本合力播报行（PhET 范式⑤借入：无面板纯文本，教 8.4-2/3） */
   #netline{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:11;pointer-events:none;font-size:15px;font-weight:700;color:#334155;text-shadow:0 1px 0 rgba(255,255,255,.85);white-space:nowrap}
@@ -45,23 +44,20 @@
   <canvas id="scene"></canvas>
   <!-- 顶中合力播报行：core 只在文本变化时写 DOM（PhET 笔记#10：动画期禁逐帧 DOM 写） -->
   <div id="netline">拖动人物到绳两端组队，调好两边摩擦后点开始</div>
-  <!-- 右上复选面板（D30轮25项①面板重组：显示组(合力/重力/质量/摩擦动力卡)｜受力分析组(纵向力＝原力图示/横向力＝原每人拉力)——删「绳两端拉力」＋「全队合力」两行（原第2/3受力层）；新增重力独立层（显示组·勾选即播报）；纵向力/横向力 id 不变 chk-force/chk-l1；组头小灰字·grid两栏对齐 -->
+  <!-- 右上复选面板（D31轮26项②：删「显示」「受力分析」组头小标题·列重排＝左列 合力/质量/摩擦动力卡｜右列 重力/纵向力/横向力·各3行·grid两栏照旧·id全不变） -->
   <div class="chk-panel panel">
     <span class="chk-grid">
-      <span class="ghead">显示</span>
-      <span class="ghead">受力分析</span>
       <span class="ctl-row"><label><input type="checkbox" id="chk-net">合力</label></span>
-      <span class="ctl-row"><label><input type="checkbox" id="chk-force">纵向力</label></span>
       <span class="ctl-row"><label><input type="checkbox" id="chk-grav">重力</label></span>
-      <span class="ctl-row"><label><input type="checkbox" id="chk-l1">横向力</label></span>
       <span class="ctl-row"><label><input type="checkbox" id="chk-mass">质量</label></span>
-      <span></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-force">纵向力</label></span>
       <span class="ctl-row"><label><input type="checkbox" id="chk-drive">摩擦动力卡</label></span>
-      <span></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-l1">横向力</label></span>
     </span>
   </div>
   <!-- D19轮14#7：控制栏分段药丸（开发规则⑭·类名全出自ui.css·页内零手绘分段CSS）——
-       段「摩擦」(红μ/蓝μ滑杆+值盒)｜段「玩法」(换边/剪绳/定格三药丸·剪绳/定格仅开赛后联动出现)｜段「系统」五药丸(力图示/慢放/重置/声音/全屏·重置/全屏文字·全屏激活变「退出全屏」·声音🔊icon)；
+       段「摩擦」(红μ/蓝μ滑杆+值盒)｜段「玩法」(换边/剪绳两药丸·剪绳仅开赛后联动出现)｜段「系统」(定格/重置/声音/全屏)；
+       D31轮26项⑤：定格钮自玩法段移入系统段恒显（废run-only隐藏）＝全画面暂停 S.paused·文案 定格↔继续；
        D19轮14#3：控制栏开始钮已删——开赛入口＝绳结正上方浮动canvas药丸；D19轮14#7：解说钮已删（语音字幕浮标保留） -->
   <div class="zone">
     <span class="zgroup" id="grp-mu">
@@ -76,10 +72,10 @@
       <span class="zlabel">玩法</span>
       <button id="btn-swap" class="seg" title="等效互换：某边≥3小孩（其中3孩换1成人上绳·原有成人不动）；或≥1成人且本边≤2人（≥2空锚）→最外1成人换3小孩上绳（成人=3孩等效·红边优先）">等效互换</button>
       <button id="btn-cut" class="seg" style="display:none">剪绳</button>
-      <button id="btn-freeze" class="seg" style="display:none">定格</button>
     </span>
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
+      <button id="btn-freeze" class="seg" title="定格：全画面暂停（run中同时定格物理看拉力合成）；继续：恢复">定格</button>
       <button id="btn-reset" class="secondary" title="重置：人物回池·μ回缺省·动力学清零">重置</button>
       <button id="btn-mute" class="toggle on" title="声音">🔊</button>
       <button id="btn-full" class="secondary" title="全屏">全屏</button>
@@ -96,8 +92,8 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261127D30"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
-<script src="exp-tug-core.js?v=20261127D30"></script>
-<script src="probe-s2.js?v=20261127D30"></script>
+<script src="exp-tug-core.js?v=20261127D31"></script>
+<script src="probe-s2.js?v=20261127D31"></script>
 <script src="guide-data.js?v=20261127D30"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* tug 单场景页：R.mode='tug' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S2_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
