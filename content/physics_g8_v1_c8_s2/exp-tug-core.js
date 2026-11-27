@@ -852,7 +852,7 @@
     /* D26轮21项⑩：等效互换——永不 disabled（不满足点击＝netline 横幅提示触发条件＋sfx Click·见 doSwap）；title 恒说明触发条件 */
     var b = document.getElementById('btn-swap'); if (!b) return;
     b.disabled = false;
-    b.title = '等效互换：某边≥3小孩0成人→其中3孩换1成人上绳；或恰1成人且≤1小孩且本边≥2空锚→换3小孩上绳（成人=3孩等效·红边优先）';
+    b.title = '等效互换：某边≥3小孩（其中3孩换1成人上绳·原有成人不动）；或恰1成人且≤1小孩且本边≥2空锚→换3小孩上绳（成人=3孩等效·红边优先）';
   }
   function startRace() {
     swapHintUntil = 0;                              // D26轮21项⑩：开赛清除等效互换横幅提示
@@ -910,8 +910,8 @@
   }
   function doSwap() {
     /* D26轮21项⑩：等效互换(a) 单边真替换——触发判据逐边（红=左优先·两边同满足只执行红）：
-       T1 绳上 child>=3&&adult==0（D27轮22项①泛化：4孩边也触发）→ 槽号最大的3名小孩（最外3）回池、
-       其余人 slot/dy 零动＋池1成人上绳（takeSlot最近空锚→与保留小孩连片）；等效不变（3孩≡1成人：PULL/MASS单源）；
+       T1 绳上 child>=3（D28轮23项①去成人限制：3孩+1成人边也触发·绳上3孩≡池1成人等效成立）→ 槽号最大的3名小孩（最外3）回池、
+       其余人（含原成人）slot/dy 零动＋池1成人上绳（takeSlot最近空锚）；等效不变（3孩≡1成人：PULL/MASS单源）；
        T2 绳上 adult==1&&child<=1&&emptySlots>=2 → 该边绳上成人回池＋池3孩上绳（占3空锚）＝T1逆·零改；
        同边池↔绳真换组合；换后 μ/赛果语义不变（成人=3孩等效）；永不 disabled（不满足→横幅提示） */
     function findCand(tm, kind) {
@@ -921,15 +921,15 @@
     ['red', 'blue'].forEach(function (tm) {                 // 红=左优先：先命中的边执行（两边同满足只执行红）
       if (side) return;
       var c = teamCounts(tm);
-      if (c.child >= 3 && c.adult === 0 && findCand(tm, 'adult')) { side = tm; type = 'T1'; }
+      if (c.child >= 3 && findCand(tm, 'adult')) { side = tm; type = 'T1'; }   // D28轮23项①：去 adult===0 限制（3孩+1成人边也触发·与T2互斥不冲突）
       else if (c.adult === 1 && c.child <= 1 && emptySlots(tm).length >= 2 && findCand(tm, 'child')) { side = tm; type = 'T2'; }
     });
     if (!side) {
-      swapHint('等效互换未触发：需某边≥3小孩0成人（其中3孩换1成人上绳）、或恰1成人且≤1小孩且该边≥2空锚（换3小孩上绳）');
+      swapHint('等效互换未触发：需某边≥3小孩（其中3孩换1成人上绳·原有成人不动）、或恰1成人且≤1小孩且该边≥2空锚（换3小孩上绳）');
       sfx('Click'); dirty = true; return;
     }
     if (type === 'T1') {
-      /* D27轮22项①：槽号最大的3名小孩回池（slot0=最内·index越大越外=anchorXs单源）；其余人（含保留小孩）slot/dy零动 */
+      /* D28轮23项①：槽号最大的3名小孩回池（slot0=最内·index越大越外=anchorXs单源）；其余人（含保留小孩/原成人）slot/dy零动 */
       ropePeople(side).filter(function (p) { return p.kind === 'child'; })
         .sort(function (a, b) { return b.slot - a.slot; }).slice(0, 3)
         .forEach(function (p) { p.place = 'pool'; p.slot = -1; p.dy = 0; });
