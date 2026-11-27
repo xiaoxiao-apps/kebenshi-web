@@ -14,7 +14,7 @@
   'use strict';
 
   var STEP = 0.05;                       // 采样步长（<脉冲1s窗，边沿不漏）
-  var PULSE_KEYS = ['started', 'dragged', 'win', 'cut', 'mergeDone', 'swapDone', 'realign', 'layer3', 'layer4', 'driveCard', 'over'];
+  var PULSE_KEYS = ['started', 'dragged', 'win', 'cut', 'mergeDone', 'swapDone', 'realign', 'layer3', 'layer4', 'driveCard', 'grav', 'over'];
 
   function edgeRunner(x) {
     var counts = {}, last = {};
@@ -271,36 +271,99 @@
     x.reset();
   }
 
-  /* ---------- case 11 D25轮20项④：力层解耦（FO_IDS在册清单：力图示只mg/N·l1..l4各画自己·取消只撤自己） ---------- */
+  /* ---------- case 11 D30轮25：面板重组＋力层解耦（纵向只press/N·横向只pull/pfric·合力只Tpull/Tfric/net三箭组·重力只mg·互不连带）
+     ＋定量断言：Σ每人拉力=T±1/Σ每人摩擦=f±1/三箭组合力=|T−f|±1/重力值=mg/压力·支持=m·g/接触点y=groundY/手点=grip/块状箭偏置/勾重力pulse上升沿 ---------- */
   function caseForceLayers(x) {
+    var DISP = 50;
     x.reset();
     x.setMu('red', 1.0); x.setMu('blue', 0.3);
     x.addPerson('red', 'adult'); x.addPerson('red', 'child');
     x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
     x.start(); x.step(0.2);                         // run中行军（T/f非零·未过阈值）
     function has(arr, pre) { return arr.some(function (s) { return s.indexOf(pre) === 0; }); }
+    function only(arr, pres) { return arr.length > 0 && arr.every(function (s) { return pres.some(function (p) { return s.indexOf(p) === 0; }); }); }
+
+    /* 解耦：每层只注册自己 id·互不连带 */
     x.setDiagram(true); x.drawOnce();
     var a = x.foIds();
-    var okDiagram = a.length > 0 && a.every(function (s) { return s.indexOf('mg-') === 0 || s.indexOf('N-') === 0; });
+    var okVertical = has(a, 'press-') && has(a, 'N-') && only(a, ['press-', 'N-']);     // 纵向只压力/支持
     x.setDiagram(false); x.setLayer('l1', true); x.drawOnce();
     var b = x.foIds();
-    var okL1 = has(b, 'l1-') && !has(b, 'mg-') && !has(b, 'N-');
-    x.setLayer('l2', true); x.drawOnce();
+    var okHorizontal = has(b, 'pull-') && has(b, 'pfric-') && only(b, ['pull-', 'pfric-']);   // 横向只拉力/摩擦
+    x.setLayer('l1', false); x.setChk('net', true); x.drawOnce();
     var c = x.foIds();
-    var okL2 = has(c, 'l2') && has(c, 'dT-') && has(c, 'l1-');   // dT移入l2门·l1不受影响
-    x.setLayer('l1', false); x.drawOnce();
+    var okNet = has(c, 'Tpull-') && has(c, 'Tfric-') && has(c, 'net-') && only(c, ['Tpull-', 'Tfric-', 'net-']);   // 合力只三箭组
+    x.setChk('net', false); x.setChk('grav', true); x.drawOnce();
     var d = x.foIds();
-    var okCancel = !has(d, 'l1-') && has(d, 'l2') && has(d, 'dT-');   // 取消只撤自己
-    x.setLayer('l3', true); x.drawOnce();
-    var e = x.foIds();
-    var okL3 = has(e, 'df-') && has(e, 'l3n-');     // df移入l3门＋全队合力箭头
-    /* D26轮21项⑦：l4层（人拉绳·绳拉人）＋数值框（chk-num）已删——FO_IDS 永无 l4*·chk-num/chk-l4 元素不存在 */
-    var okNoL4 = !has(a, 'l4-') && !has(b, 'l4-') && !has(c, 'l4-') && !has(d, 'l4-') && !has(e, 'l4-');
-    var okNoNumEl = !document.getElementById('chk-num') && !document.getElementById('chk-l4');
-    x.setLayer('l2', false); x.setLayer('l3', false);
-    check('力层解耦（diagram=mg/N only·l1/l2/l3各画自己·取消只撤自己·l4层/数值框已删）',
-      okDiagram && okL1 && okL2 && okCancel && okL3 && okNoL4 && okNoNumEl,
-      'diagram=' + okDiagram + ' l1=' + okL1 + ' l2=' + okL2 + ' cancel=' + okCancel + ' l3=' + okL3 + ' noL4=' + okNoL4 + ' noNumEl=' + okNoNumEl);
+    var okGrav = has(d, 'mg-') && only(d, ['mg-']);   // 重力只mg
+
+    /* 删/增元素：原第2/3受力层复选＋数值框＋l4复选 不存在·重力复选 存在 */
+    var goneIds = ['chk-l' + '2', 'chk-l' + '3', 'chk-num', 'chk-l' + '4'];
+    var okRemoved = goneIds.every(function (id) { return !document.getElementById(id); });
+    var okGravEl = !!document.getElementById('chk-grav');
+
+    /* 定量断言：纵向＋横向＋合力＋重力全开（run态T/f非零） */
+    x.setDiagram(true); x.setLayer('l1', true); x.setChk('net', true);   // grav 已开
+    x.drawOnce();
+    var sp = x.foSpecs();
+    var kindOf = {};
+    ['red', 'blue'].forEach(function (tm) { x.S.teams[tm].people.forEach(function (p) { kindOf[p.id] = p.kind; }); });
+    function massOf(id) { return kindOf[parseInt(id.split('-')[2], 10)] === 'adult' ? 90 : 30; }
+    var T = x.S.T, fR = x.S.fRed, fB = x.S.fBlue;
+    var sumPullR = 0, sumPullB = 0, sumFricR = 0, sumFricB = 0;
+    var okGravVal = true, okPressVal = true, okContact = true, nGrav = 0;
+    Object.keys(sp).forEach(function (id) {
+      var v = sp[id].magN * DISP;
+      if (id.indexOf('pull-red-') === 0) sumPullR += v;
+      if (id.indexOf('pull-blue-') === 0) sumPullB += v;
+      if (id.indexOf('pfric-red-') === 0) sumFricR += v;
+      if (id.indexOf('pfric-blue-') === 0) sumFricB += v;
+      if (id.indexOf('mg-') === 0) { nGrav++; if (Math.abs(v - massOf(id) * 9.8) > 1) okGravVal = false; }   // 重力值=mg
+      if (id.indexOf('press-') === 0 || id.indexOf('N-') === 0) {
+        if (Math.abs(v - massOf(id) * 9.8) > 1) okPressVal = false;                                          // 压力/支持值=m·g
+        if (Math.abs(sp[id].point.y - x.L.groundY) > 0.5) okContact = false;                                 // 接触点y=groundY
+      }
+      if (id.indexOf('pfric-') === 0 && Math.abs(sp[id].point.y - x.L.groundY) > 0.5) okContact = false;     // 摩擦作用脚跟接触面
+    });
+    var okSumPull = Math.abs(sumPullR - T) <= 1 && Math.abs(sumPullB - T) <= 1;         // Σ每人拉力=T
+    var okSumFric = Math.abs(sumFricR - fR) <= 1 && Math.abs(sumFricB - fB) <= 1;       // Σ每人摩擦=f
+    var netRed = sp['net-red'], netBlue = sp['net-blue'];
+    var okNetVal = !!netRed && !!netBlue
+      && Math.abs(netRed.magN * DISP - Math.abs(T - fR)) <= 1                            // 三箭组合力=|T−f|
+      && Math.abs(netBlue.magN * DISP - Math.abs(T - fB)) <= 1;
+    /* 手点=grip：pull-* 作用点与 gripPoint（gripAlign 单源）一致 */
+    var gripMap = {};
+    x.gripAlign().forEach(function (r) { gripMap[r.team + '-' + r.id] = r; });
+    var okHand = true, nHand = 0;
+    Object.keys(sp).forEach(function (id) {
+      if (id.indexOf('pull-') !== 0) return;
+      nHand++;
+      var pr = id.split('-');                    // pull, team, pid
+      var gm = gripMap[pr[1] + '-' + pr[2]];
+      if (!gm || Math.abs(sp[id].point.x - gm.x) > 0.5 || Math.abs(sp[id].point.y - gm.y) > 0.5) okHand = false;
+    });
+    /* 合力三箭组：块状箭 style:'block'＋合力偏置上方44px */
+    var okBlock = !!netRed && netRed.style === 'block' && netRed.offset && netRed.offset.y === -44
+      && !!sp['Tpull-red'] && sp['Tpull-red'].style === 'block'
+      && !!sp['Tfric-red'] && sp['Tfric-red'].style === 'block';
+
+    /* 勾重力 pulse 上升沿（真实 change 事件触发 handler→pulse('grav')） */
+    x.setDiagram(false); x.setLayer('l1', false); x.setChk('net', false); x.setChk('grav', false);
+    var r = edgeRunner(x);
+    var gravEl = document.getElementById('chk-grav');
+    gravEl.checked = false; r.step(0.05);                              // 基线 grav=0
+    gravEl.checked = true; gravEl.dispatchEvent(new Event('change'));  // change→pulse('grav')
+    r.step(0.05);                                                      // 采样上升沿
+    var okGravPulse = (r.counts().grav || 0) === 1;
+    gravEl.checked = false; gravEl.dispatchEvent(new Event('change')); // 清理取消勾选
+
+    check('面板重组＋力层解耦（纵向press/N·横向pull/pfric·合力Tpull/Tfric/net三箭组·重力mg·各画自己·删l2/l3/num/l4·增grav）',
+      okVertical && okHorizontal && okNet && okGrav && okRemoved && okGravEl,
+      'vert=' + okVertical + ' horz=' + okHorizontal + ' net=' + okNet + ' grav=' + okGrav + ' removed=' + okRemoved + ' gravEl=' + okGravEl);
+    check('D30定量（Σ拉力=T/Σ摩擦=f/合力=|T−f|/重力值=mg/压力·支持=m·g/接触y=groundY/手=grip/块状箭偏置/勾重力pulse）',
+      okSumPull && okSumFric && okNetVal && okGravVal && okPressVal && okContact && okHand && okBlock && okGravPulse && nGrav > 0 && nHand > 0,
+      'Σpull=' + okSumPull + '(' + sumPullR.toFixed(1) + '/' + sumPullB.toFixed(1) + ' T=' + T.toFixed(1) + ') Σfric=' + okSumFric + ' net=' + okNetVal
+      + ' gravVal=' + okGravVal + '(n=' + nGrav + ') pressVal=' + okPressVal + ' contact=' + okContact + ' hand=' + okHand + '(n=' + nHand + ') block=' + okBlock + ' gravPulse=' + okGravPulse);
     x.reset();
   }
 

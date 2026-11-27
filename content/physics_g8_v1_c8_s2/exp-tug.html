@@ -45,17 +45,17 @@
   <canvas id="scene"></canvas>
   <!-- 顶中合力播报行：core 只在文本变化时写 DOM（PhET 笔记#10：动画期禁逐帧 DOM 写） -->
   <div id="netline">拖动人物到绳两端组队，调好两边摩擦后点开始</div>
-  <!-- 右上复选面板（D26轮21项⑦：删数值框 chk-num（标签随各力勾选自带值）＋删人拉绳·绳拉人 chk-l4（l4层）——显示组(合力/力图示/质量/摩擦动力卡)｜受力分析组(每人拉力/绳两端拉力（等大）/全队合力（拉力−摩擦）·各层只画自己不联动开力图示)；组头小灰字·grid两栏对齐·删行后重排保持左右分组 -->
+  <!-- 右上复选面板（D30轮25项①面板重组：显示组(合力/重力/质量/摩擦动力卡)｜受力分析组(纵向力＝原力图示/横向力＝原每人拉力)——删「绳两端拉力」＋「全队合力」两行（原第2/3受力层）；新增重力独立层（显示组·勾选即播报）；纵向力/横向力 id 不变 chk-force/chk-l1；组头小灰字·grid两栏对齐 -->
   <div class="chk-panel panel">
     <span class="chk-grid">
       <span class="ghead">显示</span>
       <span class="ghead">受力分析</span>
       <span class="ctl-row"><label><input type="checkbox" id="chk-net">合力</label></span>
-      <span class="ctl-row"><label><input type="checkbox" id="chk-l1">每人拉力</label></span>
-      <span class="ctl-row"><label><input type="checkbox" id="chk-force">力图示</label></span>
-      <span class="ctl-row"><label><input type="checkbox" id="chk-l2">绳两端拉力（等大）</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-force">纵向力</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-grav">重力</label></span>
+      <span class="ctl-row"><label><input type="checkbox" id="chk-l1">横向力</label></span>
       <span class="ctl-row"><label><input type="checkbox" id="chk-mass">质量</label></span>
-      <span class="ctl-row"><label><input type="checkbox" id="chk-l3">全队合力（拉力−摩擦）</label></span>
+      <span></span>
       <span class="ctl-row"><label><input type="checkbox" id="chk-drive">摩擦动力卡</label></span>
       <span></span>
     </span>
@@ -90,15 +90,15 @@
 
 <!-- script 顺序基线（照 c7/c8_s1）：sfx → force-overlay → props基座 → SPRITE_BASE声明 → props-mech → ui-c8 → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core -->
 <script src="../_lib/v1/sfx.js?v=20261027r1"></script>
-<script src="../_lib/v1/force-overlay.js?v=20261127D29"></script>
+<script src="../_lib/v1/force-overlay.js?v=20261127D30"></script>
 <script src="../_lib/v1/props.js?v=20261024"></script>
 <script>/* SPRITE_BASE 声明（工程红线：props-mech 加载前覆写；人物/衣裤mask/麻绳sprite=库sprites） */
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="../_lib/v1/props-mech.js?v=20261127D29"></script>
+<script src="../_lib/v1/props-mech.js?v=20261127D30"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
-<script src="exp-tug-core.js?v=20261127D29"></script>
-<script src="probe-s2.js?v=20261127D29"></script>
-<script src="guide-data.js?v=20261123D3"></script>
+<script src="exp-tug-core.js?v=20261127D30"></script>
+<script src="probe-s2.js?v=20261127D30"></script>
+<script src="guide-data.js?v=20261127D30"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* tug 单场景页：R.mode='tug' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S2_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
 <script src="../_lib/guide/vB-core.js?v=20261102v3"></script>

@@ -16,6 +16,9 @@
  *   ③握点逐队常量＋儿童比例单源childH＝adultH×0.482/0.685≈0.7036（儿童握高＝成人红握高→绳水平共线）④受力分析解耦（chk-l1..l4不再联动开力图示·力图示只管mg/N·dT→l2门/df→l3门·各层只画自己取消只撤自己）
  *   ⑤僵持8秒→平局（winner='draw'·RS.over/win同步·netline「平局·双方力均衡」）⑥再赛＝软重置resetAll(false)（人员/μ/复选保留→idle艺术字回「开始」）。
  * D27轮22：等效互换T1泛化——触发 child>=3&&adult==0（旧恰3过窄·4孩边也触发）；槽号最大3名小孩回池、其余人slot/dy零动＋池1成人takeSlot最近空锚上绳（与保留小孩连片）；等效不变（3孩≡1成人）。
+ * D30轮25：面板重组——力图示→纵向力（每人压力↓棕＋支持力↑蓝·同点反向共线于脚跟-地面接触面(q.x,groundY)·值m·g·相互作用对语义）、每人拉力→横向力（每人拉力＝T×m_i/M队·指向绳结·作用点手gripPoint·橙 ＋ 每人摩擦＝f队×m_i/M队·dirOut·作用点脚跟·红·分摊单源禁能力值PULL）；
+ *   删「绳两端拉力」/「全队合力」两层（原第2/3受力层·注册段/handler/FO_IDS随删）；合力chk-net＝每队PhET三箭组（同源(teamAnchorX,groundY−adultH×1.25)总拉力/总摩擦共线反向对＋合力绿偏置上方44px·块状箭style:'block'·T=0/f=0短桩0N勾了即见）；
+ *   新增chk-grav重力独立层（每人重力↓紫#7c3aed·重心FO_COM·值m·g·不连带其他层·每次勾上pulse('grav')→clip s2-e10播报）。
  * 器材库冻结：person_adult/person_child_c8/rope_marker/stop_block/ForceOverlay/ConfettiBurst 全走 PROPS/共享件调用，禁私画器材。
  * UI：全 ui.css token＋c7 DOM 基线；控制栏单行（剪绳/合成冻结仅开赛后出现）；标题禁章节号；
  *   实心地面（土黄实心体＋草绿薄带·蔡总12:03禁一条线）；顶中纯文本合力行只在变化时写 DOM（PhET 笔记#10）。
@@ -42,6 +45,11 @@
     fric: '#ea580c',                         // 摩擦/阻力=橙红
     net: '#7c3aed',                          // 合力=紫
     react: '#2563eb',                        // 反作用=蓝
+    press: '#8d6e63',                        // D30轮25：压力（纵向力·作用地面）=棕
+    pullH: '#f97316',                        // D30轮25：横向拉力（每人/总拉力）=橙统一色
+    fricH: '#dc2626',                        // D30轮25：横向摩擦（每人/总摩擦）=红统一色
+    netG: '#65a30d',                         // D30轮25：三箭组合力=绿
+    grav: '#7c3aed',                         // D30轮25：重力独立层=紫
     text: '#28323d', sub: '#6b7885',
     sky1: '#cfe8fa', sky2: '#eef7fd', grass: '#7cb342', dirt: '#d9b380', dirtDk: '#c39a63'
   };
@@ -97,8 +105,8 @@
     cut: { on: false, retL: 0, retR: 0, vL: 0, vR: 0 },
     frozen: false, mergeP: 0, mergeFired: false,
     slow: false, diagram: false, narr: true, muted: false,
-    layers: { l1: false, l2: false, l3: false },   // D26轮21项⑦：l4层（人拉绳·绳拉人）已删
-    chk: { net: false, mass: false, drive: false }, // D26轮21项⑦：数值框（chk-num）已删·标签随各力勾选自带值
+    layers: { l1: false },   // D30轮25：l2绳两端拉力/l3全队合力层随面板行删；l1＝横向力（每人拉力＋摩擦·分摊）
+    chk: { net: false, mass: false, drive: false, grav: false }, // D30轮25：新增chk-grav重力独立层（显示组）；net＝三箭组门
     markerOff: 0, realignArmed: true, // Q7 不共线→红标横移量/边沿武装
     swapArmed: false,                 // Q4 等效换人后待开赛结果
     stalemateT: 0, overT: -1,
@@ -114,7 +122,7 @@
   var RS = {
     started: false, stalemate: false, dragged: false, win: false, cut: false,
     frozen: false, mergeDone: false, realign: false, layer3: false, layer4: false,
-    driveCard: false, swapDone: false, needGuide: false, over: false,
+    driveCard: false, swapDone: false, needGuide: false, over: false, grav: false,
     winner: '', netForce: 0, idle: 0
   };
   window.MRR = { mode: 'tug', tug: RS };
@@ -125,7 +133,6 @@
     pulseTimers[key] = setTimeout(function () { RS[key] = false; pulseTimers[key] = null; }, 1000);
   }
   function clearPulses() { for (var pk in pulseTimers) { clearTimeout(pulseTimers[pk]); pulseTimers[pk] = null; } }
-  var hasLayer3 = false;   // l3层「首开」粘性（clip s2-e5 只播一次·D26轮21项⑦ l4层/hasLayer4 已删）
 
   /* ===== 队伍派生量 ===== */
   function ropePeople(team) { return S.teams[team].people.filter(function (p) { return p.place === 'rope'; }); }
@@ -542,98 +549,92 @@
     });
   }
 
-  /* ===== ForceOverlay 四层力图示＋合力（D25轮20项④：受力分析解耦——力图示(chk-force/btn-force)只管每人mg↓/N↑；
-     l1=每人拳心拉力箭头·l2=绳两端等大T一对＋队端T箭头(dT移入)·l3=全队合力(拉力−摩擦)箭头＋队摩擦箭头(df移入)·l4=拳心人绳作用反作用对；
-     各层只画自己·取消只撤自己·互不联动开力图示；overlay on＝力图示或任一层/合力勾选） ===== */
-  var FO_IDS = [];
-  function foReg(id, spec) { ForceOverlay.register(id, spec); if (FO_IDS.indexOf(id) < 0) FO_IDS.push(id); }
-  function forceNeeded() { return !!(S.diagram || S.layers.l1 || S.layers.l2 || S.layers.l3 || S.chk.net); }   // D26轮21项⑦：l4层已删
+  /* ===== ForceOverlay 力层（D30轮25面板重组·受力分析解耦——各层只画自己·取消只撤自己·互不联动；overlay on＝任一层勾选）：
+     纵向力 chk-force/S.diagram＝每人压力↓(作用地面)＋支持力↑(作用人) 同点反向共线于脚跟-地面接触面(q.x,groundY)·值m·g；
+     横向力 chk-l1/S.layers.l1＝每人拉力(绳拉人·指向绳结·作用点手gripPoint·橙)＋每人摩擦(地对人·dirOut·作用点脚跟·红)·分摊T×m_i/M、f×m_i/M（和＝三箭组总值·禁能力值PULL）；
+     合力 chk-net/S.chk.net＝每队PhET三箭组(同源teamAnchorX,groundY−adultH×1.25)：总拉力橙·指向绳结·T ＋ 总摩擦红·dirOut·f队 ＋ 合力绿·偏置上方44px·指较大者·|T−f|·块状箭style:'block'·T=0/f=0短桩0N勾了即见；
+     重力 chk-grav/S.chk.grav＝独立层·每人重力↓紫·重心FO_COM·值m·g·不连带任何其他层 ===== */
+  var FO_IDS = [], FO_SPECS = {};
+  function foReg(id, spec) { ForceOverlay.register(id, spec); if (FO_IDS.indexOf(id) < 0) FO_IDS.push(id); FO_SPECS[id] = spec; }
+  function forceNeeded() { return !!(S.diagram || S.layers.l1 || S.chk.net || S.chk.grav); }   // D30轮25：l2/l3层已删·重力独立层加入 overlay on
   function syncForceOn() { if (window.ForceOverlay) ForceOverlay.setOn(forceNeeded()); }
-  function labelW(txt) {                                       // D26轮21项⑥：绳端箭头钳边用标签宽（与 force-overlay label 同字体）
-    ctx.save(); ctx.font = '600 12px "PingFang SC","Microsoft YaHei",sans-serif';
-    var w = ctx.measureText(txt || '').width; ctx.restore(); return w;
+  function personShare(tm, p) {                              // 分摊单源：m_i/M队（横向每人拉力/摩擦＝总值×此分数·和恒＝三箭组总值）
+    var M = teamMass(tm);
+    return M > 0 ? MASS[p.kind] / M : 0;
   }
   function syncOverlay() {
     if (!window.ForceOverlay) return;
     syncForceOn();
     FO_IDS.forEach(function (id) { ForceOverlay.unregister(id); });
-    FO_IDS.length = 0;                                  // D25：每帧清册重登→FO_IDS＝当前在册清单（探针解耦断言单源）
-    /* D26轮21项④：勾了即见——T=0/值0 也注册（force-overlay MINLEN=10 画 0N 短桩箭头＋标签·物理0也可见）；项⑦：数值框已删→标签恒带值；项⑧：标签全中文 */
-    /* 合力复选：每队净力箭头(T−f)+值（共享ForceOverlay） */
-    if (S.chk.net && S.race === 'run' && !S.cut.on) {
+    FO_IDS.length = 0; FO_SPECS = {};                   // 每帧清册重登→FO_IDS/FO_SPECS＝当前在册清单（探针解耦/分摊断言单源）
+    /* 合力 chk-net＝每队PhET三箭组（D30轮25项④）：总拉力/总摩擦共线反向一对（同源）＋合力绿偏置上方44px·块状箭·勾了即见（T=0/f=0短桩0N） */
+    if (S.chk.net) {
       ['red', 'blue'].forEach(function (tm) {
-        var netT = tm === 'red' ? (S.T - S.fRed) : (S.fBlue - S.T);
-        var ax = teamAnchorX(tm), ay = L.ropeY - L.adultH * 0.98;
+        var dirOut = tm === 'red' ? -1 : 1;               // 本队外指（摩擦向）；指向绳结＝-dirOut（拉力向）
+        var f = tm === 'red' ? S.fRed : S.fBlue;
+        var bx = teamAnchorX(tm), by = L.groundY - L.adultH * 1.25;
+        foReg('Tpull-' + tm, {
+          point: { x: bx, y: by }, dir: { x: -dirOut, y: 0 }, magN: S.T / DISP, maxLen: 120,
+          color: COL.pullH, label: '总拉力 ' + Math.round(S.T) + 'N', style: 'block'
+        });
+        foReg('Tfric-' + tm, {
+          point: { x: bx, y: by }, dir: { x: dirOut, y: 0 }, magN: f / DISP, maxLen: 120,
+          color: COL.fricH, label: '总摩擦力 ' + Math.round(f) + 'N', style: 'block'
+        });
+        var netMag = Math.abs(S.T - f);
+        var netDirX = (S.T >= f) ? -dirOut : dirOut;      // 合力指向较大者（T≥f→指绳结·否则→外指）
         foReg('net-' + tm, {
-          point: { x: ax, y: ay }, dir: { x: netT > 0 ? 1 : -1, y: 0 }, magN: Math.abs(netT) / DISP, maxLen: 120,
-          color: COL.net, label: '合力 ' + Math.abs(Math.round(netT)) + 'N'
+          point: { x: bx, y: by }, offset: { x: 0, y: -44 }, dir: { x: netDirX, y: 0 }, magN: netMag / DISP, maxLen: 120,
+          color: COL.netG, label: '合力 ' + Math.round(netMag) + 'N', style: 'block'
         });
       });
     }
-    /* 力图示（左）只管每人 mg↓/N↑——D26轮21项⑧：同点反向画在重心（FO_COM={0.45,0.55} 单源） */
+    /* 纵向力 chk-force（S.diagram）：每人压力↓(作用地面)＋支持力↑(作用人) 同点反向共线于脚跟-地面接触面(q.x,groundY)·值m·g·相互作用对（标签禁写平衡力） */
     if (S.diagram) {
       ['red', 'blue'].forEach(function (tm) {
         ropePeople(tm).forEach(function (p) {
           var q = personPos(tm, p);
-          var comX = q.x + dirOf(tm) * (FO_COM.x - 0.5) * personW(tm, p);
-          var comY = q.y - (1 - FO_COM.y) * personH(p);         // 重心附着点＝sprite分数(0.45,0.55)
-          foReg('mg-' + tm + '-' + p.id, { point: { x: comX, y: comY }, dir: { x: 0, y: 1 }, magN: MASS[p.kind] * G / DISP, maxLen: 80, color: COL.text, label: '重力' });
-          foReg('N-' + tm + '-' + p.id, { point: { x: comX, y: comY }, dir: { x: 0, y: -1 }, magN: MASS[p.kind] * G / DISP, maxLen: 80, color: COL.react, label: '支持力' });
+          var ctc = { x: q.x, y: L.groundY };             // 脚跟-地面接触面
+          var wN = MASS[p.kind] * G;
+          foReg('press-' + tm + '-' + p.id, { point: ctc, dir: { x: 0, y: 1 }, magN: wN / DISP, maxLen: 80, color: COL.press, label: '压力 ' + Math.round(wN) + 'N' });
+          foReg('N-' + tm + '-' + p.id, { point: ctc, dir: { x: 0, y: -1 }, magN: wN / DISP, maxLen: 80, color: COL.react, label: '支持力 ' + Math.round(wN) + 'N' });
         });
       });
     }
-    /* l1 每人拳心拉力箭头（琥珀·指向本方·附着握点） */
+    /* 横向力 chk-l1（S.layers.l1）：每人拉力(绳拉人·指向绳结-dirOut·作用点手gripPoint·橙)＋每人摩擦(地对人·dirOut·作用点脚跟·红)·分摊T×m_i/M、f×m_i/M（禁能力值PULL） */
     if (S.layers.l1) {
       ['red', 'blue'].forEach(function (tm) {
         var dirOut = tm === 'red' ? -1 : 1;
+        var f = tm === 'red' ? S.fRed : S.fBlue;
         ropePeople(tm).forEach(function (p) {
           var g = gripPoint(tm, p);
-          foReg('l1-' + tm + '-' + p.id, {
-            point: { x: g.x + dirOut * 6, y: g.y }, dir: { x: dirOut, y: 0 }, magN: PULL[p.kind] / DISP, maxLen: 90,
-            color: COL.tension, label: '拉力 ' + PULL[p.kind] + 'N'
+          var q = personPos(tm, p);
+          var sh = personShare(tm, p);
+          var pullN = S.T * sh, fricN = f * sh;
+          foReg('pull-' + tm + '-' + p.id, {
+            point: { x: g.x, y: g.y }, dir: { x: -dirOut, y: 0 }, magN: pullN / DISP, maxLen: 90,
+            color: COL.pullH, label: '拉力 ' + Math.round(pullN) + 'N'
+          });
+          foReg('pfric-' + tm + '-' + p.id, {
+            point: { x: q.x, y: L.groundY }, dir: { x: dirOut, y: 0 }, magN: fricN / DISP, maxLen: 90,
+            color: COL.fricH, label: '摩擦力 ' + Math.round(fricN) + 'N'
           });
         });
       });
     }
-    /* l2 绳两端等大T一对（相持时平衡力）＋队端T箭头（dT）——D26项④：T=0 也画 0N 短桩；项⑥：绳端一对箭头 x 钳进画布[8,W−8−labelW]（贴边朝外指·禁出界消失） */
-    if (S.layers.l2) {
-      if (S.ropeRet) {
-        var A = S.ropeRet.ends[0], B = S.ropeRet.ends[1];
-        var lblA = '红端拉力 ' + Math.round(S.T) + 'N', lblB = '蓝端拉力 ' + Math.round(S.T) + 'N';
-        var axA = clamp(A.x + 14, 8, W - 8 - labelW(lblA));
-        var axB = clamp(B.x - 14, 8, W - 8 - labelW(lblB));
-        foReg('l2', {
-          point: { x: axA, y: A.y - 16 }, dir: { x: -1, y: 0 }, magN: S.T / DISP, maxLen: 90,
-          color: COL.red, label: lblA,
-          pair: { point: { x: axB, y: B.y - 16 }, dir: { x: 1, y: 0 }, magN: S.T / DISP, maxLen: 90, color: COL.blue, label: lblB }
+    /* 重力独立层 chk-grav（S.chk.grav）：每人重力↓紫·重心FO_COM{0.45,0.55}·值m·g·不连带任何其他层 */
+    if (S.chk.grav) {
+      ['red', 'blue'].forEach(function (tm) {
+        ropePeople(tm).forEach(function (p) {
+          var q = personPos(tm, p);
+          var comX = q.x + dirOf(tm) * (FO_COM.x - 0.5) * personW(tm, p);
+          var comY = q.y - (1 - FO_COM.y) * personH(p);
+          var wN = MASS[p.kind] * G;
+          foReg('mg-' + tm + '-' + p.id, { point: { x: comX, y: comY }, dir: { x: 0, y: 1 }, magN: wN / DISP, maxLen: 80, color: COL.grav, label: '重力 ' + Math.round(wN) + 'N' });
         });
-      }
-      ['red', 'blue'].forEach(function (tm) {
-        var rp = ropePeople(tm);
-        if (!rp.length) return;
-        var dirOut = tm === 'red' ? -1 : 1;
-        var bax = teamAnchorX(tm), bay = L.groundY - 10;
-        foReg('dT-' + tm, { point: { x: bax, y: bay - 22 }, dir: { x: -dirOut, y: 0 }, magN: S.T / DISP, maxLen: 100, color: COL.tension, label: '绳拉力 ' + Math.round(S.T) + 'N' });
       });
     }
-    /* l3 全队合力（拉力−摩擦）：队摩擦f箭头（df）＋合力紫箭头——D26项④：值0 也画 0N 短桩 */
-    if (S.layers.l3) {
-      ['red', 'blue'].forEach(function (tm) {
-        var rp = ropePeople(tm); if (!rp.length) return;
-        var dirOut = tm === 'red' ? -1 : 1;
-        var ax = teamAnchorX(tm), ay = L.groundY - 10;
-        var f = tm === 'red' ? S.fRed : S.fBlue;
-        foReg('df-' + tm, { point: { x: ax, y: ay }, dir: { x: dirOut, y: 0 }, magN: f / DISP, maxLen: 100, color: COL.fric, label: '摩擦力 ' + Math.round(f) + 'N' });
-        var netT = tm === 'red' ? (S.T - S.fRed) : (S.fBlue - S.T);   // 队合力（右为正口径换算到本队方向）
-        if (S.race === 'run') {
-          foReg('l3n-' + tm, {
-            point: { x: ax, y: ay - 44 }, dir: { x: netT > 0 ? 1 : -1, y: 0 }, magN: Math.abs(netT) / DISP, maxLen: 100,
-            color: COL.net, label: '合力 ' + Math.abs(Math.round(netT)) + 'N', dash: true
-          });
-        }
-      });
-    }
-    /* D26轮21项⑦：l4 拳心人绳作用反作用对（人拉绳·绳拉人）整段已删——html chk-l4 行/core l4 注册段/其首播 pulse('layer4')/语音 s2-e8 随删 */
+    /* D30轮25项①：「绳两端拉力」/「全队合力」两层（原第2/3受力层·含dT/df注册段）随面板行整段删除 */
   }
 
   /* ===== D19轮14#3：开始药丸＝绳结正上方浮动 canvas 药丸（场景1车旁钮基线：点击开赛+隐藏·重置复现·控制栏内禁开始钮） ===== */
@@ -897,7 +898,6 @@
     clearPulses();
     for (var k in RS) { if (typeof RS[k] === 'boolean') RS[k] = false; }
     RS.winner = ''; RS.netForce = 0;
-    hasLayer3 = false;
     if (window.ForceOverlay) ForceOverlay.clear();
     syncRunButtons(); syncSwap(); syncToggle('btn-freeze', false);
     swapHintUntil = 0;
@@ -988,7 +988,7 @@
     });
     on('rng-mu-red', 'input', function (e) { S.teams.red.mu = clamp(parseFloat(e.target.value) || 0, 0, MU_MAX); syncMuReadout(); dirty = true; });
     on('rng-mu-blue', 'input', function (e) { S.teams.blue.mu = clamp(parseFloat(e.target.value) || 0, 0, MU_MAX); syncMuReadout(); dirty = true; });
-    /* 复选面板（D25轮20项④：受力分析解耦——chk-l1..l4 只开关自己层·不再联动开力图示） */
+    /* 复选面板（D30轮25面板重组：纵向力 chk-force＝压力/支持力·横向力 chk-l1＝每人拉力/摩擦·合力 chk-net＝三箭组·重力 chk-grav＝独立层·各层只画自己不联动） */
     on('chk-net', 'change', function (e) { S.chk.net = e.target.checked; syncForceOn(); dirty = true; });
     on('chk-mass', 'change', function (e) { S.chk.mass = e.target.checked; dirty = true; });
     on('chk-drive', 'change', function (e) {
@@ -997,13 +997,12 @@
       dirty = true;
     });
     on('chk-l1', 'change', function (e) { S.layers.l1 = e.target.checked; syncForceOn(); dirty = true; });
-    on('chk-l2', 'change', function (e) { S.layers.l2 = e.target.checked; syncForceOn(); dirty = true; });
-    on('chk-l3', 'change', function (e) {
-      S.layers.l3 = e.target.checked; syncForceOn();
-      if (S.layers.l3 && !hasLayer3) { hasLayer3 = true; pulse('layer3'); }   // s2-e5 l3层首开
+    on('chk-grav', 'change', function (e) {
+      S.chk.grav = e.target.checked; syncForceOn();
+      if (S.chk.grav) pulse('grav');                              // D30轮25项⑤：每次勾上重力层即播报（clip s2-e10·非首播粘性）
       dirty = true;
     });
-    /* D26轮21项⑦：chk-l4（人拉绳·绳拉人）监听段已删 */
+    /* D30轮25项①：「绳两端拉力」/「全队合力」监听段（原第2/3受力层）随面板行删除 */
     cv.addEventListener('pointerdown', onDown);
     cv.addEventListener('pointermove', onMove);
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (e) { cv.addEventListener(e, onUp); });
@@ -1095,6 +1094,7 @@
     ghostFootForFist: ghostFootForFist,
     nearestEmptyAnchor: nearestEmptyAnchor,
     foIds: function () { return FO_IDS.slice(); },
+    foSpecs: function () { return FO_SPECS; },   // D30轮25：在册 spec 明细（探针核分摊值/接触点y/手点/偏置/块状箭单源）
     setDiagram: function (v) { setDiagram(v); },
     setLayer: function (k, v) { S.layers[k] = !!v; syncForceOn(); dirty = true; },
     setChk: function (k, v) { S.chk[k] = !!v; syncForceOn(); dirty = true; },

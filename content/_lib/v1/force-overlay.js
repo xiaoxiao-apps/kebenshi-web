@@ -7,6 +7,8 @@
  * API：setOn(bool)/isOn()/register(id,spec)/unregister(id)/clear()/setScale(pxPerCm)/setLegendN(n)/draw(ctx,view)
  * spec = {point:{x,y}, dir:{x,y}|angle, magN, color?, label?, dash?(bool|[段,隙]), maxLen?(px 箭长上限), pair?:{point,dir|angle,magN,color?,label?,dash?,maxLen?}}
  * x轮：spec.maxLen → len=min(magN*CM, maxLen)；setLegendN(n) → 标尺文案 '1cm = nN'（缺省 1，bench 不受影响）
+ * D30轮25：spec.style='block' 块状箭（矩形杆宽10＋三角头宽22长18实心填色＋白halo描边·合力三箭组用）；
+ *   spec.offset={x,y} 偏置位参数（箭头整体平移·标签随动·合力绿箭偏置上方44px用）；细箭/白halo/标签侧外/view钳边照旧
  * ============================================================ */
 (function (global) {
   'use strict';
@@ -67,6 +69,29 @@
     return { x1: x1, y1: y1 };
   }
 
+  // D30轮25：块状箭——矩形杆宽10＋三角头宽22长18实心填色（白halo描边照旧·合力三箭组用）
+  function arrowBlock(ctx, x0, y0, ux, uy, len, color) {
+    if (len < MINLEN) len = MINLEN;
+    var HL = 18, HW = 22, SW = 10;
+    var x1 = x0 + ux * len, y1 = y0 + uy * len;
+    var sh = Math.max(0, len - HL * 0.9);            // 杆止点（杆插到头底·防细缝）
+    var bx = x0 + ux * sh, by = y0 + uy * sh;
+    var px = -uy * SW / 2, py = ux * SW / 2;         // 杆半宽垂向
+    var hx = -uy * HW / 2, hy = ux * HW / 2;         // 头半宽垂向
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0 + px, y0 + py); ctx.lineTo(bx + px, by + py);
+    ctx.lineTo(bx + hx, by + hy); ctx.lineTo(x1, y1);
+    ctx.lineTo(bx - hx, by - hy); ctx.lineTo(bx - px, by - py);
+    ctx.lineTo(x0 - px, y0 - py); ctx.closePath();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = color; ctx.fill();
+    ctx.beginPath(); ctx.arc(x0, y0, 3.2, 0, Math.PI * 2); ctx.fill();   // 作用点实心圆
+    ctx.restore();
+    return { x1: x1, y1: y1 };
+  }
+
   function label(ctx, txt, x, y, color) {
     if (!txt) return;
     ctx.save();
@@ -84,14 +109,18 @@
     var u = unit(s.dir), len = (s.magN || 0) * CM;
     if (typeof s.maxLen === 'number' && s.maxLen > 0) len = Math.min(len, s.maxLen);   // x轮：箭长上限（重力等大值力可见）
     var color = s.color || defColor || '#dc2626';
-    var e = arrow(ctx, s.point.x, s.point.y, u.x, u.y, len, color, 3.4, s.dash);
+    var ox = (s.offset && s.offset.x) || 0, oy = (s.offset && s.offset.y) || 0;   // D30轮25：偏置位参数（整体平移·标签随动）
+    var px = s.point.x + ox, py = s.point.y + oy;
+    var e = (s.style === 'block')
+      ? arrowBlock(ctx, px, py, u.x, u.y, len, color)
+      : arrow(ctx, px, py, u.x, u.y, len, color, 3.4, s.dash);
     if (s.label) {
       ctx.save();
       ctx.font = '600 12px "PingFang SC","Microsoft YaHei",sans-serif';
       var lw = ctx.measureText(s.label).width;
       ctx.restore();
       /* D26轮21项⑤：标签画箭杆中段侧面外侧（水平箭→杆上方·竖直箭→杆右侧·盒缘离杆≥6px·箭尖禁挂字） */
-      var mx = (s.point.x + e.x1) / 2, my = (s.point.y + e.y1) / 2;
+      var mx = (px + e.x1) / 2, my = (py + e.y1) / 2;
       var lx, ly;
       if (Math.abs(u.x) >= Math.abs(u.y)) {                 // 水平箭：杆上方，盒底缘离杆 6px（label盒底=y+3）·水平居中
         lx = mx - (lw + 4) / 2; ly = my - 9;
