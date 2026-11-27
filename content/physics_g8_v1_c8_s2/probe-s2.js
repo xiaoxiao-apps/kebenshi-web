@@ -7,6 +7,7 @@
    D26 轮21：case11 删 l4 层断言改「无 l4*＋chk-num/chk-l4 元素不存在」（项⑦删数值框/人拉绳层）；新增 case12 等效互换单边真替换（项⑩：T1 红3孩→1成人·T/net守恒·两边同满足只红变·不满足横幅提示无变化）。
    D27 轮22：case12 扩展 T1 泛化——红4孩+蓝1成人→swap→红=1成人+1小孩（保留槽号最小者·拉力160/质量120守恒·T/net不变·蓝零动）；「两边同满足」子case改红4孩+蓝3孩→只红变。
    D28 轮23：case12 扩展 T1 去成人限制——红3孩+1成人（slot0..3）+蓝2成人（对称相持240/240）→swap→红=2成人（原成人slot3零动＋新成人takeSlot最近空锚slot0）·拉力240/质量180守恒·T/net不变·蓝零动。
+   D29 轮24：case12 扩展 T2 泛化——(a)红2成人+蓝2成人（240/240相持）→start→swap→红=1成人+3小孩（原成人slot0零动·最外1成人回池·240/180守恒·T/net不变·蓝零动）；(b)回归红1成人+1小孩→4小孩（160/120守恒）；(c)回归红1成人+3空锚→3小孩+1空锚（120/90守恒）；(d)不满足改红3成人+1空锚（总人数≤2不成立）→无变化＋横幅（旧红2成人配置现触发T2·移作子case(a)）。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -303,7 +304,7 @@
     x.reset();
   }
 
-  /* ---------- case 12 D26轮21项⑩＋D27轮22项①＋D28轮23项①：等效互换(a) 单边真替换（T1 红3孩→1成人·T1泛化红4孩→1成人+1小孩（保留槽号最小者）·T1去成人限制红3孩+1成人→2成人（原成人slot零动）·拉力/质量守恒→T/net 不变；两边同满足只红变；不满足→横幅提示无变化） ---------- */
+  /* ---------- case 12 D26轮21项⑩＋D27轮22项①＋D28轮23项①＋D29轮24项①：等效互换(a) 单边真替换（T1 红3孩→1成人·T1泛化红4孩→1成人+1小孩（保留槽号最小者）·T1去成人限制红3孩+1成人→2成人（原成人slot零动）·T2泛化红2成人→1成人+3小孩（最外1成人回池·原成人slot零动）·拉力/质量守恒→T/net 不变；两边同满足只红变；不满足→横幅提示无变化） ---------- */
   function caseSwapSingleSide(x) {
     function counts(tm) { var c = { child: 0, adult: 0 }; x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') c[p.kind]++; }); return c; }
     function pull(tm) { var f = 0; x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') f += (p.kind === 'adult' ? 120 : 40); }); return f; }
@@ -355,6 +356,43 @@
       && pR5 === 240 && mR5 === 180 && pull('red') === pR5 && mass('red') === mR5               // 拉力/质量守恒
       && Math.abs(x.S.T - T5) < 1 && Math.abs(x.S.net - net5) < 1                               // T/net 不变
       && cB6.adult === cB5.adult && cB6.child === cB5.child;                                    // 蓝零动
+    /* D29轮24项①T2泛化(a)：红2成人（slot0+slot1）+蓝2成人（对称相持240/240）→ start → swap
+       → 槽号最大的1成人（slot1）回池·原成人slot0零动＋池3孩takeSlot最近空锚（slot1/2/3）上绳：红=1成人+3小孩满4锚·拉力240/质量180守恒→T/net 不变·蓝零动 */
+    x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'adult');
+    x.addPerson('blue', 'adult'); x.addPerson('blue', 'adult');
+    x.start(); x.step(0.3);
+    var adStay = x.S.teams.red.people.filter(function (p) { return p.place === 'rope' && p.kind === 'adult'; })
+      .sort(function (p, q) { return p.slot - q.slot; })[0];                       // 槽号最小成人＝应保留者
+    var adStaySlot = adStay ? adStay.slot : -9;
+    var pR7 = pull('red'), mR7 = mass('red'), T7 = x.S.T, net7 = x.S.net, cB7 = counts('blue');
+    x.swap(); x.step(0.05);
+    var cR8 = counts('red'), cB8 = counts('blue');
+    var ropeR8 = x.S.teams.red.people.filter(function (p) { return p.place === 'rope'; });
+    var kidSlots8 = ropeR8.filter(function (p) { return p.kind === 'child'; }).map(function (p) { return p.slot; }).sort();
+    var okT2gen = cR8.adult === 1 && cR8.child === 3
+      && !!adStay && adStay.place === 'rope' && adStay.slot === adStaySlot && adStaySlot === 0   // 原成人（最内）slot 零动
+      && kidSlots8.length === 3 && kidSlots8[0] === 1 && kidSlots8[1] === 2 && kidSlots8[2] === 3 // 池3孩接腾出锚+原2空锚
+      && pR7 === 240 && mR7 === 180 && pull('red') === pR7 && mass('red') === mR7               // 拉力/质量守恒（2成人≡1成人+3孩）
+      && Math.abs(x.S.T - T7) < 1 && Math.abs(x.S.net - net7) < 1                               // T/net 不变
+      && cB8.adult === cB7.adult && cB8.child === cB7.child;                                    // 蓝零动
+    /* D29轮24项①回归(b)：红1成人+1小孩+2空锚 → swap → 4小孩满4锚·拉力160/质量120守恒 */
+    x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'child');
+    var pRb = pull('red'), mRb = mass('red');
+    x.swap();
+    var cRb = counts('red');
+    var okT2b = cRb.adult === 0 && cRb.child === 4 && pRb === 160 && mRb === 120
+      && pull('red') === pRb && mass('red') === mRb;
+    /* D29轮24项①回归(c)：红1成人+3空锚 → swap → 3小孩+1空锚·拉力120/质量90守恒 */
+    x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
+    x.addPerson('red', 'adult');
+    var pRc = pull('red'), mRc = mass('red');
+    x.swap();
+    var cRc = counts('red');
+    var emptyRc = x.S.teams.red.people.filter(function (p) { return p.place === 'rope'; }).length;
+    var okT2c = cRc.adult === 0 && cRc.child === 3 && emptyRc === 3 && pRc === 120 && mRc === 90
+      && pull('red') === pRc && mass('red') === mRc;
     /* 两边同满足（D27：红4孩+蓝3孩）→ 只红变（红优先·红=1成人+1小孩）·蓝保持3孩 */
     x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
     x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child');
@@ -362,19 +400,20 @@
     x.swap();
     var cR2 = counts('red'), cB2 = counts('blue');
     var okBoth = cR2.adult === 1 && cR2.child === 1 && cB2.child === 3 && cB2.adult === 0;
-    /* 不满足（红2成人+蓝2小孩：两边皆非 child>=3 也非 adult==1&&child<=1&&≥2空锚）→ 无变化＋netline 横幅提示 */
+    /* D29轮24项①不满足(d)：红3成人+1空锚（child>=3不成立·总人数≤2不成立·空锚<2）+蓝2小孩 → 无变化＋netline 横幅提示（旧红2成人配置现触发T2·移作子case(a)） */
     x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
-    x.addPerson('red', 'adult'); x.addPerson('red', 'adult');
+    x.addPerson('red', 'adult'); x.addPerson('red', 'adult'); x.addPerson('red', 'adult');
     x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
     x.drawOnce();
     var nlBefore = document.getElementById('netline').textContent;
     x.swap(); x.drawOnce();
     var cR3 = counts('red'), cB3 = counts('blue');
     var nlAfter = document.getElementById('netline').textContent;
-    var okNoOp = cR3.adult === 2 && cR3.child === 0 && cB3.adult === 0 && cB3.child === 2
+    var okNoOp = cR3.adult === 3 && cR3.child === 0 && cB3.adult === 0 && cB3.child === 2
       && nlAfter !== nlBefore && nlAfter.indexOf('等效互换') === 0;
-    check('等效互换单边真替换（T1红3孩→1成人·T1泛化红4孩→1成人+1小孩保留槽号最小者·T1去成人限制红3孩+1成人→2成人原成人slot零动·T/net守恒·两边同满足只红变·不满足横幅提示无变化）',
-      okT1 && okT1gen && okT1ad && okBoth && okNoOp, 'T1=' + okT1 + ' T1gen=' + okT1gen + ' T1ad=' + okT1ad + ' both=' + okBoth + ' noop=' + okNoOp);
+    check('等效互换单边真替换（T1红3孩→1成人·T1泛化红4孩→1成人+1小孩保留槽号最小者·T1去成人限制红3孩+1成人→2成人原成人slot零动·T2泛化红2成人→1成人+3小孩原成人slot零动·回归1成人+1孩→4孩/1成人→3孩·T/net守恒·两边同满足只红变·红3成人不满足横幅提示无变化）',
+      okT1 && okT1gen && okT1ad && okT2gen && okT2b && okT2c && okBoth && okNoOp,
+      'T1=' + okT1 + ' T1gen=' + okT1gen + ' T1ad=' + okT1ad + ' T2gen=' + okT2gen + ' T2b=' + okT2b + ' T2c=' + okT2c + ' both=' + okBoth + ' noop=' + okNoOp);
     x.reset();
   }
 

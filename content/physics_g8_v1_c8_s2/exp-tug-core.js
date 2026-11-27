@@ -852,7 +852,7 @@
     /* D26轮21项⑩：等效互换——永不 disabled（不满足点击＝netline 横幅提示触发条件＋sfx Click·见 doSwap）；title 恒说明触发条件 */
     var b = document.getElementById('btn-swap'); if (!b) return;
     b.disabled = false;
-    b.title = '等效互换：某边≥3小孩（其中3孩换1成人上绳·原有成人不动）；或恰1成人且≤1小孩且本边≥2空锚→换3小孩上绳（成人=3孩等效·红边优先）';
+    b.title = '等效互换：某边≥3小孩（其中3孩换1成人上绳·原有成人不动）；或≥1成人且本边≤2人（≥2空锚）→最外1成人换3小孩上绳（成人=3孩等效·红边优先）';
   }
   function startRace() {
     swapHintUntil = 0;                              // D26轮21项⑩：开赛清除等效互换横幅提示
@@ -912,7 +912,8 @@
     /* D26轮21项⑩：等效互换(a) 单边真替换——触发判据逐边（红=左优先·两边同满足只执行红）：
        T1 绳上 child>=3（D28轮23项①去成人限制：3孩+1成人边也触发·绳上3孩≡池1成人等效成立）→ 槽号最大的3名小孩（最外3）回池、
        其余人（含原成人）slot/dy 零动＋池1成人上绳（takeSlot最近空锚）；等效不变（3孩≡1成人：PULL/MASS单源）；
-       T2 绳上 adult==1&&child<=1&&emptySlots>=2 → 该边绳上成人回池＋池3孩上绳（占3空锚）＝T1逆·零改；
+       T2 绳上 adult>=1&&总人数<=2&&emptySlots>=2（D29轮24项①泛化：2成人+2空锚也触发·总人数≤2⇒空锚≥2与池孩≥3自动成立）
+       → 槽号最大的1名成人（最外1）回池、其余人（含保留成人）slot/dy 零动＋池3孩上绳（腾出锚+原空锚接3孩）＝T1逆；
        同边池↔绳真换组合；换后 μ/赛果语义不变（成人=3孩等效）；永不 disabled（不满足→横幅提示） */
     function findCand(tm, kind) {
       return S.teams[tm].people.filter(function (p) { return p.place === 'pool' && p.kind === kind; })[0] || null;
@@ -922,10 +923,10 @@
       if (side) return;
       var c = teamCounts(tm);
       if (c.child >= 3 && findCand(tm, 'adult')) { side = tm; type = 'T1'; }   // D28轮23项①：去 adult===0 限制（3孩+1成人边也触发·与T2互斥不冲突）
-      else if (c.adult === 1 && c.child <= 1 && emptySlots(tm).length >= 2 && findCand(tm, 'child')) { side = tm; type = 'T2'; }
+      else if (c.adult >= 1 && c.child + c.adult <= 2 && emptySlots(tm).length >= 2 && findCand(tm, 'child')) { side = tm; type = 'T2'; }   // D29轮24项①：T2泛化（旧adult===1&&child<=1过窄·2成人+2空锚也触发；与T1 child>=3互斥）
     });
     if (!side) {
-      swapHint('等效互换未触发：需某边≥3小孩（其中3孩换1成人上绳·原有成人不动）、或恰1成人且≤1小孩且该边≥2空锚（换3小孩上绳）');
+      swapHint('等效互换未触发：需某边≥3小孩（其中3孩换1成人上绳·原有成人不动）、或≥1成人且本边≤2人（≥2空锚）→最外1成人换3小孩上绳');
       sfx('Click'); dirty = true; return;
     }
     if (type === 'T1') {
@@ -936,7 +937,10 @@
       var ad = findCand(side, 'adult'), s1 = takeSlot(side, L.cx);
       if (ad && s1 >= 0) { ad.place = 'rope'; ad.slot = s1; ad.dy = 0; }                     // 池1成人上绳（takeSlot最近空锚→与保留小孩连片）
     } else {
-      ropePeople(side).forEach(function (p) { if (p.kind === 'adult') { p.place = 'pool'; p.slot = -1; p.dy = 0; } });   // 该边绳上成人回池
+      /* D29轮24项①：槽号最大的1名成人（最外1）回池；其余人（含保留成人）slot/dy 零动 */
+      ropePeople(side).filter(function (p) { return p.kind === 'adult'; })
+        .sort(function (a, b) { return b.slot - a.slot; }).slice(0, 1)
+        .forEach(function (p) { p.place = 'pool'; p.slot = -1; p.dy = 0; });
       for (var i = 0; i < 3; i++) {
         var ch = findCand(side, 'child'); if (!ch) break;
         var sl = takeSlot(side, L.cx); if (sl < 0) break;
