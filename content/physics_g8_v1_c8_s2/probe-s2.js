@@ -10,6 +10,8 @@
    D29 轮24：case12 扩展 T2 泛化——(a)红2成人+蓝2成人（240/240相持）→start→swap→红=1成人+3小孩（原成人slot0零动·最外1成人回池·240/180守恒·T/net不变·蓝零动）；(b)回归红1成人+1小孩→4小孩（160/120守恒）；(c)回归红1成人+3空锚→3小孩+1空锚（120/90守恒）；(d)不满足改红3成人+1空锚（总人数≤2不成立）→无变化＋横幅（旧红2成人配置现触发T2·移作子case(a)）。
    D31 轮26：case4 适配项⑤新语义（定格＝全画面暂停 S.paused·x.freeze()＝setPaused toggle·run中frozen镜像paused·mergeP wall-dt特例推进→断言不变）；case11 块状箭偏置-44→-24＋三箭组y=groundY−adultH×1.12＋项④前脚跟断言（press/N/pfric 三层同人 point＝contactPoint 单源）；
    新增 case13 定格全画面暂停（btn-freeze恒显于grp-sys·文案定格↔继续·idle/run paused时 S.t 与 s 两帧不变·step不推进·继续恢复）。
+   D32 轮27：case11 项④前脚跟→脚底中心 footContact 单源；新增 case14（①ΣF紫箭id不存在 ②定格合并临时三箭组增删恢复·合力未勾动画期显靶播完恢复
+   ③动力卡y在土黄层红左蓝右 ④接触点x=footContact单源 ⑤质量标锚最内第一人前上方）。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -358,7 +360,7 @@
       if (!m) return;
       nHeel++;
       var pp = personMap[m[2] + '-' + m[3]];
-      var cp = pp ? x.contactPoint(m[2], pp) : null;
+      var cp = pp ? x.footContact(m[2], pp) : null;
       if (!cp || Math.abs(sp[id].point.x - cp.x) > 0.5 || Math.abs(sp[id].point.y - cp.y) > 0.5) okHeel = false;
     });
 
@@ -541,6 +543,74 @@
     x.reset();
   }
 
+  /* ---------- case 14 D32轮27：①ΣF紫箭id不存在 ②定格合并临时三箭组增删恢复（合力未勾·动画期显靶·播完恢复）
+     ④接触点x=footContact单源（press/N/pfric三层同点） ③动力卡y在土层（红左蓝右） ⑤质量标锚最内第一人前上方 ---------- */
+  function caseFreezeMergeAndAnchors(x) {
+    function hasPre(arr, pre) { return arr.some(function (s) { return s.indexOf(pre) === 0; }); }
+    x.reset();
+    x.setMu('red', 1.0); x.setMu('blue', 0.3);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'child');
+    x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
+    x.start();
+    for (var i = 0; i < 40 && Math.abs(x.S.v) < 3; i++) x.step(0.1);   // 行军中
+    /* ②合力未勾→定格合并动画期临时显三箭组靶·播完恢复 */
+    x.setChk('net', false);
+    x.freeze();                                  // paused+frozen·mergeP=0
+    x.drawOnce();
+    var duringIds = x.foIds();
+    var animOn = x.mergeAnimActive() === true;
+    var hasTemp = hasPre(duringIds, 'Tpull-') && hasPre(duringIds, 'Tfric-') && hasPre(duringIds, 'net-');
+    for (var j = 0; j < 30; j++) x.step(0.05);   // 1.5s：越过 MERGE_FLASH_END（动画窗结束）
+    x.drawOnce();
+    var afterIds = x.foIds();
+    var restored = !hasPre(afterIds, 'Tpull-') && !hasPre(afterIds, 'Tfric-') && !hasPre(afterIds, 'net-');
+    /* ①ΣF紫箭id不存在（全程在册id无 ΣF/sigma/mergeF 命名） */
+    var noSigma = duringIds.concat(afterIds).every(function (s) { return !/ΣF|sigma|mergeF/i.test(s); });
+    x.freeze();                                  // 解冻复位
+
+    /* ④接触点x=footContact单源＋③动力卡土层＋⑤质量标锚第一人（重新布 fresh 静态） */
+    x.reset();
+    x.setMu('red', 0.8); x.setMu('blue', 0.8);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'child');
+    x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
+    x.start(); x.step(0.2);
+    x.setDiagram(true); x.setLayer('l1', true); x.drawOnce();
+    var sp = x.foSpecs();
+    var okFoot = true, nFoot = 0;
+    ['red', 'blue'].forEach(function (tm) {
+      x.S.teams[tm].people.forEach(function (p) {
+        if (p.place !== 'rope') return;
+        var fc = x.footContact(tm, p);
+        ['press', 'N', 'pfric'].forEach(function (pre) {
+          var id = pre + '-' + tm + '-' + p.id;
+          if (!sp[id]) return;
+          nFoot++;
+          if (Math.abs(sp[id].point.x - fc.x) > 0.5 || Math.abs(sp[id].point.y - fc.y) > 0.5) okFoot = false;
+        });
+      });
+    });
+    /* ③动力卡：y在土黄层内（groundY<H）·红左半区蓝右半区镜像 */
+    var dR = x.driveCardPos('red'), dB = x.driveCardPos('blue');
+    var okDrive = dR.y > x.L.groundY && dR.y < x.H && dB.y > x.L.groundY && dB.y < x.H
+      && Math.abs(dR.y - dB.y) < 0.5 && dR.x < x.L.cx && dB.x > x.L.cx;
+    /* ⑤质量标：锚最内（slot最小）第一人·头前上方（y<groundY） */
+    var mR = x.massLabelPos('red'), mB = x.massLabelPos('blue');
+    function firstOf(tm) { return x.S.teams[tm].people.filter(function (p) { return p.place === 'rope'; }).sort(function (a, b) { return a.slot - b.slot; })[0]; }
+    var fR = firstOf('red'), fB = firstOf('blue');
+    var okMass = !!mR && !!mB && !!fR && !!fB
+      && mR.id === fR.id && mR.slot === fR.slot && mB.id === fB.id && mB.slot === fB.slot
+      && mR.y < x.L.groundY && mB.y < x.L.groundY;
+
+    check('D32定格合并（ΣF紫id不存在/临时三箭组增删恢复·animOn=' + animOn + '）',
+      noSigma && hasTemp && restored && animOn,
+      'noSigma=' + noSigma + ' hasTemp=' + hasTemp + ' restored=' + restored + ' animOn=' + animOn);
+    check('D32锚位（接触点x=footContact单源/动力卡y在土层红左蓝右/质量标锚最内第一人前上方）',
+      okFoot && nFoot > 0 && okDrive && okMass,
+      'foot=' + okFoot + '(n=' + nFoot + ') drive=' + okDrive + '(yR=' + dR.y.toFixed(1) + ' gY=' + x.L.groundY + ') mass=' + okMass);
+    x.setDiagram(false); x.setLayer('l1', false);
+    x.reset();
+  }
+
   async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -558,6 +628,7 @@
     caseForceLayers(x);
     caseSwapSingleSide(x);    // D26轮21项⑩：等效互换单边真替换
     casePauseAll(x);          // D31轮26项⑤：定格＝全画面暂停
+    caseFreezeMergeAndAnchors(x);   // D32轮27：定格合并动画＋锚位五项
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;

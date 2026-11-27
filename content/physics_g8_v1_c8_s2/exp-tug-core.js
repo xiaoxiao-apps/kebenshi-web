@@ -1,7 +1,7 @@
 /* ============================================================
  * exp-tug-core.js — C8 场景2「拔河竞技场」（探究同一直线上二力的合成）C8-D3
  * 物理规格（轻绳·评审稿§§1-9锁定）：
- *   每队 ΣF=Σ拉力−f；f静摩擦=min(μN,需求)、滑动=μN；N=队总重；绳张力 T 两端恒等（轻绳）；
+ *   每队 合力=Σ拉力−f；f静摩擦=min(μN,需求)、滑动=μN；N=队总重；绳张力 T 两端恒等（轻绳）；
  *   未剪断时两队 |a| 同（绳约束·整绳同向平动）；剪断→两半各自积分独立。
  *   拉力=每人定值×人数（成人=3孩拉力且=3孩质量）；μ每边连续滑杆；红丝带结过阈值判胜→
  *   赢方半屏 ConfettiBurst(region) 浮出喝彩≈2.5s淡出。
@@ -20,7 +20,7 @@
  *   删「绳两端拉力」/「全队合力」两层（原第2/3受力层·注册段/handler/FO_IDS随删）；合力chk-net＝每队PhET三箭组（同源(teamAnchorX,groundY−adultH×1.25)总拉力/总摩擦共线反向对＋合力绿偏置上方44px·块状箭style:'block'·T=0/f=0短桩0N勾了即见）；
  *   新增chk-grav重力独立层（每人重力↓紫#7c3aed·重心FO_COM·值m·g·不连带其他层·每次勾上pulse('grav')→clip s2-e10播报）。
  * D31轮26五项（蔡总16:11两图五条）：①三箭组同源y降 groundY−adultH×1.12（旧1.25）·合力绿offset y=-24（旧-44）贴近对；②复选面板删组头小标题·列重排（左＝合力/质量/摩擦动力卡｜右＝重力/纵向力/横向力·grid两栏照旧·html侧）；
- *   ③开始/再赛艺术字 fs 0.17uH→0.13uH·热区220×100→180×80（中心uH×0.20照旧）；④接触点＝前脚跟 FO_FRONT_HEEL 分数单源 contactPoint()（横向每人摩擦＋纵向压力/支持力对共用·旧q.x中心废·拉力手点/重力重心零改）；
+ *   ③开始/再赛艺术字 fs 0.17uH→0.13uH·热区220×100→180×80（中心uH×0.20照旧）；④接触点＝脚底中心 FO_FOOT_CENTER 分数单源 footContact()（横向每人摩擦＋纵向压力/支持力对共用·旧q.x中心废·拉力手点/重力重心零改）；
  *   ⑤定格钮移grp-sys恒显（废run-only隐藏）·文案定格↔继续·toggle S.paused＝全画面暂停（advance()跳step与S.t推进·dirty重绘仍许供勾选检查）·run中S.frozen镜像paused（pose/merge语义保留）·
  *   暂停帧mergeP按wall-dt特例推进（自step()移入advance()暂停分支·剪断态照常·保合拢教学动画）·开赛/重置清paused。
  * 器材库冻结：person_adult/person_child_c8/rope_marker/stop_block/ForceOverlay/ConfettiBurst 全走 PROPS/共享件调用，禁私画器材。
@@ -41,7 +41,7 @@
   var SUB = 1 / 240;                         // 子步长 s
   var DISP = 50;                             // ForceOverlay 标尺 1cm=50N（magN 传 F/DISP）
   var FO_COM = { x: 0.45, y: 0.55 };         // D26轮21项⑧：重心附着点＝sprite分数单源（mg↓与N↑同点反向画在重心）
-  var FO_FRONT_HEEL = { adult: { red: 0.615, blue: 0.601 }, child: { red: 0.589, blue: 0.538 } };   // D31轮26项④：前脚跟-地面接触面x分数（主会话按四PNG鞋底暗列簇实测单源·禁改）
+  var FO_FOOT_CENTER = { adult: { red: 0.807, blue: 0.800 }, child: { red: 0.774, blue: 0.749 } };   // D32轮27项④：脚底中心-地面接触面x分数（主会话11-28实测鞋底暗簇中心单源·禁改）
   var SIDE_SLOTS = 4;                        // item1：每边4锚＝每边人数上限（与item3同源）
   var POOL = { child: 4, adult: 4 };         // D26轮21项①：每边人物池库存4大人4小孩（与4锚上限对齐·示例拖源背后库存）
   var COL = {
@@ -194,9 +194,9 @@
     var ax = anchorXs(team);
     return { x: ax[clamp(p.slot, 0, SIDE_SLOTS - 1)], y: handY(team, p) };
   }
-  function contactPoint(team, p) {                           // D31轮26项④：前脚跟-地面接触面世界位单源（横向每人摩擦＋纵向压力/支持力对共用·FO_FRONT_HEEL分数×sprite宽）
+  function footContact(team, p) {                           // D32轮27项④：脚底中心-地面接触面世界位单源（横向每人摩擦＋纵向压力/支持力对共用·FO_FOOT_CENTER分数×sprite宽）
     var q = personPos(team, p);
-    return { x: q.x + dirOf(team) * (FO_FRONT_HEEL[p.kind][team === 'blue' ? 'blue' : 'red'] - 0.5) * personW(team, p), y: L.groundY };
+    return { x: q.x + dirOf(team) * (FO_FOOT_CENTER[p.kind][team === 'blue' ? 'blue' : 'red'] - 0.5) * personW(team, p), y: L.groundY };
   }
 
   /* ===== 特效 ===== */
@@ -325,6 +325,21 @@
     var x = 0, n = 0;
     rp.forEach(function (p) { var q = personPos(team, p); x += q.x; n++; });
     return n ? x / n : L.cx;
+  }
+  /* D32轮27项⑤：质量标锚位＝最内（slot最小＝第一人）头部前上方（x=personPos.x+dirOf×w×0.55·y=q.y−personH×1.08·天空旧位废） */
+  function massLabelPos(team) {
+    var rp = ropePeople(team); if (!rp.length) return null;
+    var first = rp.slice().sort(function (a, b) { return a.slot - b.slot; })[0];
+    var q = personPos(team, first), w = personW(team, first);
+    return { x: q.x + dirOf(team) * w * 0.55, y: q.y - personH(first) * 1.08, slot: first.slot, id: first.id };
+  }
+  /* D32轮27项③：摩擦动力卡沉土层——y＝groundY+(H−groundY)×0.30 单源·x＝teamAnchorX钳入本队半区（红左蓝右镜像·禁再浮天空/与三箭组叠） */
+  function driveCardPos(team, tw) {
+    var ay = L.groundY + (H - L.groundY) * 0.30;
+    var half = (tw || 200) / 2, lo, hi;
+    if (team === 'red') { lo = half + 4; hi = L.cx - half; }
+    else { lo = L.cx + half; hi = W - half - 4; }
+    return { x: clamp(teamAnchorX(team), lo, Math.max(lo, hi)), y: ay };
   }
   var lastUserT = 0;
   function markUser() { lastUserT = performance.now(); }
@@ -472,12 +487,15 @@
       var fn = p.kind === 'adult' ? PROPS.person_adult : PROPS.person_child_c8;
       fn(ctx, q.x, q.y, { pose: poseOf(tm, p), team: tm, dir: dir, h: personH(p), t: S.t + p.id });   // D23轮18：渲染sprite（ropeD拳眼通道参数已废）
     });
-    /* 质量标注（复选面板·质量） */
+    /* 质量标注（复选面板·质量）：D32轮27项⑤挂最内（slot最小）人头部前上方（天空旧位废） */
     if (S.chk.mass && rp.length) {
-      ctx.save();
-      ctx.fillStyle = COL.text; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillText(teamMass(tm) + ' kg', teamAnchorX(tm), L.ropeY - L.adultH * 0.62);
-      ctx.restore();
+      var mp = massLabelPos(tm);
+      if (mp) {
+        ctx.save();
+        ctx.fillStyle = COL.text; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.fillText('总质量 ' + teamMass(tm) + 'kg', mp.x, mp.y);
+        ctx.restore();
+      }
     }
   }
   function drawDrag() {
@@ -499,17 +517,18 @@
       ctx.fillText('摩擦=动力', ax, ay + 18); ctx.restore();
     }
   }
-  /* item6 摩擦动力卡：每队 f=μN 浮卡（勾选即画即联动） */
+  /* item6 摩擦动力卡：每队 f=μN 卡（勾选即画即联动·D32轮27项③沉土黄层内·红左蓝右镜像·禁浮天空/与三箭组叠） */
   function drawDriveCards() {
     if (!S.chk.drive) return;
     ['red', 'blue'].forEach(function (tm) {
       var rp = ropePeople(tm); if (!rp.length) return;
       var f = tm === 'red' ? S.fRed : S.fBlue;
-      var ax = teamAnchorX(tm), ay = L.groundY - L.adultH * 1.18;
       var txt = '摩擦力＝摩擦系数×压力＝' + Math.round(f) + 'N';   // D26轮21项⑨：纯中文文案（卡宽 measureText 自适应）
       ctx.save();
       ctx.font = '700 12px sans-serif';
       var tw = ctx.measureText(txt).width + 16;
+      var pos = driveCardPos(tm, tw);                          // D32项③：土层内位置单源（y=groundY+(H−groundY)×0.30·x钳入本队半区）
+      var ax = pos.x, ay = pos.y;
       ctx.fillStyle = 'rgba(255,255,255,.92)'; rr(ax - tw / 2, ay - 12, tw, 24, 8); ctx.fill();
       ctx.strokeStyle = COL.fric; ctx.lineWidth = 1.5; rr(ax - tw / 2, ay - 12, tw, 24, 8); ctx.stroke();
       ctx.fillStyle = COL.fric; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -530,51 +549,54 @@
     ctx.restore();
     return { x1: x1, y1: y1 };
   }
-  /* ===== 合成冻结：ΣF 矢量合成动画（同向相加首尾相接→单箭头＋读数·8.4-2） ===== */
+  /* ===== D32轮27项②：定格合并动画（废紫色合力读数箭）——每人脚底红摩擦箭(footContact)＋手部橙拉力箭(gripPoint)从分散位飞上合并进
+     三箭组总摩擦/总拉力箭位(0.6s ease)→合并影子与现总箭重叠闪两下(0.4s)即消；合并数值=Σ分力单源(分摊逆运算Σ=T/f)。
+     时间轴以 mergeP∈[0,1]（wall-dt 1.8s 推进）：fly=[0,MERGE_FLY]、flash=[MERGE_FLY,MERGE_FLASH_END]、其后影消。 ===== */
+  var MERGE_FLY = 0.6 / 1.8, MERGE_FLASH_END = (0.6 + 0.4) / 1.8;   // 0.3333 / 0.5556
+  function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function mergeTargetY() { return L.groundY - L.adultH * 1.12; }    // 三箭组同源y（与syncOverlay单源一致）
+  function mergeAnimActive() { return S.frozen && S.mergeP < MERGE_FLASH_END; }   // 临时三箭组靶可见窗（syncOverlay据S.chk.net||此）
   function drawFreezeMerge() {
-    if (!S.frozen) return;
+    if (!mergeAnimActive()) return;
     var k = S.mergeP;
+    var sc = (window.ForceOverlay ? ForceOverlay.getScale() : 26) / DISP;   // px/N（与三箭组overlay同比例尺单源）
     ['red', 'blue'].forEach(function (tm) {
       var rp = ropePeople(tm); if (!rp.length) return;
-      var dir = tm === 'red' ? -1 : 1;
-      var cx0 = teamAnchorX(tm), cy0 = L.ropeY - L.adultH * 0.78;
-      var scale = 0.42;                                    // 箭头长 px/N
-      var sumF = teamPull(tm);
-      if (k < 0.55) {
-        /* 阶段1：各人箭头沿直线滑向首尾相接链 */
-        var q = k / 0.55, acc = 0;
+      var dirOut = tm === 'red' ? -1 : 1;                 // 本队外指（摩擦向）；指向绳结＝-dirOut（拉力向）
+      var f = tm === 'red' ? S.fRed : S.fBlue;
+      var bx = teamAnchorX(tm), by = mergeTargetY();
+      if (k < MERGE_FLY) {
+        /* 阶段1：每人分散箭（脚底红摩擦＋手部橙拉力）飞上合并进三箭组总箭位 */
+        var q = easeInOut(k / MERGE_FLY);
         rp.forEach(function (p) {
-          var g = gripPoint(tm, p);
-          var fx0 = g.x, fy0 = g.y;                            // 原作用点＝握点（D23 sprite分数单源）
-          var tx0 = cx0 + dir * (18 + acc), ty0 = cy0;          // 链上目标起点
-          acc += PULL[p.kind] * scale;
-          var x = fx0 + (tx0 - fx0) * q, y = fy0 + (ty0 - fy0) * q;
-          arrow(x, y, dir, 0, PULL[p.kind] * scale, COL.tension, 3.4);
+          var sh = personShare(tm, p);
+          var pullN = S.T * sh, fricN = f * sh;            // 分摊单源（Σ=T/f）
+          var g = gripPoint(tm, p), ctc = footContact(tm, p);
+          var pxx = g.x + (bx - g.x) * q, pyy = g.y + (by - g.y) * q;     // 拉力箭 手→靶
+          arrow(pxx, pyy, -dirOut, 0, Math.max(8, pullN * sc), COL.pullH, 3.4);
+          var fxx = ctc.x + (bx - ctc.x) * q, fyy = ctc.y + (by - ctc.y) * q;   // 摩擦箭 脚底→靶
+          arrow(fxx, fyy, dirOut, 0, Math.max(8, fricN * sc), COL.fricH, 3.4);
         });
       } else {
-        /* 阶段2：并成单箭头＋读数 ΣF */
-        var q2 = Math.min(1, (k - 0.55) / 0.45);
-        var full = sumF * scale;
-        var lNow = 24 + (full - 24) * q2;
-        arrow(cx0 + dir * 18, cy0, dir, 0, Math.max(20, lNow), COL.net, 5);
-        ctx.save();                                          // D26轮21项⑦：数值框（chk-num）已删·ΣF 读数恒显（随合并动画 globalAlpha 淡入）
-        ctx.fillStyle = COL.net; ctx.font = '700 13px sans-serif';
-        ctx.textAlign = tm === 'red' ? 'right' : 'left'; ctx.textBaseline = 'bottom';
-        ctx.globalAlpha = q2;
-        ctx.fillText('ΣF=' + sumF + 'N', cx0 + dir * (18 + Math.max(20, lNow) + 8), cy0 - 4);
+        /* 阶段2：合并影子与现总箭重叠闪两下（0.4s）即消 */
+        var ft = (k - MERGE_FLY) / (MERGE_FLASH_END - MERGE_FLY);
+        var alpha = Math.abs(Math.sin(ft * Math.PI * 2));  // 两脉冲
+        ctx.save(); ctx.globalAlpha = alpha * 0.85;
+        arrow(bx, by, -dirOut, 0, Math.max(10, S.T * sc), COL.pullH, 5);   // 总拉力影（橙·指绳结）
+        arrow(bx, by, dirOut, 0, Math.max(10, f * sc), COL.fricH, 5);      // 总摩擦影（红·外指）
         ctx.restore();
       }
     });
   }
 
   /* ===== ForceOverlay 力层（D30轮25面板重组·受力分析解耦——各层只画自己·取消只撤自己·互不联动；overlay on＝任一层勾选）：
-     纵向力 chk-force/S.diagram＝每人压力↓(作用地面)＋支持力↑(作用人) 同点反向共线于前脚跟-地面接触面（D31项④contactPoint单源）·值m·g；
-     横向力 chk-l1/S.layers.l1＝每人拉力(绳拉人·指向绳结·作用点手gripPoint·橙)＋每人摩擦(地对人·dirOut·作用点前脚跟contactPoint·红)·分摊T×m_i/M、f×m_i/M（和＝三箭组总值·禁能力值PULL）；
+     纵向力 chk-force/S.diagram＝每人压力↓(作用地面)＋支持力↑(作用人) 同点反向共线于前脚跟-地面接触面（D31项④footContact单源）·值m·g；
+     横向力 chk-l1/S.layers.l1＝每人拉力(绳拉人·指向绳结·作用点手gripPoint·橙)＋每人摩擦(地对人·dirOut·作用点前脚跟footContact·红)·分摊T×m_i/M、f×m_i/M（和＝三箭组总值·禁能力值PULL）；
      合力 chk-net/S.chk.net＝每队PhET三箭组(同源teamAnchorX,groundY−adultH×1.12·D31项①)：总拉力橙·指向绳结·T ＋ 总摩擦红·dirOut·f队 ＋ 合力绿·偏置上方24px·指较大者·|T−f|·块状箭style:'block'·T=0/f=0短桩0N勾了即见；
      重力 chk-grav/S.chk.grav＝独立层·每人重力↓紫·重心FO_COM·值m·g·不连带任何其他层 ===== */
   var FO_IDS = [], FO_SPECS = {};
   function foReg(id, spec) { ForceOverlay.register(id, spec); if (FO_IDS.indexOf(id) < 0) FO_IDS.push(id); FO_SPECS[id] = spec; }
-  function forceNeeded() { return !!(S.diagram || S.layers.l1 || S.chk.net || S.chk.grav); }   // D30轮25：l2/l3层已删·重力独立层加入 overlay on
+  function forceNeeded() { return !!(S.diagram || S.layers.l1 || S.chk.net || S.chk.grav || mergeAnimActive()); }   // D30轮25：l2/l3层已删·重力独立层加入 overlay on；D32项②：合并动画临时三箭组靶窗也需 on
   function syncForceOn() { if (window.ForceOverlay) ForceOverlay.setOn(forceNeeded()); }
   function personShare(tm, p) {                              // 分摊单源：m_i/M队（横向每人拉力/摩擦＝总值×此分数·和恒＝三箭组总值）
     var M = teamMass(tm);
@@ -585,12 +607,13 @@
     syncForceOn();
     FO_IDS.forEach(function (id) { ForceOverlay.unregister(id); });
     FO_IDS.length = 0; FO_SPECS = {};                   // 每帧清册重登→FO_IDS/FO_SPECS＝当前在册清单（探针解耦/分摊断言单源）
-    /* 合力 chk-net＝每队PhET三箭组（D30轮25项④·D31轮26项①降高）：总拉力/总摩擦共线反向一对（同源）＋合力绿偏置上方24px·块状箭·勾了即见（T=0/f=0短桩0N） */
-    if (S.chk.net) {
+    /* 合力 chk-net＝每队PhET三箭组（D30轮25项④·D31轮26项①降高）：总拉力/总摩擦共线反向一对（同源）＋合力绿偏置上方24px·块状箭·勾了即见（T=0/f=0短桩0N）
+       D32轮27项②：合力未勾时定格合并动画期间临时显三箭组当合并靶（mergeAnimActive·FO_IDS临时增删·播完恢复原勾选态） */
+    if (S.chk.net || mergeAnimActive()) {
       ['red', 'blue'].forEach(function (tm) {
         var dirOut = tm === 'red' ? -1 : 1;               // 本队外指（摩擦向）；指向绳结＝-dirOut（拉力向）
         var f = tm === 'red' ? S.fRed : S.fBlue;
-        var bx = teamAnchorX(tm), by = L.groundY - L.adultH * 1.12;   // D31项①：旧1.25→1.12（只比成人头顶高0.12成人高）
+        var bx = teamAnchorX(tm), by = mergeTargetY();   // 三箭组同源y（与合并靶单源一致）
         foReg('Tpull-' + tm, {
           point: { x: bx, y: by }, dir: { x: -dirOut, y: 0 }, magN: S.T / DISP, maxLen: 120,
           color: COL.pullH, label: '总拉力 ' + Math.round(S.T) + 'N', style: 'block'
@@ -603,22 +626,22 @@
         var netDirX = (S.T >= f) ? -dirOut : dirOut;      // 合力指向较大者（T≥f→指绳结·否则→外指）
         foReg('net-' + tm, {
           point: { x: bx, y: by }, offset: { x: 0, y: -24 }, dir: { x: netDirX, y: 0 }, magN: netMag / DISP, maxLen: 120,   // D31项①：旧-44→-24贴近对
-          color: COL.netG, label: '合力 ' + Math.round(netMag) + 'N', style: 'block'
+          color: COL.netG, label: '合力 ' + Math.round(netMag) + 'N', style: 'block', above: true   // D32项①：绿合力短→挂上方（above）
         });
       });
     }
-    /* 纵向力 chk-force（S.diagram）：每人压力↓(作用地面)＋支持力↑(作用人) 同点反向共线于前脚跟-地面接触面（D31项④contactPoint单源）·值m·g·相互作用对（标签禁写平衡力） */
+    /* 纵向力 chk-force（S.diagram）：每人压力↓(作用地面)＋支持力↑(作用人) 同点反向共线于前脚跟-地面接触面（D31项④footContact单源）·值m·g·相互作用对（标签禁写平衡力） */
     if (S.diagram) {
       ['red', 'blue'].forEach(function (tm) {
         ropePeople(tm).forEach(function (p) {
-          var ctc = contactPoint(tm, p);                  // 前脚跟-地面接触面（与横向摩擦共用单源·旧q.x中心废）
+          var ctc = footContact(tm, p);                  // 前脚跟-地面接触面（与横向摩擦共用单源·旧q.x中心废）
           var wN = MASS[p.kind] * G;
           foReg('press-' + tm + '-' + p.id, { point: ctc, dir: { x: 0, y: 1 }, magN: wN / DISP, maxLen: 80, color: COL.press, label: '压力 ' + Math.round(wN) + 'N' });
           foReg('N-' + tm + '-' + p.id, { point: ctc, dir: { x: 0, y: -1 }, magN: wN / DISP, maxLen: 80, color: COL.react, label: '支持力 ' + Math.round(wN) + 'N' });
         });
       });
     }
-    /* 横向力 chk-l1（S.layers.l1）：每人拉力(绳拉人·指向绳结-dirOut·作用点手gripPoint·橙)＋每人摩擦(地对人·dirOut·作用点前脚跟contactPoint·红)·分摊T×m_i/M、f×m_i/M（禁能力值PULL） */
+    /* 横向力 chk-l1（S.layers.l1）：每人拉力(绳拉人·指向绳结-dirOut·作用点手gripPoint·橙)＋每人摩擦(地对人·dirOut·作用点前脚跟footContact·红)·分摊T×m_i/M、f×m_i/M（禁能力值PULL） */
     if (S.layers.l1) {
       ['red', 'blue'].forEach(function (tm) {
         var dirOut = tm === 'red' ? -1 : 1;
@@ -632,7 +655,7 @@
             color: COL.pullH, label: '拉力 ' + Math.round(pullN) + 'N'
           });
           foReg('pfric-' + tm + '-' + p.id, {
-            point: contactPoint(tm, p), dir: { x: dirOut, y: 0 }, magN: fricN / DISP, maxLen: 90,   // D31项④：作用点＝前脚跟接触面（与纵向对共用单源）
+            point: footContact(tm, p), dir: { x: dirOut, y: 0 }, magN: fricN / DISP, maxLen: 90,   // D31项④：作用点＝前脚跟接触面（与纵向对共用单源）
             color: COL.fricH, label: '摩擦力 ' + Math.round(fricN) + 'N'
           });
         });
@@ -694,7 +717,7 @@
     else if (S.race === 'over' && S.winner === 'draw') txt = '平局·双方力均衡';   // D25项⑤：僵持8秒平局横幅
     else if (S.race === 'over') txt = (S.winner === 'red' ? '红队胜！' : '蓝队胜！') + '合力向' + (S.winner === 'red' ? '左' : '右') + '，红标过了阈值线';
     else if (S.race === 'idle') txt = '拖动人物到绳两端组队，调好两边摩擦后点开始';
-    else if (S.frozen) txt = '合成冻结：定格看各队拉力的合成（ΣF=' + teamPull('red') + 'N ↔ ' + teamPull('blue') + 'N）';
+    else if (S.frozen) txt = '定格：各队拉力与摩擦合成（红队总拉力 ' + teamPull('red') + 'N ↔ 蓝队总拉力 ' + teamPull('blue') + 'N）';
     else if (Math.abs(S.net) < 0.5) txt = '合力为 0（相持）';
     else txt = '合力向' + (S.net > 0 ? '右' : '左') + ' ' + Math.abs(Math.round(S.net)) + 'N';
     if (txt !== lastNetText) { lastNetText = txt; netlineEl.textContent = txt; }
@@ -1116,7 +1139,10 @@
     drawOnce: function () { draw(); },
     /* D25轮20探针接口：锚位/拳心磁吸逆解/力层在册清单/开赛-再赛单源（D24锚标导出随函数废） */
     anchorXs: anchorXs,
-    contactPoint: contactPoint,   // D31轮26项④：前脚跟接触面单源（探针核压力/支持/摩擦三层同点）
+    footContact: footContact,   // D32轮27项④：脚底中心接触面单源（探针核压力/支持/摩擦三层同点）
+    driveCardPos: function (tm) { return driveCardPos(tm, 200); },   // D32轮27项③：动力卡土层位（探针核y在土层·红左蓝右）
+    massLabelPos: massLabelPos,   // D32轮27项⑤：质量标锚位（探针核挂最内第一人前上方）
+    mergeAnimActive: mergeAnimActive,   // D32轮27项②：定格合并动画临时三箭组靶窗（探针核增删恢复）
     fistPoint: function (team, kind, fx, fy) { return fistPoint(team, kind, fx, fy); },
     ghostFootForFist: ghostFootForFist,
     nearestEmptyAnchor: nearestEmptyAnchor,

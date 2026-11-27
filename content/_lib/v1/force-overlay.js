@@ -9,6 +9,8 @@
  * x轮：spec.maxLen → len=min(magN*CM, maxLen)；setLegendN(n) → 标尺文案 '1cm = nN'（缺省 1，bench 不受影响）
  * D30轮25：spec.style='block' 块状箭（矩形杆宽10＋三角头宽22长18实心填色＋白halo描边·合力三箭组用）；
  *   spec.offset={x,y} 偏置位参数（箭头整体平移·标签随动·合力绿箭偏置上方44px用）；细箭/白halo/标签侧外/view钳边照旧
+ * D32轮27项①：块状箭改输入框形态（杆宽10→14＋中间浅填同色35%＋重描边同色深色2.5px）；块状箭标签废白底盒——杆长≥文字宽+12→嵌杆内居中(深字)、
+ *   短→spec.above?上方挂(绿合力·旧offset位):箭头前方挂(橙/红共线对)；细箭层标签照旧侧外白盒零改
  * ============================================================ */
 (function (global) {
   'use strict';
@@ -69,15 +71,31 @@
     return { x1: x1, y1: y1 };
   }
 
-  // D30轮25：块状箭——矩形杆宽10＋三角头宽22长18实心填色（白halo描边照旧·合力三箭组用）
+  // D32轮27项①：颜色辅助——hex→rgb／mix(c1,c2,t) 线性插值（浅填=mix(color,white,.65)＝同色35%浅·深描边/深字=mix(color,black,·)）
+  function hexToRgb(h) {
+    if (typeof h !== 'string' || h.charAt(0) !== '#') return { r: 220, g: 38, b: 38 };
+    var s = h.slice(1);
+    if (s.length === 3) s = s.charAt(0) + s.charAt(0) + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2);
+    var n = parseInt(s, 16);
+    if (isNaN(n)) return { r: 220, g: 38, b: 38 };
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function mix(c1, c2, t) {
+    var a = hexToRgb(c1), b = hexToRgb(c2);
+    return 'rgb(' + Math.round(a.r + (b.r - a.r) * t) + ',' + Math.round(a.g + (b.g - a.g) * t) + ',' + Math.round(a.b + (b.b - a.b) * t) + ')';
+  }
+
+  // D30轮25／D32轮27项①：块状箭＝输入框形态——矩形杆宽14（旧10）＋三角头宽22长18；中间浅填（同色35%浅）＋重描边（同色深色边2.5px）＋作用点实心圆（合力三箭组用）
   function arrowBlock(ctx, x0, y0, ux, uy, len, color) {
     if (len < MINLEN) len = MINLEN;
-    var HL = 18, HW = 22, SW = 10;
+    var HL = 18, HW = 22, SW = 14;                       // D32项①：杆宽10→14
     var x1 = x0 + ux * len, y1 = y0 + uy * len;
     var sh = Math.max(0, len - HL * 0.9);            // 杆止点（杆插到头底·防细缝）
     var bx = x0 + ux * sh, by = y0 + uy * sh;
     var px = -uy * SW / 2, py = ux * SW / 2;         // 杆半宽垂向
     var hx = -uy * HW / 2, hy = ux * HW / 2;         // 头半宽垂向
+    var light = mix(color, '#ffffff', 0.65);         // 中间浅填＝同色35%浅
+    var dark = mix(color, '#000000', 0.35);          // 重描边＝同色深色边
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -85,11 +103,37 @@
     ctx.lineTo(bx + hx, by + hy); ctx.lineTo(x1, y1);
     ctx.lineTo(bx - hx, by - hy); ctx.lineTo(bx - px, by - py);
     ctx.lineTo(x0 - px, y0 - py); ctx.closePath();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = color; ctx.fill();
-    ctx.beginPath(); ctx.arc(x0, y0, 3.2, 0, Math.PI * 2); ctx.fill();   // 作用点实心圆
+    ctx.fillStyle = light; ctx.fill();                   // 浅填先铺
+    ctx.strokeStyle = dark; ctx.lineWidth = 2.5; ctx.stroke();   // 重描边2.5px
+    ctx.beginPath(); ctx.arc(x0, y0, 3.2, 0, Math.PI * 2); ctx.fillStyle = dark; ctx.fill();   // 作用点实心圆
     ctx.restore();
-    return { x1: x1, y1: y1 };
+    return { x1: x1, y1: y1, len: len, ux: ux, uy: uy };
+  }
+
+  // D32轮27项①：块状箭标签（废白底悬浮盒）——箭杆长≥文字宽+12→文字嵌杆内居中（深色字）；短→橙/红挂箭头前方·绿合力挂上方（spec.above）
+  function labelBlock(ctx, txt, x0, y0, e, color, above) {
+    if (!txt) return;
+    var dark = mix(color, '#000000', 0.45);
+    var x1 = e.x1, y1 = e.y1, ux = e.ux, uy = e.uy, len = e.len;
+    ctx.save();
+    ctx.font = '700 12px "PingFang SC","Microsoft YaHei",sans-serif';
+    var tw = ctx.measureText(txt).width;
+    if (len >= tw + 12) {                                 // 长→嵌杆内居中（深色字·禁白盒）
+      var mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      ctx.fillStyle = dark; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, mx, my);
+    } else if (above) {                                   // 绿合力短→挂上方（旧offset位·白halo描边字非盒）
+      var ax = (x0 + x1) / 2, ay = (y0 + y1) / 2 - 9;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(txt, ax, ay);
+      ctx.fillStyle = color; ctx.fillText(txt, ax, ay);
+    } else {                                              // 橙/红短→挂箭头前方（共线对各自前挂·白halo描边字非盒）
+      var tx = x1 + ux * 9, ty = y1 + uy * 9;
+      ctx.textAlign = ux >= 0 ? 'left' : 'right'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(txt, tx, ty);
+      ctx.fillStyle = color; ctx.fillText(txt, tx, ty);
+    }
+    ctx.restore();
   }
 
   function label(ctx, txt, x, y, color) {
@@ -111,10 +155,14 @@
     var color = s.color || defColor || '#dc2626';
     var ox = (s.offset && s.offset.x) || 0, oy = (s.offset && s.offset.y) || 0;   // D30轮25：偏置位参数（整体平移·标签随动）
     var px = s.point.x + ox, py = s.point.y + oy;
-    var e = (s.style === 'block')
+    var isBlock = (s.style === 'block');
+    var e = isBlock
       ? arrowBlock(ctx, px, py, u.x, u.y, len, color)
       : arrow(ctx, px, py, u.x, u.y, len, color, 3.4, s.dash);
     if (s.label) {
+      if (isBlock) {                                      // D32轮27项①：块状箭＝输入框形态标签（嵌杆内/前挂/上挂·废白底悬浮盒）
+        labelBlock(ctx, s.label, px, py, e, color, !!s.above);
+      } else {
       ctx.save();
       ctx.font = '600 12px "PingFang SC","Microsoft YaHei",sans-serif';
       var lw = ctx.measureText(s.label).width;
@@ -132,6 +180,7 @@
         ly = Math.max(18, Math.min((view.h || 300) - 10, ly));
       }
       label(ctx, s.label, lx, ly, color);
+      }
     }
   }
 
