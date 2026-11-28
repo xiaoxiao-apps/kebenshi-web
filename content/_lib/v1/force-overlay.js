@@ -11,6 +11,7 @@
  *   spec.offset={x,y} 偏置位参数（箭头整体平移·标签随动·合力绿箭偏置上方44px用）；细箭/白halo/标签侧外/view钳边照旧
  * D32轮27项①：块状箭改输入框形态（杆宽10→14＋中间浅填同色35%＋重描边同色深色2.5px）；块状箭标签废白底盒——杆长≥文字宽+12→嵌杆内居中(深字)、
  *   短→spec.above?上方挂(绿合力·旧offset位):箭头前方挂(橙/红共线对)；细箭层标签照旧侧外白盒零改
+ * D33轮28项①：导出 drawBlockArrow(内部直调 arrowBlock·opt.alpha/opt.label缺省不画字)/blockLen(与drawOne同一长度规则单源)——core 定格合并影子共用像素级同源
  * ============================================================ */
 (function (global) {
   'use strict';
@@ -184,6 +185,25 @@
     }
   }
 
+  // D33轮28项①：块状箭单源画法导出（core 定格合并影子直接调用＝像素级同源·禁复制几何）
+  // drawBlockArrow：opt.alpha（save/globalAlpha/restore）·opt.label 缺省不画字（影子用）·返回 arrowBlock 几何
+  function drawBlockArrow(ctx, x0, y0, ux, uy, len, color, opt) {
+    opt = opt || {};
+    var hasAlpha = typeof opt.alpha === 'number';
+    if (hasAlpha) { ctx.save(); ctx.globalAlpha = opt.alpha; }
+    var e = arrowBlock(ctx, x0, y0, ux, uy, len, color);
+    if (opt.label) labelBlock(ctx, opt.label, x0, y0, e, color, !!opt.above);
+    if (hasAlpha) ctx.restore();
+    return e;
+  }
+  // blockLen：与 drawOne 完全同一长度规则单源（len=magN*CM → maxLen 上限 → MINLEN 短桩下限）
+  function blockLen(magN, maxLen) {
+    var len = (magN || 0) * CM;
+    if (typeof maxLen === 'number' && maxLen > 0) len = Math.min(len, maxLen);
+    if (len < MINLEN) len = MINLEN;
+    return len;
+  }
+
   // 比例尺标尺：1cm = 1N（overlay on 时常驻一角）
   function drawScale(ctx, view) {
     if (!view) return;
@@ -212,6 +232,7 @@
   global.ForceOverlay = {
     setOn: setOn, isOn: isOn, register: register, unregister: unregister,
     clear: clear, count: count, setScale: setScale, getScale: getScale,
-    setLegendN: setLegendN, getLegendN: getLegendN, draw: draw
+    setLegendN: setLegendN, getLegendN: getLegendN, draw: draw,
+    drawBlockArrow: drawBlockArrow, blockLen: blockLen   // D33轮28项①：块状箭单源画法/长度规则导出（core 合并影子共用·现有11键零改）
   };
 })(typeof window !== 'undefined' ? window : globalThis);

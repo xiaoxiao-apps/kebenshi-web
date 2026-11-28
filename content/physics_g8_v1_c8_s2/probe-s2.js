@@ -12,13 +12,16 @@
    新增 case13 定格全画面暂停（btn-freeze恒显于grp-sys·文案定格↔继续·idle/run paused时 S.t 与 s 两帧不变·step不推进·继续恢复）。
    D32 轮27：case11 项④前脚跟→脚底中心 footContact 单源；新增 case14（①ΣF紫箭id不存在 ②定格合并临时三箭组增删恢复·合力未勾动画期显靶播完恢复
    ③动力卡y在土黄层红左蓝右 ④接触点x=footContact单源 ⑤质量标锚最内第一人前上方）。
+   D33 轮28：PULSE_KEYS layer4死键→cutRematch；case14 扩展（项①合并影子＝块状箭单源：mergeShadowSpecs style:'block'·label无字·len=真箭±0.5px·FO导出drawBlockArrow/blockLen在位·MINLEN同源）；
+   新增 case15 剪绳时序（项②：后仰/后退2s后永不停·t<2药丸隐≥2浮「再赛」＋cutRematch恰一次·全程run不进over·netline剪断·无winner·无burst·软重置保人员μ复选清cut全字段·cut后剪绳钮隐藏·人钳制不出屏）。
+   D34 轮29：新增 case16 闪烁像素可见（drawFreezeMerge拆drawMergeFly/drawMergeFlash·影叠真箭之上：pin mergeP peak=0.4167/xfade=0.30/fly=0.15 vs trough=0.50 全屏像素差均>1000·修复前闪烁段=0）；case1-15 零改。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
   'use strict';
 
   var STEP = 0.05;                       // 采样步长（<脉冲1s窗，边沿不漏）
-  var PULSE_KEYS = ['started', 'dragged', 'win', 'cut', 'mergeDone', 'swapDone', 'realign', 'layer3', 'layer4', 'driveCard', 'grav', 'over'];
+  var PULSE_KEYS = ['started', 'dragged', 'win', 'cut', 'mergeDone', 'swapDone', 'realign', 'layer3', 'cutRematch', 'driveCard', 'grav', 'over'];   // D33轮28：layer4死键删→cutRematch
 
   function edgeRunner(x) {
     var counts = {}, last = {};
@@ -560,6 +563,14 @@
     var duringIds = x.foIds();
     var animOn = x.mergeAnimActive() === true;
     var hasTemp = hasPre(duringIds, 'Tpull-') && hasPre(duringIds, 'Tfric-') && hasPre(duringIds, 'net-');
+    /* D33轮28项①：合并影子＝块状箭单源（style:'block'·label无字·len与真箭在册spec等长±0.5px）＋ForceOverlay导出drawBlockArrow/blockLen在位 */
+    var ms = x.mergeShadowSpecs('red');
+    var okShadow = !!ms && ms.pull.style === 'block' && ms.fric.style === 'block'
+      && ms.pull.label === '' && ms.fric.label === ''
+      && Math.abs(ms.pull.len - ms.realPullLen) <= 0.5
+      && Math.abs(ms.fric.len - ms.realFricLen) <= 0.5;
+    var okFOExp = typeof window.ForceOverlay.drawBlockArrow === 'function' && typeof window.ForceOverlay.blockLen === 'function'
+      && window.ForceOverlay.blockLen(0, 120) === 10;   // MINLEN短桩下限同源
     for (var j = 0; j < 30; j++) x.step(0.05);   // 1.5s：越过 MERGE_FLASH_END（动画窗结束）
     x.drawOnce();
     var afterIds = x.foIds();
@@ -601,13 +612,127 @@
       && mR.id === fR.id && mR.slot === fR.slot && mB.id === fB.id && mB.slot === fB.slot
       && mR.y < x.L.groundY && mB.y < x.L.groundY;
 
-    check('D32定格合并（ΣF紫id不存在/临时三箭组增删恢复·animOn=' + animOn + '）',
-      noSigma && hasTemp && restored && animOn,
-      'noSigma=' + noSigma + ' hasTemp=' + hasTemp + ' restored=' + restored + ' animOn=' + animOn);
+    check('D32定格合并（ΣF紫id不存在/临时三箭组增删恢复·animOn=' + animOn + '）＋D33影子块状箭单源（style:block·无字·len=真箭±0.5px·FO导出在位）',
+      noSigma && hasTemp && restored && animOn && okShadow && okFOExp,
+      'noSigma=' + noSigma + ' hasTemp=' + hasTemp + ' restored=' + restored + ' animOn=' + animOn
+      + ' shadow=' + okShadow + (ms ? '(pull ' + ms.pull.len.toFixed(1) + '/' + ms.realPullLen.toFixed(1) + ' fric ' + ms.fric.len.toFixed(1) + '/' + ms.realFricLen.toFixed(1) + ')' : '')
+      + ' foExp=' + okFOExp);
     check('D32锚位（接触点x=footContact单源/动力卡y在土层红左蓝右/质量标锚最内第一人前上方）',
       okFoot && nFoot > 0 && okDrive && okMass,
       'foot=' + okFoot + '(n=' + nFoot + ') drive=' + okDrive + '(yR=' + dR.y.toFixed(1) + ' gY=' + x.L.groundY + ') mass=' + okMass);
     x.setDiagram(false); x.setLayer('l1', false);
+    x.reset();
+  }
+
+  /* ---------- case 15 D33轮28项②：剪绳后时序——(a)后仰lean/leanT随步进上升且2s后仍在变（永不停）·(b)cut.t>=2时cutRematch上升沿恰一次＋药丸浮现label=再赛·
+     (c)全程race='run'不进over（RS.over=false·s2-end未触发）·netline含「剪断」·无winner·禁喝彩burst·(d)startOrRematch软重置：idle·人员place/slot与μ与复选全保留·cut全字段清零＋leanT清零·(e)cut.on后btn-cut隐藏 ---------- */
+  function caseCutSequence(x) {
+    x.reset();
+    x.setMu('red', 0.8); x.setMu('blue', 0.8);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.setChk('net', true);                          // 复选态应被软重置保留
+    x.start();
+    r0step(x, 0.4);                                 // 进入相持
+    var bc = document.getElementById('btn-cut');
+    var shownRun = bc.style.display !== 'none';
+    var r = edgeRunner(x);
+    x.cutRope();
+    var hiddenCut = bc.style.display === 'none';    // (e) cut.on后隐藏（不可二次剪）
+    function slotsOf() {
+      var out = [];
+      ['red', 'blue'].forEach(function (tm) { x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') out.push(tm + p.id + ':' + p.slot); }); });
+      return out.sort().join();
+    }
+    var slots0 = slotsOf();
+    r.step(0.5);
+    var lean1 = x.leanOf(), lt1 = x.S.cut.leanT;
+    r.step(0.5);
+    var lean2 = x.leanOf();
+    x.drawOnce();
+    var pillEarly = x.S._startPill;                 // t≈1.0<2 → 药丸不显
+    var raceMid = x.S.race;
+    r.step(1.2);                                    // t≈2.2≥2 → cutRematch上升沿＋药丸浮现
+    x.drawOnce();
+    var pillLate = x.S._startPill, labelLate = x.S._startLabel;
+    var lt3 = x.S.cut.leanT, lean3 = x.leanOf();
+    r.step(0.5);
+    var lean4 = x.leanOf(), lt4 = x.S.cut.leanT;    // (a) 2s后仍在变（摆动永不停）
+    /* 人钳制不出屏：后退retreat=min(leanT×46,钳制)·脚底中心退后仍在画布内（人全程完整可见） */
+    var visOk = true;
+    ['red', 'blue'].forEach(function (tm) {
+      var dirOut = tm === 'red' ? -1 : 1;
+      var ret = x.cutRetreat(tm);
+      if (!(ret >= 0) || ret > x.S.cut.leanT * 46 + 1e-6) visOk = false;
+      x.S.teams[tm].people.forEach(function (p) {
+        if (p.place !== 'rope') return;
+        var q = x.personPos(tm, p);
+        var fx = x.footContact(tm, p).x + dirOut * ret;
+        if (q.x < 8 || q.x > x.W - 8 || fx < 8 || fx > x.W - 8) visOk = false;
+      });
+    });
+    var c = r.counts();
+    var okPulse = (c.cutRematch || 0) === 1 && (c.over || 0) === 0 && (c.cut || 0) === 1;
+    var nl = document.getElementById('netline').textContent;
+    var okNoOver = x.RS.over === false && x.S.winner === '' && x.RS.winner === ''
+      && raceMid === 'run' && x.S.race === 'run'
+      && nl.indexOf('剪断') >= 0 && x.S.fx.length === 0;   // (c) 不进over·netline剪断文案·无winner·禁喝彩burst
+    var okAnim = lt1 > 0 && lean1 > 0 && lean2 > lean1 && lt4 > lt3 && Math.abs(lean4 - lean3) > 1e-9
+      && pillEarly === null && !!pillLate && labelLate === '再赛';
+    /* (d) 软重置：startOrRematch（cut态）→idle·人员place/slot与μ与复选全保留·S.cut全字段清＋leanT清零·药丸回「开始」 */
+    x.startOrRematch();
+    x.drawOnce();
+    var okSoft = x.S.race === 'idle' && x.S.cut.on === false && x.S.cut.leanT === 0 && x.S.cut.t === 0
+      && x.S.cut.retL === 0 && x.S.cut.retR === 0 && x.S.cut.remPulsed === false
+      && slotsOf() === slots0
+      && Math.abs(x.S.teams.red.mu - 0.8) < 1e-9 && Math.abs(x.S.teams.blue.mu - 0.8) < 1e-9
+      && x.S.chk.net === true && x.S._startLabel === '开始';
+    check('D33剪绳时序（后仰后退上升2s后永不停/t<2药丸隐≥2浮再赛＋cutRematch恰一次/全程run不进over·netline剪断·无winner·无burst/软重置保人员μ复选清cut全字段/cut后剪绳钮隐藏）',
+      shownRun && hiddenCut && okAnim && okPulse && okNoOver && okSoft && visOk,
+      'shown=' + shownRun + ' hidden=' + hiddenCut
+      + ' anim=' + okAnim + '(lean ' + lean1.toFixed(3) + '→' + lean2.toFixed(3) + '→' + lean3.toFixed(3) + '→' + lean4.toFixed(3) + ' lt=' + lt4.toFixed(2) + ' pill=' + (!!pillLate) + '/' + labelLate + ')'
+      + ' pulse=' + okPulse + '(cutRematch=' + (c.cutRematch || 0) + ' over=' + (c.over || 0) + ' cut=' + (c.cut || 0) + ')'
+      + ' noOver=' + okNoOver + ' soft=' + okSoft + ' vis=' + visOk);
+    x.setChk('net', false);
+    x.reset();
+  }
+  function r0step(x, sec) { for (var i = 0, n = Math.max(1, Math.round(sec / STEP)); i < n; i++) x.step(sec / n); }
+
+  /* ---------- case 16 D34轮29：闪烁像素可见——合并影子绘制序修复（drawMergeFlash 移到 ForceOverlay.draw 之后·影叠真箭之上）。
+     pin mergeP 逐帧 drawOnce 取 canvas 全屏 getImageData：peak=0.4167(|sin|峰) vs trough=0.50(谷) 差异像素>1000（修复前=0）；
+     xfade=0.30(交叉淡化影淡入) vs trough >1000；fly=0.15(细箭飞行中途) vs trough >1000 ---------- */
+  function caseFlashPixels(x) {
+    x.reset();
+    x.setMu('red', 1.0); x.setMu('blue', 0.3);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'child');
+    x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
+    x.start();
+    for (var i = 0; i < 40 && Math.abs(x.S.v) < 3; i++) x.step(0.1);   // 行军中
+    x.setChk('net', true);
+    x.freeze();                                        // paused+frozen·mergeP=0
+    var cv = document.getElementById('scene');
+    var g2 = cv.getContext('2d');
+    function grab(k) {
+      x.S.mergeP = k;                                  // pin（暂停帧无advance推进·drawOnce直读S.mergeP）
+      x.drawOnce();
+      return g2.getImageData(0, 0, cv.width, cv.height).data;
+    }
+    function diffCount(a, b) {
+      var n = 0;
+      for (var p = 0; p < a.length; p += 4) {
+        if (Math.abs(a[p] - b[p]) > 2 || Math.abs(a[p + 1] - b[p + 1]) > 2 || Math.abs(a[p + 2] - b[p + 2]) > 2) n++;
+      }
+      return n;
+    }
+    var trough = grab(0.50);                           // 谷：alpha≈0 纯真箭原貌
+    var dPeak = diffCount(grab(0.4167), trough);       // |sin|峰：影半透叠深
+    var dXfade = diffCount(grab(0.30), trough);        // 交叉淡化影淡入（fade=0.6）
+    var dFly = diffCount(grab(0.15), trough);          // 飞行中途：细箭在分散位
+    x.S.mergeP = 0;                                    // 清 pin
+    x.freeze();                                        // 解冻复位
+    check('D34闪烁像素可见（影叠真箭之上：peak/trough=' + dPeak + '·xfade=' + dXfade + '·fly=' + dFly + ' 均>1000·修复前peak=0）',
+      dPeak > 1000 && dXfade > 1000 && dFly > 1000,
+      'peak_vs_trough=' + dPeak + ' xfade_vs_trough=' + dXfade + ' fly_vs_trough=' + dFly);
+    x.setChk('net', false);
     x.reset();
   }
 
@@ -629,6 +754,8 @@
     caseSwapSingleSide(x);    // D26轮21项⑩：等效互换单边真替换
     casePauseAll(x);          // D31轮26项⑤：定格＝全画面暂停
     caseFreezeMergeAndAnchors(x);   // D32轮27：定格合并动画＋锚位五项
+    caseCutSequence(x);             // D33轮28项②：剪绳后时序（后仰后退/再赛药丸/cutRematch/软重置）
+    caseFlashPixels(x);             // D34轮29：闪烁像素可见（合并影子绘制序修复·peak/xfade/fly vs trough >1000）
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;
