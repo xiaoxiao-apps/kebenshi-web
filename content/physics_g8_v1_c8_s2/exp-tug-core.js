@@ -44,6 +44,13 @@
  *   finalC＝目标箭长杆中心（up满值·down锁存·静态当前）·clipLen＝max(0,当前len−HL) 单源（HL 读 ForceOverlay.blockHL）；spec 增 labelMode/labelClipLen/labelFinalC 透传 force-overlay.labelBlock；
  *   ②幕布揭示——labelBlock opt.mode='in'：裁剪窗＝当前杆内腔 rect(0,-SW/2,clipLen,SW)（rotate对齐杆向）·文字以 finalC 世界坐标居中深字绘→杆短露0字/涨长左→右露全（剧幕拉开·down 反向合拢·归0切 'out' 挂0N）；
  *   范围仅三箭组三支块状箭（triDescs 单源·syncOverlay/labelModes 共用）·每人细箭侧挂白盒/合并块状影（无字）零碰；__exp2.labelModes() 钩子；内容零改（数值滚动/终局快照/随滑/窝卡让位/cut物理/判胜8秒/分摊Σ=T/f/面板/语音全冻结）。
+ * D38轮33（蔡总11-29 22:44「剪断后摩擦不该归零·冻结规则同适剪绳」＋22:51「按照建议开工」）：①剪断瞬间拍 cutSnap 冻摩擦、滚拉力——
+ *   cut分支头部覆写前懒拍单点 if(!S.cutSnap) S.cutSnap={T,fRed,fBlue}（首cut帧 S.* 仍持上一run帧值＝剪前真实态·禁 cutRope/btn-cut 重复拍）；
+ *   cut分支覆写改 fRed/fBlue＝快照冻值（不再读 D.red/D.blue→摩擦不归零）、S.T＝Tnow（down 坡道滚减零改）、S.net＝0 零改；
+ *   computeStaticForces 加 cut 闸（cut.on&&cutSnap→恢复快照f·T保持现值·return 前跳过静态f重算→定格暂停期间摩擦仍冻·禁被 F_eff 覆盖）；
+ *   合力自动派生零新码——triDescs 既有 netMag=|T−f|／netDirX=(T>=f?−dirOut:dirOut)：T 滚过 f 时合力自动翻向 dirOut（朝本队外＝与后仰/后退同向自洽）·T==f 瞬间0N短桩照旧；
+ *   每人横向摩擦分摊箭读 S.fRed/fBlue→自动冻、拉力分摊读 S.T→自动滚；driveCard 读冻值＝剪断瞬间摩擦（语义正确）；startRace/resetAll 清 cutSnap；__exp2.cutSnap() 钩子；
+ *   netline cut文案/s2-e6/e7/e8/2s药丸/后仰/retL/retR/leanT/标签锁存幕布/细箭 全零改；内容零改（win/draw endSnap/绳飞物理/判胜8秒/分摊Σ=T/f/面板/语音全冻结）。
  * 器材库冻结：person_adult/person_child_c8/rope_marker/stop_block/ForceOverlay/ConfettiBurst 全走 PROPS/共享件调用，禁私画器材。
  * UI：全 ui.css token＋c7 DOM 基线；控制栏单行（剪绳/合成冻结仅开赛后出现）；标题禁章节号；
  *   实心地面（土黄实心体＋草绿薄带·蔡总12:03禁一条线）；顶中纯文本合力行只在变化时写 DOM（PhET 笔记#10）。
@@ -129,6 +136,7 @@
     slipRed: false, slipBlue: false, // 脚底打滑态（需求>μN）
     winner: '',
     endSnap: null,                     // D36轮31项①：run→over 转换那一帧力状态冻结快照 {T,fRed,fBlue,net}（win/draw两分支各一处·cut除外）
+    cutSnap: null,                     // D38轮33项①：剪断瞬间摩擦冻结快照 {T,fRed,fBlue}（cut分支头部懒拍唯一写点·f冻在剪前真实态/T随down坡道滚减·startRace/resetAll清）
     cut: { on: false, t: 0, leanT: 0, remPulsed: false, retL: 0, retR: 0, vL: 0, vR: 0 },   // D33轮28项②：t剪断累计/leanT后仰动画相位/remPulsed s2-e8上升沿闸
     frozen: false, paused: false, mergeP: 0, mergeFired: false,   // D31轮26项⑤：paused＝全画面暂停（定格钮·run中frozen镜像paused）
     slow: false, diagram: false, narr: true, muted: false,
@@ -295,8 +303,11 @@
 
     if (S.cut.on) {
       /* 剪断→两半各自积分独立：各队被自己拉力拖离中心（摩擦限速）；D33项②：cut保持race='run'（不进over·物理与后仰动画持续）；
-         D35项③：cut物理（retL/retR acc260/leanT/2s药丸/e6/e8）独立零改；T/f 数值随坡道 down 滚下至0（非瞬零） */
-      S.T = Tnow; S.net = 0; S.fRed = D.red; S.fBlue = D.blue;
+         D35项③：cut物理（retL/retR acc260/leanT/2s药丸/e6/e8）独立零改；T 数值随坡道 down 滚下至0（非瞬零）；
+         D38轮33项①：摩擦不归零——首cut帧覆写前懒拍剪前真实态（S.fRed/fBlue 仍持上一run帧值·唯一写点），f 冻在快照、T 照旧滚减
+         → triDescs 合力 |T−f| 随 T 滚过 f 自动翻向 dirOut（与后仰/后退同向自洽·零新增动画码） */
+      if (!S.cutSnap) S.cutSnap = { T: S.T, fRed: S.fRed, fBlue: S.fBlue };
+      S.T = Tnow; S.net = 0; S.fRed = S.cutSnap.fRed; S.fBlue = S.cutSnap.fBlue;
       var acc = 260;
       S.cut.vL = Math.min(S.cut.vL + acc * dt, 180);
       S.cut.vR = Math.min(S.cut.vR + acc * dt, 180);
@@ -363,6 +374,8 @@
     return true;
   }
   function computeStaticForces() {
+    /* D38轮33项①：cut 闸——剪断态摩擦恒冻在 cutSnap（定格/暂停帧亦不被 F_eff 静态重算覆盖）；T 保持现值（down 坡道滚减）→跳过下方静态 f 重算 */
+    if (S.cut.on && S.cutSnap) { S.fRed = S.cutSnap.fRed; S.fBlue = S.cutSnap.fBlue; return; }
     /* 非开赛/冻结帧：静态口径（f=需求=min(μN,Σ有效拉力)，T=Σ端值）；D35轮30项③：亦乘 ramp（idle ramp=0→F_eff=0→0N短桩照旧） */
     var F = { red: effPull('red'), blue: effPull('blue') };
     var fmax = { red: S.teams.red.mu * teamMass('red') * G, blue: S.teams.blue.mu * teamMass('blue') * G };
@@ -1155,6 +1168,7 @@
     S.race = 'run'; S.s = 0; S.v = 0; S.a = 0; S.net = 0; S.T = 0;
     S.winner = ''; S.overT = -1; S.stalemateT = 0;
     S.endSnap = null;                                  // D36项①：开赛清冻结快照
+    S.cutSnap = null;                                  // D38项①：开赛清剪断摩擦快照
     S.pullRamp = 0; S.rampMode = 'up'; S.rampT = 0; S.rampFrom = 0;   // D35轮30项③：开赛坡道置0起 up 滚上（0.8s easeOut·期间保护门不计）
     S.cut = { on: false, t: 0, leanT: 0, remPulsed: false, retL: 0, retR: 0, vL: 0, vR: 0 };   // D33项②：开赛/重置清cut全字段＋leanT（后仰动画到此才收）
     S.frozen = false; S.paused = false; S.mergeP = 0; S.mergeFired = false;   // D31项⑤：开赛清paused
@@ -1173,6 +1187,7 @@
     S.race = 'idle'; S.s = 0; S.v = 0; S.a = 0; S.net = 0; S.T = 0;
     S.winner = ''; S.overT = -1; S.stalemateT = 0;
     S.endSnap = null;                                  // D36项①：重置清冻结快照
+    S.cutSnap = null;                                  // D38项①：重置清剪断摩擦快照
     S.pullRamp = 0; S.rampMode = null; S.rampT = 0; S.rampFrom = 0;   // D35轮30项③：重置坡道置0·mode=null（idle F_eff=0→0N短桩）
     S.cut = { on: false, t: 0, leanT: 0, remPulsed: false, retL: 0, retR: 0, vL: 0, vR: 0 };   // D33项②：开赛/重置清cut全字段＋leanT（后仰动画到此才收）
     S.frozen = false; S.paused = false; S.mergeP = 0; S.mergeFired = false;   // D31项⑤：重置清paused
@@ -1383,6 +1398,7 @@
     driveCardPos: function (tm) { return driveCardPos(tm); },   // D32轮27项③：动力卡土层位（探针核y在土层·红左蓝右·D36项③x/w/scale改调cardGeom单源）
     cardGeom: cardGeom,           // D36轮31项③：动力卡几何单源（探针核窝卡让位：卡边缘离poolRed/poolBlue≥10px·cardW≤zoneW）
     endSnap: function () { return S.endSnap; },   // D36轮31项①：判胜负瞬间冻结快照钩子（win/draw拍·cut恒null·reset清）
+    cutSnap: function () { return S.cutSnap; },   // D38轮33项①：剪断瞬间摩擦冻结快照钩子（cut分支懒拍·f恒===snap·startRace/resetAll清null）
     massLabelPos: massLabelPos,   // D35轮30项②：质量标锚0基准固定（探针核 addPerson/swap/清空前后 x,y 不变）
     teamFixedX: teamFixedX,       // D35轮30项②：固定水平位单源（探针核三箭组/动力卡/合并靶三处共用 W×0.25/0.75）
     mergeTargetX: mergeTargetX,   // D35轮30项②：合并靶固定x（与三箭组 bx 同值）

@@ -21,6 +21,8 @@
    (b)三箭组合力=|snap.T−snap.f|±1 (c)等μ等队8秒draw同冻结 (d)reset清快照T=0 (e)cut路径endSnap恒null·T单调减归零 (f)run中Tpull.x−S.s=W×0.25/0.75±0.5·合并靶同公式）；
    新增 case19 动力卡窝卡让位双视口1280/1024（withCanvasWidth helper：红卡左缘−poolRed右缘≥8·poolBlue左缘−蓝卡右缘≥8·cardW≤zoneW·driveCardPos=cardGeom单源）；case16/17 pin 零改。
    D37 轮32：新增 case20 三箭组标签位置模式一次定死＋幕布揭示（对称2成人→len120）五断言（(a)up全程mode='in'无一帧'out' (b)clipLen单调不减且确增 (c)ramp完成帧finalCx=箭中心±0.5 (d)down锁存恒'in'+clipLen单调不增 (e)idle三箭全'out'）；__exp2.labelModes()现算钩子（无需drawOnce）；case1-19 零改。
+   D38 轮33：case17 (d) 修订——增「cut后 fRed/fBlue 恒===cutSnap±0.01 且>0」（摩擦不归零·旧"f随T滚"废）·(a)(b)(c)(e)(f) 零改；
+   新增 case21 剪断瞬间拍 cutSnap 五断言（(a)cut+0.05s fRed===snap±0.01且>0·T>0 (b)cut步进1.0s f恒定·T单调减至0 (c)T<f−1后 FO_SPECS 合力 dir===dirOut(红−1/蓝+1)·magN≈|T−f|/DISP±0.5 (d)cut中定格暂停0.3s f仍===snap（cut闸） (e)startOrRematch后 cutSnap===null·fRed回静态口径0N）；__exp2.cutSnap()钩子；case1-16/18/19/20 pin 零改。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -763,7 +765,8 @@
 
   /* ---------- case 17 D35轮30项③：pullRamp 单源（开赛向上滚／剪断向下滚）——对称平衡队（netN=0·s≈0·T随坡道从0升到终值）
      (a) start后step0.1：0<T<T终 且 s≈0(<2px) (b) T采样单调增至终值±1 (c) ramp期间 stalemateT===0·RS.stalemate=false
-     (d) cut后step0.05：T>0(非瞬零)且单调减·cut+0.6s内T===0 (e) cut衰减期间 retL 仍推进(物理独立) (f) displayForces() ramp中返回当前.round值≠终值 ---------- */
+     (d) cut后step0.05：T>0(非瞬零)且单调减·cut+0.6s内T===0·D38轮33项①修订：fRed/fBlue 恒===cutSnap±0.01 且>0（摩擦不归零·旧"f随T滚"废）
+     (e) cut衰减期间 retL 仍推进(物理独立) (f) displayForces() ramp中返回当前.round值≠终值 ---------- */
   function casePullRamp(x) {
     x.reset();
     x.setMu('red', 0.8); x.setMu('blue', 0.8);   // 对称平衡队→netN=0·无运动(s≈0)·T 随 ramp 从0升到终值120
@@ -787,11 +790,13 @@
     var okB = mono && Math.abs(Tfinal - 120) <= 1;
     var okC = gateOk;
     var okF = df.T !== Math.round(Tfinal) && df.T < Math.round(Tfinal) && df.pullRamp < 1;
-    /* (d)＋(e) cut → T 非瞬零·单调减·0.6s内归零·retL 独立推进 */
+    /* (d)＋(e) cut → T 非瞬零·单调减·0.6s内归零·retL 独立推进；D38轮33项①：fRed/fBlue 恒===cutSnap±0.01 且>0（摩擦不归零·禁随T滚） */
     x.cutRope();
     x.step(0.05);
     var Tcut1 = x.S.T, ret1 = x.S.cut.retL;
-    var monoDown = true, lastTc = Tcut1, retAdv = true, lastRet = ret1, zeroBy06 = false;
+    var csnap = x.cutSnap();                         // D38项①：剪断瞬间摩擦冻结快照（首cut帧懒拍唯一写点）
+    var fR0 = x.S.fRed, fB0 = x.S.fBlue;
+    var monoDown = true, lastTc = Tcut1, retAdv = true, lastRet = ret1, zeroBy06 = false, fFrozen = true;
     for (var j = 0; j < 12; j++) {               // 12×0.05=0.6s
       x.step(0.05);
       if (x.S.T > lastTc + 1e-9) monoDown = false;
@@ -799,14 +804,18 @@
       if (x.S.cut.retL < lastRet - 1e-9) retAdv = false;
       lastRet = x.S.cut.retL;
       if (x.S.T === 0) zeroBy06 = true;
+      if (!csnap || Math.abs(x.S.fRed - csnap.fRed) > 0.01 || Math.abs(x.S.fBlue - csnap.fBlue) > 0.01) fFrozen = false;
     }
-    var okD = Tcut1 > 0 && monoDown && zeroBy06 && x.S.T === 0;
+    var okD = Tcut1 > 0 && monoDown && zeroBy06 && x.S.T === 0
+      && !!csnap && csnap.fRed > 0 && csnap.fBlue > 0 && fFrozen && x.S.fRed > 0 && x.S.fBlue > 0
+      && Math.abs(fR0 - csnap.fRed) <= 0.01 && Math.abs(fB0 - csnap.fBlue) <= 0.01;
     var okE = retAdv && x.S.cut.retL > ret1 + 1;
-    check('D35 pullRamp单源（开赛滚上0<T<终·s≈0·T单调增至120·ramp期间stalemateT=0/RS.stalemate=false ／ 剪断滚下T非瞬零·单调减·0.6s内归零·retL独立推进 ／ displayForces ramp中≠终值）',
+    check('D35 pullRamp单源（开赛滚上0<T<终·s≈0·T单调增至120·ramp期间stalemateT=0/RS.stalemate=false ／ 剪断滚下T非瞬零·单调减·0.6s内归零·retL独立推进·D38 fRed/fBlue恒冻cutSnap>0 ／ displayForces ramp中≠终值）',
       okA && okB && okC && okD && okE && okF,
       'a=' + okA + '(T=' + Ta.toFixed(1) + '/终' + Tfinal.toFixed(1) + ' s=' + sa.toFixed(2) + ')'
       + ' b=' + okB + '(mono=' + mono + ')' + ' c=' + okC
-      + ' d=' + okD + '(Tcut=' + Tcut1.toFixed(1) + ' down=' + monoDown + ' zero06=' + zeroBy06 + ')'
+      + ' d=' + okD + '(Tcut=' + Tcut1.toFixed(1) + ' down=' + monoDown + ' zero06=' + zeroBy06
+      + ' fR=' + x.S.fRed.toFixed(2) + '/snap=' + (csnap ? csnap.fRed.toFixed(2) : 'null') + ' frozen=' + fFrozen + ')'
       + ' e=' + okE + '(retL=' + x.S.cut.retL.toFixed(1) + '>' + (ret1 + 1).toFixed(1) + ')'
       + ' f=' + okF + '(dfT=' + df.T + '/终' + Math.round(Tfinal) + ' ramp=' + df.pullRamp.toFixed(2) + ')');
     x.reset();
@@ -1015,6 +1024,82 @@
     x.reset();
   }
 
+  /* ---------- case 21 D38轮33项①：剪断瞬间拍 cutSnap——摩擦冻结（不归零）、拉力随 down 坡道滚减、合力自动翻向 dirOut（零新增动画码）
+     (a) cut+0.05s：fRed===cutSnap.fRed±0.01 且>0、T>0（非瞬零）·snap=剪前真实态
+     (b) cut 步进1.0s：fRed/fBlue 恒定±0.01（全程冻·>0）、T 单调减至0
+     (c) T<f−1 后 FO_SPECS 合力 dir===dirOut（红−1/蓝+1·朝本队外＝与后仰/后退同向自洽）且 magN≈|T−f|/DISP±0.5
+     (d) cut 中 setPaused(true) 步进0.3s：fRed/fBlue 仍===snap±0.01（computeStaticForces cut 闸生效·禁被 F_eff 重算覆盖）
+     (e) startOrRematch 后：cutSnap===null·cut.on=false·race=idle 且 fRed 回静态口径（idle ramp=0→0N·≠snap） ---------- */
+  function caseCutFrictionFreeze(x) {
+    var DISP = 50;
+    x.reset();
+    x.setMu('red', 0.8); x.setMu('blue', 0.8);   // 对称平衡队（成人1v1）→netN=0·s≈0·剪前稳态 T=f=120
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start();
+    var guard = 0;
+    while (x.S.pullRamp < 1 && guard < 100) { x.step(0.05); guard++; }   // up 坡道走完（≤5s）→剪前真实稳态
+    var preF = x.S.fRed, preT = x.S.T;
+    x.cutRope();
+    /* (a) cut+0.05s：懒拍已落（覆写前·首cut帧 S.* 持上一run帧值）→f 冻、T 仍>0 */
+    x.step(0.05);
+    var snap = x.cutSnap();
+    var okA = !!snap && snap.fRed > 0 && x.S.T > 0
+      && Math.abs(x.S.fRed - snap.fRed) <= 0.01
+      && Math.abs(snap.fRed - preF) <= 0.01 && Math.abs(snap.T - preT) <= 0.01;
+    check('D38(a) cut+0.05s 摩擦冻结快照（fRed===cutSnap.fRed±0.01且>0·T>0·snap=剪前真实态）', okA,
+      'snap=' + (snap ? 'fR' + snap.fRed.toFixed(2) + '/fB' + snap.fBlue.toFixed(2) + '/T' + snap.T.toFixed(2) : 'null')
+      + ' fRed=' + x.S.fRed.toFixed(2) + ' T=' + x.S.T.toFixed(2)
+      + ' 剪前fR=' + preF.toFixed(2) + '/T=' + preT.toFixed(2));
+    /* (b) cut 步进1.0s：f 恒定冻结·T 单调减（down 坡道0.5s→0） */
+    var fConst = true, monoT = true, lastT = x.S.T;
+    for (var i = 0; i < 20; i++) {                 // 20×0.05=1.0s
+      x.step(0.05);
+      if (Math.abs(x.S.fRed - snap.fRed) > 0.01 || Math.abs(x.S.fBlue - snap.fBlue) > 0.01) fConst = false;
+      if (x.S.T > lastT + 1e-9) monoT = false;
+      lastT = x.S.T;
+    }
+    var okB = fConst && monoT && x.S.fRed > 0 && x.S.fBlue > 0 && x.S.T === 0;
+    check('D38(b) cut步进1.0s（fRed/fBlue恒定±0.01且>0·T单调减至0）', okB,
+      'fConst=' + fConst + '(fR=' + x.S.fRed.toFixed(2) + '/snap=' + snap.fRed.toFixed(2)
+      + ' fB=' + x.S.fBlue.toFixed(2) + '/snap=' + snap.fBlue.toFixed(2) + ')'
+      + ' monoT=' + monoT + ' Tend=' + x.S.T.toFixed(2));
+    /* (c) T<f−1 → triDescs 既有派生自动翻向：合力 dir=dirOut（红−1朝左外/蓝+1朝右外）·magN=|T−f|/DISP */
+    x.setChk('net', true); x.drawOnce();
+    var sp = x.foSpecs();
+    var nR = sp['net-red'], nB = sp['net-blue'];
+    var expR = Math.abs(x.S.T - x.S.fRed) / DISP, expB = Math.abs(x.S.T - x.S.fBlue) / DISP;
+    var flipped = x.S.T < x.S.fRed - 1;
+    var okC = flipped && !!nR && !!nB && nR.dir.x === -1 && nB.dir.x === 1 && nR.magN > 0
+      && Math.abs(nR.magN - expR) <= 0.5 && Math.abs(nB.magN - expB) <= 0.5;
+    check('D38(c) T<f−1后合力自动翻向dirOut（红dir.x=−1/蓝=+1·magN≈|T−f|/DISP±0.5·零新增动画码）', okC,
+      'flipped=' + flipped + '(T=' + x.S.T.toFixed(2) + '<f−1=' + (x.S.fRed - 1).toFixed(2) + ')'
+      + ' dirR=' + (nR ? nR.dir.x : 'null') + '/dirB=' + (nB ? nB.dir.x : 'null')
+      + ' magR=' + (nR ? nR.magN.toFixed(3) : 'null') + '/exp=' + expR.toFixed(3)
+      + ' magB=' + (nB ? nB.magN.toFixed(3) : 'null') + '/exp=' + expB.toFixed(3));
+    /* (d) cut 中定格暂停 0.3s：摩擦仍冻（cut 闸·暂停帧亦不被静态 F_eff 重算覆盖） */
+    x.freeze();                                    // setPaused(true)（run中 S.frozen 镜像 paused）
+    var pausedOn = x.S.paused === true;
+    x.step(0.3);
+    var okD = pausedOn && x.S.cut.on && x.S.fRed > 0
+      && Math.abs(x.S.fRed - snap.fRed) <= 0.01 && Math.abs(x.S.fBlue - snap.fBlue) <= 0.01;
+    check('D38(d) cut中定格暂停0.3s（fRed/fBlue仍===snap±0.01且>0·定格闸生效）', okD,
+      'paused=' + pausedOn + ' cut=' + x.S.cut.on
+      + ' fR=' + x.S.fRed.toFixed(2) + '/snap=' + snap.fRed.toFixed(2)
+      + ' fB=' + x.S.fBlue.toFixed(2) + '/snap=' + snap.fBlue.toFixed(2));
+    x.freeze();                                    // 继续（恢复非暂停）
+    x.setChk('net', false);
+    /* (e) startOrRematch（cut态→软重置 resetAll(false)）：cutSnap 清 null·f 回静态口径（idle ramp=0→0N） */
+    x.startOrRematch();
+    var cleared = x.cutSnap() === null && x.S.cut.on === false && x.S.race === 'idle';
+    x.step(0.05);                                  // idle 帧 computeStaticForces（cut 闸失效→静态口径重算）
+    var okE = cleared && x.S.fRed !== snap.fRed
+      && Math.abs(x.S.fRed) <= 0.01 && Math.abs(x.S.fBlue) <= 0.01;
+    check('D38(e) startOrRematch后（cutSnap===null·cut.on=false·race=idle·fRed回静态口径0N≠snap）', okE,
+      'cleared=' + cleared + '(cutSnap=' + x.cutSnap() + '/cut=' + x.S.cut.on + '/race=' + x.S.race + ')'
+      + ' fR=' + x.S.fRed.toFixed(2) + '/snap=' + snap.fRed.toFixed(2));
+    x.reset();
+  }
+
   async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -1039,6 +1124,7 @@
     caseEndSnapFreeze(x);           // D36轮31项①＋②：判胜负瞬间冻结快照（win/draw·cut除外）＋三箭组随人物同滑
     caseCardZone(x);                // D36轮31项③：动力卡内挪＋窝卡让位（双视口1280/1024）
     caseLabelCurtain(x);            // D37轮32项①②：三箭组标签位置模式一次定死＋幕布揭示（up恒in/clipLen单调/终态居中/down锁存/idle out）
+    caseCutFrictionFreeze(x);       // D38轮33项①：剪断瞬间拍 cutSnap 冻摩擦滚拉力（f恒冻>0/T单调减/合力自动翻dirOut/定格闸/软重置清null）
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;
