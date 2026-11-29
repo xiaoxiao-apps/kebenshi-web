@@ -17,6 +17,9 @@
    D34 轮29：新增 case16 闪烁像素可见（drawFreezeMerge拆drawMergeFly/drawMergeFlash·影叠真箭之上：pin mergeP peak=0.4167/xfade=0.30/fly=0.15 vs trough=0.50 全屏像素差均>1000·修复前闪烁段=0）；case1-15 零改。
    D35 轮30：case16 pin 重算（飞行0.6s→1.2s放慢·MERGE_FLY=0.6667/FLASH_END=1.0：peak=0.75/trough=0.8333/xfade=0.62/fly=0.33）；case14 ③⑤改 D35 固定x三处（动力卡/三箭组Tpull x=W·0.25/0.75 teamFixedX单源·质量标锚0基准 addPerson/swap/清空前后x,y不变）＋越窗2.0s；
    新增 case17 pullRamp单源（对称队：start滚上0<T<终·s≈0·T单调增至120·ramp期间stalemateT=0；cut滚下T非瞬零·单调减·0.6s内归零·retL独立推进；displayForces ramp中≠终值）；case1-13/15 零改。
+   D36 轮31：case14 ③动力卡断言改 cardGeom 内挪单源（x=clamp(W×0.30/0.70,自由区)·卡边缘离窝卡≥8px）；新增 case18 判胜负瞬间冻结快照六断言（(a)win→over step1.0后T===endSnap.T>0·f/net同快照±0.01
+   (b)三箭组合力=|snap.T−snap.f|±1 (c)等μ等队8秒draw同冻结 (d)reset清快照T=0 (e)cut路径endSnap恒null·T单调减归零 (f)run中Tpull.x−S.s=W×0.25/0.75±0.5·合并靶同公式）；
+   新增 case19 动力卡窝卡让位双视口1280/1024（withCanvasWidth helper：红卡左缘−poolRed右缘≥8·poolBlue左缘−蓝卡右缘≥8·cardW≤zoneW·driveCardPos=cardGeom单源）；case16/17 pin 零改。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -548,8 +551,8 @@
     x.reset();
   }
 
-  /* ---------- case 14 D32轮27＋D35轮30项②：①ΣF紫箭id不存在 ②定格合并临时三箭组增删恢复（合力未勾·动画期显靶·播完恢复·D35 MERGE_FLASH_END=1.0→2.0s越窗）
-     ④接触点x=footContact单源（press/N/pfric三层同点） ③D35固定x三处：动力卡/三箭组Tpull x=W·0.25/0.75（teamFixedX单源·不随人飘） ⑤D35质量标改锚0基准固定（addPerson/swap/清空前后x,y不变±0.5·不读people） ---------- */
+  /* ---------- case 14 D32轮27＋D35轮30项②＋D36轮31项②③：①ΣF紫箭id不存在 ②定格合并临时三箭组增删恢复（合力未勾·动画期显靶·播完恢复·D35 MERGE_FLASH_END=1.0→2.0s越窗）
+     ④接触点x=footContact单源（press/N/pfric三层同点） ③D36动力卡cardGeom内挪单源（自由区clamp W×0.30/0.70·卡边缘离窝卡≥8px）·三箭组Tpull.x−S.s=W·0.25/0.75（随人物同滑） ⑤D35质量标改锚0基准固定（addPerson/swap/清空前后x,y不变±0.5·不读people） ---------- */
   function caseFreezeMergeAndAnchors(x) {
     function hasPre(arr, pre) { return arr.some(function (s) { return s.indexOf(pre) === 0; }); }
     x.reset();
@@ -602,17 +605,21 @@
         });
       });
     });
-    /* ③动力卡 D35项②：y在土层内（groundY<H）·x＝teamFixedX 固定（W×0.25红/W×0.75蓝·不随人飘·红左蓝右镜像） */
+    /* ③动力卡 D36项③：y在土层内（groundY<H）·x＝cardGeom 内挪单源（自由区clamp W×0.30/0.70·卡边缘离窝卡≥8px·红左蓝右镜像） */
     var dR = x.driveCardPos('red'), dB = x.driveCardPos('blue');
+    var gR = x.cardGeom('red'), gB = x.cardGeom('blue');
     var okDrive = dR.y > x.L.groundY && dR.y < x.H && dB.y > x.L.groundY && dB.y < x.H
       && Math.abs(dR.y - dB.y) < 0.5
-      && Math.abs(dR.x - x.W * 0.25) <= 0.5 && Math.abs(dB.x - x.W * 0.75) <= 0.5;
-    /* D35项②：三箭组 Tpull-*.point.x＝teamFixedX（W×0.25/0.75±0.5）——与动力卡同x单源 */
+      && dR.x === gR.x && dB.x === gB.x && dR.w === gR.w && dB.w === gB.w
+      && (gR.x - gR.w / 2) - (x.L.poolRed.x + x.L.poolRed.w) >= 8
+      && x.L.poolBlue.x - (gB.x + gB.w / 2) >= 8
+      && gR.x < x.L.cx && gB.x > x.L.cx;
+    /* D35项②＋D36项②：三箭组 Tpull-*.point.x−S.s＝teamFixedX（W×0.25/0.75±0.5·随人物同滑） */
     x.setChk('net', true); x.drawOnce();
     var spn = x.foSpecs();
     var tpR = spn['Tpull-red'], tpB = spn['Tpull-blue'];
     var okNetX = !!tpR && !!tpB
-      && Math.abs(tpR.point.x - x.W * 0.25) <= 0.5 && Math.abs(tpB.point.x - x.W * 0.75) <= 0.5;
+      && Math.abs(tpR.point.x - x.S.s - x.W * 0.25) <= 0.5 && Math.abs(tpB.point.x - x.S.s - x.W * 0.75) <= 0.5;
     x.setChk('net', false);
     /* ⑤ D35项②：质量标改锚0基准固定（不读 people 数组）——addPerson/swap/清空 三种操作前后 x,y 不变（±0.5）·S.s 恒0 */
     x.setDiagram(false); x.setLayer('l1', false);
@@ -634,9 +641,9 @@
       'noSigma=' + noSigma + ' hasTemp=' + hasTemp + ' restored=' + restored + ' animOn=' + animOn
       + ' shadow=' + okShadow + (ms ? '(pull ' + ms.pull.len.toFixed(1) + '/' + ms.realPullLen.toFixed(1) + ' fric ' + ms.fric.len.toFixed(1) + '/' + ms.realFricLen.toFixed(1) + ')' : '')
       + ' foExp=' + okFOExp);
-    check('D32锚位＋D35固定x（接触点=footContact单源/动力卡x=W·0.25/0.75土层/三箭组Tpull.x=W·0.25/0.75同单源/质量标锚0基准 addPerson·swap·清空前后x,y不变）',
+    check('D32锚位＋D36（接触点=footContact单源/动力卡cardGeom内挪·窝卡让位≥8px/三箭组Tpull.x−S.s=W·0.25/0.75随滑/质量标锚0基准 addPerson·swap·清空前后x,y不变）',
       okFoot && nFoot > 0 && okDrive && okNetX && okMass,
-      'foot=' + okFoot + '(n=' + nFoot + ') drive=' + okDrive + '(xR=' + dR.x.toFixed(1) + '/W·.25=' + (x.W * 0.25).toFixed(1) + ' yR=' + dR.y.toFixed(1) + ') netX=' + okNetX + ' mass=' + okMass);
+      'foot=' + okFoot + '(n=' + nFoot + ') drive=' + okDrive + '(xR=' + dR.x.toFixed(1) + ' wR=' + dR.w.toFixed(1) + ' yR=' + dR.y.toFixed(1) + ') netX=' + okNetX + ' mass=' + okMass);
     x.setDiagram(false); x.setLayer('l1', false);
     x.reset();
   }
@@ -804,6 +811,146 @@
     x.reset();
   }
 
+  /* ---------- case 18 D36轮31项①＋②：判胜负瞬间力状态冻结快照 endSnap（win＋draw·cut除外）＋三箭组随人物同滑（固定基准＋S.s）
+     (a)不等队run至win→over：step1.0后 S.T===endSnap.T 且 >0·fRed/fBlue/net 同快照±0.01
+     (b)三箭组合力标签值＝|snap.T−snap.f对应队|±1（总拉/总摩读S.*自动冻结）
+     (c)等μ等队8秒draw→over 同(a)
+     (d)reset后 endSnap=null 且 T=0
+     (e)cut路径 endSnap恒null 且 T 单调减归零（down ramp照旧·race仍run）
+     (f)run中 FO_SPECS['Tpull-red'].point.x − S.s === W*0.25±0.5（蓝0.75同·合并靶同公式零偏移） ---------- */
+  function caseEndSnapFreeze(x) {
+    var DISP = 50;
+    /* (a)＋(b) win分支：不等队（红强蓝弱）run至over→快照冻结（over态再推进1.0s值不动） */
+    x.reset();
+    x.setMu('red', 1.0); x.setMu('blue', 1.0);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'adult');
+    x.addPerson('red', 'child'); x.addPerson('red', 'child');
+    x.addPerson('blue', 'child');
+    x.start();
+    var guard = 0;
+    while (x.S.race === 'run' && guard < 400) { x.step(0.05); guard++; }   // ≤20s
+    var snap = x.endSnap();
+    var overWin = x.S.race === 'over' && x.S.winner === 'red' && !!snap;
+    x.step(1.0);                                          // over态 computeStaticForces 每帧恢复快照
+    var okA = overWin && snap.T > 0 && x.S.T === snap.T
+      && Math.abs(x.S.fRed - snap.fRed) <= 0.01 && Math.abs(x.S.fBlue - snap.fBlue) <= 0.01
+      && Math.abs(x.S.net - snap.net) <= 0.01;
+    check('D36(a) win→over快照冻结（step1.0后 T===endSnap.T>0·fRed/fBlue/net同快照±0.01）', okA,
+      'over=' + overWin + ' T=' + x.S.T.toFixed(1) + '/snap=' + (snap ? snap.T.toFixed(1) : 'null')
+      + ' fR=' + x.S.fRed.toFixed(2) + '/snap=' + (snap ? snap.fRed.toFixed(2) : '-')
+      + ' fB=' + x.S.fBlue.toFixed(2) + '/snap=' + (snap ? snap.fBlue.toFixed(2) : '-')
+      + ' net=' + x.S.net.toFixed(2) + '/snap=' + (snap ? snap.net.toFixed(2) : '-'));
+    /* (b) 三箭组冻结值（总拉/总摩/合力读S.*自动冻结） */
+    x.setChk('net', true); x.drawOnce();
+    var sp = x.foSpecs();
+    var nR = sp['net-red'], nB = sp['net-blue'];
+    var tR = sp['Tpull-red'];
+    var okB = !!nR && !!nB && !!tR
+      && Math.abs(nR.magN * DISP - Math.abs(snap.T - snap.fRed)) <= 1
+      && Math.abs(nB.magN * DISP - Math.abs(snap.T - snap.fBlue)) <= 1
+      && Math.abs(tR.magN * DISP - snap.T) <= 1;          // 总拉力箭值同冻
+    check('D36(b) 三箭组冻结值（合力=|snap.T−snap.f对应队|±1·总拉=snap.T±1）', okB,
+      'netR=' + (nR ? (nR.magN * DISP).toFixed(1) : 'null') + '/|T−fR|=' + (snap ? Math.abs(snap.T - snap.fRed).toFixed(1) : 'null')
+      + ' netB=' + (nB ? (nB.magN * DISP).toFixed(1) : 'null') + '/|T−fB|=' + (snap ? Math.abs(snap.T - snap.fBlue).toFixed(1) : 'null')
+      + ' pullR=' + (tR ? (tR.magN * DISP).toFixed(1) : 'null') + '/snapT=' + (snap ? snap.T.toFixed(1) : 'null'));
+    x.setChk('net', false);
+    /* (c) draw分支：等μ等队相持8秒→over 同冻结 */
+    x.reset();
+    x.setMu('red', 0.77); x.setMu('blue', 0.77);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start();
+    guard = 0;
+    while (x.S.race === 'run' && guard < 400) { x.step(0.05); guard++; }   // ≤20s（ramp0.8＋相持8）
+    var snapD = x.endSnap();
+    x.step(1.0);
+    var okC = x.S.race === 'over' && x.S.winner === 'draw' && !!snapD && snapD.T > 0
+      && x.S.T === snapD.T
+      && Math.abs(x.S.fRed - snapD.fRed) <= 0.01 && Math.abs(x.S.fBlue - snapD.fBlue) <= 0.01
+      && Math.abs(x.S.net - snapD.net) <= 0.01;
+    check('D36(c) 等μ等队8秒draw→over同冻结（T/f/net同快照±0.01）', okC,
+      'race=' + x.S.race + ' winner=' + x.S.winner + ' T=' + x.S.T.toFixed(1) + '/snap=' + (snapD ? snapD.T.toFixed(1) : 'null')
+      + ' fR=' + x.S.fRed.toFixed(2) + ' fB=' + x.S.fBlue.toFixed(2) + ' net=' + x.S.net.toFixed(2));
+    /* (d) reset后清快照·T归0 */
+    x.reset();
+    var okD = x.endSnap() === null && x.S.T === 0;
+    check('D36(d) reset后 endSnap=null 且 T=0', okD, 'snap=' + x.endSnap() + ' T=' + x.S.T);
+    /* (e) cut路径：不拍快照 endSnap恒null·T随down ramp单调减归零·race仍run（蔡总09:22口径保留） */
+    x.reset();
+    x.setMu('red', 0.8); x.setMu('blue', 0.8);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start(); x.step(1.0);                               // ramp完成 T=120
+    x.cutRope();
+    var monoDown = true, lastT = x.S.T, snapNull = x.endSnap() === null;
+    for (var i = 0; i < 14; i++) {                        // 0.7s > down ramp 0.5s
+      x.step(0.05);
+      if (x.S.T > lastT + 1e-9) monoDown = false;
+      lastT = x.S.T;
+      if (x.endSnap() !== null) snapNull = false;
+    }
+    var okE = snapNull && monoDown && x.S.T === 0 && x.S.race === 'run';
+    check('D36(e) cut路径 endSnap恒null·T单调减归零（down ramp照旧·race仍run）', okE,
+      'snapNull=' + snapNull + ' monoDown=' + monoDown + ' T=' + x.S.T + ' race=' + x.S.race);
+    /* (f) run中三箭组随人物同滑：Tpull.point.x − S.s = teamFixedX（W×0.25/0.75±0.5）·mergeTargetX同公式 */
+    x.reset();
+    x.setMu('red', 1.0); x.setMu('blue', 0.3);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'child');
+    x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
+    x.setChk('net', true);
+    x.start(); x.step(0.5);                               // run中行军（S.s已非0）
+    x.drawOnce();
+    var spf = x.foSpecs();
+    var tpR = spf['Tpull-red'], tpB = spf['Tpull-blue'];
+    var okF = x.S.race === 'run' && !!tpR && !!tpB
+      && Math.abs((tpR.point.x - x.S.s) - x.W * 0.25) <= 0.5
+      && Math.abs((tpB.point.x - x.S.s) - x.W * 0.75) <= 0.5
+      && Math.abs(x.mergeTargetX('red') - tpR.point.x) < 1e-9
+      && Math.abs(x.mergeTargetX('blue') - tpB.point.x) < 1e-9;
+    check('D36(f) run中 Tpull.x−S.s=W×0.25/0.75±0.5（蓝同·合并靶同公式零偏移）', okF,
+      's=' + x.S.s.toFixed(2) + ' tpR.x=' + (tpR ? tpR.point.x.toFixed(1) : 'null') + '/W·.25+s=' + (x.W * 0.25 + x.S.s).toFixed(1)
+      + ' tpB.x=' + (tpB ? tpB.point.x.toFixed(1) : 'null') + '/W·.75+s=' + (x.W * 0.75 + x.S.s).toFixed(1));
+    x.setChk('net', false);
+    x.reset();
+  }
+
+  /* ---------- case 19 D36轮31项③：动力卡内挪＋窝卡让位（双视口1280/1024·worst-case 4成人μ1.2满拉力长文案）——
+     红卡左缘−(poolRed.x+poolRed.w)≥8 且 (poolBlue.x)−蓝卡右缘≥8；cardGeom.w≤zoneW（窄屏自动缩卡恒不叠）；driveCardPos=cardGeom单源 ---------- */
+  function withCanvasWidth(wPx, fn) {
+    /* 双视口helper：临时强制canvas宽＋window resize（core resize/layout全量重算·probe-s1 viewports双视口电池同口径）→跑fn→恢复原宽再resize */
+    var cv = document.getElementById('scene');
+    var old = cv.style.width;
+    cv.style.width = wPx + 'px';
+    window.dispatchEvent(new Event('resize'));
+    try { return fn(); }
+    finally { cv.style.width = old; window.dispatchEvent(new Event('resize')); }
+  }
+  function caseCardZone(x) {
+    [1280, 1024].forEach(function (vw) {
+      var o = withCanvasWidth(vw, function () {
+        x.reset();
+        x.setMu('red', 1.2); x.setMu('blue', 1.2);
+        for (var i = 0; i < 4; i++) { x.addPerson('red', 'adult'); x.addPerson('blue', 'adult'); }
+        x.start(); x.step(1.0);                           // 过ramp f=480N 长文案（worst-case卡宽）
+        var gR = x.cardGeom('red'), gB = x.cardGeom('blue');
+        var dR = x.driveCardPos('red'), dB = x.driveCardPos('blue');
+        return {
+          W: x.W, gR: gR, gB: gB,
+          gapR: (gR.x - gR.w / 2) - (x.L.poolRed.x + x.L.poolRed.w),
+          gapB: x.L.poolBlue.x - (gB.x + gB.w / 2),
+          zoneOk: gR.w <= gR.zoneW + 1e-6 && gB.w <= gB.zoneW + 1e-6,
+          sameSrc: dR.x === gR.x && dR.w === gR.w && dR.scale === gR.scale && dB.x === gB.x && dB.w === gB.w
+        };
+      });
+      var ok = o.gapR >= 8 && o.gapB >= 8 && o.zoneOk && o.sameSrc;
+      check('D36动力卡窝卡让位@' + vw + '（红卡左缘−poolRed右缘≥8·poolBlue左缘−蓝卡右缘≥8·cardW≤zoneW·driveCardPos=cardGeom单源）',
+        ok,
+        'W=' + o.W + ' gapR=' + o.gapR.toFixed(1) + ' gapB=' + o.gapB.toFixed(1)
+        + ' wR=' + o.gR.w.toFixed(1) + '/zoneR=' + o.gR.zoneW.toFixed(1)
+        + ' wB=' + o.gB.w.toFixed(1) + '/zoneB=' + o.gB.zoneW.toFixed(1)
+        + ' zoneOk=' + o.zoneOk + ' sameSrc=' + o.sameSrc);
+    });
+    x.reset();
+  }
+
   async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -825,6 +972,8 @@
     caseCutSequence(x);             // D33轮28项②：剪绳后时序（后仰后退/再赛药丸/cutRematch/软重置）
     caseFlashPixels(x);             // D34轮29：闪烁像素可见（合并影子绘制序修复·peak/xfade/fly vs trough >1000）
     casePullRamp(x);                // D35轮30项③：pullRamp 单源（开赛滚上/剪断滚下·T非瞬零·保护门·数值滚动钩子）
+    caseEndSnapFreeze(x);           // D36轮31项①＋②：判胜负瞬间冻结快照（win/draw·cut除外）＋三箭组随人物同滑
+    caseCardZone(x);                // D36轮31项③：动力卡内挪＋窝卡让位（双视口1280/1024）
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;
