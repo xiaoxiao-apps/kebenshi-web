@@ -30,6 +30,10 @@
  *   startOrRematch软重置扩展cut态·s2-e8孤儿clip救活：RS.layer4死键删→cutRematch（cut.t跨2.0上升沿pulse恰一次·say逐字零改）；内容零改：Σ=T/f分摊/触发条件/三箭组几何/面板/语音文案冻结。
  * D34轮29（蔡总11-29 00:51「闪两下」可见性）：drawFreezeMerge 拆绘制序两段——drawMergeFly（细箭飞行＋交叉淡化淡出·原L822位不变·真箭之下无碍）＋
  *   drawMergeFlash（块状影淡入＋闪烁两下·移到 ForceOverlay.draw 之后·影叠真箭之上→峰谷像素可见·修复前闪烁段全屏像素差=0）；几何/参数/时序零改。
+ * D35轮30（蔡总11-29 08:56三条＋09:22三修正＋09:38「开始」）：①合并飞行0.6s→1.2s放慢（MERGE_FLY=1.2/1.8·MERGE_FLASH_END=1.0·时间轴除数仍1.8s）＋错峰起飞（每人箭按slot升序间隔0.12s·第i人飞行窗[i×MERGE_STAGGER,MERGE_FLY]各自easeInOut·飞行箭禁带标签）；
+ *   ②三处水平位置固定 teamFixedX(红W·0.25/蓝W·0.75)不随人飘：syncOverlay三箭组bx／合并靶mergeTargetX／动力卡driveCardPos x（删teamAnchorX+clamp）三处共用＋质量标massLabelPos改锚0基准（anchorXs[0]+dirOf×REF_W×0.55·REF_W=参考成人宽单源·不读people·勾选即见空队0kg）；
+ *   ③pullRamp单源：开赛up 0.8s easeOut滚上／剪断down 0.5s easeIn滚下·有效拉力 F_eff=effPull=teamPull×pullRamp 单乘数派生全链（D/T/net/aPhys/v/s＋computeStaticForces idle ramp=0→0N）·力标签逐帧Math.round滚动·
+ *   保护门 staticNow 加 ramp>=1 闸（up期间 stalemateT=0/RS.stalemate=false/8秒平局/swapArmed/打滑 全不计）·cut物理retL/retR/leanT/2s药丸独立零改·T/f 随down坡道滚下非瞬零；__exp2 增 displayForces/teamFixedX/mergeTargetX 钩子；内容零改（物理终态/相持8秒/胜负阈值/分摊Σ=T/f/面板/语音文案/触发键全冻结）。
  * 器材库冻结：person_adult/person_child_c8/rope_marker/stop_block/ForceOverlay/ConfettiBurst 全走 PROPS/共享件调用，禁私画器材。
  * UI：全 ui.css token＋c7 DOM 基线；控制栏单行（剪绳/合成冻结仅开赛后出现）；标题禁章节号；
  *   实心地面（土黄实心体＋草绿薄带·蔡总12:03禁一条线）；顶中纯文本合力行只在变化时写 DOM（PhET 笔记#10）。
@@ -122,6 +126,7 @@
     markerOff: 0, realignArmed: true, // Q7 不共线→红标横移量/边沿武装
     swapArmed: false,                 // Q4 等效换人后待开赛结果
     stalemateT: 0, overT: -1,
+    pullRamp: 0, rampMode: null, rampT: 0, rampFrom: 0,   // D35轮30项③：拉力坡道单源（idle=0·开赛=up 0.8s easeOut滚上·剪断=down 0.5s easeIn滚下；有效拉力 F_eff=teamPull×pullRamp 单乘数派生全链）
     t: 0,                             // 全局动画相位（呼吸/飘尾）
     fx: [],                           // ConfettiBurst 特效队列 {t0,seed,x,y,opt}
     drag: null,                       // {p:person, team:'red'|'blue', from:'pool'|'rope', x, y}
@@ -149,6 +154,7 @@
   /* ===== 队伍派生量 ===== */
   function ropePeople(team) { return S.teams[team].people.filter(function (p) { return p.place === 'rope'; }); }
   function teamPull(team) { var f = 0; ropePeople(team).forEach(function (p) { f += PULL[p.kind]; }); return f; }
+  function effPull(team) { return teamPull(team) * S.pullRamp; }   // D35轮30项③：有效拉力单源＝队总拉力×坡道（单乘数·下游D/T/net/aPhys/v/s全链据此派生·禁第二套动画）
   function teamMass(team) { var m = 0; ropePeople(team).forEach(function (p) { m += MASS[p.kind]; }); return m; }
   function teamCounts(team) {
     var c = { child: 0, adult: 0 };
@@ -217,6 +223,22 @@
       : { x: W / 2, y: 0, w: W / 2, h: L.uH };
   }
 
+  /* ===== D35轮30项③：拉力坡道单源 advanceRamp——开赛=up滚上（0.8s easeOut 1−(1−t)³）／剪断=down滚下（0.5s easeIn t²·从 rampFrom 递减到0）；
+     到端点置 rampMode=null；有效拉力 F_eff=effPull 全链据 pullRamp 派生（单乘数·禁第二套动画）；up期间保护门（相持/8秒平局/swapArmed/打滑）不计（见 staticNow 闸） ===== */
+  function advanceRamp(dt) {
+    if (S.rampMode === 'up') {
+      S.rampT += dt;
+      var t = Math.min(1, S.rampT / 0.8);
+      S.pullRamp = 1 - Math.pow(1 - t, 3);            // easeOut=1−(1−t)³
+      if (t >= 1) { S.pullRamp = 1; S.rampMode = null; }
+    } else if (S.rampMode === 'down') {
+      S.rampT += dt;
+      var t2 = Math.min(1, S.rampT / 0.5);
+      S.pullRamp = S.rampFrom * (1 - t2 * t2);        // easeIn=t²→rampFrom×(1−t²)
+      if (t2 >= 1) { S.pullRamp = 0; S.rampMode = null; }
+    }
+  }
+
   /* ===== 物理步进（1/240 子步由 tick 拆入；本函数吃任意 dt） ===== */
   function step(dt) {
     var ch = false;
@@ -249,16 +271,20 @@
       return ch;
     }
 
-    /* --- 开赛动力学 --- */
-    var F = { red: teamPull('red'), blue: teamPull('blue') };
+    /* --- 开赛动力学（D35轮30项③：有效拉力 F_eff=effPull=teamPull×pullRamp·下游 D/T/net/aPhys/v/s 全链单乘数派生·禁第二套动画） --- */
+    advanceRamp(dt);                                 // 坡道推进（up滚上/down滚下）；up期间下方 staticNow 闸使保护门不计
+    var F = { red: effPull('red'), blue: effPull('blue') };
     var m = { red: teamMass('red'), blue: teamMass('blue') };
     var N = { red: m.red * G, blue: m.blue * G };
     var fmax = { red: S.teams.red.mu * N.red, blue: S.teams.blue.mu * N.blue };
     var D = { red: Math.min(F.red, fmax.red), blue: Math.min(F.blue, fmax.blue) };   // 地面实际摩擦=驱动（静=min(μN,需求)/滑动=μN）
+    var M = m.red + m.blue;
+    var Tnow = M > 0 ? (D.red * m.blue + D.blue * m.red) / M : 0;   // 轻绳：张力两端恒等（单标量·cut态随down坡道递减→非瞬零）
 
     if (S.cut.on) {
-      /* 剪断→两半各自积分独立：无张力，各队被自己拉力拖离中心（摩擦限速）；D33项②：cut保持race='run'（不进over·物理与后仰动画持续） */
-      S.T = 0; S.net = 0; S.fRed = D.red; S.fBlue = D.blue;
+      /* 剪断→两半各自积分独立：各队被自己拉力拖离中心（摩擦限速）；D33项②：cut保持race='run'（不进over·物理与后仰动画持续）；
+         D35项③：cut物理（retL/retR acc260/leanT/2s药丸/e6/e8）独立零改；T/f 数值随坡道 down 滚下至0（非瞬零） */
+      S.T = Tnow; S.net = 0; S.fRed = D.red; S.fBlue = D.blue;
       var acc = 260;
       S.cut.vL = Math.min(S.cut.vL + acc * dt, 180);
       S.cut.vR = Math.min(S.cut.vR + acc * dt, 180);
@@ -271,17 +297,16 @@
       return ch;
     }
 
-    var M = m.red + m.blue;
     var netN = D.blue - D.red;                       // 系统合力（右为正）＝两边地面摩擦驱动之差
     var aPhys = M > 0 ? netN / M : 0;                // 绳约束：两队 |a| 同（整绳同向平动）
-    S.T = M > 0 ? (D.red * m.blue + D.blue * m.red) / M : 0;   // 轻绳：张力两端恒等（单标量）
+    S.T = Tnow;
     S.net = netN;
     S.fRed = D.red; S.fBlue = D.blue;
-    S.slipRed = F.red > fmax.red + 1e-9;             // 被拖/打滑判据：拉力需求超过地面摩擦
+    S.slipRed = F.red > fmax.red + 1e-9;             // 被拖/打滑判据：拉力需求(F_eff)超过地面摩擦（ramp期间不滑）
     S.slipBlue = F.blue > fmax.blue + 1e-9;
     S.a = aPhys;
 
-    var staticNow = Math.abs(netN) < 0.5 && Math.abs(S.v) < 0.5;
+    var staticNow = S.pullRamp >= 1 && Math.abs(netN) < 0.5 && Math.abs(S.v) < 0.5;   // D35项③保护门：ramp<1（up期间）不入相持支→stalemateT/RS.stalemate/8秒平局/swapArmed 仅 ramp>=1 才计（else支清 stalemateT=0/RS.stalemate=false）
     if (staticNow && Math.abs(anyDy) < 0.5) {
       /* 相持：静摩擦自调 min(μN,需求)，系统不动 */
       S.v = 0;
@@ -324,8 +349,8 @@
     return true;
   }
   function computeStaticForces() {
-    /* 非开赛/冻结帧：静态口径（f=需求=min(μN,Σ拉力)，T=Σ拉力端值） */
-    var F = { red: teamPull('red'), blue: teamPull('blue') };
+    /* 非开赛/冻结帧：静态口径（f=需求=min(μN,Σ有效拉力)，T=Σ端值）；D35轮30项③：亦乘 ramp（idle ramp=0→F_eff=0→0N短桩照旧） */
+    var F = { red: effPull('red'), blue: effPull('blue') };
     var fmax = { red: S.teams.red.mu * teamMass('red') * G, blue: S.teams.blue.mu * teamMass('blue') * G };
     S.fRed = Math.min(F.red, fmax.red); S.fBlue = Math.min(F.blue, fmax.blue);
     S.T = S.race === 'run' ? S.T : 0;
@@ -338,20 +363,19 @@
     rp.forEach(function (p) { var q = personPos(team, p); x += q.x; n++; });
     return n ? x / n : L.cx;
   }
-  /* D32轮27项⑤：质量标锚位＝最内（slot最小＝第一人）头部前上方（x=personPos.x+dirOf×w×0.55·y=q.y−personH×1.08·天空旧位废） */
+  /* D35轮30项②：三处水平位置固定（不随人飘）——单源 teamFixedX＝红 W×0.25／蓝 W×0.75；三箭组 bx／合并靶 mergeTargetX／动力卡 driveCardPos x 三处共用 */
+  function teamFixedX(team) { return team === 'red' ? W * 0.25 : W * 0.75; }
+  function mergeTargetX(team) { return teamFixedX(team); }   // 合并靶落点＝三箭组总箭位（同值·飞行箭/块状影与真箭零偏移）
+  /* D35轮30项②：质量标改锚0基准固定——x＝最内锚 anchorXs[0]+dirOf×REF_W×0.55（REF_W＝参考成人宽常量单源·禁读实际占位者）、y＝groundY−adultH×1.08；
+     不读 people 数组（换小孩/空槽/挪人位置不变·随绳结 S.s 与人同滑＝锚点本义）；chk-mass 勾选即见（空队『总质量 0kg』位置不变） */
   function massLabelPos(team) {
-    var rp = ropePeople(team); if (!rp.length) return null;
-    var first = rp.slice().sort(function (a, b) { return a.slot - b.slot; })[0];
-    var q = personPos(team, first), w = personW(team, first);
-    return { x: q.x + dirOf(team) * w * 0.55, y: q.y - personH(first) * 1.08, slot: first.slot, id: first.id };
+    var REF_W = PROPS.personSpriteW('adult', team, L.adultH);
+    return { x: anchorXs(team)[0] + dirOf(team) * REF_W * 0.55, y: L.groundY - L.adultH * 1.08 };
   }
-  /* D32轮27项③：摩擦动力卡沉土层——y＝groundY+(H−groundY)×0.30 单源·x＝teamAnchorX钳入本队半区（红左蓝右镜像·禁再浮天空/与三箭组叠） */
+  /* D32轮27项③＋D35轮30项②：摩擦动力卡沉土层——y＝groundY+(H−groundY)×0.30 单源零改·x＝teamFixedX 固定（删 teamAnchorX+clamp 逻辑·不随人飘·红左蓝右·μ系数行字跟卡同x镜像） */
   function driveCardPos(team, tw) {
     var ay = L.groundY + (H - L.groundY) * 0.30;
-    var half = (tw || 200) / 2, lo, hi;
-    if (team === 'red') { lo = half + 4; hi = L.cx - half; }
-    else { lo = L.cx + half; hi = W - half - 4; }
-    return { x: clamp(teamAnchorX(team), lo, Math.max(lo, hi)), y: ay };
+    return { x: teamFixedX(team), y: ay };
   }
   var lastUserT = 0;
   function markUser() { lastUserT = performance.now(); }
@@ -549,8 +573,8 @@
         fn(ctx, q.x, q.y, { pose: poseOf(tm, p), team: tm, dir: dir, h: personH(p), t: S.t + p.id });   // D23轮18：渲染sprite（ropeD拳眼通道参数已废）
       }
     });
-    /* 质量标注（复选面板·质量）：D32轮27项⑤挂最内（slot最小）人头部前上方（天空旧位废） */
-    if (S.chk.mass && rp.length) {
+    /* 质量标注（复选面板·质量）：D35轮30项②改锚0基准固定（不随人飘·空队显示『总质量 0kg』位置不变·勾选即见） */
+    if (S.chk.mass) {
       var mp = massLabelPos(tm);
       if (mp) {
         ctx.save();
@@ -616,8 +640,9 @@
      合并影子＝ForceOverlay.drawBlockArrow（块状箭单源画法·与syncOverlay真箭完全同参：blockLen(S.T/DISP,120)/blockLen(f/DISP,120)·不画字）
      与现总箭严丝合缝重叠闪两下(0.6s·|sin|两脉冲)即消；绿合力箭不闪保持静止（合成结果非汇合来·零改）；合并数值=Σ分力单源(分摊逆运算Σ=T/f)。
      时间轴以 mergeP∈[0,1]（wall-dt 1.8s 推进）：fly=[0,MERGE_FLY]、flash=[MERGE_FLY,MERGE_FLASH_END]、其后影消。 ===== */
-  var MERGE_FLY = 0.6 / 1.8, MERGE_FLASH_END = (0.6 + 0.6) / 1.8;   // 0.3333 / 0.6667（D33项①：闪烁0.4s→0.6s放宽）
-  var MERGE_XFADE = 0.15 / 1.8;                                     // D33项①：飞行末段0.15s交叉淡化窗（mergeP单位）
+  var MERGE_FLY = 1.2 / 1.8, MERGE_FLASH_END = 1.0;   // D35轮30项①：飞行0.6s→1.2s放慢（时间轴除数仍1.8s＝fly1.2＋flash0.6）→0.6667/1.0
+  var MERGE_XFADE = 0.15 / 1.8;                                     // D33项①：飞行末段0.15s交叉淡化窗（mergeP单位·零改）
+  var MERGE_STAGGER = 0.12 / 1.8;                                   // D35轮30项①：错峰起飞间隔0.12s（mergeP单位）——每人箭按slot升序（最内先）第i人飞行窗=[i×间隔,MERGE_FLY]各自easeInOut·4人末位0.36s出发仍1.2s齐到
   function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
   function mergeTargetY() { return L.groundY - L.adultH * 1.12; }    // 三箭组同源y（与syncOverlay单源一致）
   function mergeAnimActive() { return S.frozen && S.mergeP < MERGE_FLASH_END; }   // 临时三箭组靶可见窗（syncOverlay据S.chk.net||此）
@@ -651,10 +676,15 @@
       var rp = ropePeople(tm); if (!rp.length) return;
       var dirOut = tm === 'red' ? -1 : 1;                 // 本队外指（摩擦向）；指向绳结＝-dirOut（拉力向）
       var f = tm === 'red' ? S.fRed : S.fBlue;
-      var bx = teamAnchorX(tm), by = mergeTargetY();
-      /* 阶段1：每人分散箭（脚底红摩擦＋手部橙拉力）飞上合并进三箭组总箭位；末段0.15s交叉淡化细箭淡出 */
-      var q = easeInOut(k / MERGE_FLY);
-      rp.forEach(function (p) {
+      var bx = mergeTargetX(tm), by = mergeTargetY();      // D35项②：合并靶＝三箭组总箭位固定x（不随人飘·与syncOverlay真箭同值）
+      /* 阶段1：每人分散箭（脚底红摩擦＋手部橙拉力）飞上合并进三箭组总箭位；
+         D35项①：错峰起飞——slot升序（最内先）间隔0.12s依次出发·第i人飞行窗=[i×MERGE_STAGGER,MERGE_FLY]各自easeInOut·4人末位0.36s出发仍1.2s齐到·末段0.15s交叉淡化；飞行箭禁带任何标签 */
+      var ordered = rp.slice().sort(function (a, b) { return a.slot - b.slot; });
+      ordered.forEach(function (p, i) {
+        var startK = i * MERGE_STAGGER;
+        var span = MERGE_FLY - startK;
+        var qi = span > 1e-9 ? clamp((k - startK) / span, 0, 1) : 1;
+        var q = easeInOut(qi);
         var sh = personShare(tm, p);
         var pullN = S.T * sh, fricN = f * sh;            // 分摊单源（Σ=T/f）
         var g = gripPoint(tm, p), ctc = footContact(tm, p);
@@ -674,7 +704,7 @@
       var rp = ropePeople(tm); if (!rp.length) return;
       var dirOut = tm === 'red' ? -1 : 1;                 // 本队外指（摩擦向）；指向绳结＝-dirOut（拉力向）
       var f = tm === 'red' ? S.fRed : S.fBlue;
-      var bx = teamAnchorX(tm), by = mergeTargetY();
+      var bx = mergeTargetX(tm), by = mergeTargetY();      // D35项②：块状影落点＝三箭组总箭位固定x（与drawMergeFly/syncOverlay同值）
       if (k < MERGE_FLY) {
         /* 阶段1末段0.15s交叉淡化：靶位块状箭影子淡入（与真箭同参·无字·叠真箭之上） */
         var fade = k >= MERGE_FLY - MERGE_XFADE ? clamp((k - (MERGE_FLY - MERGE_XFADE)) / MERGE_XFADE, 0, 1) : 0;
@@ -716,7 +746,7 @@
       ['red', 'blue'].forEach(function (tm) {
         var dirOut = tm === 'red' ? -1 : 1;               // 本队外指（摩擦向）；指向绳结＝-dirOut（拉力向）
         var f = tm === 'red' ? S.fRed : S.fBlue;
-        var bx = teamAnchorX(tm), by = mergeTargetY();   // 三箭组同源y（与合并靶单源一致）
+        var bx = teamFixedX(tm), by = mergeTargetY();   // D35项②：三箭组固定x（W×0.25/0.75·不随人飘）＋同源y（与合并靶 mergeTargetX 同值）
         foReg('Tpull-' + tm, {
           point: { x: bx, y: by }, dir: { x: -dirOut, y: 0 }, magN: S.T / DISP, maxLen: 120,
           color: COL.pullH, label: '总拉力 ' + Math.round(S.T) + 'N', style: 'block'
@@ -1021,6 +1051,7 @@
     S.cut.on = true; S.cut.t = 0; S.cut.leanT = 0; S.cut.remPulsed = false;
     S.frozen = false;
     RS.stalemate = false;
+    S.rampMode = 'down'; S.rampT = 0; S.rampFrom = S.pullRamp;   // D35轮30项③：剪绳→坡道向下滚（记录当前ramp·0.5s easeIn递减到0·T/f数值随之滚下非瞬零；cut物理独立零改）
     syncRunButtons();
     pulse('cut');
   }
@@ -1034,6 +1065,7 @@
     }
     S.race = 'run'; S.s = 0; S.v = 0; S.a = 0; S.net = 0; S.T = 0;
     S.winner = ''; S.overT = -1; S.stalemateT = 0;
+    S.pullRamp = 0; S.rampMode = 'up'; S.rampT = 0; S.rampFrom = 0;   // D35轮30项③：开赛坡道置0起 up 滚上（0.8s easeOut·期间保护门不计）
     S.cut = { on: false, t: 0, leanT: 0, remPulsed: false, retL: 0, retR: 0, vL: 0, vR: 0 };   // D33项②：开赛/重置清cut全字段＋leanT（后仰动画到此才收）
     S.frozen = false; S.paused = false; S.mergeP = 0; S.mergeFired = false;   // D31项⑤：开赛清paused
     RS.stalemate = false; RS.over = false; RS.win = false; RS.winner = '';
@@ -1050,6 +1082,7 @@
   function resetAll(full) {
     S.race = 'idle'; S.s = 0; S.v = 0; S.a = 0; S.net = 0; S.T = 0;
     S.winner = ''; S.overT = -1; S.stalemateT = 0;
+    S.pullRamp = 0; S.rampMode = null; S.rampT = 0; S.rampFrom = 0;   // D35轮30项③：重置坡道置0·mode=null（idle F_eff=0→0N短桩）
     S.cut = { on: false, t: 0, leanT: 0, remPulsed: false, retL: 0, retR: 0, vL: 0, vR: 0 };   // D33项②：开赛/重置清cut全字段＋leanT（后仰动画到此才收）
     S.frozen = false; S.paused = false; S.mergeP = 0; S.mergeFired = false;   // D31项⑤：重置清paused
     S.markerOff = 0; S.realignArmed = true; S.fx.length = 0; S.drag = null;
@@ -1256,8 +1289,18 @@
     /* D25轮20探针接口：锚位/拳心磁吸逆解/力层在册清单/开赛-再赛单源（D24锚标导出随函数废） */
     anchorXs: anchorXs,
     footContact: footContact,   // D32轮27项④：脚底中心接触面单源（探针核压力/支持/摩擦三层同点）
-    driveCardPos: function (tm) { return driveCardPos(tm, 200); },   // D32轮27项③：动力卡土层位（探针核y在土层·红左蓝右）
-    massLabelPos: massLabelPos,   // D32轮27项⑤：质量标锚位（探针核挂最内第一人前上方）
+    driveCardPos: function (tm) { return driveCardPos(tm, 200); },   // D32轮27项③：动力卡土层位（探针核y在土层·红左蓝右·D35项②x=teamFixedX固定）
+    massLabelPos: massLabelPos,   // D35轮30项②：质量标锚0基准固定（探针核 addPerson/swap/清空前后 x,y 不变）
+    teamFixedX: teamFixedX,       // D35轮30项②：固定水平位单源（探针核三箭组/动力卡/合并靶三处共用 W×0.25/0.75）
+    mergeTargetX: mergeTargetX,   // D35轮30项②：合并靶固定x（与三箭组 bx 同值）
+    displayForces: function () {   // D35轮30项③：数值滚动钩子——返回当前有效力 .round 值（ramp期间≠目标满值＝肉眼滚动·禁读满值）
+      return {
+        pullRamp: S.pullRamp, rampMode: S.rampMode,
+        T: Math.round(S.T), fRed: Math.round(S.fRed), fBlue: Math.round(S.fBlue),
+        pullRed: Math.round(effPull('red')), pullBlue: Math.round(effPull('blue')),
+        net: Math.round(S.net)
+      };
+    },
     mergeAnimActive: mergeAnimActive,   // D32轮27项②：定格合并动画临时三箭组靶窗（探针核增删恢复）
     mergeShadowSpecs: mergeShadowSpecs, // D33轮28项①：合并影子spec（块状·无字·len=blockLen单源）vs 真箭在册长度（探针核等长）
     personPos: personPos,               // D33轮28项②：人物世界位（探针核后退钳制不出屏）
