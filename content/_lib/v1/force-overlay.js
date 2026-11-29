@@ -12,6 +12,9 @@
  * D32轮27项①：块状箭改输入框形态（杆宽10→14＋中间浅填同色35%＋重描边同色深色2.5px）；块状箭标签废白底盒——杆长≥文字宽+12→嵌杆内居中(深字)、
  *   短→spec.above?上方挂(绿合力·旧offset位):箭头前方挂(橙/红共线对)；细箭层标签照旧侧外白盒零改
  * D33轮28项①：导出 drawBlockArrow(内部直调 arrowBlock·opt.alpha/opt.label缺省不画字)/blockLen(与drawOne同一长度规则单源)——core 定格合并影子共用像素级同源
+ * D37轮32项①②：块状箭标签位置模式一次定死＋幕布揭示——labelBlock 增 opt{mode,clipLen,finalC}（仅三箭组由 core 透传·opt 缺省保留旧逐帧判定兼容）：
+ *   mode='in'→裁剪窗＝当前杆内腔 rect(0,-SW/2,clipLen,SW)（clipLen=core 单源 max(0,len−HL)）·文字以 finalC 世界坐标居中深字绘→杆短露0字/涨长从左往右露全（剧幕拉开·down-ramp 反向合拢）；
+ *   mode='out'→现前挂/above 逻辑零改（用当前 e 尖）；块状几何 HL/HW/SW 提模块级单源·导出 blockHL（core clipLen 单源读取·禁第二套）
  * ============================================================ */
 (function (global) {
   'use strict';
@@ -21,6 +24,7 @@
   var CM = 26;             // 比例尺：1cm = CM px（1cm=1N）
   var MINLEN = 10;         // D26轮21项④：矢量最小可见长度（px）＝0N短桩箭头长（勾了即见·物理0也可见）
   var legendN = 1;         // x轮：标尺每 1cm 代表的显示牛数（路页 DISP=50 → '1cm = 50N'）
+  var HL = 18, HW = 22, SW = 14;   // D37轮32：块状箭几何常量提模块级单源（arrowBlock 杆/头·labelBlock 幕布裁剪窗高＝SW·导出 blockHL 供 core clipLen 单源）
 
   function setScale(pxPerCm) { if (pxPerCm > 0) CM = pxPerCm; }
   function getScale() { return CM; }
@@ -89,8 +93,7 @@
   // D30轮25／D32轮27项①：块状箭＝输入框形态——矩形杆宽14（旧10）＋三角头宽22长18；中间浅填（同色35%浅）＋重描边（同色深色边2.5px）＋作用点实心圆（合力三箭组用）
   function arrowBlock(ctx, x0, y0, ux, uy, len, color) {
     if (len < MINLEN) len = MINLEN;
-    var HL = 18, HW = 22, SW = 14;                       // D32项①：杆宽10→14
-    var x1 = x0 + ux * len, y1 = y0 + uy * len;
+    var x1 = x0 + ux * len, y1 = y0 + uy * len;   // D37轮32：HL/HW/SW 用模块级单源（旧局部声明删）
     var sh = Math.max(0, len - HL * 0.9);            // 杆止点（杆插到头底·防细缝）
     var bx = x0 + ux * sh, by = y0 + uy * sh;
     var px = -uy * SW / 2, py = ux * SW / 2;         // 杆半宽垂向
@@ -112,17 +115,35 @@
   }
 
   // D32轮27项①：块状箭标签（废白底悬浮盒）——箭杆长≥文字宽+12→文字嵌杆内居中（深色字）；短→橙/红挂箭头前方·绿合力挂上方（spec.above）
-  function labelBlock(ctx, txt, x0, y0, e, color, above) {
+  // D37轮32项①②：增 opt{mode,clipLen,finalC}（仅三箭组由 core 透传）——mode 一次定死（up用目标满值/down锁存/静态逐帧·禁随箭长瞬跳）；
+  //   mode='in'→幕布揭示：裁剪窗＝当前杆内腔 rect(0,-SW/2,clipLen,SW)（rotate 对齐杆向·clipLen=core 单源 max(0,len−HL)）·文字以 finalC 世界坐标居中深字绘（杆短露0字→涨长左→右露全·down 反向合拢）；
+  //   mode='out'→现前挂/above 逻辑零改（用当前 e 尖）；opt 缺省→保留旧逐帧判定（len≥tw+12）兼容（合并影子/其他块状箭调用方零改）
+  function labelBlock(ctx, txt, x0, y0, e, color, above, opt) {
     if (!txt) return;
     var dark = mix(color, '#000000', 0.45);
     var x1 = e.x1, y1 = e.y1, ux = e.ux, uy = e.uy, len = e.len;
     ctx.save();
     ctx.font = '700 12px "PingFang SC","Microsoft YaHei",sans-serif';
-    var tw = ctx.measureText(txt).width;
-    if (len >= tw + 12) {                                 // 长→嵌杆内居中（深色字·禁白盒）
-      var mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-      ctx.fillStyle = dark; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(txt, mx, my);
+    var mode;
+    if (opt && opt.mode) {                                // D37：core 判定单源（三箭组）——禁在此逐帧重判
+      mode = opt.mode;
+    } else {                                              // opt 缺省→旧逐帧判定（仅存于此分支·兼容）
+      mode = (len >= ctx.measureText(txt).width + 12) ? 'in' : 'out';
+    }
+    if (mode === 'in') {
+      if (opt && opt.finalC) {                            // D37项②：幕布揭示（裁剪窗＝当前杆内腔·文字落 finalC 终态中心·剧幕拉开/合拢）
+        var clipLen = Math.max(0, opt.clipLen || 0);
+        var ang = Math.atan2(uy, ux);
+        ctx.translate(x0, y0); ctx.rotate(ang);
+        ctx.beginPath(); ctx.rect(0, -SW / 2, clipLen, SW); ctx.clip();
+        ctx.rotate(-ang); ctx.translate(-x0, -y0);        // 复位基变换（裁剪区已落设备空间·文字保持水平不随杆翻转）
+        ctx.fillStyle = dark; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(txt, opt.finalC.x, opt.finalC.y);
+      } else {                                            // 旧嵌杆内居中（深色字·禁白盒·无裁剪）
+        var mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+        ctx.fillStyle = dark; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(txt, mx, my);
+      }
     } else if (above) {                                   // 绿合力短→挂上方（旧offset位·白halo描边字非盒）
       var ax = (x0 + x1) / 2, ay = (y0 + y1) / 2 - 9;
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
@@ -162,7 +183,11 @@
       : arrow(ctx, px, py, u.x, u.y, len, color, 3.4, s.dash);
     if (s.label) {
       if (isBlock) {                                      // D32轮27项①：块状箭＝输入框形态标签（嵌杆内/前挂/上挂·废白底悬浮盒）
-        labelBlock(ctx, s.label, px, py, e, color, !!s.above);
+        // D37轮32项①：三箭组 spec 带 labelMode/labelClipLen/labelFinalC→透传 opt（core 判定单源·位置模式一次定死＋幕布揭示）；缺省→null（旧逐帧·合并影子等）
+        var lopt = (typeof s.labelMode === 'string')
+          ? { mode: s.labelMode, clipLen: s.labelClipLen, finalC: s.labelFinalC }
+          : null;
+        labelBlock(ctx, s.label, px, py, e, color, !!s.above, lopt);
       } else {
       ctx.save();
       ctx.font = '600 12px "PingFang SC","Microsoft YaHei",sans-serif';
@@ -233,6 +258,7 @@
     setOn: setOn, isOn: isOn, register: register, unregister: unregister,
     clear: clear, count: count, setScale: setScale, getScale: getScale,
     setLegendN: setLegendN, getLegendN: getLegendN, draw: draw,
-    drawBlockArrow: drawBlockArrow, blockLen: blockLen   // D33轮28项①：块状箭单源画法/长度规则导出（core 合并影子共用·现有11键零改）
+    drawBlockArrow: drawBlockArrow, blockLen: blockLen,   // D33轮28项①：块状箭单源画法/长度规则导出（core 合并影子共用·现有11键零改）
+    blockHL: HL                                            // D37轮32项②：块状箭头长 HL 单源导出（core clipLen=max(0,len−HL) 读取·禁第二套）
   };
 })(typeof window !== 'undefined' ? window : globalThis);

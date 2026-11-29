@@ -20,6 +20,7 @@
    D36 轮31：case14 ③动力卡断言改 cardGeom 内挪单源（x=clamp(W×0.30/0.70,自由区)·卡边缘离窝卡≥8px）；新增 case18 判胜负瞬间冻结快照六断言（(a)win→over step1.0后T===endSnap.T>0·f/net同快照±0.01
    (b)三箭组合力=|snap.T−snap.f|±1 (c)等μ等队8秒draw同冻结 (d)reset清快照T=0 (e)cut路径endSnap恒null·T单调减归零 (f)run中Tpull.x−S.s=W×0.25/0.75±0.5·合并靶同公式）；
    新增 case19 动力卡窝卡让位双视口1280/1024（withCanvasWidth helper：红卡左缘−poolRed右缘≥8·poolBlue左缘−蓝卡右缘≥8·cardW≤zoneW·driveCardPos=cardGeom单源）；case16/17 pin 零改。
+   D37 轮32：新增 case20 三箭组标签位置模式一次定死＋幕布揭示（对称2成人→len120）五断言（(a)up全程mode='in'无一帧'out' (b)clipLen单调不减且确增 (c)ramp完成帧finalCx=箭中心±0.5 (d)down锁存恒'in'+clipLen单调不增 (e)idle三箭全'out'）；__exp2.labelModes()现算钩子（无需drawOnce）；case1-19 零改。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -951,6 +952,69 @@
     x.reset();
   }
 
+  /* ---------- case 20 D37轮32项①②：三箭组标签位置模式一次定死＋幕布揭示（对称2成人队→目标len=120→Tpull/Tfric 'in'·net 'out'）
+     (a) up-ramp 且目标在内：采样全程 mode==='in' 无一帧 'out'（旧逐帧判会先 'out' 后 'in' 瞬跳）
+     (b) up 期间 clipLen 单调不减且确从0增（幕布拉开）
+     (c) ramp 完成帧 finalCx===当前在册箭中心±0.5（finalLen==curLen→居中嵌字终态不变）
+     (d) down-ramp：mode 锁存恒定(='in')＋clipLen 单调不增（幕布合拢）
+     (e) idle reset 后三箭 mode==='out'（0N 短桩前挂/上挂照旧） ---------- */
+  function caseLabelCurtain(x) {
+    var FO = window.ForceOverlay;
+    x.reset();
+    x.setMu('red', 0.8); x.setMu('blue', 0.8);            // 对称2成人→非滑 D=teamPull=240→T=f=240→len=120('in')；net=0('out')
+    x.addPerson('red', 'adult'); x.addPerson('red', 'adult');
+    x.addPerson('blue', 'adult'); x.addPerson('blue', 'adult');
+    x.setChk('net', true);
+    x.start();
+    /* (a)+(b) up-ramp 采样：Tpull-red mode 恒 'in'（无一帧 'out'）·clipLen 单调不减且确增 */
+    var allIn = true, sawUp = false, monoUp = true, clipGrew = false, lastClip = -1;
+    for (var i = 0; i < 40; i++) {                         // 40×0.05=2.0s（>> ramp 0.8s）
+      x.step(0.05);
+      var lm = x.labelModes()['Tpull-red'];
+      if (!lm) { allIn = false; continue; }
+      if (x.S.rampMode === 'up') { sawUp = true; if (lm.mode !== 'in') allIn = false; }
+      if (lm.clipLen < lastClip - 1e-9) monoUp = false;
+      if (lm.clipLen > lastClip + 1e-9) clipGrew = true;
+      lastClip = lm.clipLen;
+    }
+    var okA = sawUp && allIn;
+    var okB = monoUp && clipGrew;
+    /* (c) ramp 完成帧：finalCx === 当前在册箭中心（finalLen==curLen→居中嵌字终态不变） */
+    x.drawOnce();
+    var spec = x.foSpecs()['Tpull-red'];
+    var lenC = FO.blockLen(spec.magN, spec.maxLen);
+    var uxC = spec.dir.x / (Math.hypot(spec.dir.x, spec.dir.y) || 1);
+    var centerCx = spec.point.x + (spec.offset ? spec.offset.x : 0) + uxC * lenC / 2;
+    var lmC = x.labelModes()['Tpull-red'];
+    var okC = !!spec && x.S.rampMode === null && x.S.pullRamp === 1 && Math.abs(lmC.finalCx - centerCx) <= 0.5;
+    /* (d) down-ramp：cut→mode 锁存恒 'in'＋clipLen 单调不增（幕布合拢） */
+    x.cutRope();
+    var latchMode = x.labelModes()['Tpull-red'].mode;
+    var modeConst = true, monoDown = true, lastClipD = 1e9;
+    for (var j = 0; j < 12; j++) {                          // 12×0.05=0.6s（> down ramp 0.5s）
+      x.step(0.05);
+      var lmd = x.labelModes()['Tpull-red'];
+      if (x.S.rampMode === 'down' && lmd.mode !== latchMode) modeConst = false;
+      if (lmd.clipLen > lastClipD + 1e-9) monoDown = false;
+      lastClipD = lmd.clipLen;
+    }
+    var okD = latchMode === 'in' && modeConst && monoDown;
+    /* (e) idle reset 后三箭 mode==='out'（0N 短桩） */
+    x.reset(); x.setChk('net', true); x.step(0.01);
+    var lme = x.labelModes();
+    var okE = ['Tpull-red', 'Tfric-red', 'net-red', 'Tpull-blue', 'Tfric-blue', 'net-blue']
+      .every(function (id) { return lme[id] && lme[id].mode === 'out'; });
+    check('D37 标签位置模式一次定死＋幕布揭示（up全程in无一帧out·clipLen单调增·完成帧finalCx=中心±0.5·down锁存恒in+clipLen单调减·idle全out）',
+      okA && okB && okC && okD && okE,
+      'a=' + okA + '(sawUp=' + sawUp + '/allIn=' + allIn + ')'
+      + ' b=' + okB + '(mono=' + monoUp + '/grew=' + clipGrew + '/last=' + lastClip.toFixed(1) + ')'
+      + ' c=' + okC + '(finalCx=' + lmC.finalCx.toFixed(1) + '/center=' + centerCx.toFixed(1) + '/ramp=' + x.S.rampMode + ',' + x.S.pullRamp + ')'
+      + ' d=' + okD + '(latch=' + latchMode + '/const=' + modeConst + '/monoDown=' + monoDown + ')'
+      + ' e=' + okE);
+    x.setChk('net', false);
+    x.reset();
+  }
+
   async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -974,6 +1038,7 @@
     casePullRamp(x);                // D35轮30项③：pullRamp 单源（开赛滚上/剪断滚下·T非瞬零·保护门·数值滚动钩子）
     caseEndSnapFreeze(x);           // D36轮31项①＋②：判胜负瞬间冻结快照（win/draw·cut除外）＋三箭组随人物同滑
     caseCardZone(x);                // D36轮31项③：动力卡内挪＋窝卡让位（双视口1280/1024）
+    caseLabelCurtain(x);            // D37轮32项①②：三箭组标签位置模式一次定死＋幕布揭示（up恒in/clipLen单调/终态居中/down锁存/idle out）
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;

@@ -39,6 +39,11 @@
  *   ②三箭组随人物同滑——syncOverlay bx＝teamFixedX(tm)+S.s／mergeTargetX＝teamFixedX(tm)+S.s（同公式·影子零偏移）；over时S.s冻住→停滑动终点；idle S.s=0→四分之一位；动力卡不滑·质量标锚0随滑零改；
  *   ③动力卡内挪＋窝卡让位单源 cardGeom(tm)——txt同drawDriveCards文案·textW=measureText+16(700 12px)·自由区 red=[poolRed右缘+10,cx−10]/blue=[cx+10,poolBlue左缘−10]·cardW=min(textW,zoneW)·scale=cardW/textW·
  *   x=clamp(W×0.30/0.70,lo+cardW/2,hi−cardW/2)·y土层零改→卡边缘离窝卡≥10px恒成立（窄屏自动缩卡）；driveCardPos/drawDriveCards/μ系数行字共用cardGeom（font=12×scale·卡宽=w·无第二套卡宽）；红左蓝右镜像零改。
+ * D37轮32（蔡总11-29 21:40标签跳变bug＋幕布解法＋21:44「可以」）：①三箭组块状箭标签位置模式一次定死（禁逐帧判随箭长瞬跳）——core 判定单源 blockLabelFields：
+ *   up-ramp 用目标满值 blockLen(target/DISP,120) vs tw+12（全程恒定）／down-ramp 锁存 cut 瞬间 S.labelLatch[id]（enterCut 唯一写点·禁按最终0重判）／静态逐帧（值不变→无跳变·idle 0N→'out'）；
+ *   finalC＝目标箭长杆中心（up满值·down锁存·静态当前）·clipLen＝max(0,当前len−HL) 单源（HL 读 ForceOverlay.blockHL）；spec 增 labelMode/labelClipLen/labelFinalC 透传 force-overlay.labelBlock；
+ *   ②幕布揭示——labelBlock opt.mode='in'：裁剪窗＝当前杆内腔 rect(0,-SW/2,clipLen,SW)（rotate对齐杆向）·文字以 finalC 世界坐标居中深字绘→杆短露0字/涨长左→右露全（剧幕拉开·down 反向合拢·归0切 'out' 挂0N）；
+ *   范围仅三箭组三支块状箭（triDescs 单源·syncOverlay/labelModes 共用）·每人细箭侧挂白盒/合并块状影（无字）零碰；__exp2.labelModes() 钩子；内容零改（数值滚动/终局快照/随滑/窝卡让位/cut物理/判胜8秒/分摊Σ=T/f/面板/语音全冻结）。
  * 器材库冻结：person_adult/person_child_c8/rope_marker/stop_block/ForceOverlay/ConfettiBurst 全走 PROPS/共享件调用，禁私画器材。
  * UI：全 ui.css token＋c7 DOM 基线；控制栏单行（剪绳/合成冻结仅开赛后出现）；标题禁章节号；
  *   实心地面（土黄实心体＋草绿薄带·蔡总12:03禁一条线）；顶中纯文本合力行只在变化时写 DOM（PhET 笔记#10）。
@@ -133,6 +138,7 @@
     swapArmed: false,                 // Q4 等效换人后待开赛结果
     stalemateT: 0, overT: -1,
     pullRamp: 0, rampMode: null, rampT: 0, rampFrom: 0,   // D35轮30项③：拉力坡道单源（idle=0·开赛=up 0.8s easeOut滚上·剪断=down 0.5s easeIn滚下；有效拉力 F_eff=teamPull×pullRamp 单乘数派生全链）
+    labelLatch: {},               // D37轮32项①：三箭组块状箭标签模式锁存（仅 enterCut 赋值·down-ramp 期间恒用 cut 瞬间 {mode,len}·禁按最终0重判→防标签跳变）
     t: 0,                             // 全局动画相位（呼吸/飘尾）
     fx: [],                           // ConfettiBurst 特效队列 {t0,seed,x,y,opt}
     drag: null,                       // {p:person, team:'red'|'blue', from:'pool'|'rope', x, y}
@@ -766,6 +772,64 @@
     var M = teamMass(tm);
     return M > 0 ? MASS[p.kind] / M : 0;
   }
+  /* ===== D37轮32项①②：三箭组块状箭标签位置模式一次定死＋幕布揭示（禁逐帧判随箭长瞬跳）——
+     labelMode 三态判定单源：up-ramp 用目标满值 blockLen(target/DISP,120) vs tw+12（全程恒定）／down-ramp 锁存 cut 瞬间 S.labelLatch[id]／静态逐帧（值不变→无跳变）；
+     finalC＝目标箭长杆中心（up满值·down锁存·静态当前）；clipLen＝max(0,当前len−HL) 单源（HL 读 ForceOverlay.blockHL·禁第二套）；仅三箭组三支块状箭·细箭/合并影子零碰 ===== */
+  var BLOCK_LABEL_FONT = '700 12px "PingFang SC","Microsoft YaHei",sans-serif';   // 与 force-overlay.labelBlock 嵌字同款字体（tw 判定一致）
+  function measureBlockLabel(txt) {                          // 标签文字宽单源（core 判定 mode 用·save/restore 不污染绘制态）
+    ctx.save(); ctx.font = BLOCK_LABEL_FONT;
+    var w = ctx.measureText(txt).width;
+    ctx.restore(); return w;
+  }
+  function rampTargetForces() {                              // up-ramp 目标满值力（pullRamp=1 口径·只读不改 S·与 step 同一 D=min(F,fmax)/Tnow 公式）
+    var m = { red: teamMass('red'), blue: teamMass('blue') };
+    var fmax = { red: S.teams.red.mu * m.red * G, blue: S.teams.blue.mu * m.blue * G };
+    var D = { red: Math.min(teamPull('red'), fmax.red), blue: Math.min(teamPull('blue'), fmax.blue) };
+    var M = m.red + m.blue;
+    return { T: (M > 0 ? (D.red * m.blue + D.blue * m.red) / M : 0), fRed: D.red, fBlue: D.blue };
+  }
+  function triDescs(tm) {                                    // 每队三箭组描述单源（注册字段＋标签判定输入·syncOverlay 与 labelModes 共用·禁两套几何）
+    var dirOut = tm === 'red' ? -1 : 1;                      // 本队外指（摩擦向）；指向绳结＝-dirOut（拉力向）
+    var f = tm === 'red' ? S.fRed : S.fBlue;
+    var bx = teamFixedX(tm) + S.s, by = mergeTargetY();      // D36项②：随人物同滑（固定基准 W×0.25/0.75＋S.s）＋同源y
+    var netMag = Math.abs(S.T - f);
+    var netDirX = (S.T >= f) ? -dirOut : dirOut;             // 合力指向较大者（T≥f→指绳结·否则→外指）
+    var tgt = (S.rampMode === 'up') ? rampTargetForces() : null;   // up 期间用目标满值定 mode（全程恒定）；否则 target=当前
+    var tgtT = tgt ? tgt.T : S.T, tgtF = tgt ? (tm === 'red' ? tgt.fRed : tgt.fBlue) : f, tgtNet = Math.abs(tgtT - tgtF);
+    return [
+      { id: 'Tpull-' + tm, point: { x: bx, y: by }, dir: { x: -dirOut, y: 0 }, magN: S.T / DISP, maxLen: 120, color: COL.pullH, label: '总拉力 ' + Math.round(S.T) + 'N', style: 'block', curMag: S.T, tgtMag: tgtT, tgtLabel: '总拉力 ' + Math.round(tgtT) + 'N' },
+      { id: 'Tfric-' + tm, point: { x: bx, y: by }, dir: { x: dirOut, y: 0 }, magN: f / DISP, maxLen: 120, color: COL.fricH, label: '总摩擦力 ' + Math.round(f) + 'N', style: 'block', curMag: f, tgtMag: tgtF, tgtLabel: '总摩擦力 ' + Math.round(tgtF) + 'N' },
+      { id: 'net-' + tm, point: { x: bx, y: by }, offset: { x: 0, y: -24 }, dir: { x: netDirX, y: 0 }, magN: netMag / DISP, maxLen: 120, color: COL.netG, label: '合力 ' + Math.round(netMag) + 'N', style: 'block', above: true, curMag: netMag, tgtMag: tgtNet, tgtLabel: '合力 ' + Math.round(tgtNet) + 'N' }   // D31项①：旧-44→-24贴近对·D32项①：绿合力短→挂上方
+    ];
+  }
+  function blockLabelFields(d) {                             // 单支块状箭标签字段单源 {mode,clipLen,finalC}（三态判定·finalC 单源·clipLen=max(0,curLen−HL)）
+    var FO = window.ForceOverlay;
+    var curLen = FO.blockLen(d.curMag / DISP, 120);
+    var clipLen = Math.max(0, curLen - FO.blockHL);          // 幕布裁剪窗＝当前杆内腔（基到 heads 起·HL 单源）
+    var mode, finalLen;
+    if (S.rampMode === 'up') {                               // up：目标满值定 mode（全程恒定·禁随当前箭长瞬跳）
+      finalLen = FO.blockLen(d.tgtMag / DISP, 120);
+      mode = (finalLen >= measureBlockLabel(d.tgtLabel) + 12) ? 'in' : 'out';
+    } else if (S.rampMode === 'down') {                      // down：锁存 cut 瞬间 mode/len（禁按最终0重判）
+      var latch = S.labelLatch[d.id];
+      mode = latch ? latch.mode : ((curLen >= measureBlockLabel(d.label) + 12) ? 'in' : 'out');
+      finalLen = latch ? latch.len : curLen;
+    } else {                                                 // idle/over/静态：逐帧当前值（值不变→无跳变·idle 0N→'out' 前挂照旧）
+      mode = (curLen >= measureBlockLabel(d.label) + 12) ? 'in' : 'out';
+      finalLen = curLen;
+    }
+    var m = Math.hypot(d.dir.x, d.dir.y) || 1, ux = d.dir.x / m, uy = d.dir.y / m;
+    var ox = d.point.x + (d.offset ? d.offset.x : 0), oy = d.point.y + (d.offset ? d.offset.y : 0);
+    return { mode: mode, clipLen: clipLen, finalC: { x: ox + ux * finalLen / 2, y: oy + uy * finalLen / 2 } };
+  }
+  function latchBlockLabels() {                              // 仅 enterCut 调用：cut 瞬间按当时值拍三箭组 {mode,len}→down-ramp 锁存（S.labelLatch 唯一写点）
+    ['red', 'blue'].forEach(function (tm) {
+      triDescs(tm).forEach(function (d) {
+        var curLen = window.ForceOverlay.blockLen(d.curMag / DISP, 120);
+        S.labelLatch[d.id] = { mode: (curLen >= measureBlockLabel(d.label) + 12) ? 'in' : 'out', len: curLen };
+      });
+    });
+  }
   function syncOverlay() {
     if (!window.ForceOverlay) return;
     syncForceOn();
@@ -775,22 +839,15 @@
        D32轮27项②：合力未勾时定格合并动画期间临时显三箭组当合并靶（mergeAnimActive·FO_IDS临时增删·播完恢复原勾选态） */
     if (S.chk.net || mergeAnimActive()) {
       ['red', 'blue'].forEach(function (tm) {
-        var dirOut = tm === 'red' ? -1 : 1;               // 本队外指（摩擦向）；指向绳结＝-dirOut（拉力向）
-        var f = tm === 'red' ? S.fRed : S.fBlue;
-        var bx = teamFixedX(tm) + S.s, by = mergeTargetY();   // D36项②：三箭组随人物同滑（固定基准W×0.25/0.75＋S.s·与mergeTargetX同公式）＋同源y
-        foReg('Tpull-' + tm, {
-          point: { x: bx, y: by }, dir: { x: -dirOut, y: 0 }, magN: S.T / DISP, maxLen: 120,
-          color: COL.pullH, label: '总拉力 ' + Math.round(S.T) + 'N', style: 'block'
-        });
-        foReg('Tfric-' + tm, {
-          point: { x: bx, y: by }, dir: { x: dirOut, y: 0 }, magN: f / DISP, maxLen: 120,
-          color: COL.fricH, label: '总摩擦力 ' + Math.round(f) + 'N', style: 'block'
-        });
-        var netMag = Math.abs(S.T - f);
-        var netDirX = (S.T >= f) ? -dirOut : dirOut;      // 合力指向较大者（T≥f→指绳结·否则→外指）
-        foReg('net-' + tm, {
-          point: { x: bx, y: by }, offset: { x: 0, y: -24 }, dir: { x: netDirX, y: 0 }, magN: netMag / DISP, maxLen: 120,   // D31项①：旧-44→-24贴近对
-          color: COL.netG, label: '合力 ' + Math.round(netMag) + 'N', style: 'block', above: true   // D32项①：绿合力短→挂上方（above）
+        triDescs(tm).forEach(function (d) {                // D37轮32项①：三箭组 desc 单源（几何/标签/目标满值）＋标签位置模式一次定死
+          var lf = blockLabelFields(d);
+          var spec = {
+            point: d.point, dir: d.dir, magN: d.magN, maxLen: d.maxLen, color: d.color, label: d.label, style: d.style,
+            labelMode: lf.mode, labelClipLen: lf.clipLen, labelFinalC: lf.finalC   // D37项①②：透传 force-overlay.labelBlock（幕布揭示·禁逐帧跳变）
+          };
+          if (d.offset) spec.offset = d.offset;
+          if (d.above) spec.above = true;
+          foReg(d.id, spec);
         });
       });
     }
@@ -1079,6 +1136,7 @@
      cut计时/leanT清零起算·剪绳钮即隐（不可二次剪）·s2-e6剪断瞬间播 */
   function enterCut() {
     if (S.race !== 'run' || S.cut.on) return;
+    latchBlockLabels();   // D37轮32项①：cut 瞬间按当时值拍三箭组标签 mode/len（down-ramp 锁存恒定·防标签跳变）——S.labelLatch 唯一写点
     S.cut.on = true; S.cut.t = 0; S.cut.leanT = 0; S.cut.remPulsed = false;
     S.frozen = false;
     RS.stalemate = false;
@@ -1338,6 +1396,16 @@
     },
     mergeAnimActive: mergeAnimActive,   // D32轮27项②：定格合并动画临时三箭组靶窗（探针核增删恢复）
     mergeShadowSpecs: mergeShadowSpecs, // D33轮28项①：合并影子spec（块状·无字·len=blockLen单源）vs 真箭在册长度（探针核等长）
+    labelModes: function () {          // D37轮32：三箭组标签位置模式钩子（现算 triDescs+blockLabelFields·无需 drawOnce）→每 id {mode,clipLen,finalCx}（探针 case20 核 up恒in/clipLen单调/终态居中/down锁存/idle out）
+      var out = {};
+      ['red', 'blue'].forEach(function (tm) {
+        triDescs(tm).forEach(function (d) {
+          var lf = blockLabelFields(d);
+          out[d.id] = { mode: lf.mode, clipLen: lf.clipLen, finalCx: lf.finalC.x };
+        });
+      });
+      return out;
+    },
     personPos: personPos,               // D33轮28项②：人物世界位（探针核后退钳制不出屏）
     leanOf: leanOf,                     // D33轮28项②A：后仰角单源（探针核随步进上升·2s后仍摆动）
     cutRetreat: cutRetreatOf,           // D33轮28项②A：后退位移单源（leanT×46钳RETREAT_MAX）
