@@ -748,6 +748,102 @@
     return out;
   }
 
+  /* ---------- case 25 D42轮37项①②：歌词式单行字幕（lyric flag·四断言·两页同口径）
+     (a) 单行：caption clientHeight≤1.6×fontSize·whiteSpace nowrap·pointer-events none·font=13px（≤640档12px）·断行≤20字
+     (b) 真实mp3播放采样：行索引单调且与 currentTime 窗（行字数/总字数×duration）±1行一致（autoplay被拦→兜底4.2字/秒同口径核，detail标注）
+     (c) 位置单源：caption rect 底缘 ≤ .zone rect 顶−4 且与曲线面板(chartOuter) rect 零交
+     (d) 换行微过渡：.guide-caption-text computed transition 含 opacity 且 0.15s ---------- */
+  async function caseLyricS1() {
+    var out = [];
+    function rec(id, name, ok, detail) {
+      out.push({ id: id, name: name, ok: !!ok, detail: detail || '' });
+      console.log('[PROBE_S1] ' + (ok ? 'PASS' : 'FAIL') + ' ' + id + '（' + name + '）— ' + (detail || ''));
+    }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    var g = window.__gvbLyric, x = window.__exp;
+    if (!g) { rec('lyric-hook', 'D42 case25 lyric钩子在位', false, 'window.__gvbLyric 缺失（GUIDE_CFG.lyric:true 未接线？）'); return out; }
+    var cap = document.querySelector('.gvb-caption'), txt = cap && cap.querySelector('.guide-caption-text');
+    if (!cap || !txt) { rec('lyric-hook', 'D42 case25 字幕容器在位', false, 'cap=' + !!cap + ' txt=' + !!txt); return out; }
+    var mode0 = g.getMode(), hs0 = (x && x.RS) ? x.RS.hasStarted : null;
+    g.setMode('voice');
+    if (x && x.RS) x.RS.hasStarted = true;                 // 挡 s1-guide(idle>12) 触发打断采样
+    /* (a) 单行容器（无audio→兜底时钟） */
+    var TXT_A = '坡度越陡，小车滑下来越快，在水平面上滑行的距离就越远。质量越大，运动状态越难改变。';
+    g.say(TXT_A, null);
+    await wait(450);
+    var cs = getComputedStyle(cap), fs = parseFloat(cs.fontSize), fsWant = window.innerWidth <= 640 ? 12 : 13;
+    var stA = g.state();
+    var aOk = cap.style.display === 'flex' && cap.clientHeight > 0 && cap.clientHeight <= 1.6 * fs
+      && cs.whiteSpace === 'nowrap' && cs.pointerEvents === 'none' && fs === fsWant
+      && !!stA && !!stA.lines && stA.lines.length > 1
+      && stA.lines.every(function (l) { return l.length <= 20; })
+      && stA.lines.join('') === TXT_A;
+    rec('lyric-single', 'D42 case25(a) 单行容器 h≤1.6fs＋nowrap＋PE none＋断行≤20字', aOk,
+      'h=' + cap.clientHeight + ' fs=' + fs + '(须' + fsWant + ') ws=' + cs.whiteSpace + ' pe=' + cs.pointerEvents
+      + ' lines=' + (stA && stA.lines ? stA.lines.length + '×[' + stA.lines.map(function (l) { return l.length; }).join(',') + ']' : 'null')
+      + ' 拼合还原=' + (stA && stA.lines ? stA.lines.join('') === TXT_A : false));
+    /* (d) 换行微过渡（computed transition 含 opacity 0.15s） */
+    var tt = getComputedStyle(txt).transition || '';
+    var dOk = /opacity/.test(tt) && /0?\.15s/.test(tt);
+    rec('lyric-trans', 'D42 case25(d) 换行微过渡 transition含opacity且0.15s', dOk, 'transition="' + tt + '"');
+    /* (b) 真实mp3播放采样：行索引单调＋与 currentTime 窗±1行一致 */
+    var intro = ((window.C8S1_GUIDE || {}).motion || {}).intro || { text: TXT_A, audio: 's1-welcome' };
+    g.say(intro.text, intro.audio);
+    var sl = document.querySelector('.gvb-start'); if (sl) sl.click();       // 启动层若现即点掉（＝认可重播当前条）
+    await wait(900);
+    var samples = [], audioMode = false;
+    for (var i = 0; i < 14; i++) {
+      var st = g.state();
+      if (!st || st.text !== intro.text) break;                              // 被顶掉/已结束→停止采样
+      if (st.clock === 'audio' && st.audioD > 0) audioMode = true;
+      samples.push({ t: performance.now(), idx: st.idx, clock: st.clock, aT: st.audioT, aD: st.audioD, at: st.at, lines: st.lines, h: cap.clientHeight });
+      if (st.clock === 'audio' && st.aD > 0 && st.aT >= st.aD - 0.05) break; // 播完
+      await wait(450);
+    }
+    function expIdx(s) {                                                     // 行窗＝累计字数/总字数×duration（兜底＝4.2字/秒×elapsed）
+      var total = 0, cum = [], acc = 0;
+      s.lines.forEach(function (l) { total += l.length; });
+      s.lines.forEach(function (l) { acc += l.length; cum.push(acc / total); });
+      var f = (s.clock === 'audio' && s.aD > 0 && s.aT !== null) ? s.aT / s.aD : (s.t - s.at) / 1000 * 4.2 / total;
+      if (f > 1) f = 1; if (f < 0) f = 0;
+      var k = cum.length - 1;
+      for (var j = 0; j < cum.length; j++) { if (f < cum[j]) { k = j; break; } }
+      return k;
+    }
+    var mono = true, winOk = true, hOk = true, maxDev = 0;
+    for (var s1 = 0; s1 < samples.length; s1++) {
+      var sp = samples[s1];
+      if (s1 > 0 && sp.idx < samples[s1 - 1].idx) mono = false;
+      var dev = Math.abs(sp.idx - expIdx(sp)); if (dev > maxDev) maxDev = dev;
+      if (dev > 1) winOk = false;
+      if (!(sp.h > 0 && sp.h <= 1.6 * fs)) hOk = false;
+    }
+    var bOk = samples.length >= 3 && mono && winOk && hOk;
+    rec('lyric-sync', 'D42 case25(b) 行索引单调＋与currentTime窗±1行一致（' + (audioMode ? 'audio真实语速' : '兜底4.2字/秒') + '）', bOk,
+      'n=' + samples.length + ' audioMode=' + audioMode + ' 单调=' + mono + ' 窗一致=' + winOk + '(maxDev=' + maxDev + ') 单行h=' + hOk
+      + ' idx轨迹=' + samples.map(function (s) { return s.idx; }).join('>')
+      + (audioMode ? '' : '（audio未起播＝autoplay拦截环境→兜底时钟同口径核）'));
+    /* (c) 位置单源：caption底缘≤zone顶−4＋与曲线面板rect零交 */
+    var stC = g.state();
+    if (!stC) { g.say(TXT_A, null); await wait(400); }
+    g.place();                                                               // 位置单源即时重放（公式核，不依赖 tick 相位）
+    var cr = cap.getBoundingClientRect(), zr = document.querySelector('.zone').getBoundingClientRect();
+    var cvR = document.getElementById('scene').getBoundingClientRect();
+    var co = (x && x.L && x.L.chartOuter) || { x: 0, y: 0, w: 0, h: 0 };
+    var chart = { left: cvR.left + co.x, top: cvR.top + co.y, right: cvR.left + co.x + co.w, bottom: cvR.top + co.y + co.h };
+    var above = cr.height > 0 && cr.bottom <= zr.top - 4;
+    var noCross = !(cr.left < chart.right && chart.left < cr.right && cr.top < chart.bottom && chart.top < cr.bottom);
+    rec('lyric-pos', 'D42 case25(c) 位置单源：底缘≤zone顶−4＋与曲线面板零交', above && noCross,
+      'capBottom=' + cr.bottom.toFixed(1) + ' zoneTop=' + zr.top.toFixed(1) + '(须≤' + (zr.top - 4).toFixed(1) + ')=' + above
+      + ' chart=[' + [chart.left, chart.top, chart.right, chart.bottom].map(Math.round).join(',') + '] 零交=' + noCross
+      + ' cap=[' + [cr.left, cr.top, cr.right, cr.bottom].map(Math.round).join(',') + ']');
+    /* 清理：还原 hasStarted/模式·收字幕（防影响后续同步电池） */
+    if (x && x.RS && hs0 !== null) x.RS.hasStarted = hs0;
+    g.clear(); g.setMode(mode0);
+    if (x) { x.reset(); }
+    return out;
+  }
+
   /* ---------- 电池 ---------- */
   window.PROBE_S1 = {
     viewports: [
@@ -799,13 +895,18 @@
   if (/[?&]probe=1/.test(location.search) && window.self === window.top) {
     /* 等 core init＋sprite 帧稳定后自动跑（900ms>飞入600ms＋余量；run() 内另有 trans 强制清锁双保险）；
        D39轮34项⑤：窄档四视口电池（子 iframe 异步）先跑→结果并入同一份 PROBE_RESULTS／同一条「总计」行；
-       D41轮36项①：子 iframe URL 已改 ?probe=1（过 __exp 暴露门）→此处加「仅顶层」闸防子页递归自启电池；case24 fs-toast（异步）随后同并入 */
+       D41轮36项①：子 iframe URL 已改 ?probe=1（过 __exp 暴露门）→此处加「仅顶层」闸防子页递归自启电池；case24 fs-toast（异步）随后同并入；
+       D42轮37项②：case25 歌词式单行字幕（异步）最后并入 */
     setTimeout(function () {
       caseZoneFitS1(window.__exp)
         .catch(function (e) { return [{ id: 'zone-fit', name: 'D39 窄档四视口电池', ok: false, detail: '异常: ' + (e && e.message) }]; })
         .then(function (extra) {
           return caseFsToastS1().then(function (t) { return extra.concat(t); },
             function (e) { return extra.concat([{ id: 'fs-toast', name: 'D41 全屏失败显因', ok: false, detail: '异常: ' + (e && e.message) }]); });
+        })
+        .then(function (extra) {
+          return caseLyricS1().then(function (t) { return extra.concat(t); },
+            function (e) { return extra.concat([{ id: 'lyric', name: 'D42 歌词式单行字幕', ok: false, detail: '异常: ' + (e && e.message) }]); });
         })
         .then(function (extra) { window.PROBE_S1.run(extra); });
     }, 900);

@@ -1330,6 +1330,108 @@
       ' css.show=' + /#fs-toast\.show\{opacity/.test(htm));
   }
 
+  /* ---------- case 25 D42轮37项①②：歌词式单行字幕（lyric flag·四断言·两页同口径）
+     (a) 单行：caption clientHeight≤1.6×fontSize·whiteSpace nowrap·pointer-events none·font=13px（≤640档12px）·断行≤20字
+     (b) 真实mp3播放采样：行索引单调且与 currentTime 窗（行字数/总字数×duration）±1行一致（autoplay被拦→兜底4.2字/秒同口径核，detail标注）
+     (c) 位置单源：caption rect 底缘 ≤ .zone rect 顶−4 且与动力卡(cardGeom红/蓝worst-case)rect 零交
+     (d) 换行微过渡：.guide-caption-text computed transition 含 opacity 且 0.15s ---------- */
+  async function caseLyric(x) {
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    var g = window.__gvbLyric;
+    check('D42 case25 lyric钩子/字幕容器在位', !!g && !!document.querySelector('.gvb-caption .guide-caption-text'),
+      '__gvbLyric=' + !!g + ' cap=' + !!document.querySelector('.gvb-caption'));
+    if (!g) return;
+    var cap = document.querySelector('.gvb-caption'), txt = cap.querySelector('.guide-caption-text');
+    var mode0 = g.getMode();
+    g.setMode('voice');
+    x.reset();
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');      // 绳上有人→needGuide=false（挡 s2-guide 打断采样）
+    /* (a) 单行容器（无audio→兜底时钟） */
+    var TXT_A = '同方向的几个力合成，合力等于相加，方向不变。反方向就相减，跟着较大的力走。';
+    g.say(TXT_A, null);
+    await wait(450);
+    var cs = getComputedStyle(cap), fs = parseFloat(cs.fontSize), fsWant = window.innerWidth <= 640 ? 12 : 13;
+    var stA = g.state();
+    var aOk = cap.style.display === 'flex' && cap.clientHeight > 0 && cap.clientHeight <= 1.6 * fs
+      && cs.whiteSpace === 'nowrap' && cs.pointerEvents === 'none' && fs === fsWant
+      && !!stA && !!stA.lines && stA.lines.length > 1
+      && stA.lines.every(function (l) { return l.length <= 20; })
+      && stA.lines.join('') === TXT_A;
+    check('D42 case25(a) 单行容器 h≤1.6fs＋nowrap＋PE none＋断行≤20字', aOk,
+      'h=' + cap.clientHeight + ' fs=' + fs + '(须' + fsWant + ') ws=' + cs.whiteSpace + ' pe=' + cs.pointerEvents
+      + ' lines=' + (stA && stA.lines ? stA.lines.length + '×[' + stA.lines.map(function (l) { return l.length; }).join(',') + ']' : 'null')
+      + ' 拼合还原=' + (stA && stA.lines ? stA.lines.join('') === TXT_A : false));
+    /* (d) 换行微过渡（computed transition 含 opacity 0.15s） */
+    var tt = getComputedStyle(txt).transition || '';
+    check('D42 case25(d) 换行微过渡 transition含opacity且0.15s', /opacity/.test(tt) && /0?\.15s/.test(tt), 'transition="' + tt + '"');
+    /* (b) 真实mp3播放采样：行索引单调＋与 currentTime 窗±1行一致 */
+    var intro = ((window.C8S2_GUIDE || {}).tug || {}).intro || { text: TXT_A, audio: 's2-welcome' };
+    g.say(intro.text, intro.audio);
+    var sl = document.querySelector('.gvb-start'); if (sl) sl.click();       // 启动层若现即点掉（＝认可重播当前条）
+    await wait(900);
+    var samples = [], audioMode = false;
+    for (var i = 0; i < 14; i++) {
+      var st = g.state();
+      if (!st || st.text !== intro.text) break;                              // 被顶掉/已结束→停止采样
+      if (st.clock === 'audio' && st.audioD > 0) audioMode = true;
+      samples.push({ t: performance.now(), idx: st.idx, clock: st.clock, aT: st.audioT, aD: st.audioD, at: st.at, lines: st.lines, h: cap.clientHeight });
+      if (st.clock === 'audio' && st.aD > 0 && st.aT >= st.aD - 0.05) break; // 播完
+      await wait(450);
+    }
+    function expIdx(s) {                                                     // 行窗＝累计字数/总字数×duration（兜底＝4.2字/秒×elapsed）
+      var total = 0, cum = [], acc = 0;
+      s.lines.forEach(function (l) { total += l.length; });
+      s.lines.forEach(function (l) { acc += l.length; cum.push(acc / total); });
+      var f = (s.clock === 'audio' && s.aD > 0 && s.aT !== null) ? s.aT / s.aD : (s.t - s.at) / 1000 * 4.2 / total;
+      if (f > 1) f = 1; if (f < 0) f = 0;
+      var k = cum.length - 1;
+      for (var j = 0; j < cum.length; j++) { if (f < cum[j]) { k = j; break; } }
+      return k;
+    }
+    var mono = true, winOk = true, hOk = true, maxDev = 0;
+    for (var s1 = 0; s1 < samples.length; s1++) {
+      var sp = samples[s1];
+      if (s1 > 0 && sp.idx < samples[s1 - 1].idx) mono = false;
+      var dev = Math.abs(sp.idx - expIdx(sp)); if (dev > maxDev) maxDev = dev;
+      if (dev > 1) winOk = false;
+      if (!(sp.h > 0 && sp.h <= 1.6 * fs)) hOk = false;
+    }
+    check('D42 case25(b) 行索引单调＋与currentTime窗±1行一致（' + (audioMode ? 'audio真实语速' : '兜底4.2字/秒') + '）',
+      samples.length >= 3 && mono && winOk && hOk,
+      'n=' + samples.length + ' audioMode=' + audioMode + ' 单调=' + mono + ' 窗一致=' + winOk + '(maxDev=' + maxDev + ') 单行h=' + hOk
+      + ' idx轨迹=' + samples.map(function (s) { return s.idx; }).join('>')
+      + (audioMode ? '' : '（audio未起播＝autoplay拦截环境→兜底时钟同口径核）'));
+    /* (c) 位置单源：caption底缘≤zone顶−4＋与动力卡worst-case rect零交（满μ4成人开赛f=480N最长文案·step后＋测量时双采样） */
+    x.setMu('red', 1.2); x.setMu('blue', 1.2);
+    for (var k2 = 0; k2 < 3; k2++) { x.addPerson('red', 'adult'); x.addPerson('blue', 'adult'); }
+    x.start(); x.step(1.0);
+    function cardRect(gm) {                                                  // drawDriveCards 同口径：rect(x−w/2, y−fs, w, 2fs)·fs=12×scale
+      var cvR = document.getElementById('scene').getBoundingClientRect();
+      var fs2 = 12 * gm.scale;
+      return { left: cvR.left + gm.x - gm.w / 2, top: cvR.top + gm.y - fs2, right: cvR.left + gm.x + gm.w / 2, bottom: cvR.top + gm.y + fs2 };
+    }
+    var cards1 = [cardRect(x.cardGeom('red')), cardRect(x.cardGeom('blue'))];
+    await wait(3200);                                                        // 引擎步骤冷却3s过窗（脉冲say不撞测量窗）
+    var tW = 0;
+    while (x.S.race === 'run' && tW < 15000) { await wait(500); tW += 500; } // 等赛况落定（win/over→btn-cut出现→zone高度终态）再测，防测量窗内控制栏增高
+    await wait(700);                                                         // btn-cut 出现后 zone 稳定窗（tick/RO 重放位置）
+    g.say(TXT_A, null); await wait(500);                                     // 测量前必发新条＝render→placeLyric 现测 zone（不依赖旧条驻留）
+    g.place();                                                               // 位置单源即时重放（公式核，不依赖 tick 相位）
+    var cards2 = [cardRect(x.cardGeom('red')), cardRect(x.cardGeom('blue'))];
+    var cr = cap.getBoundingClientRect(), zr = document.querySelector('.zone').getBoundingClientRect();
+    function crosses(r) { return cr.left < r.right && r.left < cr.right && cr.top < r.bottom && r.top < cr.bottom; }
+    var above = cr.height > 0 && cr.bottom <= zr.top - 4;
+    var noCross = !cards1.concat(cards2).some(crosses);
+    check('D42 case25(c) 位置单源：底缘≤zone顶−4＋与动力卡rect零交', above && noCross,
+      'capBottom=' + cr.bottom.toFixed(1) + ' zoneTop=' + zr.top.toFixed(1) + '(须≤' + (zr.top - 4).toFixed(1) + ')=' + above
+      + ' 卡(step后)=' + cards1.map(function (r) { return '[' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(',') + ']'; }).join('')
+      + ' 卡(测量时)=' + cards2.map(function (r) { return '[' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(',') + ']'; }).join('')
+      + ' cap=[' + [cr.left, cr.top, cr.right, cr.bottom].map(Math.round).join(',') + '] 零交=' + noCross);
+    /* 清理：还原模式·收字幕·回idle */
+    x.reset();
+    g.clear(); g.setMode(mode0);
+  }
+
   async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -1357,6 +1459,7 @@
     caseCutFrictionFreeze(x);       // D38轮33项①：剪断瞬间拍 cutSnap 冻摩擦滚拉力（f恒冻>0/T单调减/合力自动翻dirOut/定格闸/软重置清null）
     await caseZoneFit(x);           // D39轮34项①②：控制栏单行硬规则＋fitZone梯队＋窝卡让位（四视口子iframe真媒体档·idle/run两态）
     await caseFsToast();            // D41轮36项②③：全屏失败显因 fs-toast（stub拒绝显因/webkit兜底不误报/读码双证）
+    await caseLyric(x);             // D42轮37项①②：歌词式单行字幕（单行容器/真实mp3行窗同步/位置单源零交动力卡/换行微过渡）
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;

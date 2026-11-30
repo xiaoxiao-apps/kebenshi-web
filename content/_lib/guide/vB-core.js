@@ -14,6 +14,9 @@ function start(){
   var LAYER=document.getElementById('guide-layer')||document.body;
   var AUDIOS=(window.GUIDE_DATA&&window.GUIDE_DATA.audios)||{};
   var loadT=now();
+  /* D42轮37项①：歌词式单行字幕开关——仅 GUIDE_CFG.lyric===true 的页面（c8两页）走新分支；
+     缺省 false＝下方既有渲染/驻留/定位代码逐字不变（他章零碰） */
+  var LYRIC=!!(window.GUIDE_CFG&&window.GUIDE_CFG.lyric===true);
 
   function lsGet(k,def){try{var v=window.localStorage.getItem(k);return v==null?def:v;}catch(e){return def;}}
   function lsSet(k,v){try{window.localStorage.setItem(k,v);}catch(e){}}
@@ -65,7 +68,8 @@ function start(){
     return cb?Math.round(cb.getBoundingClientRect().height)+14:110;
   }
   function place(){
-    bar.style.bottom=bottomOff()+'px';
+    if(LYRIC)placeLyric();/* D42轮37项①：歌词模式位置单源＝.zone顶缘−8（else分支＝既有代码逐字不变） */
+    else bar.style.bottom=bottomOff()+'px';
     if(!fabDocked)fab.style.bottom=fabBottom()+'px';
   }
   window.addEventListener('resize',function(){
@@ -377,6 +381,168 @@ function start(){
     });
     if(!playing){setSpeaking(false);scheduleHide(textDur(entry.text));}
     else scheduleHide(MAX_DUR);/* 兜底上限，ended 会更早接管 */
+    if(LYRIC)lyricBegin(entry,playing);/* D42轮37项①：歌词式行调度（append-only·flag off 不进） */
+  }
+
+  /* ---------- D42轮37项①：歌词式单行字幕（仅 GUIDE_CFG.lyric===true 启用·append-only·缺省 off 分支逐字不变）
+     断行：say 文本按 。；！？，、 边界贪心断行·单行≤20字·<6字碎片并入邻行·行数组一次算好缓存于 entry._ly；
+     随播报速度：有 audio 且在播→行时间窗＝该行字数/总字数×audio.duration·由 timeupdate/currentTime 驱动换行（真实语速✔）；
+     无 audio/静音→兜底调度 4.2字/秒 同口径推进；entry 结束→.2s 淡出（沿用 hide() 收尾·bar transition 覆盖为 .2s）；
+     换行微过渡 .15s opacity+translateY(4px)（禁瞬跳）；任何时刻只渲染当前行（禁多行堆叠）；
+     单行显示：white-space:nowrap·固定高 1.5em·font 13px（≤640档 12px）·max-width:92vw·居中·pointer-events:none；
+     位置单源：caption 底缘＝.zone rect 顶−8（resize/fitZone 后重测·换行时亦重测）→恒在控制栏上方、永不压面板。 ---------- */
+  var LYRIC_CPS=4.2;        /* 兜底调度：字/秒 */
+  var LYRIC_MAX=20;         /* 单行上限（字） */
+  var LYRIC_FRAG=6;         /* 短于此的碎片并入邻行 */
+  var LYRIC_SWAP=150;       /* 换行微过渡 ms（.15s） */
+  var lyricTimer=null,lyricStyleEl=null,lyricActive=null,lyricZoneRO=null;
+  function lyricIsBreak(ch){return '。；！？，、'.indexOf(ch)>=0;}
+  function splitLyricLines(text){
+    var toks=[],buf='',i,j,ch;
+    for(i=0;i<(text||'').length;i++){
+      ch=text.charAt(i);buf+=ch;
+      if(lyricIsBreak(ch)){toks.push(buf);buf='';}
+    }
+    if(buf)toks.push(buf);
+    var lines=[],acc='';
+    for(i=0;i<toks.length;i++){
+      var tk=toks[i];
+      if(tk.length>LYRIC_MAX){/* 无边界超长段：按上限硬切 */
+        if(acc){lines.push(acc);acc='';}
+        for(j=0;j<tk.length;j+=LYRIC_MAX)lines.push(tk.slice(j,j+LYRIC_MAX));
+        continue;
+      }
+      if(!acc||(acc+tk).length<=LYRIC_MAX)acc+=tk;/* 贪心装行 */
+      else{lines.push(acc);acc=tk;}
+    }
+    if(acc)lines.push(acc);
+    var out=[];
+    for(i=0;i<lines.length;i++){
+      if(out.length&&lines[i].length<LYRIC_FRAG){out[out.length-1]+=lines[i];continue;}/* 碎片并入前行 */
+      out.push(lines[i]);
+    }
+    if(out.length>1&&out[0].length<LYRIC_FRAG){out[1]=out[0]+out[1];out.shift();}/* 首行碎片并入次行 */
+    return out.length?out:[text];
+  }
+  function lyricInit(){
+    if(!lyricStyleEl){
+      lyricStyleEl=document.createElement('style');
+      lyricStyleEl.textContent=
+        '.gvb-caption.lyric{height:1.5em;padding:0;max-width:92vw;white-space:nowrap;overflow:hidden;'+
+          'justify-content:center;text-align:center;pointer-events:none;line-height:1.5;'+
+          /* lyric 态入场位移废止＝transform 恒 translate(-50%,0)：结束只走 opacity .2s 淡出（规格口径）；
+             rect 不再吃 transition 相位（无头环境过渡不走帧会卡在 translate(-50%,14px)＝D41 同类伪影，定位随之漂移14px） */
+          'transform:translate(-50%,0);transition:opacity .2s ease}'+
+        '.gvb-caption.lyric .gvb-speaking,.gvb-caption.lyric .gvb-replay,.gvb-caption.lyric .guide-caption-avatar{display:none!important}'+
+        '.gvb-caption.lyric .guide-caption-text{white-space:nowrap;line-height:1.5;transition:opacity .15s ease,transform .15s ease}'+
+        '.gvb-caption.lyric .guide-caption-text.lyric-out{opacity:0;transform:translateY(4px)}';
+      (document.head||document.documentElement).appendChild(lyricStyleEl);
+    }
+    bar.classList.add('lyric');
+    /* D42轮37项①位置单源加固：.zone 尺寸变化（fitZone梯队/剪绳钮出现等控制栏增高）→ResizeObserver 即时重测，
+       不依赖行调度 tick（暂停冻结/entry 间隙也跟随） */
+    if(window.ResizeObserver){
+      var zObs=document.querySelector('.zone');
+      if(zObs){
+        lyricZoneRO=new ResizeObserver(function(){if(cur)placeLyric();});
+        lyricZoneRO.observe(zObs);
+      }
+    }
+    /* 探针/调试钩子（仅 lyric 页暴露·append-only） */
+    window.__gvbLyric={
+      say:function(text,audioId){startAck=true;say(text,'step',audioId||null);},
+      setMode:function(m){if(m==='voice')startAck=true;mode=m;applyMode(true);},
+      getMode:function(){return mode;},
+      place:function(){placeLyric();},/* 探针核位用：即时按 .zone 现值重放位置单源 */
+      state:function(){
+        if(!cur)return null;
+        var ly=cur._ly||null;
+        return {text:cur.text,at:cur.at,mode:mode,
+          lines:ly?ly.lines:null,idx:ly?ly.idx:-1,clock:ly?ly.clock:null,total:ly?ly.total:0,
+          audioT:(ly&&ly.audio)?ly.audio.currentTime:null,
+          audioD:(ly&&ly.audio&&isFinite(ly.audio.duration))?ly.audio.duration:null};
+      },
+      clear:function(){
+        clearHide();stopAudio();cur=null;lyricStop();
+        bar.classList.remove('show');
+        setTimeout(function(){if(!cur)bar.style.display='none';},260);
+      }
+    };
+  }
+  function lyricZoneTop(){
+    var z=document.querySelector('.zone');
+    if(z){var r=z.getBoundingClientRect();if(r.width>0||r.height>0)return r.top;}
+    return window.innerHeight-bottomOff();/* 无 .zone 页兜底＝ctrlbar 口径 */
+  }
+  function placeLyric(){
+    /* 位置单源：caption 底缘＝.zone rect 顶−8 → CSS bottom＝innerHeight−zoneTop+8（resize/fitZone/换行后重测） */
+    bar.style.fontSize=(window.innerWidth<=640?12:13)+'px';
+    bar.style.height='1.5em';
+    bar.style.bottom=Math.max(0,Math.round(window.innerHeight-lyricZoneTop()+8))+'px';
+  }
+  function lyricBegin(entry,playing){
+    lyricStop();
+    if(!entry._ly){/* 行数组一次算好缓存于 entry（render 重入复用） */
+      var lines=splitLyricLines(entry.text||'');
+      var cum=[],acc2=0,total=0,i;
+      for(i=0;i<lines.length;i++)total+=lines[i].length;
+      for(i=0;i<lines.length;i++){acc2+=lines[i].length;cum.push(total?acc2/total:1);}
+      entry._ly={lines:lines,cum:cum,total:total||1,idx:-1,clock:null,swapT:null,audio:null,onTime:null};
+    }
+    var ly=entry._ly;
+    ly.idx=-1;ly.clock=null;ly.audio=(playing&&curAudio)?curAudio:null;
+    lyricActive=entry;
+    lyricShowLine(entry,0);
+    if(ly.audio){
+      ly.onTime=function(){lyricTick(entry);};
+      ly.audio.addEventListener('timeupdate',ly.onTime);/* 真实语速：timeupdate/currentTime 驱动换行 */
+      ly.audio.addEventListener('playing',ly.onTime);
+    }
+    lyricTimer=setInterval(function(){lyricTick(entry);},150);/* audio 未起播/静音间隙同口径兜底推进 */
+  }
+  function lyricTick(entry){
+    if(cur!==entry||!entry._ly||mode==='sleep'){lyricStop();return;}
+    placeLyric();/* 每拍重测 .zone 顶＝resize/fitZone/控制栏增钮（如剪绳出现）后位置单源持续跟随（暂停冻结只管行不管位置） */
+    if(pauseT)return;/* EG3-2 暂停期间行推进冻结（恢复由 onPause(false) 补 at 后继续） */
+    var ly=entry._ly,a=ly.audio,f;
+    if(a&&a===curAudio&&!a.paused&&isFinite(a.duration)&&a.duration>0){
+      f=a.currentTime/a.duration;ly.clock='audio';/* 行时间窗＝该行字数/总字数×duration */
+    }else{
+      f=(now()-entry.at)/1000*LYRIC_CPS/ly.total;ly.clock='fallback';/* 无audio/静音兜底 4.2字/秒 */
+    }
+    if(f>1)f=1;if(f<0)f=0;
+    var idx=ly.cum.length-1;
+    for(var i=0;i<ly.cum.length;i++){if(f<ly.cum[i]){idx=i;break;}}
+    if(idx<ly.idx)idx=ly.idx;/* 时钟源切换（audio→兜底）禁回跳＝行索引单调 */
+    if(idx!==ly.idx)lyricShowLine(entry,idx);
+  }
+  function lyricShowLine(entry,idx){
+    var ly=entry._ly;
+    if(!ly||idx<0||idx>=ly.lines.length)return;
+    var first=(ly.idx<0);
+    ly.idx=idx;
+    placeLyric();/* 换行时重测 .zone 顶（fitZone 后单源跟随） */
+    if(ly.swapT){clearTimeout(ly.swapT);ly.swapT=null;}
+    if(first){txtEl.classList.remove('lyric-out');txtEl.textContent=ly.lines[idx];return;}
+    txtEl.classList.add('lyric-out');/* 换行微过渡 .15s opacity+translateY(4px)·禁瞬跳 */
+    ly.swapT=setTimeout(function(){
+      ly.swapT=null;
+      txtEl.textContent=ly.lines[idx];/* 任何时刻只渲染当前行 */
+      void txtEl.offsetWidth;
+      txtEl.classList.remove('lyric-out');
+    },LYRIC_SWAP);
+  }
+  function lyricStop(){
+    if(lyricTimer){clearInterval(lyricTimer);lyricTimer=null;}
+    var e=lyricActive;lyricActive=null;
+    if(e&&e._ly){
+      var ly=e._ly;
+      if(ly.swapT){clearTimeout(ly.swapT);ly.swapT=null;}
+      if(ly.audio&&ly.onTime){
+        try{ly.audio.removeEventListener('timeupdate',ly.onTime);ly.audio.removeEventListener('playing',ly.onTime);}catch(_){}
+      }
+      ly.onTime=null;
+    }
   }
 
   /* ---------- 🔁 重播当前条 ---------- */
@@ -468,6 +634,7 @@ function start(){
   /* ---------- 初始化 + 接入引擎 ---------- */
   applyMode(false);
   place();
+  if(LYRIC)lyricInit();/* D42轮37项①：样式注入＋探针钩子（仅 lyric 页执行·off 页零碰） */
 
   GuideEngine.init({
     onIntro:function(m,intro){
