@@ -46,6 +46,50 @@
   .zone .zgroup{min-width:0}
   .zone .sys{flex:0 0 auto;margin-left:0}
   .zone .ctl-row{min-width:0}
+  /* ===== D39轮34项③④：窄档媒体梯队＋触屏命中（与 c8_s2 同口径·页内只调布局尺寸/显隐·颜色圆角字体族一律仍走 ui.css token 零碰）
+     收缩链：左簇件已可缩（#zone-left input min-width 64px）；此处补 ctl-row/zgroup 的 min-width:0＋range max-width:100% 让缩到 min-width 为止 ===== */
+  .zone .ctl-row{flex:0 1 auto}
+  .zone .ctl-row input[type=range]{max-width:100%}
+  .zone button,.zone select{flex:0 0 auto}
+  @media (max-width:1100px){
+    .zone{gap:6px}
+    .zone .zgroup{padding:5px 8px}
+    .zone .ctl-row input[type=range]{width:120px}
+    .zone button{font-size:12px;padding-left:10px;padding-right:10px}
+    .zone .zlabel{font-size:11px}
+  }
+  @media (max-width:820px){
+    .zone .zlabel{display:none}
+    .zone .readout{width:40px;min-width:40px;font-size:11px;padding:2px 4px}
+    #zone-left .ctl-row input[type=range]{min-width:72px}
+    .zone select{font-size:11px}
+    .chk-panel{gap:4px;padding:5px 8px;font-size:11px}
+  }
+  @media (max-width:560px){
+    .zone .readout{display:none}
+    .zone .ctl-row input[type=range]{width:56px}
+    #zone-left .ctl-row input[type=range]{min-width:56px}
+  }
+  /* ≤430 兜底档（390 竖屏＝mobile-guard 已劝横屏·此档为「单行不溢出」的物理下限：只再收尺寸/间距·禁改语义与显隐） */
+  @media (max-width:430px){
+    .zone{gap:4px}
+    #zone-left,#zone-right{gap:4px}
+    .zone .zgroup{padding:3px 5px;gap:3px}
+    .zone button{font-size:11px;padding-left:7px;padding-right:7px}
+    .zone select{font-size:10px;padding-left:3px;padding-right:3px}
+    .zone .ctl-row input[type=range]{width:44px}
+    #zone-left .ctl-row input[type=range]{min-width:40px}
+    #zone-right .ctl-row input[type=range]{min-width:40px}
+  }
+  /* 项④触屏命中（pointer:coarse 专属·桌面 pointer:fine 零变化）：药丸/复选行加高＋段 padding +2px */
+  @media (pointer:coarse){
+    .zone .zgroup{padding-top:6px;padding-bottom:6px}
+    .zone .zgroup button{min-height:32px}
+    .chk-panel label{display:inline-flex;align-items:center;min-height:26px}
+  }
+  /* D41轮36项②：全屏失败显因toast（顶部居中pill·ui token色·opacity过渡·3s自动淡出由core计时·不吃事件·文案只走textContent） */
+  #fs-toast{position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:30;max-width:80vw;background:var(--ink,#2c2a26);color:#fff;font-size:12px;line-height:1.4;padding:6px 14px;border-radius:999px;box-shadow:0 2px 8px var(--shadow,rgba(0,0,0,.2));opacity:0;transition:opacity .3s;pointer-events:none}
+  #fs-toast.show{opacity:.95}
 </style>
 </head>
 <body>
@@ -117,6 +161,7 @@
     </span>
   </div>
 </div>
+<div id="fs-toast"></div><!-- D41轮36项②：全屏失败显因toast（core showFsToast 只写 textContent＋.show 类·3s自动淡出） -->
 <div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入；轮4#1：解说＝语音clip＋字幕浮标（.gvb-caption 绿图标字幕行·B版标配形态·clip触发·pointer-events:none·避控制栏）双承载，canvas解说条已废 --></div>
 
 <!-- script 顺序基线（照 c7）：sfx → force-overlay → props基座 → SPRITE_BASE声明 → props-mech → ui-c8 → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core -->
@@ -127,8 +172,8 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261127D26"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261125D15"></script>
-<script src="exp-motion-core.js?v=20261126D24"></script>
-<script src="probe-s1.js?v=20261126D24"></script>
+<script src="exp-motion-core.js?v=20261130D41"></script>
+<script src="probe-s1.js?v=20261130D41"></script>
 <script src="guide-data.js?v=20261126D21"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>

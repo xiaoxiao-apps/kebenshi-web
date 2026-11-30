@@ -1188,6 +1188,16 @@
     var b = document.getElementById('btn-full');
     if (b) b.textContent = on ? '⛶' : (document.fullscreenElement ? '退出全屏' : '全屏');
   }
+  /* D41轮36项②：全屏失败显因——静默失败变 toast（顶部居中pill·3s自动淡出·textContent写入防注入·样式在 exp-tug.html #fs-toast） */
+  var fsToastT = 0;
+  function showFsToast(reason) {
+    var t = document.getElementById('fs-toast');
+    if (!t) return;
+    t.textContent = '全屏不可用：' + ((reason && reason.message) || '此浏览器不支持元素全屏');
+    t.classList.add('show');
+    clearTimeout(fsToastT);
+    fsToastT = setTimeout(function () { t.classList.remove('show'); }, 3000);
+  }
   function syncMuteBtn() {                                       // D19轮14#7：声音🔊/🔇 icon＋.toggle.on 态（照场景1）
     var b = document.getElementById('btn-mute');
     if (b) { b.textContent = S.muted ? '🔇' : '🔊'; b.classList.toggle('on', !S.muted); }
@@ -1338,10 +1348,17 @@
     on('btn-force', 'click', function () { setDiagram(!S.diagram); sfx('Click'); });
     on('chk-force', 'change', function (e) { setDiagram(e.target.checked); sfx('Click'); });   // D19轮14#4：面板力图示复选与系统段药丸同源
     on('btn-mute', 'click', function () { S.muted = !S.muted; syncMuteBtn(); });
+    /* D41轮36项②：全屏健壮化（与 c8_s1 同口径）——标准API promise拒绝catch显因＋webkit前缀兜底（iOS Edge=WebKit无元素全屏API）＋两路皆无toast显因（禁静默失败） */
     on('btn-full', 'click', function () {
       var el = document.documentElement;
-      if (!document.fullscreenElement) { if (el.requestFullscreen) el.requestFullscreen(); }
-      else if (document.exitFullscreen) document.exitFullscreen();
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        var p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? (el.webkitRequestFullscreen(), null) : null);
+        if (p && p.catch) p.catch(showFsToast);
+        else if (!el.requestFullscreen && !el.webkitRequestFullscreen) showFsToast(null);
+      } else {
+        var q = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen ? (document.webkitExitFullscreen(), null) : null);
+        if (q && q.catch) q.catch(showFsToast);
+      }
     });
     on('btn-swap', 'click', function () { doSwap(); });
     on('btn-cut', 'click', function () {
@@ -1376,6 +1393,7 @@
     window.addEventListener('resize', resize);
     /* resize 三件套：进全屏/退全屏/拖窗口 */
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (e) { document.addEventListener(e, function () { syncFullBtn(); setTimeout(resize, 60); }); });
+    document.addEventListener('fullscreenerror', showFsToast);   // D41轮36项②：浏览器策略拒绝（站点权限/非用户手势）→toast显因
   }
 
   /* ===== resize（三件套：进全屏/退全屏/拖窗口） ===== */

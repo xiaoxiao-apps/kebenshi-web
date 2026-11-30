@@ -21,6 +21,7 @@
    (b)三箭组合力=|snap.T−snap.f|±1 (c)等μ等队8秒draw同冻结 (d)reset清快照T=0 (e)cut路径endSnap恒null·T单调减归零 (f)run中Tpull.x−S.s=W×0.25/0.75±0.5·合并靶同公式）；
    新增 case19 动力卡窝卡让位双视口1280/1024（withCanvasWidth helper：红卡左缘−poolRed右缘≥8·poolBlue左缘−蓝卡右缘≥8·cardW≤zoneW·driveCardPos=cardGeom单源）；case16/17 pin 零改。
    D37 轮32：新增 case20 三箭组标签位置模式一次定死＋幕布揭示（对称2成人→len120）五断言（(a)up全程mode='in'无一帧'out' (b)clipLen单调不减且确增 (c)ramp完成帧finalCx=箭中心±0.5 (d)down锁存恒'in'+clipLen单调不增 (e)idle三箭全'out'）；__exp2.labelModes()现算钩子（无需drawOnce）；case1-19 零改。
+   D41 轮36：新增 case24 fs-toast 全屏失败显因三断言（(a)stub标准API reject(TEST-DENY)→#fs-toast可见且textContent显因 (b)stub无标准API+webkitRequestFullscreen spy→调用1次且无toast (c)读码双证handler含catch+webkit分支+fullscreenerror）——FIT2/⛶swap/case16-22 零改。
    D38 轮33：case17 (d) 修订——增「cut后 fRed/fBlue 恒===cutSnap±0.01 且>0」（摩擦不归零·旧"f随T滚"废）·(a)(b)(c)(e)(f) 零改；
    新增 case21 剪断瞬间拍 cutSnap 五断言（(a)cut+0.05s fRed===snap±0.01且>0·T>0 (b)cut步进1.0s f恒定·T单调减至0 (c)T<f−1后 FO_SPECS 合力 dir===dirOut(红−1/蓝+1)·magN≈|T−f|/DISP±0.5 (d)cut中定格暂停0.3s f仍===snap（cut闸） (e)startOrRematch后 cutSnap===null·fRed回静态口径0N）；__exp2.cutSnap()钩子；case1-16/18/19/20 pin 零改。
    D40 轮35：case16 改「闪的是箭不是字」双区门（Tpull-red 箭矩形掩文字区：箭体区 peak/trough>1000·文字区字形墨像素（离屏同参掩码 alpha≥250·字恒 alpha1）<50·xfade/fly pin 零改照过）＋新增 check（闪窗总拉/总摩 bodyAlpha 两 dips min<0.4·绿合力/窗外无 bodyAlpha·闪阶段 drawBlockArrow 钩子计数=0·交叉淡化段=4 影保留）；case17-22 pin 零改。
@@ -1281,6 +1282,54 @@
     }
   }
 
+  /* ---------- case 24 D41轮36项②③：全屏失败显因 fs-toast（两页同口径·三断言）
+     (a) stub 标准API＝Promise.reject(TEST-DENY)→真实click btn-full→#fs-toast 可见且 textContent 含 TEST-DENY→恢复stub
+     (b) stub 标准API＝undefined＋webkitRequestFullscreen＝spy→click→spy调用1次且无toast（webkit兜底命中不误报）
+     (c) 读码双证：handler 含 catch 与 webkit 分支（requestFullscreen/webkitRequestFullscreen/webkitExitFullscreen/fullscreenerror） ---------- */
+  async function caseFsToast() {
+    var d = document, el = d.documentElement;
+    var btn = d.getElementById('btn-full'), toast = d.getElementById('fs-toast');
+    check('D41 case24 fs-toast/btn-full 元素在位', !!btn && !!toast, 'btn=' + !!btn + ' toast=' + !!toast);
+    if (!btn || !toast) return;
+    /* 可见判定＝.show 类（无头虚拟时间下 opacity 过渡不走帧·computed opacity 恒0＝环境伪影；.show→opacity 规则由(c)读码双证） */
+    function shown() { return toast.classList.contains('show'); }
+    function clearToast() { toast.classList.remove('show'); toast.textContent = ''; }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    /* (a) 标准API拒绝→toast显因 */
+    el.requestFullscreen = function () { return Promise.reject(new Error('TEST-DENY')); };
+    clearToast();
+    btn.click();
+    await wait(700);
+    var aOk = shown() && /TEST-DENY/.test(toast.textContent);
+    check('D41 case24(a) requestFullscreen拒绝→toast可见＋显因TEST-DENY', aOk, 'shown=' + shown() + ' text="' + toast.textContent + '"');
+    delete el.requestFullscreen;                                   // 恢复原型标准API
+    /* (b) 无标准API→webkit兜底调用一次且无toast */
+    var calls = 0;
+    el.requestFullscreen = undefined;                              // own属性遮蔽原型＝「无标准API」现场（iOS Edge=WebKit）
+    el.webkitRequestFullscreen = function () { calls++; };
+    clearToast();
+    btn.click();
+    await wait(700);
+    var bOk = calls === 1 && !shown();
+    check('D41 case24(b) 无标准API→webkit兜底调用1次且无toast', bOk, 'calls=' + calls + '(须1) shown=' + shown() + '(须false)');
+    delete el.requestFullscreen; delete el.webkitRequestFullscreen;
+    clearToast();
+    /* (c) 读码双证：catch＋webkit分支＋fullscreenerror 监听＋toast CSS .show 规则＋textContent 写入（禁innerHTML） */
+    var src = '', htm = '';
+    try { src = await (await fetch('exp-tug-core.js')).text(); } catch (e) { src = ''; }
+    try { htm = await (await fetch('exp-tug.html')).text(); } catch (e) { htm = ''; }
+    var cOk = /p\.catch\(showFsToast\)/.test(src) && /q\.catch\(showFsToast\)/.test(src) &&
+      /webkitRequestFullscreen/.test(src) && /webkitExitFullscreen/.test(src) &&
+      /addEventListener\('fullscreenerror', showFsToast\)/.test(src) &&
+      /t\.textContent = '全屏不可用：'/.test(src) &&
+      /#fs-toast\.show\{opacity/.test(htm) && /pointer-events:none/.test(htm);
+    check('D41 case24(c) 读码：handler含catch＋webkit分支＋fullscreenerror＋toastCSS', cOk,
+      'p.catch=' + /p\.catch\(showFsToast\)/.test(src) + ' q.catch=' + /q\.catch\(showFsToast\)/.test(src) +
+      ' webkitReq=' + /webkitRequestFullscreen/.test(src) + ' webkitExit=' + /webkitExitFullscreen/.test(src) +
+      ' fserror=' + /addEventListener\('fullscreenerror', showFsToast\)/.test(src) +
+      ' css.show=' + /#fs-toast\.show\{opacity/.test(htm));
+  }
+
   async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -1307,6 +1356,7 @@
     caseLabelCurtain(x);            // D37轮32项①②：三箭组标签位置模式一次定死＋幕布揭示（up恒in/clipLen单调/终态居中/down锁存/idle out）
     caseCutFrictionFreeze(x);       // D38轮33项①：剪断瞬间拍 cutSnap 冻摩擦滚拉力（f恒冻>0/T单调减/合力自动翻dirOut/定格闸/软重置清null）
     await caseZoneFit(x);           // D39轮34项①②：控制栏单行硬规则＋fitZone梯队＋窝卡让位（四视口子iframe真媒体档·idle/run两态）
+    await caseFsToast();            // D41轮36项②③：全屏失败显因 fs-toast（stub拒绝显因/webkit兜底不误报/读码双证）
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;

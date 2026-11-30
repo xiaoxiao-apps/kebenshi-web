@@ -71,6 +71,9 @@
     .zone .zgroup button{min-height:32px}
     .chk-grid label{display:inline-flex;align-items:center;min-height:26px}
   }
+  /* D41轮36项②：全屏失败显因toast（与 c8_s1 同口径·顶部居中pill·ui token色·opacity过渡·3s自动淡出由core计时·不吃事件·文案只走textContent） */
+  #fs-toast{position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:30;max-width:80vw;background:var(--ink,#2c2a26);color:#fff;font-size:12px;line-height:1.4;padding:6px 14px;border-radius:999px;box-shadow:0 2px 8px var(--shadow,rgba(0,0,0,.2));opacity:0;transition:opacity .3s;pointer-events:none}
+  #fs-toast.show{opacity:.95}
 </style>
 </head>
 <body>
@@ -121,6 +124,7 @@
     </span>
   </div>
 </div>
+<div id="fs-toast"></div><!-- D41轮36项②：全屏失败显因toast（core showFsToast 只写 textContent＋.show 类·3s自动淡出） -->
 <div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入 --></div>
 
 <!-- script 顺序基线（照 c7/c8_s1）：sfx → force-overlay → props基座 → SPRITE_BASE声明 → props-mech → ui-c8 → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core -->
@@ -131,8 +135,8 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261127D30"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
-<script src="exp-tug-core.js?v=20261130D40"></script>
-<script src="probe-s2.js?v=20261130D40r3"></script>
+<script src="exp-tug-core.js?v=20261130D41"></script>
+<script src="probe-s2.js?v=20261130D41"></script>
 <script src="guide-data.js?v=20261129D34"></script>
 <script>window.GUIDE_CFG={state:window.MRR};/* tug 单场景页：R.mode='tug' 恒定（core 每 tick 写 window.MRR 电平/脉冲） */window.GUIDE_DATA=window.C8S2_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>

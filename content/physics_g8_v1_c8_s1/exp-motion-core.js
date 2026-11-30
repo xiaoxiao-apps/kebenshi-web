@@ -297,7 +297,14 @@
     L.chartOuter = { x: W - cw - 14, y: W < 640 ? Math.max(PANEL_TOP, L.readout.y + L.readout.h + 8) : PANEL_TOP, w: cw, h: chH };
     L.chart = { x: L.chartOuter.x + 10, y: L.chartOuter.y + 34, w: cw - 20, h: Math.round(cw * 0.62) };
     var chk = document.querySelector('.chk-panel');
-    if (chk) chk.style.top = (L.chartOuter.y + L.chartOuter.h + 8) + 'px';   // DOM写仅在resize/layout（动画期间禁逐帧DOM写红线不破）
+    if (chk) {
+      /* D39轮34项②：复选面板底缘钳在控制栏顶缘之上——zone顶（canvas坐标）＝H−10−zoneH（.zone bottom:10px·zoneH 单源）；
+         top＝min(曲线底缘+8, zone顶−8−panelH)（原曲线底缘+8 基础上再钳·桌面档曲线底缘即满足→零位移） */
+      var panelH = chk.offsetHeight || 0;
+      var topWant = L.chartOuter.y + L.chartOuter.h + 8;
+      var topMax = (H - 10 - zoneH) - 8 - panelH;
+      chk.style.top = Math.max(0, Math.min(topWant, topMax)) + 'px';   // DOM写仅在resize/layout（动画期间禁逐帧DOM写红线不破）
+    }
     /* 轮7#2→D12#2：坡高滑杆x锚死改CSS flex收敛（页面style段：#zone-left flex:1 1 auto＋右对齐·滑杆min-width 70px可缩·.zone nowrap）——
        坡=0 μ组收起时左组向坡高靠拢（grow闭合·右端定宽簇锚死·禁换行禁挤出.sys）；JS定宽测量写已删（定宽基准两态溢出是D11 gatefail .sys掉行根因） */
     var zl = document.getElementById('zone-left');
@@ -307,9 +314,17 @@
     rebuildGeom();
   }
   /* D7③→D14轮9#2：控制栏单行≤96px硬验收——放不下靠状态联动减钮（轮6#7：力示意图钮永不因坡高隐藏＝出梯队；
-     梯队＝左区件（慢放→μ读数→μ标签）；坡高/推力槽件不入梯队（syncHSlot专管显隐·防互踩）；砝码stepper已删（轮9#1）出梯队；
+     D41轮36项①：梯队全归左簇——btn-slow（右簇）与fullicon-s1（右簇⛶swap）出梯队＝右簇永不隐藏/永不swap（S1全屏钮恒文字「全屏/退出全屏」·
+     两态右簇宽恒定→坡高rng-h x锚 Δx≤1px 四视口恒成立）；右簇窄档只靠媒体档压缩（font/padding/range宽·html页内段）；
+     左簇隐藏梯队保留/扩展（μ读数→μ标签→推力读数→坡形标签→μ滑杆对→坡形/推力模下拉）吸收宽度；
+     坡高/推力槽件不入梯队（syncHSlot专管显隐·防互踩）；砝码stepper已删（轮9#1）出梯队；
      zoneOverflow＝全zone内容宽核算（左区定宽flex:0 0 auto＋右区flex:1 1 auto·nowrap下内容超容器即溢出·grp-mu visibility收起仍占宽照计＝两态need一致锚不破） */
-  var FIT_STAGES = [['btn-slow'], ['ro-mu-slope', 'ro-mu-flat'], ['lbl-mu-s', 'lbl-mu-f']];
+  var FIT_STAGES = [['ro-mu-slope', 'ro-mu-flat'], ['lbl-mu-s', 'lbl-mu-f'], ['ro-j'], ['lbl-shape'], ['wrap-mu-s', 'wrap-mu-f'], ['sel-shape', 'wrap-jmode']];   // D41轮36项①：右簇件全部出梯队·窄档兜底两阶段追加（μ滑杆对→坡形/推力模下拉）
+  function fitApply(st, hide) {
+    st.forEach(function (id) {
+      var el = document.getElementById(id); if (el) el.style.display = hide ? 'none' : '';
+    });
+  }
   function zoneOverflow() {
     var z = document.querySelector('.zone'); if (!z) return false;
     var zl = document.getElementById('zone-left'), zr = document.getElementById('zone-right');
@@ -323,7 +338,8 @@
       });
       need += Math.max(0, n - 1) * 8;
     });
-    return need + 8 > z.clientWidth + 1;                         // +8＝左右区间gap
+    /* D39轮34项③：＋scrollWidth 实溢核算——收缩链（zgroup/ctl-row min-width:0）到底后的残余溢出 need 量不到（各段 rect 已被压缩） */
+    return need + 8 > z.clientWidth + 1 || z.scrollWidth > z.clientWidth + 1;
   }
   function zoneRows() {
     var z = document.querySelector('.zone'); if (!z) return 1;
@@ -337,10 +353,8 @@
   }
   function fitZone() {
     var z = document.querySelector('.zone'); if (!z) return;
-    FIT_STAGES.forEach(function (st) { st.forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = ''; }); });
-    for (var s = 0; s < FIT_STAGES.length && (zoneRows() > 1 || z.offsetHeight > 96 || zoneOverflow()); s++) {
-      FIT_STAGES[s].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
-    }
+    FIT_STAGES.forEach(function (st) { fitApply(st, false); });
+    for (var s = 0; s < FIT_STAGES.length && (zoneRows() > 1 || z.offsetHeight > 96 || zoneOverflow()); s++) fitApply(FIT_STAGES[s], true);
   }
   /* D7⑨→轮5#4：坡高滑杆常驻（坡=0也可随时调回）；坡=0时坡形select槽换「给推力」滑杆（N·s），坡≠0恢复坡形隐藏给推力；
      轮6#6：坡=0两段μ锁MU_H0=0.05不可改＋μ滑杆组隐藏（轮7#2整组grp-mu收起·轮7#8坡=0 μ指示整条隐藏）；H>0恢复可编辑（muSaved保留上次值） */
@@ -380,6 +394,7 @@
     fitZone();                                                   // 先减钮定zone实高，layout再量（单行联动）
     layout();
     syncHSlot();
+    layout();                                                    // D39轮34项②：syncHSlot 内 fitZone 可能再收梯队→zoneH 重测（单源）
     if (window.ForceOverlay) ForceOverlay.setScale(clamp(Math.round(W * 0.008), 5, 9));
     dirty = true;
   }
@@ -1484,11 +1499,21 @@
   /* D14轮9#1：syncWnRo/ro-wn已删——砝码计数反馈只走dock角标n/6（drawDockBar canvas逐帧·禁贴车身） */
   function onBtn(id, on) { var b = document.getElementById(id); if (b) b.classList.toggle('on', !!on); }   // 轮4#6：按钮态类＝ui.css c7段 .toggle.on
   function syncFullBtn() {                                       // D18轮13#2：btn-full＝文字药丸（全屏/退出全屏·文案逐字c7·旧⛶🗗图标废止＝图标系统钮清零）；.back 随 fullscreenElement 隐/现照旧
-    var fs = !!document.fullscreenElement;
+    var fs = !!document.fullscreenElement;                       // D41轮36项①：⛶swap在S1废除＝全屏钮恒文字（右簇宽两态恒定·坡高锚不破）
     var b = document.getElementById('btn-full');
-    if (b) b.textContent = fs ? '退出全屏' : '全屏';
+    if (b) b.textContent = fs ? '退出全屏' : '全屏';               // title 恒「全屏」不改
     var back = document.querySelector('header .back');
     if (back) back.style.display = fs ? 'none' : '';
+  }
+  /* D41轮36项②：全屏失败显因——静默失败变 toast（顶部居中pill·3s自动淡出·textContent写入防注入·样式在 exp-motion.html #fs-toast） */
+  var fsToastT = 0;
+  function showFsToast(reason) {
+    var t = document.getElementById('fs-toast');
+    if (!t) return;
+    t.textContent = '全屏不可用：' + ((reason && reason.message) || '此浏览器不支持元素全屏');
+    t.classList.add('show');
+    clearTimeout(fsToastT);
+    fsToastT = setTimeout(function () { t.classList.remove('show'); }, 3000);
   }
   function syncMuteBtn() {                                       // 轮4#6：照c7 DOM——🔊/🔇 图标钮＋title声音＋.toggle.on 态
     var b = document.getElementById('btn-mute');
@@ -1555,14 +1580,22 @@
     on('sel-jmode', 'change', function (e) { S.jMode = e.target.value === 'v0' ? 'v0' : 'j'; applyJMode(); if (!S.run) rebuildChart(); sfx('Click'); dirty = true; });
     on('sel-shape', 'change', function (e) { S.shape = e.target.value; RS.shape = S.shape; rebuildGeom(); if (!S.run) rebuildChart(); dirty = true; });
     on('chk-num', 'change', function (e) { S.values = e.target.checked; dirty = true; });   // 轮6#8：合净力复选已砍（面板＝数值/车轮抱死/倒置）
-    /* 轮4#6 系统簇顶右：全屏/退全屏·声音开关（c7类名/DOM逐字）；返回章卡＝顶栏.back链接直达（样式+位置照c7·无js） */
+    /* 轮4#6 系统簇顶右：全屏/退全屏·声音开关（c7类名/DOM逐字）；返回章卡＝顶栏.back链接直达（样式+位置照c7·无js）
+       D41轮36项②：全屏健壮化——标准API promise拒绝catch显因＋webkit前缀兜底（iOS Edge=WebKit无元素全屏API）＋两路皆无toast显因（禁静默失败） */
     on('btn-full', 'click', function () {
       var el = document.documentElement;
-      if (!document.fullscreenElement) { if (el.requestFullscreen) el.requestFullscreen(); }
-      else if (document.exitFullscreen) document.exitFullscreen();
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        var p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? (el.webkitRequestFullscreen(), null) : null);
+        if (p && p.catch) p.catch(showFsToast);
+        else if (!el.requestFullscreen && !el.webkitRequestFullscreen) showFsToast(null);
+      } else {
+        var q = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen ? (document.webkitExitFullscreen(), null) : null);
+        if (q && q.catch) q.catch(showFsToast);
+      }
     });
     on('btn-mute', 'click', function () { S.muted = !S.muted; syncMuteBtn(); });
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (e) { document.addEventListener(e, function () { syncFullBtn(); setTimeout(resize, 60); }); });
+    document.addEventListener('fullscreenerror', showFsToast);   // D41轮36项②：浏览器策略拒绝（站点权限/非用户手势）→toast显因
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });   // resize 三件套：resize/fullscreen/orientation
     cv.addEventListener('pointerdown', onDown);

@@ -4,6 +4,9 @@
      面板删加速度/支持力/旧摩擦力三显示行（内部a/N零改）/摩擦组三行布局/状态切换边沿/clip s1-grip触发＝读代码核+DOM量承载（页面渲染/样式路径）。
    D24 轮19R3：case16 持住标签断言「静摩擦」→「实时静摩擦」（开赛后态·case内先置RS.hasStarted=true）；
      新增 case17 grip-prestart（未开始(!hasStarted)条A值'--'/barFrac=0/标签「实时静摩擦」·条B天花板照常>0 → x.start()后持住态值＝数值牛≥0/barFrac∈[0,1] → x.reset()回'--'＝resetRun例外清hasStarted单源）。
+   D41 轮36：case23 三根因修复（A方案）——子iframe URL ?embed=1→?probe=1（过S1 __exp暴露门·自动跑加「仅顶层」闸防子页递归自启电池）；
+     「1280全控件可见」改按态可见集断言（坡>0态＝全控件可见·坡=0态＝摩擦组grp-mu/wrap-mu-*按D17设计隐藏为对·禁把设计隐藏判FAIL·S1全屏钮恒文字⛶=0）；
+     新增 case24 fs-toast（(a)stub标准API reject(TEST-DENY)→toast可见显因 (b)stub无标准API+webkit spy→调用1次且无toast (c)读码双证catch+webkit分支+fullscreenerror）——D41全屏健壮化两页同口径。
    D18 轮13：新增 case14 slope-pull-diff（轮13#1：deg45恒θ坡中段同μ同载·上坡拉(dir=-1)稳态读数−下坡拉(dir=+1)稳态读数≈2·m·g·sinθ(±5%)——
      公式F=μ_k·mgcosθ−dir·mgsinθ的μ项在差中相消＝纯重力分量断言·clamp≥0/θ恒坡段/μ>tanθ三保·0.45s>PEAK_T取动摩擦稳态·__exp.setPull(on,dir)扩参；
      水平θ=0退化μ_k·N零回归＝case5匀速拉边沿照跑＋读代码核承载）；
@@ -573,6 +576,178 @@
     };
   }
 
+  /* ---------- case 23 D39轮34项②③→D41轮36项①修复：控制栏单行硬规则（窄档兜底梯队全归左簇）＋复选面板让位＋按态可见集（四视口 390/768/1024/1280）
+     承载＝子 iframe 真视口（页内媒体档按 iframe 视口宽生效·与真机同口径）：
+     (a) zone 单行＝子元素 rect.top 30px 分桶唯一 且 offsetHeight≤96（含全部可见 .zgroup 同行核）
+     (b) 无横溢 zone.scrollWidth ≤ clientWidth+1
+     (d) chk-panel 在视口内 且与曲线面板（L.chartOuter·canvas坐标换页坐标）零交
+     (e) 坡高 rng-h x 两态（坡>0/坡=0）Δx≤1px（D41轮36项①：右簇永不隐藏/永不swap＝btn-slow/fullicon-s1 出梯队→两态右簇宽恒定）
+         ＋按态可见集（全视口）：坡>0态 摩擦段/坡形段可见·推力段设计隐；坡=0态 摩擦组(grp-mu/wrap-mu-*)D17设计隐藏为对·推力段可见·坡形隐；btn-full 恒文字「全屏/退出全屏」⛶=0
+         ＋1280 档另核坡>0全控件可见（btn-slow/两μ读数/两μ标签/lbl-shape）与坡=0态 btn-slow/ro-j 可见＝桌面零退化（梯队不收）
+     两态＝坡>0（默认150）／坡=0（grp-mu 整段隐·wrap 互换）；D41：子iframe URL ?probe=1（S1 __exp 暴露门=debug|probe·?embed=1 拿不到 __exp＝D39四红根因） ---------- */
+  function childViewportS1(vw, vh, fn) {
+    return new Promise(function (resolve) {
+      var ifr = document.createElement('iframe');
+      ifr.setAttribute('aria-hidden', 'true');
+      ifr.style.cssText = 'position:fixed;left:0;top:0;width:' + vw + 'px;height:' + vh + 'px;border:0;visibility:hidden;pointer-events:none;z-index:-1';
+      var done = false;
+      function finish(out) { if (done) return; done = true; try { ifr.parentNode.removeChild(ifr); } catch (e) {} resolve(out); }
+      ifr.onload = function () {
+        var t0 = Date.now();
+        (function wait() {
+          var w = ifr.contentWindow, x2 = w && w.__exp;
+          if (x2) { setTimeout(function () { try { finish(fn(w, x2)); } catch (e) { finish({ fatal: '异常: ' + (e && e.message) }); } }, 300); return; }
+          if (Date.now() - t0 > 30000) { finish({ fatal: 'iframe 内 __exp 未就绪' }); return; }   // D39：子页素材多（曲线/器材/sprite）→等待窗放宽至30s（headless 虚拟时间下 9s 不够）
+          setTimeout(wait, 100);
+        })();
+      };
+      ifr.src = location.pathname + '?probe=1';   // D41轮36项①：S1 __exp 暴露门＝?debug|probe=1（?embed=1 子页无 __exp＝D39 case23 四红根因）；子页自启电池由「仅顶层」闸防递归
+      document.body.appendChild(ifr);
+      setTimeout(function () { finish({ fatal: 'iframe 加载超时' }); }, 45000);
+    });
+  }
+  function zoneFitSampleS1(w, x2) {
+    var d = w.document;
+    var z = d.querySelector('.zone'), zr = z.getBoundingClientRect();
+    function buckets(list) {
+      var tops = {};
+      Array.prototype.forEach.call(list, function (g) {
+        var r = g.getBoundingClientRect();
+        if (!r.width && !r.height) return;
+        tops[Math.round((r.top - zr.top) / 30)] = 1;
+      });
+      return Object.keys(tops).length;
+    }
+    var rows = Math.max(buckets(z.children), buckets(z.querySelectorAll('.zgroup')));
+    var chk = d.querySelector('.chk-panel').getBoundingClientRect();
+    var cvR = d.getElementById('scene').getBoundingClientRect();
+    var co = (x2.L && x2.L.chartOuter) || { x: 0, y: 0, w: 0, h: 0 };
+    var chart = { left: cvR.left + co.x, top: cvR.top + co.y, right: cvR.left + co.x + co.w, bottom: cvR.top + co.y + co.h };
+    var hEl = d.getElementById('rng-h');
+    return {
+      rows: rows, h: z.offsetHeight, single: rows === 1 && z.offsetHeight <= 96,
+      noOver: z.scrollWidth <= z.clientWidth + 1, sw: z.scrollWidth, cw: z.clientWidth,
+      panelIn: chk.top >= -0.5 && chk.bottom <= w.innerHeight + 0.5 && chk.left >= -0.5 && chk.right <= w.innerWidth + 0.5,
+      panelFree: !(chk.left < chart.right && chart.left < chk.right && chk.top < chart.bottom && chart.top < chk.bottom),
+      chkTop: chk.top, chartBot: chart.bottom,
+      hx: hEl ? hEl.getBoundingClientRect().left : NaN
+    };
+  }
+  function caseZoneFitS1(x) {
+    var VPS = [[390, 844], [768, 1024], [1024, 768], [1280, 720]];
+    return VPS.reduce(function (chain, vp) {
+      return chain.then(function (acc) {
+        return childViewportS1(vp[0], vp[1], function (w, x2) {
+          var out = { st: [] };
+          var d = w.document;
+          function vis(id) { var e = d.getElementById(id); return !!e && e.getBoundingClientRect().width > 0; }
+          x2.reset(); x2.setHUi(150);
+          out.st.push({ name: '坡>0', s: zoneFitSampleS1(w, x2) });
+          /* D41轮36项①：按态可见集采样（坡>0态）——摩擦段/坡形段须可见·推力段设计隐；ctl＝1280档「梯队不收」全可见核 */
+          out.hi = {
+            grpMu: vis('grp-mu'), shape: vis('wrap-shape'), jsetHidden: !vis('wrap-jset') && !vis('rng-j'),
+            ctl: ['btn-slow', 'ro-mu-slope', 'ro-mu-flat', 'lbl-mu-s', 'lbl-mu-f', 'lbl-shape'].map(vis)
+          };
+          x2.setHUi(0);
+          out.st.push({ name: '坡=0', s: zoneFitSampleS1(w, x2) });
+          /* 按态可见集采样（坡=0态）——摩擦组(grp-mu/wrap-mu-*)D17设计隐藏为对（禁判FAIL）·推力段可见·坡形隐 */
+          out.lo = {
+            muHidden: !vis('grp-mu') && !vis('wrap-mu-s') && !vis('wrap-mu-f'),
+            jset: vis('wrap-jset') && vis('rng-j'), shapeHidden: !vis('sel-shape'),
+            ctl: ['btn-slow', 'ro-j'].map(vis)
+          };
+          var bf = d.getElementById('btn-full');
+          out.fullText = bf ? bf.textContent : '';
+          out.dx = Math.abs(out.st[0].s.hx - out.st[1].s.hx);
+          x2.setHUi(150); x2.reset();
+          return out;
+        }).then(function (r) {
+          var res;
+          if (r.fatal) {
+            res = { ok: false, detail: r.fatal };
+          } else {
+            var a = r.st.every(function (t) { return t.s.single; });
+            var b = r.st.every(function (t) { return t.s.noOver; });
+            var dd = r.st.every(function (t) { return t.s.panelIn && t.s.panelFree; });
+            /* D41轮36项①：坡高锚Δx＋按态可见集（全视口）＋S1全屏钮恒文字（⛶swap废除）＋1280桌面零退化（坡>0全控件·坡=0 btn-slow/ro-j） */
+            var visOk = r.hi.jsetHidden && r.lo.muHidden && r.lo.jset && r.lo.shapeHidden;
+            var fullOk = r.fullText === '全屏' || r.fullText === '退出全屏';
+            var deskOk = vp[0] !== 1280 || (r.hi.grpMu && r.hi.shape && r.hi.ctl.every(Boolean) && r.lo.ctl.every(Boolean) && r.fullText === '全屏');
+            var eOk = r.dx <= 1 && visOk && fullOk && deskOk;
+            res = {
+              ok: a && b && dd && eOk,
+              detail: r.st.map(function (t) {
+                return t.name + '[a rows=' + t.s.rows + '/h=' + t.s.h + ' b sw=' + t.s.sw + '/cw=' + t.s.cw
+                  + ' d in=' + t.s.panelIn + '/free=' + t.s.panelFree + '(chkTop=' + t.s.chkTop.toFixed(0) + '/曲线底=' + t.s.chartBot.toFixed(0) + ')]';
+              }).join(' ') + ' e Δx(rng-h两态)=' + r.dx.toFixed(2) + 'px(须≤1) 按态可见集[hi jset隐=' + r.hi.jsetHidden
+                + ' lo mu隐=' + r.lo.muHidden + '/jset=' + r.lo.jset + '/shape隐=' + r.lo.shapeHidden + ']=' + visOk
+                + ' btn-full="' + r.fullText + '"(须文字禁⛶)=' + fullOk
+                + (vp[0] === 1280 ? ' 1280零退化 hi.ctl=' + r.hi.ctl.join(',') + ' lo.ctl=' + r.lo.ctl.join(',') + '=' + deskOk : '')
+            };
+          }
+          res.id = 'zone-fit-' + vp[0];
+          res.name = 'D41 控制栏单行/无横溢/面板让位@' + vp[0] + '×' + vp[1] + '＋坡高锚Δx＋按态可见集' + (vp[0] === 1280 ? '＋桌面零退化' : '');
+          acc.push(res);
+          console.log('[PROBE_S1] ' + (res.ok ? 'PASS' : 'FAIL') + ' ' + res.id + '（' + res.name + '）— ' + res.detail);
+          return acc;
+        });
+      });
+    }, Promise.resolve([]));
+  }
+
+  /* ---------- case 24 D41轮36项②③：全屏失败显因 fs-toast（两页同口径·三断言）
+     (a) stub 标准API＝Promise.reject(TEST-DENY)→真实click btn-full→#fs-toast 可见且 textContent 含 TEST-DENY→恢复stub
+     (b) stub 标准API＝undefined＋webkitRequestFullscreen＝spy→click→spy调用1次且无toast（webkit兜底命中不误报）
+     (c) 读码双证：handler 含 catch 与 webkit 分支（requestFullscreen/webkitRequestFullscreen/webkitExitFullscreen/fullscreenerror） ---------- */
+  async function caseFsToastS1() {
+    var out = [];
+    function rec(id, name, ok, detail) {
+      out.push({ id: id, name: name, ok: !!ok, detail: detail || '' });
+      console.log('[PROBE_S1] ' + (ok ? 'PASS' : 'FAIL') + ' ' + id + '（' + name + '）— ' + (detail || ''));
+    }
+    var d = document, el = d.documentElement;
+    var btn = d.getElementById('btn-full'), toast = d.getElementById('fs-toast');
+    if (!btn || !toast) { rec('fs-toast', 'D41 全屏失败显因', false, 'btn-full=' + !!btn + ' #fs-toast=' + !!toast + '（元素缺失）'); return out; }
+    /* 可见判定＝.show 类（无头虚拟时间下 opacity 过渡不走帧·computed opacity 恒0＝环境伪影；.show→opacity 规则由(c)读码双证） */
+    function shown() { return toast.classList.contains('show'); }
+    function clearToast() { toast.classList.remove('show'); toast.textContent = ''; }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    /* (a) 标准API拒绝→toast显因 */
+    el.requestFullscreen = function () { return Promise.reject(new Error('TEST-DENY')); };
+    clearToast();
+    btn.click();
+    await wait(700);
+    var aOk = shown() && /TEST-DENY/.test(toast.textContent);
+    rec('fs-toast-deny', 'D41(a) requestFullscreen拒绝→toast可见＋显因TEST-DENY', aOk, 'shown=' + shown() + ' text="' + toast.textContent + '"');
+    delete el.requestFullscreen;                                   // 恢复原型标准API
+    /* (b) 无标准API→webkit兜底调用一次且无toast */
+    var calls = 0;
+    el.requestFullscreen = undefined;                              // own属性遮蔽原型＝「无标准API」现场（iOS Edge=WebKit）
+    el.webkitRequestFullscreen = function () { calls++; };
+    clearToast();
+    btn.click();
+    await wait(700);
+    var bOk = calls === 1 && !shown();
+    rec('fs-toast-webkit', 'D41(b) 无标准API→webkit兜底调用1次且无toast', bOk, 'calls=' + calls + '(须1) shown=' + shown() + '(须false)');
+    delete el.requestFullscreen; delete el.webkitRequestFullscreen;
+    clearToast();
+    /* (c) 读码双证：catch＋webkit分支＋fullscreenerror 监听＋toast CSS .show 规则＋textContent 写入（禁innerHTML） */
+    var src = '', htm = '';
+    try { src = await (await fetch('exp-motion-core.js')).text(); } catch (e) { src = ''; }
+    try { htm = await (await fetch('exp-motion.html')).text(); } catch (e) { htm = ''; }
+    var cOk = /p\.catch\(showFsToast\)/.test(src) && /q\.catch\(showFsToast\)/.test(src) &&
+      /webkitRequestFullscreen/.test(src) && /webkitExitFullscreen/.test(src) &&
+      /addEventListener\('fullscreenerror', showFsToast\)/.test(src) &&
+      /t\.textContent = '全屏不可用：'/.test(src) && !/fs-toast[^]*innerHTML/.test(src) &&
+      /#fs-toast\.show\{opacity/.test(htm) && /pointer-events:none/.test(htm);
+    rec('fs-toast-code', 'D41(c) 读码：handler含catch＋webkit分支＋fullscreenerror＋toastCSS', cOk,
+      'p.catch=' + /p\.catch\(showFsToast\)/.test(src) + ' q.catch=' + /q\.catch\(showFsToast\)/.test(src) +
+      ' webkitReq=' + /webkitRequestFullscreen/.test(src) + ' webkitExit=' + /webkitExitFullscreen/.test(src) +
+      ' fserror=' + /addEventListener\('fullscreenerror', showFsToast\)/.test(src) +
+      ' css.show=' + /#fs-toast\.show\{opacity/.test(htm));
+    return out;
+  }
+
   /* ---------- 电池 ---------- */
   window.PROBE_S1 = {
     viewports: [
@@ -598,7 +773,7 @@
       { id: 'grip-labels', name: '摩擦组标签持住μ扫掠（D21轮16#6→D24轮19R3：f＝mgsinθ不变±1%·fmax＝μmgcosθ线性±2%·实时静摩擦/滑动摩擦/最大静摩擦标签切换·reserve键清尽）', fn: caseGripLabels },
       { id: 'grip-prestart', name: '摩擦组pre-start待命态（D24轮19R3：初始--/barFrac0→start后持住数值≥0→reset回--）', fn: caseGripPreStart }
     ],
-    run: function () {
+    run: function (extraCases) {
       var x = window.__exp;
       var results = { at: new Date().toISOString(), viewport: { w: window.innerWidth, h: window.innerHeight }, cases: [] };
       if (!x) { console.error('[PROBE_S1] __exp 缺失：请以 ?probe=1 打开 exp-motion.html'); window.PROBE_RESULTS = results; return results; }
@@ -613,6 +788,7 @@
       });
       x.blockClear();
       x.reset();
+      (extraCases || []).forEach(function (c) { results.cases.push(c); });   // D39轮34项⑤：窄档四视口电池（异步 iframe·由 ?probe=1 路径先跑后并入）
       results.allOk = results.cases.every(function (r) { return r.ok; });
       console.log('[PROBE_S1] 总计 ' + (results.allOk ? '全绿' : '有红') + '：' + results.cases.filter(function (r) { return r.ok; }).length + '/' + results.cases.length);
       window.PROBE_RESULTS = results;
@@ -620,8 +796,18 @@
     }
   };
 
-  if (/[?&]probe=1/.test(location.search)) {
-    /* 等 core init＋sprite 帧稳定后自动跑（900ms>飞入600ms＋余量；run() 内另有 trans 强制清锁双保险） */
-    setTimeout(function () { window.PROBE_S1.run(); }, 900);
+  if (/[?&]probe=1/.test(location.search) && window.self === window.top) {
+    /* 等 core init＋sprite 帧稳定后自动跑（900ms>飞入600ms＋余量；run() 内另有 trans 强制清锁双保险）；
+       D39轮34项⑤：窄档四视口电池（子 iframe 异步）先跑→结果并入同一份 PROBE_RESULTS／同一条「总计」行；
+       D41轮36项①：子 iframe URL 已改 ?probe=1（过 __exp 暴露门）→此处加「仅顶层」闸防子页递归自启电池；case24 fs-toast（异步）随后同并入 */
+    setTimeout(function () {
+      caseZoneFitS1(window.__exp)
+        .catch(function (e) { return [{ id: 'zone-fit', name: 'D39 窄档四视口电池', ok: false, detail: '异常: ' + (e && e.message) }]; })
+        .then(function (extra) {
+          return caseFsToastS1().then(function (t) { return extra.concat(t); },
+            function (e) { return extra.concat([{ id: 'fs-toast', name: 'D41 全屏失败显因', ok: false, detail: '异常: ' + (e && e.message) }]); });
+        })
+        .then(function (extra) { window.PROBE_S1.run(extra); });
+    }, 900);
   }
 })();
