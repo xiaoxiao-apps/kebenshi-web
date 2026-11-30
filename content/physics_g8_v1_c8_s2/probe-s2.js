@@ -23,6 +23,7 @@
    D37 轮32：新增 case20 三箭组标签位置模式一次定死＋幕布揭示（对称2成人→len120）五断言（(a)up全程mode='in'无一帧'out' (b)clipLen单调不减且确增 (c)ramp完成帧finalCx=箭中心±0.5 (d)down锁存恒'in'+clipLen单调不增 (e)idle三箭全'out'）；__exp2.labelModes()现算钩子（无需drawOnce）；case1-19 零改。
    D38 轮33：case17 (d) 修订——增「cut后 fRed/fBlue 恒===cutSnap±0.01 且>0」（摩擦不归零·旧"f随T滚"废）·(a)(b)(c)(e)(f) 零改；
    新增 case21 剪断瞬间拍 cutSnap 五断言（(a)cut+0.05s fRed===snap±0.01且>0·T>0 (b)cut步进1.0s f恒定·T单调减至0 (c)T<f−1后 FO_SPECS 合力 dir===dirOut(红−1/蓝+1)·magN≈|T−f|/DISP±0.5 (d)cut中定格暂停0.3s f仍===snap（cut闸） (e)startOrRematch后 cutSnap===null·fRed回静态口径0N）；__exp2.cutSnap()钩子；case1-16/18/19/20 pin 零改。
+   D40 轮35：case16 改「闪的是箭不是字」双区门（Tpull-red 箭矩形掩文字区：箭体区 peak/trough>1000·文字区字形墨像素（离屏同参掩码 alpha≥250·字恒 alpha1）<50·xfade/fly pin 零改照过）＋新增 check（闪窗总拉/总摩 bodyAlpha 两 dips min<0.4·绿合力/窗外无 bodyAlpha·闪阶段 drawBlockArrow 钩子计数=0·交叉淡化段=4 影保留）；case17-22 pin 零改。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -724,20 +725,29 @@
   }
   function r0step(x, sec) { for (var i = 0, n = Math.max(1, Math.round(sec / STEP)); i < n; i++) x.step(sec / n); }
 
-  /* ---------- case 16 D34轮29＋D35轮30项①：闪烁像素可见（合并影子绘制序·drawMergeFlash 在 ForceOverlay.draw 之后·影叠真箭之上）＋飞行0.6s→1.2s放慢pin重算。
-     pin mergeP 逐帧 drawOnce 取 canvas 全屏 getImageData：peak=0.75(flash ft=0.25 |sin|峰) vs trough=0.8333(ft=0.5 谷) 差异像素>1000；
-     xfade=0.62(fly末0.15s交叉淡化窗内影淡入) vs trough >1000；fly=0.33(飞行中段·错峰) vs trough >1000（MERGE_FLY=0.6667/MERGE_FLASH_END=1.0） ---------- */
+  /* ---------- case 16 D34轮29＋D35轮30项①＋D40轮35项①②：闪烁像素可见——D40 口径改「闪的是箭不是字」双区门：
+     闪窗真箭箭体自身 bodyAlpha 两脉冲（syncOverlay 单源）·闪阶段同色影子已删（字闪根因）。
+     pin mergeP 逐帧 drawOnce 取 canvas 全屏 getImageData：取 Tpull-red 箭矩形（point+blockLen+HW/2±2·DPR 换算），
+     掩掉文字区（文字矩形＝spec.label measureText宽×12px高·居中嵌字位 labelFinalC 单源推算）→
+     箭体区 peak(0.75·bodyAlpha=0.25) vs trough(0.8333·bodyAlpha≈1) 差异像素>1000（验箭闪）；
+     文字区字形墨像素（离屏同参 fillText alpha≥250 掩码·字恒 alpha1 不透明）差异<50（验字不闪）；
+     xfade=0.62(交叉淡化影保留零改)/fly=0.33(飞行中段·错峰) vs trough 全屏差 >1000 照旧（MERGE_FLY=0.6667/FLASH_END=1.0）。
+     新增断言：闪窗 FO_SPECS 总拉/总摩 bodyAlpha 采样两 dips（min<0.4 恰两次）·绿合力 spec 无 bodyAlpha·窗外无 bodyAlpha；
+     闪阶段 drawBlockArrow 调用计数=0（钩子包裹实调）·交叉淡化段=4（2队×2箭·影保留双证） ---------- */
   function caseFlashPixels(x) {
     x.reset();
-    x.setMu('red', 1.0); x.setMu('blue', 0.3);
-    x.addPerson('red', 'adult'); x.addPerson('red', 'child');
-    x.addPerson('blue', 'child'); x.addPerson('blue', 'child');
+    /* D40：构型改对称2成人（case20 同款·T=240→len=blockLen 满值120 cap）——总拉箭标签恒 'in' 嵌杆内居中，
+       文字矩形＝tw×12 居中嵌字位（labelFinalC）单源推算才成立（旧不对称构型 T≈112·len=56<tw+12→'out' 前挂·推算位错位）；xfade/fly pin 零改照过 */
+    x.setMu('red', 0.8); x.setMu('blue', 0.8);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'adult');
+    x.addPerson('blue', 'adult'); x.addPerson('blue', 'adult');
     x.start();
-    for (var i = 0; i < 40 && Math.abs(x.S.v) < 3; i++) x.step(0.1);   // 行军中
+    for (var i = 0; i < 40 && Math.abs(x.S.v) < 3; i++) x.step(0.1);   // 对称队相持·跑满4s（ramp 0.8s 完成后 T=240 恒定）
     x.setChk('net', true);
     x.freeze();                                        // paused+frozen·mergeP=0
     var cv = document.getElementById('scene');
     var g2 = cv.getContext('2d');
+    var DPR = cv.width / x.W;                          // resize 口径 cv.width=round(W×DPR)
     function grab(k) {
       x.S.mergeP = k;                                  // pin（暂停帧无advance推进·drawOnce直读S.mergeP）
       x.drawOnce();
@@ -750,15 +760,94 @@
       }
       return n;
     }
-    var trough = grab(0.8333);                         // D35：谷（flash ft=0.5·alpha≈0 纯真箭原貌）
-    var dPeak = diffCount(grab(0.75), trough);         // D35：|sin|峰（flash ft=0.25·影半透叠深）
-    var dXfade = diffCount(grab(0.62), trough);        // D35：交叉淡化影淡入（fly末0.15s窗内·fade≈0.44）
-    var dFly = diffCount(grab(0.33), trough);          // D35：飞行中途（细箭在分散位·错峰飞行）
+    var trough = grab(0.8333);                         // 谷（flash ft=0.5·bodyAlpha≈1 真箭原貌）
+    var sp = x.foSpecs()['Tpull-red'];                 // trough 帧在册 spec（point/dir/magN/maxLen/label/labelFinalC 单源）
+    var peak = grab(0.75);                             // |sin|峰（flash ft=0.25·bodyAlpha=0.25 箭体最浅）
+    var dXfade = diffCount(grab(0.62), trough);        // 交叉淡化影淡入（fly末0.15s窗内·fade≈0.44·D40保留零改）
+    var dFly = diffCount(grab(0.33), trough);          // 飞行中途（细箭在分散位·错峰飞行）
+    /* ----- D40双区门：Tpull-red 箭矩形（箭体区/文字区）peak vs trough ----- */
+    var FO = window.ForceOverlay;
+    var len = FO.blockLen(sp.magN, sp.maxLen);
+    var ux = sp.dir.x / (Math.hypot(sp.dir.x, sp.dir.y) || 1);
+    var ax0 = Math.min(sp.point.x, sp.point.x + ux * len), ax1 = Math.max(sp.point.x, sp.point.x + ux * len);
+    var rect = {                                        // 箭矩形（HW/2=11＋2 边距·DPR 设备像素·clamp 画布内）
+      x0: Math.max(0, Math.floor((ax0 - 4) * DPR)), x1: Math.min(cv.width, Math.ceil((ax1 + 4) * DPR)),
+      y0: Math.max(0, Math.floor((sp.point.y - 13) * DPR)), y1: Math.min(cv.height, Math.ceil((sp.point.y + 13) * DPR))
+    };
+    g2.save(); g2.font = '700 12px "PingFang SC","Microsoft YaHei",sans-serif';   // 与 force-overlay.labelBlock 嵌字同款（core BLOCK_LABEL_FONT 同串）
+    var tw = g2.measureText(sp.label).width;
+    g2.restore();
+    var fc = sp.labelFinalC;
+    var hole = {                                        // 文字矩形＝tw×12 居中嵌字位（labelFinalC 单源·DPR 设备像素）
+      x0: Math.floor((fc.x - tw / 2) * DPR), x1: Math.ceil((fc.x + tw / 2) * DPR),
+      y0: Math.floor((fc.y - 6) * DPR), y1: Math.ceil((fc.y + 6) * DPR)
+    };
+    var off = document.createElement('canvas');         // 字形墨掩码：离屏同参（同DPR变换/同font/同finalC居中）fillText→alpha≥250＝墨身像素
+    off.width = cv.width; off.height = cv.height;
+    var oc = off.getContext('2d');
+    oc.setTransform(DPR, 0, 0, DPR, 0, 0);
+    oc.font = '700 12px "PingFang SC","Microsoft YaHei",sans-serif';
+    oc.textAlign = 'center'; oc.textBaseline = 'middle';
+    oc.fillStyle = '#000000';
+    oc.fillText(sp.label, fc.x, fc.y);
+    var ink = oc.getImageData(0, 0, off.width, off.height).data;
+    var dBody = 0, dTextInk = 0, inkN = 0;
+    for (var yy = rect.y0; yy < rect.y1; yy++) {
+      for (var xx = rect.x0; xx < rect.x1; xx++) {
+        var p = (yy * cv.width + xx) * 4;
+        var inHole = xx >= hole.x0 && xx < hole.x1 && yy >= hole.y0 && yy < hole.y1;
+        var isInk = inHole && ink[p + 3] >= 250;
+        if (isInk) inkN++;                             // 掩码覆盖数（与diff无关·防离屏空绘假过）
+        var isDiff = Math.abs(peak[p] - trough[p]) > 2 || Math.abs(peak[p + 1] - trough[p + 1]) > 2 || Math.abs(peak[p + 2] - trough[p + 2]) > 2;
+        if (!isDiff) continue;
+        if (!inHole) dBody++;
+        else if (isInk) dTextInk++;
+      }
+    }
+    /* ----- D40新增断言：bodyAlpha 两 dips＋绿合力/窗外无 bodyAlpha＋闪阶段 drawBlockArrow=0（钩子）·交叉淡化段=4（影保留） ----- */
+    var ids = ['Tpull-red', 'Tfric-red', 'Tpull-blue', 'Tfric-blue'];
+    var series = {}; ids.forEach(function (id) { series[id] = []; });
+    var netHasBody = false, NS = 60, kFlyBody = null;
+    for (var si = 0; si <= NS; si++) {
+      var kk = (1.2 + 0.6 * si / NS) / 1.8;             // 闪窗 [MERGE_FLY,MERGE_FLASH_END] 等分采样
+      x.S.mergeP = kk; x.drawOnce();
+      var sps = x.foSpecs();
+      ids.forEach(function (id) { series[id].push(sps[id] ? sps[id].bodyAlpha : null); });
+      if (sps['net-red'] && typeof sps['net-red'].bodyAlpha === 'number') netHasBody = true;
+      if (sps['net-blue'] && typeof sps['net-blue'].bodyAlpha === 'number') netHasBody = true;
+    }
+    x.S.mergeP = 0.33; x.drawOnce();                    // 窗外（飞行段）：bodyAlpha 不设
+    var spFly = x.foSpecs()['Tpull-red'];
+    kFlyBody = spFly ? spFly.bodyAlpha : null;
+    var dipsOk = true, dipInfo = [];
+    ids.forEach(function (id) {
+      var v = series[id], mn = 1, dips = 0;
+      for (var j = 0; j < v.length; j++) {
+        if (typeof v[j] !== 'number') { dipsOk = false; continue; }
+        if (v[j] < mn) mn = v[j];
+        if (j > 0 && j < v.length - 1 && v[j] < 0.4 && v[j] <= v[j - 1] && v[j] <= v[j + 1]) dips++;
+      }
+      if (!(mn < 0.4 && dips === 2)) dipsOk = false;
+      dipInfo.push(id + '(min=' + mn.toFixed(3) + '/dips=' + dips + ')');
+    });
+    var orig = FO.drawBlockArrow, callsFlash = 0, callsXfade = 0;
+    FO.drawBlockArrow = function () { callsFlash++; return orig.apply(this, arguments); };
+    x.S.mergeP = 0.75; x.drawOnce();                    // 闪阶段：影子已删→计数=0
+    x.S.mergeP = 0.9167; x.drawOnce();
+    FO.drawBlockArrow = function () { callsXfade++; return orig.apply(this, arguments); };
+    x.S.mergeP = 0.62; x.drawOnce();                    // 交叉淡化段：影保留→2队×2箭=4
+    FO.drawBlockArrow = orig;
     x.S.mergeP = 0;                                    // 清 pin
     x.freeze();                                        // 解冻复位
-    check('D35闪烁像素可见（飞行1.2s放慢·影叠真箭之上：peak/trough=' + dPeak + '·xfade=' + dXfade + '·fly=' + dFly + ' 均>1000）',
-      dPeak > 1000 && dXfade > 1000 && dFly > 1000,
-      'peak_vs_trough=' + dPeak + ' xfade_vs_trough=' + dXfade + ' fly_vs_trough=' + dFly);
+    var okZones = dBody > 1000 && dTextInk < 50 && dXfade > 1000 && dFly > 1000 && inkN > 100;
+    check('D40闪的是箭不是字·双区像素门（Tpull-red箭矩形掩文字区：箭体区 peak/trough=' + dBody + '>1000·文字区字形墨=' + dTextInk + '<50(墨像素' + inkN + ')·xfade=' + dXfade + '·fly=' + dFly + ' 均>1000）',
+      okZones,
+      'body_vs_trough=' + dBody + ' textInk_vs_trough=' + dTextInk + ' inkPx=' + inkN + ' xfade_vs_trough=' + dXfade + ' fly_vs_trough=' + dFly
+      + ' rect=[' + rect.x0 + ',' + rect.y0 + ',' + rect.x1 + ',' + rect.y1 + '] hole=[' + hole.x0 + ',' + hole.y0 + ',' + hole.x1 + ',' + hole.y1 + '] len=' + len.toFixed(1) + ' labelMode=' + sp.labelMode + ' DPR=' + DPR);
+    var okBody = dipsOk && !netHasBody && typeof kFlyBody !== 'number' && callsFlash === 0 && callsXfade === 4;
+    check('D40 bodyAlpha两脉冲单源（闪窗总拉/总摩 min<0.4恰两dips·绿合力无bodyAlpha·窗外无bodyAlpha·闪阶段drawBlockArrow=0·交叉淡化段=4影保留）',
+      okBody,
+      dipInfo.join(' ') + ' netHasBody=' + netHasBody + ' flyBodyAlpha=' + kFlyBody + ' flashCalls=' + callsFlash + ' xfadeCalls=' + callsXfade);
     x.setChk('net', false);
     x.reset();
   }
@@ -1100,6 +1189,98 @@
     x.reset();
   }
 
+  /* ---------- case 22 D39轮34项①②：控制栏单行硬规则＋fitZone梯队＋图层让位（四视口 390/768/1024/1280）
+     承载＝子 iframe 真视口（页内媒体档按 iframe 视口宽生效·与真机同口径；withCanvasWidth 只改 canvas 宽不改媒体档→此处不复用）：
+     (a) zone 单行＝子元素 rect.top 30px 分桶唯一 且 offsetHeight≤96
+     (b) 无横溢 zone.scrollWidth ≤ clientWidth+1
+     (c) 窝卡两 rect 底缘 ≤ zone.getBoundingClientRect().top − 4（canvas 坐标＋canvas rect.top 换页坐标）
+     (d) chk-panel 在视口内 且与 #netline rect 零交
+     (e) 1280 档 btn-full 文字='全屏'（非⛶）且两μ读数盒可见＝桌面零退化
+     idle 与 run（剪绳钮显·蔡总截图两行现场）两态各核一遍 ---------- */
+  function childViewport(vw, vh, fn) {
+    return new Promise(function (resolve) {
+      var ifr = document.createElement('iframe');
+      ifr.setAttribute('aria-hidden', 'true');
+      ifr.style.cssText = 'position:fixed;left:0;top:0;width:' + vw + 'px;height:' + vh + 'px;border:0;visibility:hidden;pointer-events:none;z-index:-1';
+      var done = false;
+      function finish(out) { if (done) return; done = true; try { ifr.parentNode.removeChild(ifr); } catch (e) {} resolve(out); }
+      ifr.onload = function () {
+        var t0 = Date.now();
+        (function wait() {
+          var w = ifr.contentWindow, x2 = w && w.__exp2;
+          if (x2) { setTimeout(function () { try { finish(fn(w, x2)); } catch (e) { finish({ fatal: '异常: ' + (e && e.message) }); } }, 300); return; }
+          if (Date.now() - t0 > 30000) { finish({ fatal: 'iframe 内 __exp2 未就绪' }); return; }
+          setTimeout(wait, 100);
+        })();
+      };
+      ifr.src = location.pathname + '?embed=1';
+      document.body.appendChild(ifr);
+      setTimeout(function () { finish({ fatal: 'iframe 加载超时' }); }, 45000);
+    });
+  }
+  function zoneFitSample(w, x2) {
+    var d = w.document;
+    var z = d.querySelector('.zone'), zr = z.getBoundingClientRect();
+    var tops = {};
+    Array.prototype.forEach.call(z.children, function (g) {
+      var r = g.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      tops[Math.round((r.top - zr.top) / 30)] = 1;
+    });
+    var cvTop = d.getElementById('scene').getBoundingClientRect().top;
+    var poolBot = ['poolRed', 'poolBlue'].map(function (k) { var p = x2.L[k]; return p ? cvTop + p.y + p.h : NaN; });
+    var chk = d.querySelector('.chk-panel').getBoundingClientRect();
+    var nl = d.getElementById('netline').getBoundingClientRect();
+    return {
+      rows: Object.keys(tops).length, h: z.offsetHeight,
+      single: Object.keys(tops).length === 1 && z.offsetHeight <= 96,
+      noOver: z.scrollWidth <= z.clientWidth + 1, sw: z.scrollWidth, cw: z.clientWidth,
+      poolOk: poolBot.every(function (b) { return b <= zr.top - 4; }), poolBot: poolBot, zoneTop: zr.top,
+      panelIn: chk.top >= -0.5 && chk.bottom <= w.innerHeight + 0.5 && chk.left >= -0.5 && chk.right <= w.innerWidth + 0.5,
+      panelFree: !(chk.left < nl.right && nl.left < chk.right && chk.top < nl.bottom && nl.top < chk.bottom),
+      rectTxt: 'chk[' + [chk.left, chk.top, chk.right, chk.bottom].map(Math.round).join(',') + ']/nl[' + [nl.left, nl.top, nl.right, nl.bottom].map(Math.round).join(',') + ']',
+      chk: chk, nl: nl
+    };
+  }
+  async function caseZoneFit(x) {
+    var VPS = [[390, 844], [768, 1024], [1024, 768], [1280, 720]];
+    for (var i = 0; i < VPS.length; i++) {
+      var vw = VPS[i][0], vh = VPS[i][1];
+      var r = await childViewport(vw, vh, function (w, x2) {
+        var out = { st: [] };
+        x2.reset();
+        out.st.push({ name: 'idle', s: zoneFitSample(w, x2) });
+        x2.setMu('red', 1.2); x2.setMu('blue', 1.2);            // worst-case：满μ长文案＋剪绳钮出现
+        x2.addPerson('red', 'adult'); x2.addPerson('red', 'child');
+        x2.addPerson('blue', 'adult'); x2.addPerson('blue', 'child');
+        x2.start(); x2.step(1.0);
+        out.st.push({ name: 'run', s: zoneFitSample(w, x2) });
+        var bf = w.document.getElementById('btn-full');
+        out.fullText = bf ? bf.textContent : '';
+        out.fullIcon = !!x2.S.fullIcon;
+        out.roVis = ['ro-mu-red', 'ro-mu-blue'].map(function (id) {
+          var e = w.document.getElementById(id); return !!e && e.getBoundingClientRect().width > 0;
+        });
+        out.lblVis = (function () { var n = 0; Array.prototype.forEach.call(w.document.querySelectorAll('.zone .zlabel'), function (e) { if (e.getBoundingClientRect().width > 0) n++; }); return n; })();
+        x2.reset();
+        return out;
+      });
+      if (r.fatal) { check('D39 case22 控制栏单行/让位@' + vw, false, r.fatal); continue; }
+      var a = r.st.every(function (t) { return t.s.single; });
+      var b = r.st.every(function (t) { return t.s.noOver; });
+      var c = r.st.every(function (t) { return t.s.poolOk; });
+      var dd = r.st.every(function (t) { return t.s.panelIn && t.s.panelFree; });
+      var eOk = vw !== 1280 || (r.fullText === '全屏' && r.fullIcon === false && r.roVis[0] && r.roVis[1] && r.lblVis >= 4);
+      check('D39 case22 控制栏单行/无横溢/窝卡让位/面板零交@' + vw + '×' + vh + (vw === 1280 ? '＋桌面零退化' : ''),
+        a && b && c && dd && eOk,
+        r.st.map(function (t) {
+          return t.name + '[a rows=' + t.s.rows + '/h=' + t.s.h + ' b sw=' + t.s.sw + '/cw=' + t.s.cw
+            + ' c 窝卡底=' + t.s.poolBot.map(function (v) { return v.toFixed(0); }).join(',') + '/zone顶=' + t.s.zoneTop.toFixed(0)
+            + ' d in=' + t.s.panelIn + '/free=' + t.s.panelFree + ' ' + t.s.rectTxt + ']';
+        }).join(' ') + ' e(仅1280核)=' + eOk + '(btn-full="' + r.fullText + '" icon=' + r.fullIcon + ' 读数盒=' + r.roVis.join(',') + ' 组标签可见=' + r.lblVis + ')');
+    }
+  }
+
   async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -1125,6 +1306,7 @@
     caseCardZone(x);                // D36轮31项③：动力卡内挪＋窝卡让位（双视口1280/1024）
     caseLabelCurtain(x);            // D37轮32项①②：三箭组标签位置模式一次定死＋幕布揭示（up恒in/clipLen单调/终态居中/down锁存/idle out）
     caseCutFrictionFreeze(x);       // D38轮33项①：剪断瞬间拍 cutSnap 冻摩擦滚拉力（f恒冻>0/T单调减/合力自动翻dirOut/定格闸/软重置清null）
+    await caseZoneFit(x);           // D39轮34项①②：控制栏单行硬规则＋fitZone梯队＋窝卡让位（四视口子iframe真媒体档·idle/run两态）
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;

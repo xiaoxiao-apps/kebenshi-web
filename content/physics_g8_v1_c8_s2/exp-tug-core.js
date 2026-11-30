@@ -51,6 +51,9 @@
  *   合力自动派生零新码——triDescs 既有 netMag=|T−f|／netDirX=(T>=f?−dirOut:dirOut)：T 滚过 f 时合力自动翻向 dirOut（朝本队外＝与后仰/后退同向自洽）·T==f 瞬间0N短桩照旧；
  *   每人横向摩擦分摊箭读 S.fRed/fBlue→自动冻、拉力分摊读 S.T→自动滚；driveCard 读冻值＝剪断瞬间摩擦（语义正确）；startRace/resetAll 清 cutSnap；__exp2.cutSnap() 钩子；
  *   netline cut文案/s2-e6/e7/e8/2s药丸/后仰/retL/retR/leanT/标签锁存幕布/细箭 全零改；内容零改（win/draw endSnap/绳飞物理/判胜8秒/分摊Σ=T/f/面板/语音全冻结）。
+ * D40轮35（蔡总11-30 09:34「闪的是字不是箭」＋09:45「A」＝bodyAlpha方案）：①闪窗（S.frozen且mergeP∈[MERGE_FLY,MERGE_FLASH_END)）三箭组总拉/总摩 spec.bodyAlpha＝1−0.75|sin(ft·2π)|（ft同闪阶段口径·两脉冲dips·箭体对天空明暗闪两下）——
+ *   force-overlay drawOne 块分支 globalAlpha 只包箭体（浅填+深边+基点圆）·labelBlock 包外恒不透明；绿合力/窗外 spec 不设（恒1）；
+ *   drawMergeFlash 闪阶段两支同色影子 drawBlockArrow 删除（同色叠画真箭＝字闪根因）·交叉淡化段（k<MERGE_FLY 末0.15s）影子保留零改；几何/长度/blockLen/时序/mergeAnimActive临时靶窗 全零改。
  * 器材库冻结：person_adult/person_child_c8/rope_marker/stop_block/ForceOverlay/ConfettiBurst 全走 PROPS/共享件调用，禁私画器材。
  * UI：全 ui.css token＋c7 DOM 基线；控制栏单行（剪绳/合成冻结仅开赛后出现）；标题禁章节号；
  *   实心地面（土黄实心体＋草绿薄带·蔡总12:03禁一条线）；顶中纯文本合力行只在变化时写 DOM（PhET 笔记#10）。
@@ -110,9 +113,57 @@
     L.cx = Math.round(W / 2);
     L.winThresh = Math.round(W * 0.14);                      // 红丝带结过阈值判胜
     var pw = clamp(Math.round(W * 0.17), 140, 260), ph = Math.round(L.adultH * 0.56) + 22;
-    L.poolRed = { x: 12, y: uH - ph - 8, w: pw, h: ph };
-    L.poolBlue = { x: W - 12 - pw, y: uH - ph - 8, w: pw, h: ph };
+    /* D39轮34项②：窝卡（poolRed/poolBlue）y/高按控制栏占地单源钳制——trayBand() 唯一出口（治「栏压窝卡」） */
+    var tb = trayBand(ph);
+    L.poolRed = { x: 12, y: tb.y, w: pw, h: tb.h };
+    L.poolBlue = { x: W - 12 - pw, y: tb.y, w: pw, h: tb.h };
     L.poolScale = 0.5;                                       // 池内 idle 人物倍率
+  }
+  /* D39轮34项②：控制栏占地单源→图层让位——zone 顶缘（canvas 坐标）＝H−10−zoneH（.zone bottom:10px·zoneH＝zone.offsetHeight 单源·fitZone 后重测）；
+     窝卡/动力卡底缘上限＝zone 顶−6px；带内上限＝groundY+4（不越地面线）；需要高超出带高则整卡压高（y＝底缘−h）·禁第二套底缘算法 */
+  function trayBand(needH) {
+    var zoneTop = H - 10 - (L.zoneH || 0);
+    var bot = Math.min(H - 8, zoneTop - 6);
+    var top = Math.max(0, (L.groundY || 0) + 4);
+    var h = Math.max(24, Math.min(needH || 0, bot - top));
+    return { top: top, bottom: bot, y: bot - h, h: h };
+  }
+
+  /* ===== D39轮34项①：控制栏单行 fitZone 梯队（S1 同口径页内独立实现·禁引 S1 文件）——
+     判据 rows>1 || offsetHeight>96 || scrollWidth 溢出；FIT2 三阶段＝zone内全部组标签 → 两个μ读数盒 → 全屏钮文字换图标；
+     每阶段后重判；调用点 init/resize/syncRunButtons/startRace/resetAll（幂等：先全复原再逐阶收）；收完立刻 layout() 重量 zoneH（项②单源） ===== */
+  var FIT2 = [['zlabels'], ['ro-mu-red', 'ro-mu-blue'], ['fullicon']];
+  function zoneRows() {
+    var z = document.querySelector('.zone'); if (!z) return 1;
+    var zt = z.getBoundingClientRect().top, tops = {};
+    Array.prototype.forEach.call(z.children, function (g) {
+      var r = g.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;             // display:none 收起件不入行分桶（防虚增 rows 误触发梯队）
+      tops[Math.round((r.top - zt) / 30)] = 1;                 // 30px 分桶＝align-items:center 下等高件的亚像素差归一
+    });
+    return Math.max(1, Object.keys(tops).length);
+  }
+  function zoneOverflow() {
+    var z = document.querySelector('.zone'); if (!z) return false;
+    return z.scrollWidth > z.clientWidth + 1;                  // nowrap 下内容超容器即溢出（含收缩链到底后的残余溢出）
+  }
+  function fitApply(stage, hide) {
+    stage.forEach(function (tok) {
+      if (tok === 'zlabels') {
+        var z = document.querySelector('.zone'); if (!z) return;
+        Array.prototype.forEach.call(z.querySelectorAll('.zlabel'), function (el) { el.style.display = hide ? 'none' : ''; });
+      } else if (tok === 'fullicon') {
+        setFullIcon(hide);                                     // 文字⇄'⛶'（title 保留·S.fullIcon 态幂等）
+      } else {
+        var el = document.getElementById(tok); if (el) el.style.display = hide ? 'none' : '';
+      }
+    });
+  }
+  function fitZone() {
+    var z = document.querySelector('.zone'); if (!z) return;
+    FIT2.forEach(function (st) { fitApply(st, false); });      // 先全复原（幂等·宽档零退化）
+    for (var s = 0; s < FIT2.length && (zoneRows() > 1 || z.offsetHeight > 96 || zoneOverflow()); s++) fitApply(FIT2[s], true);
+    layout();                                                  // 项②：zoneH＝zone.offsetHeight 收梯队后重测（单源）
   }
 
   /* ===== 状态 ===== */
@@ -139,6 +190,7 @@
     cutSnap: null,                     // D38轮33项①：剪断瞬间摩擦冻结快照 {T,fRed,fBlue}（cut分支头部懒拍唯一写点·f冻在剪前真实态/T随down坡道滚减·startRace/resetAll清）
     cut: { on: false, t: 0, leanT: 0, remPulsed: false, retL: 0, retR: 0, vL: 0, vR: 0 },   // D33轮28项②：t剪断累计/leanT后仰动画相位/remPulsed s2-e8上升沿闸
     frozen: false, paused: false, mergeP: 0, mergeFired: false,   // D31轮26项⑤：paused＝全画面暂停（定格钮·run中frozen镜像paused）
+    fullIcon: false,                    // D39轮34项①：fitZone 阶段3＝全屏钮文字⇄'⛶' 锁存态（syncFullBtn 据此让位·幂等）
     slow: false, diagram: false, narr: true, muted: false,
     layers: { l1: false },   // D30轮25：l2绳两端拉力/l3全队合力层随面板行删；l1＝横向力（每人拉力＋摩擦·分摊）
     chk: { net: false, mass: false, drive: false, grav: false }, // D30轮25：新增chk-grav重力独立层（显示组）；net＝三箭组门
@@ -423,7 +475,9 @@
     var cardW = Math.min(textW, zoneW);
     var scale = textW > 0 ? cardW / textW : 1;
     var x = clamp(W * (tm === 'red' ? 0.30 : 0.70), lo + cardW / 2, hi - cardW / 2);
-    return { x: x, y: L.groundY + (H - L.groundY) * 0.30, w: cardW, scale: scale, txt: txt, textW: textW, zoneW: zoneW, lo: lo, hi: hi };
+    /* D39轮34项②：动力卡 y 同钳（图层带内且卡底缘 ≤ zone顶−6·trayBand 单源·桌面档原式即满足→零位移） */
+    var y = Math.min(L.groundY + (H - L.groundY) * 0.30, trayBand(0).bottom - 8);
+    return { x: x, y: y, w: cardW, scale: scale, txt: txt, textW: textW, zoneW: zoneW, lo: lo, hi: hi };
   }
   function driveCardPos(team) { return cardGeom(team); }   // D36项③：x/w/scale 单源改调 cardGeom（旧 teamFixedX 固定x废）
   var lastUserT = 0;
@@ -710,8 +764,8 @@
   }
   /* D34轮29：drawFreezeMerge 拆两段修绘制序——合并影子原画在不透明真箭之下（ForceOverlay.draw 之前），闪烁段峰谷像素差=0肉眼零效果。
      drawMergeFly()＝每人细箭飞行＋交叉淡化细箭淡出（调用位不变·真箭之下无碍：末段细箭入真箭区被盖时块状影已在顶上接管）；
-     drawMergeFlash()＝交叉淡化块状影淡入＋阶段2闪烁两下（调用位移到 ForceOverlay.draw 之后·影叠真箭之上→峰=影半透叠深、谷=真箭原貌）。
-     几何/参数/时序零改；fade=1 瞬间影（无字）盖真箭嵌字属预期（≤0.15s窗尾一瞬），闪烁段 alpha 自0起字复现。 */
+     drawMergeFlash()＝交叉淡化块状影淡入（D40轮35项①：闪阶段同色影叠真箭＝字闪根因→影子删除·闪烁改真箭箭体自身 bodyAlpha 两脉冲·字恒不透明·见 syncOverlay）。
+     几何/参数/时序零改；fade=1 瞬间影（无字）盖真箭嵌字属预期（≤0.15s窗尾一瞬）。 */
   function drawMergeFly() {
     if (!mergeAnimActive() || !window.ForceOverlay) return;
     var k = S.mergeP;
@@ -747,27 +801,22 @@
     ctx.restore();
   }
   function drawMergeFlash() {
+    /* D40轮35项①字闪根因＝闪阶段同色影子叠画真箭（影alpha连带嵌字双影忽明忽暗）——闪阶段影子删除，闪烁改由真箭箭体自身 bodyAlpha 承担（syncOverlay 单源·globalAlpha 只包箭体·字恒不透明）；
+       本函数仅存交叉淡化段（k<MERGE_FLY 末0.15s）块状影淡入·零改；绿合力箭不闪（零改） */
     if (!mergeAnimActive() || !window.ForceOverlay) return;
-    var FO = window.ForceOverlay;
     var k = S.mergeP;
+    if (k >= MERGE_FLY) return;                              // 闪阶段无影子（闪归真箭 bodyAlpha）
+    var FO = window.ForceOverlay;
     ['red', 'blue'].forEach(function (tm) {
       var rp = ropePeople(tm); if (!rp.length) return;
       var dirOut = tm === 'red' ? -1 : 1;                 // 本队外指（摩擦向）；指向绳结＝-dirOut（拉力向）
       var f = tm === 'red' ? S.fRed : S.fBlue;
       var bx = mergeTargetX(tm), by = mergeTargetY();      // D35项②：块状影落点＝三箭组总箭位固定x（与drawMergeFly/syncOverlay同值）
-      if (k < MERGE_FLY) {
-        /* 阶段1末段0.15s交叉淡化：靶位块状箭影子淡入（与真箭同参·无字·叠真箭之上） */
-        var fade = k >= MERGE_FLY - MERGE_XFADE ? clamp((k - (MERGE_FLY - MERGE_XFADE)) / MERGE_XFADE, 0, 1) : 0;
-        if (fade > 0) {
-          FO.drawBlockArrow(ctx, bx, by, -dirOut, 0, FO.blockLen(S.T / DISP, 120), COL.pullH, { alpha: fade });
-          FO.drawBlockArrow(ctx, bx, by, dirOut, 0, FO.blockLen(f / DISP, 120), COL.fricH, { alpha: fade });
-        }
-      } else {
-        /* 阶段2：块状箭影子与现总箭严丝合缝重叠闪两下（0.6s·|sin|两脉冲·不画字避免与真箭嵌字叠双影）即消；绿合力箭不闪（零改） */
-        var ft = (k - MERGE_FLY) / (MERGE_FLASH_END - MERGE_FLY);
-        var alpha = Math.abs(Math.sin(ft * Math.PI * 2)) * 0.85;
-        FO.drawBlockArrow(ctx, bx, by, -dirOut, 0, FO.blockLen(S.T / DISP, 120), COL.pullH, { alpha: alpha });   // 总拉力影（橙·指绳结）
-        FO.drawBlockArrow(ctx, bx, by, dirOut, 0, FO.blockLen(f / DISP, 120), COL.fricH, { alpha: alpha });      // 总摩擦影（红·外指）
+      /* 阶段1末段0.15s交叉淡化：靶位块状箭影子淡入（与真箭同参·无字·叠真箭之上） */
+      var fade = k >= MERGE_FLY - MERGE_XFADE ? clamp((k - (MERGE_FLY - MERGE_XFADE)) / MERGE_XFADE, 0, 1) : 0;
+      if (fade > 0) {
+        FO.drawBlockArrow(ctx, bx, by, -dirOut, 0, FO.blockLen(S.T / DISP, 120), COL.pullH, { alpha: fade });
+        FO.drawBlockArrow(ctx, bx, by, dirOut, 0, FO.blockLen(f / DISP, 120), COL.fricH, { alpha: fade });
       }
     });
   }
@@ -851,6 +900,11 @@
     /* 合力 chk-net＝每队PhET三箭组（D30轮25项④·D31轮26项①降高）：总拉力/总摩擦共线反向一对（同源）＋合力绿偏置上方24px·块状箭·勾了即见（T=0/f=0短桩0N）
        D32轮27项②：合力未勾时定格合并动画期间临时显三箭组当合并靶（mergeAnimActive·FO_IDS临时增删·播完恢复原勾选态） */
     if (S.chk.net || mergeAnimActive()) {
+      /* D40轮35项①：闪窗（定格合并闪阶段）总拉/总摩真箭箭体自身明暗闪两下——bodyAlpha＝1−0.75|sin(ft·2π)|（ft同闪阶段口径·两脉冲dips）；
+         globalAlpha 只包箭体（force-overlay drawOne）·嵌字恒不透明；绿合力不闪/窗外不设（恒1） */
+      var flashOn = S.frozen && S.mergeP >= MERGE_FLY && S.mergeP < MERGE_FLASH_END;
+      var flashFt = flashOn ? (S.mergeP - MERGE_FLY) / (MERGE_FLASH_END - MERGE_FLY) : 0;
+      var flashBodyA = flashOn ? 1 - 0.75 * Math.abs(Math.sin(flashFt * Math.PI * 2)) : null;
       ['red', 'blue'].forEach(function (tm) {
         triDescs(tm).forEach(function (d) {                // D37轮32项①：三箭组 desc 单源（几何/标签/目标满值）＋标签位置模式一次定死
           var lf = blockLabelFields(d);
@@ -860,6 +914,7 @@
           };
           if (d.offset) spec.offset = d.offset;
           if (d.above) spec.above = true;
+          if (flashBodyA !== null && d.id.indexOf('net-') !== 0) spec.bodyAlpha = flashBodyA;   // D40项①：仅总拉/总摩闪·绿合力恒1
           foReg(d.id, spec);
         });
       });
@@ -1101,6 +1156,7 @@
     var run = S.race === 'run';
     var bc = document.getElementById('btn-cut');
     if (bc) bc.style.display = (run && !S.cut.on) ? '' : 'none';   // D31轮26项⑤：btn-freeze移grp-sys恒显；D33轮28项②：cut.on后剪绳钮隐藏（不可二次剪）
+    fitZone();                                                  // D39轮34项①：剪绳钮显隐后重评梯队（单行恒成立·幂等）
   }                                        // D19轮14#3：控制栏开始钮已删——开赛入口＝绳结正上方浮动药丸（drawStartPill/onDown命中）＋__exp2.start（探针电池）
   function syncFreezeBtn() {                                       // D31轮26项⑤：定格钮文案 定格↔继续 ＋ .on 态
     var b = document.getElementById('btn-freeze');
@@ -1123,9 +1179,14 @@
   function syncFullBtn() {                                       // D19轮14#7：btn-full＝文字药丸（全屏/退出全屏·文案逐字c7/场景1）
     var fs = !!document.fullscreenElement;
     var b = document.getElementById('btn-full');
-    if (b) b.textContent = fs ? '退出全屏' : '全屏';
+    if (b && !S.fullIcon) b.textContent = fs ? '退出全屏' : '全屏';   // D39轮34项①：fitZone 图标态（⛶）优先·title 恒「全屏」不改
     var back = document.querySelector('header .back');
     if (back) back.style.display = fs ? 'none' : '';
+  }
+  function setFullIcon(on) {                                     // D39轮34项①：FIT2 阶段3 单点（幂等·只写 textContent·title/类名零改）
+    S.fullIcon = !!on;
+    var b = document.getElementById('btn-full');
+    if (b) b.textContent = on ? '⛶' : (document.fullscreenElement ? '退出全屏' : '全屏');
   }
   function syncMuteBtn() {                                       // D19轮14#7：声音🔊/🔇 icon＋.toggle.on 态（照场景1）
     var b = document.getElementById('btn-mute');
@@ -1176,6 +1237,7 @@
     S.fx.length = 0;
     pulse('started');
     syncRunButtons(); syncFreezeBtn(); sfx('Click'); dirty = true;
+    fitZone();                                       // D39轮34项①：开赛末尾重评梯队（幂等）
   }
   function startOrRematch() {
     /* D25轮20项⑥：再赛＝软重置——over态点热区→resetAll(false)（人员站位/μ/复选保留）→idle艺术字回「开始」；idle态照旧startRace；
@@ -1211,6 +1273,7 @@
     syncRunButtons(); syncSwap(); syncFreezeBtn();
     swapHintUntil = 0;
     lastNetText = ''; syncNetline();
+    fitZone();                                       // D39轮34项①：重置末尾重评梯队（幂等·宽档全复原）
     dirty = true;
   }
   function swapHint(msg) {                                  // D26轮21项⑩：不满足触发条件＝netline 横幅提示 2.5s（期间 syncNetline 不覆盖）
@@ -1322,7 +1385,7 @@
     W = Math.max(360, Math.round(r.width)); H = Math.max(320, Math.round(r.height));
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    layout();
+    fitZone();                                       // D39轮34项①②：先收梯队定 zone 实高→内部 layout() 重量 zoneH（单源·禁直接 layout）
     if (window.ForceOverlay) ForceOverlay.setScale(clamp(Math.round(W * 0.028), 18, 30));
     /* 软重置：保留组队/μ/复选，清动力学（s 按新阈值比例折算防越界） */
     S.s = clamp(S.s * (L.winThresh / Math.max(1, W * 0.14)), -L.winThresh * 0.9, L.winThresh * 0.9);

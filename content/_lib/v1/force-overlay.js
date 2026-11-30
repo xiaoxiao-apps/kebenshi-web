@@ -15,6 +15,8 @@
  * D37轮32项①②：块状箭标签位置模式一次定死＋幕布揭示——labelBlock 增 opt{mode,clipLen,finalC}（仅三箭组由 core 透传·opt 缺省保留旧逐帧判定兼容）：
  *   mode='in'→裁剪窗＝当前杆内腔 rect(0,-SW/2,clipLen,SW)（clipLen=core 单源 max(0,len−HL)）·文字以 finalC 世界坐标居中深字绘→杆短露0字/涨长从左往右露全（剧幕拉开·down-ramp 反向合拢）；
  *   mode='out'→现前挂/above 逻辑零改（用当前 e 尖）；块状几何 HL/HW/SW 提模块级单源·导出 blockHL（core clipLen 单源读取·禁第二套）
+ * D40轮35项①：块状箭 spec.bodyAlpha（number·缺省1）＝只包箭体（浅填+深边+基点圆）的 globalAlpha·labelBlock 在包外恒不透明（闪的是箭不是字）；
+ *   drawBlockArrow 导出增 opt.bodyAlpha 同语义（opt.alpha 旧义保留＝包箭体+字·交叉淡化影照旧用）；细箭路径零碰
  * ============================================================ */
 (function (global) {
   'use strict';
@@ -178,9 +180,15 @@
     var ox = (s.offset && s.offset.x) || 0, oy = (s.offset && s.offset.y) || 0;   // D30轮25：偏置位参数（整体平移·标签随动）
     var px = s.point.x + ox, py = s.point.y + oy;
     var isBlock = (s.style === 'block');
-    var e = isBlock
-      ? arrowBlock(ctx, px, py, u.x, u.y, len, color)
-      : arrow(ctx, px, py, u.x, u.y, len, color, 3.4, s.dash);
+    var e;
+    if (isBlock) {
+      /* D40轮35项①：spec.bodyAlpha（缺省1）＝globalAlpha 只包箭体（浅填+深边+基点圆）·labelBlock 在包外恒不透明（闪的是箭不是字） */
+      if (typeof s.bodyAlpha === 'number') { ctx.save(); ctx.globalAlpha = s.bodyAlpha; }
+      e = arrowBlock(ctx, px, py, u.x, u.y, len, color);
+      if (typeof s.bodyAlpha === 'number') ctx.restore();
+    } else {
+      e = arrow(ctx, px, py, u.x, u.y, len, color, 3.4, s.dash);
+    }
     if (s.label) {
       if (isBlock) {                                      // D32轮27项①：块状箭＝输入框形态标签（嵌杆内/前挂/上挂·废白底悬浮盒）
         // D37轮32项①：三箭组 spec 带 labelMode/labelClipLen/labelFinalC→透传 opt（core 判定单源·位置模式一次定死＋幕布揭示）；缺省→null（旧逐帧·合并影子等）
@@ -211,12 +219,15 @@
   }
 
   // D33轮28项①：块状箭单源画法导出（core 定格合并影子直接调用＝像素级同源·禁复制几何）
-  // drawBlockArrow：opt.alpha（save/globalAlpha/restore）·opt.label 缺省不画字（影子用）·返回 arrowBlock 几何
+  // drawBlockArrow：opt.alpha（save/globalAlpha/restore·旧义＝包箭体+字·交叉淡化影用）·opt.bodyAlpha（D40轮35项①：只包箭体·字在包外恒不透明）·opt.label 缺省不画字（影子用）·返回 arrowBlock 几何
   function drawBlockArrow(ctx, x0, y0, ux, uy, len, color, opt) {
     opt = opt || {};
     var hasAlpha = typeof opt.alpha === 'number';
     if (hasAlpha) { ctx.save(); ctx.globalAlpha = opt.alpha; }
+    var hasBody = typeof opt.bodyAlpha === 'number';
+    if (hasBody) { ctx.save(); ctx.globalAlpha = (hasAlpha ? ctx.globalAlpha : 1) * opt.bodyAlpha; }
     var e = arrowBlock(ctx, x0, y0, ux, uy, len, color);
+    if (hasBody) ctx.restore();
     if (opt.label) labelBlock(ctx, opt.label, x0, y0, e, color, !!opt.above);
     if (hasAlpha) ctx.restore();
     return e;
