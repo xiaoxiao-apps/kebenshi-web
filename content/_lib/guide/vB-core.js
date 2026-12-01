@@ -341,6 +341,7 @@ function start(){
       bar.classList.remove('show');
       return;
     }
+    if(HOLD_INTRO&&entry.kind==='intro')holdArm();/* D46轮41项②：欢迎词上屏即合闲置闸（sleep 态不 arm·text 模由 render 文本调度路开闸） */
     render();
   }
   function say(text,kind,audioId){
@@ -374,15 +375,41 @@ function start(){
     var entry=cur;
     var playing=playClip(entry.audioId,function(failed,blocked){
       if(cur!==entry)return;
+      if(HOLD_INTRO&&entry.kind==='intro'&&!blocked)holdScheduleRelease(failed?Math.max(600,textDur(entry.text)-(now()-entry.at)):0);/* D46轮41项②：intro 音频 ended→0ms 开闸；failed=文本余量兜底；blocked=启动层在屏保持合闸待点击后 render 接管 */
       setSpeaking(false);
       if(blocked&&startEl){clearHide();return;}/* 启动层在屏：字幕留住，点击解锁后由 render() 接管 */
       /* 音频正常结束：字幕再驻留 400ms；加载失败/被拦截：回退纯文字时长 */
       scheduleHide(failed?Math.max(600,textDur(entry.text)-(now()-entry.at)):END_TAIL);
     });
-    if(!playing){setSpeaking(false);scheduleHide(textDur(entry.text));}
+    if(!playing){setSpeaking(false);scheduleHide(textDur(entry.text));if(HOLD_INTRO&&entry.kind==='intro')holdScheduleRelease(textDur(entry.text));}/* D46轮41项②：无音频/text 模＝intro 文本调度完同口径开闸 */
     else scheduleHide(MAX_DUR);/* 兜底上限，ended 会更早接管 */
     if(LYRIC)lyricBegin(entry,playing);/* D42轮37项①：歌词式行调度（append-only·flag off 不进） */
   }
+
+  /* ---------- D46轮41项②：欢迎词闲置闸（仅 GUIDE_CFG.holdUntilIntro===true 启用·append-only·缺省 off 分支逐字不变·全库仅 c8_s1 页接线）
+     语义：intro 音频 ended（无音频/text 模＝intro 文本调度完 textDur）之前冻结 steps 触发轮询——复用引擎 setPause（GuideEngine.pause），
+     core RS.idle 计时零改·闸在引擎侧＝「闲置>12s」从欢迎词播完起算：开闸瞬间若 idle 已>12，由引擎解冻首帧上升沿立即触发
+     （start-layer 点击本就自带 rearmPending；活跃用户＝最后交互+12s）；
+     onPause 守卫吞掉 hold 自致的暂停回调（防暂停 intro 音频自身·防 doReset「暂停中重施暂停」路径掐欢迎词字幕）；
+     HOLD_CAP=45s 看门狗兜底防音频异常永久冻结；holdArm/holdRelease 幂等（doReset 重放 intro 时重入只刷看门狗）。 ---------- */
+  var HOLD_INTRO=!!(window.GUIDE_CFG&&window.GUIDE_CFG.holdUntilIntro===true);
+  var HOLD_CAP=45000;
+  var introHoldOn=false,holdSelfPause=false,introHoldWatch=null;
+  function holdArm(){
+    if(introHoldWatch)clearTimeout(introHoldWatch);
+    introHoldWatch=setTimeout(holdRelease,HOLD_CAP);/* 看门狗先刷再判重入 */
+    if(introHoldOn)return;
+    introHoldOn=true;
+    if(window.GuideEngine&&GuideEngine.pause)GuideEngine.pause(true);
+  }
+  function holdRelease(){
+    if(introHoldWatch){clearTimeout(introHoldWatch);introHoldWatch=null;}
+    if(!introHoldOn)return;
+    introHoldOn=false;
+    if(window.GuideEngine&&GuideEngine.pause){holdSelfPause=true;GuideEngine.pause(false);holdSelfPause=false;}
+  }
+  function holdScheduleRelease(ms){setTimeout(holdRelease,Math.max(0,ms||0));}
+  if(HOLD_INTRO)window.__gvbHold={armed:function(){return introHoldOn;},release:holdRelease};/* 探针钩子：仅 holdUntilIntro 页暴露（同 __gvbLyric 纪律） */
 
   /* ---------- D42轮37项①：歌词式单行字幕（仅 GUIDE_CFG.lyric===true 启用·append-only·缺省 off 分支逐字不变）
      断行：say 文本按 。；！？，、 边界贪心断行·单行≤20字·<6字碎片并入邻行·行数组一次算好缓存于 entry._ly；
@@ -615,6 +642,7 @@ function start(){
     }else{/* voice：切回时若当前条仍在窗口内则重播（覆盖「先关声音后开」场景） */
       if(cur&&missedWindow()>0){cur.at=now();render();}
     }
+    if(HOLD_INTRO&&introHoldOn&&mode!=='voice')holdRelease();/* D46轮41项②：切 text/sleep 即开闸（闸语义仅 voice 模有效） */
     if(persist!==false)lsSet(LS_MODE,mode);
   }
   fab.addEventListener('click',function(){
@@ -664,6 +692,7 @@ function start(){
     },
     /* EG3-2【接口契约4】暂停联动：音频续播不重播、字幕冻结显示（DOM 与 cur 保留）、驻留倒计时停摆 */
     onPause:function(paused){
+      if(introHoldOn||holdSelfPause)return;/* D46轮41项②：hold 自致暂停回调吞掉（防暂停 intro 音频自身/防 doReset 暂停中重施暂停掐欢迎词；s1 页不调 GUIDE_PAUSE·外部零冲突） */
       if(paused){
         pauseT=now();
         if(curAudio){

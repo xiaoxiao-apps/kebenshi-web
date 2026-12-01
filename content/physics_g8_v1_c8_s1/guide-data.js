@@ -10,10 +10,11 @@
    触发映射：s1-a1/a2=车停对应μ段脉冲；a3=μ零匀速建立；tap=坡≠0静持轻推；b1=脱离留原地/b2=急停前飞；c1=推毕/c2=刹车停稳/c3=第三次过探针；
    d1=匀速拉建立/d2=加砝码后首匀速/d3=倒置切换(D7⑦ chk-upright→sideFlip)/d4=滚动分离(chk-lock→rollSwitch)/d5=μ改后首匀速/d6=力示意图首开；
    full=器材满员；end=完成度聚合queue。
-   P2外推=μ滑杆到0即达(zeroUniform→s1-a3)；P5-P7对比序列=手工三跑(clip c1/c2/c3 均可达)。既有17条文本/触发键位零改（门3冻结·音频已供）。 */
+   P2外推=μ滑杆到0即达(zeroUniform→s1-a3)；P5-P7对比序列=手工三跑(clip c1/c2/c3 均可达)。既有17条文本/触发键位零改（门3冻结·音频已供）。
+   D46轮41项①（蔡总 12-01 16:36 定稿文案）：intro.text 换新欢迎词（逐字·文本不含停顿符——停顿由 mp3 自带）；audios['s1-welcome'] 戳 bump ?v=20261201D46（新mp3已入库：蔡总12-01 16:36定稿文案·晓晓两段+2s静音拼接16.39s·48kbps 24kHz mono·禁再动音频文件）；其余22条 clip/trigger/戳 零改。 */
 window.C8S1_GUIDE={
   motion:{
-    intro:{text:'欢迎来到运动与惯性实验室。这里有一条可以调摩擦的路面和一辆能装砝码的小车，咱们看看运动到底要不要力来维持。',audio:'s1-welcome'},
+    intro:{text:'欢迎来到运动与惯性实验室，在这里，我们将和大家一起揭秘运动与惯性的奥秘，跟我来吧！首先，我们调节两段路面的摩擦力系数，然后点击开始',audio:'s1-welcome'},
     steps:[
       {id:'s1-guide',repeat:true,trigger:'R.s1.idle>12 && R.s1.hasStarted!==true',say:'拖下面的分段条改路面摩擦，点开始放车；车跑起来后可以把测速仪拖到任意一点读速度。',audio:'s1-guide'},
       {id:'s1-a1',repeat:true,trigger:'R.s1.stopRough===true',say:'小车在棉布上没滑多远就停了。路面越粗糙，阻力越大，车的运动状态改变得越快。',audio:'s1-a1'},
@@ -42,7 +43,7 @@ window.C8S1_GUIDE={
   },
 
   audios:{
-    's1-welcome':'guide/audio/s1-welcome.mp3?v=20261123D1','s1-guide':'guide/audio/s1-guide.mp3?v=20261123D1',
+    's1-welcome':'guide/audio/s1-welcome.mp3?v=20261201D46','s1-guide':'guide/audio/s1-guide.mp3?v=20261123D1',
     's1-a1':'guide/audio/s1-a1.mp3?v=20261123D1','s1-a2':'guide/audio/s1-a2.mp3?v=20261123D1','s1-a3':'guide/audio/s1-a3.mp3?v=20261123D1',
     's1-b1':'guide/audio/s1-b1.mp3?v=20261123D1','s1-b2':'guide/audio/s1-b2.mp3?v=20261123D1',
     's1-c1':'guide/audio/s1-c1.mp3?v=20261123D1','s1-c2':'guide/audio/s1-c2.mp3?v=20261123D1','s1-c3':'guide/audio/s1-c3.mp3?v=20261123D1',

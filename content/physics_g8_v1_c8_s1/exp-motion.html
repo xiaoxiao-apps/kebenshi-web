@@ -44,6 +44,8 @@
      页内逐盒手调宽废止（#ro-h58/#ro-j74/#ro-mu40删）；值盒内容统一纯数值（单位：推力/初速＝select文案·坡高＝ro-h title承载）
      → 恒宽＝min-width → 坡高滑杆x锚源四态Δx0（case9照过） */
   .zone .zgroup{min-width:0}
+  /* D47轮42项①：ro-h 定宽＝ui.css D18 值盒 min-width 3.5em 同值显式钉死——坡度「45°」/坡高「300」两模自然宽均<3.5em→盒宽恒等·°/px 宽度差=0·rng-h x锚断言（case9/case23(e) Δx≤1px）不破 */
+  #ro-h{min-width:3.5em}
   .zone .sys{flex:0 0 auto;margin-left:0}
   .zone .ctl-row{min-width:0}
   /* ===== D39轮34项③④：窄档媒体梯队＋触屏命中（与 c8_s2 同口径·页内只调布局尺寸/显隐·颜色圆角字体族一律仍走 ui.css token 零碰）
@@ -61,6 +63,7 @@
   @media (max-width:820px){
     .zone .zlabel{display:none}
     .zone .readout{width:40px;min-width:40px;font-size:11px;padding:2px 4px}
+    #ro-h{min-width:40px}/* D47轮42项①：窄档值盒定宽40px同段接管（防基础档#ro-h 3.5em id权重顶宽本档）·°/px两模仍恒宽 */
     #zone-left .ctl-row input[type=range]{min-width:72px}
     .zone select{font-size:11px}
     .chk-panel{gap:4px;padding:5px 8px;font-size:11px}
@@ -138,7 +141,7 @@
         <span class="zlabel" id="lbl-shape">坡形</span>
         <span class="ctl-row"><select id="sel-shape">
           <option value="ease">缓坡</option>
-          <option value="deg45" selected>直坡45°</option>
+          <option value="straightAng" selected>直坡</option><!-- D47轮42项①：变角直坡 straightAng＝坡度角滑杆（0..45°·H(θ)=min(run0·tanθ,H_max)·run(θ)=H/tanθ 两阶段）；旧 straight45/deg45 库分支逐字保留不再上UI -->
           <option value="concave">凹坡</option>
         </select></span>
       </span>
@@ -154,10 +157,10 @@
     </span>
     <span id="zone-right">
     <span class="zgroup" id="grp-h">
-      <!-- 轮5#4：坡高滑杆常驻（坡=0也可随时调回）；D13轮8#1：坡段只含坡高滑杆+值盒（x锚死） -->
-      <span class="zlabel" id="lbl-h">坡高</span>
-      <span class="ctl-row" id="wrap-h"><input type="range" id="rng-h" min="0" max="300" step="5" value="150"></span>
-      <span class="readout" id="ro-h" title="坡高（px）">150</span>
+      <!-- 轮5#4：坡高滑杆常驻（坡=0也可随时调回）；D13轮8#1：坡段只含坡高滑杆+值盒（x锚死）；D47轮42项①：默认直坡＝坡度角滑杆语义（0..45° step1·默认14°=θc取整·切ease/concave由applyHSliderMode恢复坡高0..hMax step5·rng-h id/x锚/右簇定宽零改） -->
+      <span class="zlabel" id="lbl-h">坡度</span>
+      <span class="ctl-row" id="wrap-h"><input type="range" id="rng-h" min="0" max="45" step="1" value="14"></span>
+      <span class="readout" id="ro-h" title="坡度角（度）：≤θc 高度随角度增长·水平跨度不变；＞θc 高度到顶·跨度收缩（坡底左移·水平段变长）">14°</span>
     </span>
     <!-- D17轮12#3：系统段五药丸（力示意图/慢放/重置/声音/全屏·左对齐紧随坡段·返回章卡钮已删）；zlabel「系统」照c7 exp-bench -->
     <span class="zgroup sys" id="grp-sys">
@@ -180,14 +183,14 @@
 <script src="../_lib/v1/props.js?v=20261024"></script>
 <script>/* SPRITE_BASE 声明（工程红线：props-mech 加载前覆写；人物/麻绳sprite=库sprites、person_side/meter_body素材=c7 assets） */
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="../_lib/v1/props-mech.js?v=20261127D26"></script>
+<script src="../_lib/v1/props-mech.js?v=20261202D47"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261125D15"></script>
-<script src="exp-motion-core.js?v=20261201D43"></script>
-<script src="probe-s1.js?v=20261201D43"></script>
-<script src="guide-data.js?v=20261126D21"></script>
-<script>window.GUIDE_CFG={state:window.MRR,lyric:true};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲）；D42轮37项②：lyric:true＝歌词式单行字幕（仅c8两页启用·vB-core缺省off） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
+<script src="exp-motion-core.js?v=20261202D47"></script>
+<script src="probe-s1.js?v=20261202D47"></script>
+<script src="guide-data.js?v=20261201D46"></script>
+<script>window.GUIDE_CFG={state:window.MRR,lyric:true,holdUntilIntro:true};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲）；D42轮37项②：lyric:true＝歌词式单行字幕（仅c8两页启用·vB-core缺省off）；D46轮41项②：holdUntilIntro:true＝欢迎词播完前冻结 steps 触发轮询（vB-core 闸·缺省off他章零碰·仅本页启用·s2不加） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
-<script src="../_lib/guide/vB-core.js?v=20261130D42"></script>
+<script src="../_lib/guide/vB-core.js?v=20261201D46"></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>

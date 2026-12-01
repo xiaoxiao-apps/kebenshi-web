@@ -109,6 +109,18 @@
  *   位置＝开始药丸同一单源 startBtnRect()（禁第二套坐标）·文案「轻推」·样式照开始药丸 token（基蓝#2563eb rrect8＋影＋白14px700）；开始药丸 held 才显/轻推药丸 !held 才显＝两者互斥不叠；
  *   点击＝现 tap 路径原样复用（tapPush：S.push={active:true,mode:'tap',t:0}·physicsSub PUSH_T 内线性 ramp 至 TAP_V0·pulse('tap')→s1-tap 语音照旧·禁新物理）·连点幂等（push.active 期间不重入）；命中并入 onDown 药丸命中单源（tapPillOn 时同 rect 命中走 tap）·探针合成点击同路（__exp.tapPillClick）；
  *   项②probe case28 五断言：(a)ease+start 停驻坡顶→药丸可见+文案+rect=开始药丸单源±0.5 (b)合成点击→|v|>V_EPS+药丸隐 (c)deg45 同流程→恒不显 (d)h=0 水平→恒不显 (e)滑离坡顶(theta>TH_TOP)再停→不显；既有 case27 pin 零改。
+ * D46轮41（蔡总 12-01 16:22/16:36/22:01 三条定稿·基线 032f623·物理模型/触发键语义/ease·concave/s2 全页零碰）：
+ *   项③箭标与数值勾选解耦＝syncOverlay 单点改 lbl=S.diagram（箭标跟箭走：示意图开→标签必在）；drawReadout 仍由 S.values 闸（数值勾选只管左上数据框）；chk-num 接线零改；
+ *   项④直坡恒45°＝SHAPE_DEF 'deg45'→'straight45'（props-mech append-only 新分支 SFs=clamp(H/len,0.02,0.95)·run=SFs·len=H→tanθ≡1＞μ上限0.8＝全量程释放即滑·消旧固定跨0.62·len 的持住死区）；旧 deg45 分支库内逐字保留（case14/case27(a) 无头夹具专用·UI 不再出现）。
+ * D47轮42（蔡总 12-01 23:20坡诉＋12-02 00:25两裁决·基线032f623＋D46工作树·物理模型/触发键语义/语音文案/s2全页/他章零碰）：
+ *   项⓪轮41回收核验结论：D46四件全在位·续用零重写——①intro定稿文案逐字＋s1-welcome戳v=20261201D46✓ ②vB-core holdUntilIntro闸append-only（HOLD_INTRO=false分支逐字零改）＋本页cfg true✓ ③syncOverlay lbl=S.diagram单点＋drawReadout仍!S.values闸✓ ④straight45几何（SFs=H/len→tanθ≡1）在位✓；
+ *   项①直坡改坡度角滑杆：状态单源 S.slopeDeg（仅straightAng用·0..45整数度·默认DEG_DEF=14＝θc取整两阶段分界）；straightAng下 S.hPx＝派生值H(θ)（物理/布局读hPx零改口径）；
+ *     两阶段几何单源（slopeH/slopeRun·页面唯一算术入口）：run0=ANG_RUN_FRAC(0.62)×trackLen·H(θ)=min(run0·tanθ, L.hMax)·run(θ)=θ>0? H/tanθ : trackLen——θ≤θc(≈14°)高度随θ长·run恒run0；θ>θc高度封顶H_max·run收缩＝坡底左移·水平段变长（蔡总23:20机制逐字）；
+ *     几何＝props-mech append-only 新shape键'straightAng'（opt.run＝坡水平跨度px·SFa=clamp(run/len,0.02,0.95)→tanθ≡H/run恒角·旧straight45/deg45分支逐字保留·memo key含run）；
+ *     滑杆双语义单点 applyHSliderMode（layout/sel-shape/setHUi三处调用）：straightAng→rng-h min0 max45 step1·标签「坡度」·ro-h「N°」·title两阶段机制一句；ease/concave→min0 max hMax step5·「坡高」·ro-h纯数值（D18契约）——rng-h元素id/x锚/右簇定宽零改·ro-h定min-width（页CSS＝ui.css D18 3.5em同值·窄档40px同段）防°/px宽度差破锚断言；
+ *     setH/setHUi探针入口：straightAng下入参＝deg；物理涌现禁硬编码：tanθ与μ谁大谁小决定持住/滑（θ>38.7°→tanθ>0.8＝μ滑杆上限→全μ必滑）；
+ *   项②轻推药丸扩任意坡停驻（蔡总12-02 00:25#1逐字）：tapPillOn＝RS.hasStarted∧!S.held∧car.sp<S_SPLIT∧slopeSetting>0∧|car.v|≤V_EPS——slopeSetting＝straightAng?S.slopeDeg:S.hPx（坡不为0）；删shape==='ease'限制与TH_TOP坡顶限制（坡道阶段任意位置停驻都显）·水平段停驻(sp≥S_SPLIT)不显·θ=0/h=0不显；位置/点击/tap路径/幂等零改（startBtnRect单源照旧·TH_TOP常量与thTop()导出保留＝case28(a)坡顶证据参照）；
+ *   项③探针重钉：case27增(c)geom-pins六场景最终几何pin（straightAng θ10/20/35/45按H(θ)/run(θ)算术独立重算＋两阶段断言·ease/concave照旧tanθmax=1.5H/(0.62len)·2H/(0.62len)）·平滑(a)/滚值(b)/锚断言口径零改照过；case28翻面+扩（(c)θ20μ0.5停驻显·(c2)ease坡中段停驻显＝旧(e)翻面·(d)θ=0/h=0不显·(e2)水平段停驻不显·(a)(b)照旧）；case1-10/14/16/17/29 straight45/deg45/ease库形状夹具零改照过。
  * ============================================================ */
 (function () {
   'use strict';
@@ -137,7 +149,8 @@
   var TAP_V0 = 0.3;            // m/s 坡≠0静持时start自动轻推末速（D7⑨·clip s1-tap·轮5#6改PUSH_T内线性ramp至此值）
   var FRONT_AXLE_SC = 48;      // sc 前轮心轴向偏移（cart_bed前轴距 wb=W×0.32=150×0.32·契约同源）
   var WHEEL_R_SC = 17;         // sc 轮半径（cart_bed wheelR=17sc契约同源·轮6#1：碰撞参考点＝前轮最前缘x＝前轮心x＋轮半径）
-  var MU_FLAT_DEF = 0.35, MU_SLOPE_DEF = 0.10, H_DEF = 150, SHAPE_DEF = 'deg45', WN_DEF = 0;   // 滑杆默认＋初始砝码0枚（轮4#9）
+  var MU_FLAT_DEF = 0.35, MU_SLOPE_DEF = 0.10, H_DEF = 150, SHAPE_DEF = 'straightAng', WN_DEF = 0;   // 滑杆默认＋初始砝码0枚（轮4#9）；D47轮42项①：默认形状＝变角直坡 straightAng（坡度角滑杆·D46 straight45 被其θ=45特例覆盖）
+  var ANG_RUN_FRAC = 0.62, DEG_DEF = 14, DEG_MAX = 45;   // D47轮42项①：straightAng 两阶段单源常量——run0=0.62×trackLen（与库SF同值）；默认坡度角＝θc取整≈14°＝两阶段分界（run0·tanθc≈H_max 起高度封顶/run收缩）；滑杆上限45°（tan45°=1＞μ上限0.8→θ>38.7°全μ必滑）
   var MU_H0 = 0.05;            // 轮6#6：坡=0两段μ锁定值（不可改·滑杆隐藏·两端标签0.05·H>0恢复保留上次值）
   var CART_H_SC = 2 * 17 + 8 + 44 + 44 * 0.42;   // 车高sc单位单源（cart_bed契约：轮径34＋底8＋车身44＋驾驶室顶 rise 44×0.42≈104.5·轮4#2⑤倒置/挡块共用）
   var CART_LEN_SC = 150;       // sc 车长（cart_bed W=150sc契约单源·轮6#9短绳自然长=车长×METER_ROPE_FRAC用）
@@ -159,7 +172,7 @@
   var UNHOOK_HOLD_T = 0.2;     // s D16轮11#3→D17轮12#2：unhook滞回＝上移（y<bbox顶−30px）持续≥0.2s才unhook（回位即清计时·D16 x出带滞回已废＝左右拉保持挂钩）
   var A_UNI = 0.15, T_UNI = 0.5;   // 匀速判定 |a|<阈值 持续0.5s
   var V_EPS = 0.02;            // m/s 静止判据
-  var TH_TOP = 0.06;           // rad D45轮40：坡顶阶段角阈＝缓坡坡顶近平台段（|theta|≤TH_TOP 才算「坡顶」·轻推药丸显示判据专用·物理零耦合）
+  var TH_TOP = 0.06;           // rad D45轮40：坡顶阶段角阈＝缓坡坡顶近平台段；D47轮42项②：已出 tapPillOn 判据（药丸扩任意坡停驻）——保留常量＋thTop()导出＝case28(a)坡顶段证据/坡中段取样参照
   var TAP_PILL_LABEL = '轻推'; // D45轮40：坡顶停驻轻推药丸文案（样式照开始药丸token·位置共用startBtnRect单源）
   var PROBE_HZ = 10;           // 探针电子数显采样
   var PROBE_MAX = 6;           // 探针实例上限（防clutter）
@@ -185,7 +198,8 @@
 
   /* ===== 状态 ===== */
   var S = {
-    hPx: H_DEF, shape: SHAPE_DEF,             // 坡高px/坡形（默认直坡·常量单源）
+    hPx: H_DEF, shape: SHAPE_DEF,             // 坡高px/坡形（默认直坡·常量单源）；D47轮42项①：straightAng下hPx＝派生值H(θ)（rebuildGeom单源重算）
+    slopeDeg: DEG_DEF,                        // D47轮42项①：坡度角（整数度0..45·仅straightAng用＝滑杆状态单源·默认14＝θc取整两阶段分界）
     mu: { slope: MU_SLOPE_DEF, flat: MU_FLAT_DEF },   // 分段μ两组（坡段+水平段·连续可调·默认常量单源）
     muBed: MU_BED_DEF, wN: WN_DEF, wNReq: WN_DEF, jImp: J_DEF,  // μ板常量(轮4#3=0.5)/砝码数(当前在板)/请求数(重置重坐·轮4#8保留)/给推力
     jMode: 'j', v0Set: V0_DEF,                // D13轮8#6：坡=0起步双模（'j'=推力N·s／'v0'=初始速度m/s·滑杆单位范围随模切换）
@@ -245,10 +259,18 @@
   var GEOM = null, S_SPLIT = 0, MU_SEGS = [];
   var TAN = { x: 480, y: 400 };              // 轨道地面线中心锚（世界）
   var L = {};                                // 布局（resize全量重算）
+  /* ===== D47轮42项①：straightAng 两阶段几何单源（页面唯一算术入口·probe case27(c) pin 独立重算参照） =====
+     run0＝ANG_RUN_FRAC(0.62)×trackLen·H(θ)＝min(run0·tanθ, L.hMax)·run(θ)＝θ>0? H/tanθ : trackLen（θ=0→H=0水平）；
+     θ≤θc：高度随θ长·run恒run0（tanθ≤hMax/run0 时 min 取前者→run=H/tanθ≡run0）；θ>θc：高度封顶H_max·run=H_max/tanθ收缩＝坡底左移·水平段变长（蔡总12-01 23:20机制逐字） */
+  function angTan(deg) { return Math.tan(deg * Math.PI / 180); }
+  function slopeH(deg) { return deg > 0 ? Math.min(ANG_RUN_FRAC * (L.trackLen || 1200) * angTan(deg), L.hMax) : 0; }
+  function slopeRun(deg) { var h = slopeH(deg); return (deg > 0 && h > 0) ? h / angTan(deg) : (L.trackLen || 1200); }
+  function angRun() { return S.shape === 'straightAng' ? slopeRun(S.slopeDeg) : 0; }   // geom opt.run 单源（rebuildGeom/drawTrack 两处同读·非straightAng恒0＝库缺省零diff）
   function rebuildGeom() {
+    if (S.shape === 'straightAng') S.hPx = slopeH(S.slopeDeg);   // D47轮42项①：直坡下 hPx＝派生值 H(θ) 单源（物理/布局读 hPx 零改口径）
     var frac = GEOM ? S.car.sp / GEOM.length : 0;
     L.extLeft = S.hPx > 0 ? Math.max(0, Math.round(TAN.x - (L.trackLen || 1200) / 2)) : 0;   // 轮7#1：坡面左延至画布边缘（水平外推px·s=0落x=0·车起点=边缘坡顶）；H=0不外推（左端水平shelf禁·水平态照旧）
-    GEOM = PROPS.track_slope.geom({ H: S.hPx, shape: S.shape, len: L.trackLen || 1200, extendLeft: L.extLeft });
+    GEOM = PROPS.track_slope.geom({ H: S.hPx, shape: S.shape, len: L.trackLen || 1200, extendLeft: L.extLeft, run: angRun() });   // D47轮42项①：run＝straightAng坡水平跨度（两阶段单源·记忆化key含run）
     /* 轮4#4：held待命车按当前geom(H/shape)实时重摆坡顶/起点（坡高坡形改动跟坡顶·修悬浮）；行程中车保弧长比例 */
     S.car.sp = S.held ? (S.hPx > 0 ? CART_S0_SLOPE : CART_S0_FLAT) : frac * GEOM.length;
     /* 坡/水平分界弧长（|theta|>0.045=坡段·track_slope同判据）；H=0→S_SPLIT=0全平 */
@@ -325,7 +347,10 @@
     var zl = document.getElementById('zone-left');
     if (zl) zl.style.width = '';   // 清历史定宽内联（D12起宽度全权交flex）
     var hEl = document.getElementById('rng-h');
-    if (hEl) { hEl.max = String(L.hMax); if (S.hPx > L.hMax) { S.hPx = L.hMax; hEl.value = String(S.hPx); var ro = document.getElementById('ro-h'); if (ro) ro.textContent = String(S.hPx); } }
+    if (hEl) {   /* D47轮42项①：滑杆双语义——straightAng＝坡度角（max恒45·hPx=H(θ)派生随视口hMax重算·min()内保证≤hMax无需clamp）；ease/concave＝坡高px照旧clamp */
+      if (S.shape !== 'straightAng') { if (S.hPx > L.hMax) S.hPx = L.hMax; }
+      applyHSliderMode();
+    }
     rebuildGeom();
   }
   /* D7③→D14轮9#2：控制栏单行≤96px硬验收——放不下靠状态联动减钮（轮6#7：力示意图钮永不因坡高隐藏＝出梯队；
@@ -399,6 +424,19 @@
       muSaved = null;
     }
     fitZone();                                                   // 段显隐互换后重评梯队（右簇定宽锚源不受左簇伸缩影响·坡高锚x不破）
+  }
+  /* ===== D47轮42项①：坡高/坡度滑杆双语义单点 applyHSliderMode（layout/sel-shape/setHUi 三处调用·rng-h DOM 唯一写点） =====
+     straightAng：min0 max45 step1·标签「坡度」·ro-h「N°」·title两阶段机制一句；ease/concave：min0 max=L.hMax step5·「坡高」·ro-h纯数值（单位px＝title承载·D18轮13#2契约照旧）；
+     rng-h 元素id/x锚/右簇定宽零改；ro-h 定min-width（页CSS＝ui.css D18 3.5em同值）→°/px两模宽度差=0＝锚断言（case9/case23(e) Δx≤1px）不破 */
+  function applyHSliderMode() {
+    var ang = S.shape === 'straightAng';
+    var el = document.getElementById('rng-h'), ro = document.getElementById('ro-h'), lb = document.getElementById('lbl-h');
+    if (el) { el.min = '0'; el.max = ang ? String(DEG_MAX) : String(L.hMax); el.step = ang ? '1' : '5'; el.value = String(ang ? S.slopeDeg : S.hPx); }
+    if (ro) {
+      ro.textContent = ang ? S.slopeDeg + '°' : String(S.hPx);
+      ro.title = ang ? '坡度角（度）：≤θc 高度随角度增长·水平跨度不变；＞θc 高度到顶·跨度收缩（坡底左移·水平段变长）' : '坡高（px）';
+    }
+    if (lb) lb.textContent = ang ? '坡度' : '坡高';
   }
   function resize() {
     DPR = window.devicePixelRatio || 1;
@@ -906,7 +944,7 @@
     var hh = 60 * L.cartScale;
     var com = { x: w.x - Math.sin(th) * hh, y: w.y - Math.cos(th) * hh };
     var N = m * G * Math.cos(th);
-    var lbl = S.values;
+    var lbl = S.diagram;   // D46轮41项③：箭标与数值勾选解耦——能到此处必 S.diagram=true（上首行早退）→示意图开箭必带标签；数值勾选只管 drawReadout 数据框（其 S.values 闸照旧）
     /* 箭头标签跟车走（ForceOverlay 注册点=车质心）：重力/支持力/摩擦力＋值单位 */
     FO.register('grav', { point: com, dir: { x: 0, y: 1 }, magN: m * G, color: COL.grav, label: lbl ? '重力 ' + (m * G).toFixed(1) + 'N' : '' });
     FO.register('norm', { point: com, dir: { x: -Math.sin(th), y: -Math.cos(th) }, magN: N, color: COL.norm, label: lbl ? '支持力 ' + N.toFixed(1) + 'N' : '' });
@@ -948,7 +986,7 @@
   }
   function drawTrack() {
     drawTrackExtensions();                                       // 轮6#3：视觉层全铺x=0..W先行（端点外按端点高度水平延伸；轮7#1坡态左端已由extendLeft几何铺至x=0→左侧延伸自动跳过·禁左端水平shelf）
-    PROPS.track_slope(ctx, TAN.x, TAN.y, { H: S.hPx, shape: S.shape, len: L.trackLen, muSegs: MU_SEGS, tickPx: PXM, extendLeft: L.extLeft });   // 轮7#1：extendLeft与rebuildGeom同参（geom记忆化同key）
+    PROPS.track_slope(ctx, TAN.x, TAN.y, { H: S.hPx, shape: S.shape, len: L.trackLen, muSegs: MU_SEGS, tickPx: PXM, extendLeft: L.extLeft, run: angRun() });   // 轮7#1：extendLeft与rebuildGeom同参（geom记忆化同key）；D47轮42项①：run同源angRun()（两处同读·禁第二套算术）
     drawMuBand();                                                // 轮6#5：下层μ色相色阶（绿→黄→红连续lerp·纹理morph已废）——顶层沥青灰不变（track_slope冻结件零改）
     drawMuIndicator();                                           // 轮7#8：μ指示＝色阶层下方·段中·纯中文（旧两端边缘标签drawMuLabels已废）
   }
@@ -1355,10 +1393,10 @@
     ctx.restore();
     txt('开始', r.x + r.w / 2, r.y + r.h / 2 + 1, 14, '#fff', 'center', '700');   // D13轮8#6：车旁钮两模统一「开始」（旧坡=0「给推力」文案已废·双模语义由sel-jmode承载）
   }
-  /* ===== D45轮40：「轻推」药丸（缓坡坡顶停驻态专属·显示条件单源tapPillOn·位置共用startBtnRect·点击走现tap路径禁新物理） ===== */
+  /* ===== D45轮40：「轻推」药丸（显示条件单源tapPillOn·位置共用startBtnRect·点击走现tap路径禁新物理）——D47轮42项②：扩任意坡停驻（蔡总12-02 00:25#1逐字·删ease形状限制与TH_TOP坡顶限制） ===== */
   function tapPillOn() {
-    return S.shape === 'ease' && RS.hasStarted && !S.held &&
-      S.car.sp < S_SPLIT && Math.abs(GEOM.at(S.car.sp).theta) <= TH_TOP && Math.abs(S.car.v) <= V_EPS;
+    var slopeSetting = S.shape === 'straightAng' ? S.slopeDeg : S.hPx;   // D47轮42项②：坡设置单源（直坡＝坡度角deg·其余＝坡高px）——θ=0/h=0（slopeSetting=0）不显
+    return RS.hasStarted && !S.held && S.car.sp < S_SPLIT && slopeSetting > 0 && Math.abs(S.car.v) <= V_EPS;   // 坡道阶段任意位置停驻都显·水平段停驻(sp≥S_SPLIT)不显·车动/重置即隐
   }
   function tapPush() {                                            // 轻推药丸点击＝startRun分支1静持轻推同一路（475行原参数）·连点幂等：push.active期间不重入
     if (S.trans.active) return;
@@ -1396,7 +1434,7 @@
     else { drawMeter(); drawCarAndWeights(); }
     drawDetached(); drawProbes(); drawDockBar(); drawStackGhost(); drawWeightGhost();   // D14轮9#1：砝码拖拽幽灵最上层（dock格上方即时可见）·D17轮12#1：堆顶虚线幽灵位在幽灵砝码下
     drawStartBtn();                                              // 轮5#2：车旁浮动开始钮（held才显·器材层上）
-    drawTapPill();                                               // D45轮40：轻推药丸（缓坡坡顶停驻态才显·与开始钮互斥不叠）
+    drawTapPill();                                               // D45轮40：轻推药丸（D47轮42项②：任意坡停驻态才显·与开始钮held互斥不叠）
     drawChart(); drawReadout();                                // 标签/面板（轮4#1：canvas解说条已废·解说＝语音clip＋字幕浮标）
     if (window.ForceOverlay) ForceOverlay.draw(ctx, { w: W, h: H });
     ctx.restore();
@@ -1732,7 +1770,11 @@
     bindRange('rng-mu-slope', 'ro-mu-slope', function (v) { S.mu.slope = v; MU_SEGS[0].mu = v; muDirty = true; RS.muSlope = v; if (Math.abs(S.car.v) <= V_EPS) pulse('grip'); }, function (v) { return v.toFixed(2); });   // D20轮15#2：持住态调μ→s1-grip（静摩擦自调节·μ只定上限）
     bindRange('rng-mu-flat', 'ro-mu-flat', function (v) { S.mu.flat = v; MU_SEGS[1].mu = v; muDirty = true; RS.muFlat = v; if (Math.abs(S.car.v) <= V_EPS) pulse('grip'); }, function (v) { return v.toFixed(2); });
     /* D7③：μ板滑杆已砍（内部常量·轮4#3=0.5）；D7⑨坡高滑杆联动坡=0⇄给推力槽（held车随rebuildGeom实时重摆坡顶·轮4#4） */
-    bindRange('rng-h', 'ro-h', function (v) { S.hPx = v; RS.hPx = v; rebuildGeom(); syncHSlot(); }, function (v) { return String(v); });   // D18轮13#2：值盒纯数值（单位px＝ro-h title承载）→恒宽＝坡高x锚源
+    bindRange('rng-h', 'ro-h', function (v) {
+      if (S.shape === 'straightAng') S.slopeDeg = clamp(Math.round(v), 0, DEG_MAX);   // D47轮42项①：直坡滑杆语义＝坡度角（整数度0..45·hPx=H(θ)由rebuildGeom派生单源）
+      else S.hPx = v;                                                                  // ease/concave：坡高px照旧
+      rebuildGeom(); RS.hPx = S.hPx; syncHSlot();
+    }, function (v) { return S.shape === 'straightAng' ? Math.round(v) + '°' : String(v); });   // D18轮13#2：值盒纯数值＋单位（坡度＝°后缀·坡高单位px＝ro-h title承载）→ro-h定宽＝x锚源
     /* D13轮8#6双模下拉：滑杆单位/范围随模切换（j:0.5-6 N·s／v0:0.2-3 m/s·各自记值互不覆盖）；默认推力 */
     function applyJMode() {
       var el = document.getElementById('rng-j'), ro = document.getElementById('ro-j');
@@ -1742,7 +1784,7 @@
     }
     bindRange('rng-j', 'ro-j', function (v) { if (S.jMode === 'v0') S.v0Set = v; else S.jImp = v; }, function (v) { return v.toFixed(1); });
     on('sel-jmode', 'change', function (e) { S.jMode = e.target.value === 'v0' ? 'v0' : 'j'; applyJMode(); if (!S.run) rebuildChart(); sfx('Click'); dirty = true; });
-    on('sel-shape', 'change', function (e) { S.shape = e.target.value; RS.shape = S.shape; rebuildGeom(); if (!S.run) rebuildChart(); dirty = true; });
+    on('sel-shape', 'change', function (e) { S.shape = e.target.value; RS.shape = S.shape; rebuildGeom(); applyHSliderMode(); syncHSlot(); if (!S.run) rebuildChart(); dirty = true; });   // D47轮42项①：形状切换→滑杆双语义单点重挂（切回ease/concave恢复坡高语义·hPx=末次H(θ)结转≤hMax）＋h0态段显隐重评（θ=0⇄坡高0同态）
     on('chk-num', 'change', function (e) { S.values = e.target.checked; dirty = true; });   // 轮6#8：合净力复选已砍（面板＝数值/车轮抱死/倒置）
     /* 轮4#6 系统簇顶右：全屏/退全屏·声音开关（c7类名/DOM逐字）；返回章卡＝顶栏.back链接直达（样式+位置照c7·无js）
        D41轮36项②：全屏健壮化——标准API promise拒绝catch显因＋webkit前缀兜底（iOS Edge=WebKit无元素全屏API）＋两路皆无toast显因（禁静默失败） */
@@ -1791,7 +1833,7 @@
       pxm: function () { return PXM; },                        // D6⑩：Δx硬断言换算用
       start: startRun, reset: function () { resetRun(true); },
       setMu: function (sl, fl) { S.mu.slope = sl; S.mu.flat = fl; MU_SEGS[0].mu = sl; MU_SEGS[1].mu = fl; },
-      setH: function (px, shape) { S.hPx = px; if (shape) S.shape = shape; rebuildGeom(); },
+      setH: function (v, shape) { if (shape) S.shape = shape; if (S.shape === 'straightAng') S.slopeDeg = clamp(Math.round(v), 0, DEG_MAX); else S.hPx = v; rebuildGeom(); },   // D47轮42项①：straightAng下入参＝坡度角deg（hPx=H(θ)派生走rebuildGeom单源）；其余形状＝px照旧
       /* μ板＝内部常量0.5（轮4#3·脱离判据 |a_t|>μ板·g） */
       setWeights: function (n) { S.wNReq = clamp(n, 0, W_MAX); S.wN = S.upright ? 0 : S.wNReq; S.weights = null; },   // 轮4#8：start内resetRun按wNReq重坐板→钩子必须同写枚数设置源
       setJ: function (j) { S.jImp = j; },
@@ -1829,7 +1871,13 @@
       blockFaceX: function (i) { return blockFaceX(S.blocks[i]); },   // D13轮8#2：挡块迎车斜面在轮心高度处世界x（faceXAt件层单源）
       blockDims: blockDims,                                       // D13轮8#2：挡块w/h单源（probe渲染face独立核算用）
       wheelRpx: function () { return WHEEL_R_SC * L.cartScale; }, // D13轮8#2：轮心高（=轮半径px·碰撞face取样高度）
-      setHUi: function (px) { S.hPx = clamp(px, 0, L.hMax); RS.hPx = S.hPx; var el = document.getElementById('rng-h'); if (el) el.value = String(S.hPx); var ro = document.getElementById('ro-h'); if (ro) ro.textContent = String(S.hPx); rebuildGeom(); syncHSlot(); },   // D13轮8#1：滑杆同路setH（probe h-anchor DOM两态断言用）；D18轮13#2值盒纯数值
+      setHUi: function (v) {   // D13轮8#1：滑杆同路setH（probe h-anchor DOM两态断言用）；D18轮13#2值盒纯数值；D47轮42项①：straightAng下入参＝deg·DOM同步收口applyHSliderMode单点（旧手写el.value/ro.text同语义并入）
+        if (S.shape === 'straightAng') S.slopeDeg = clamp(Math.round(v), 0, DEG_MAX);
+        else S.hPx = clamp(v, 0, L.hMax);
+        rebuildGeom(); RS.hPx = S.hPx; applyHSliderMode(); syncHSlot();
+      },
+      degDef: function () { return DEG_DEF; },                    // D47轮42项①：默认坡度角单源14°＝θc取整（probe 收尾还原页面默认态用）
+      angGeom: function (deg) { return { h: slopeH(deg), run: slopeRun(deg) }; },   // D47轮42项①：H(θ)/run(θ)两阶段单源出口（probe case27(c) pin 对照·独立算式另核）
       muEffAt: muEffAt,                                           // 轮7#6：μ_eff单源（倒置+0.6/抱死+0.35·clamp≤1.5·lockSoft抓力限）
       kStatic: function () { return K_STATIC; },                  // D22轮17#8：静/动比单源（probe读数断言同步1.1）
       gripReadout: gripReadout,                                   // D21轮16#6→D24轮19R3：摩擦组单源（f/fmax/held/stateLabel/maxLabel/valueText/barFrac/ratio·probe grip-labels/grip-prestart同读drawReadout公式）

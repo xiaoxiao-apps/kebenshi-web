@@ -750,9 +750,16 @@ PROPS.cart_bed=function(ctx,x,y,opt){
  * 返回 {length,at(s)世界坐标版}；变体白名单: H/shape/muSegs/len/tickPx
  * C8-D11轮7#1 append-only：opt.extendLeft＝左端同坡度外推水平px（true＝len）——raw 前插沿首段切向的外推采样点，s=0 落在外推左端；
  * 缺省/0/false 零diff（记忆化 key 含 ext）；变体白名单追加: extendLeft
+ * C8-D46轮41项④ append-only：shape 增 'straight45'＝恒45°直坡——水平跨度=H（SFs=clamp(H/len,0.02,0.95)·t=u/SFs·高=H(1-t)）→tanθ≡1＞μ滑杆上限0.8
+ * ＝全量程释放即滑（消旧 deg45 固定跨0.62·len 致 tanθ=H/(0.62len)＜μ 的持住死区）；旧 deg45 分支逐字零改（他章/旧卡兼容·记忆化 key 已含 shape 自然隔离）
+ * C8-D47轮42项① append-only：shape 增 'straightAng'＝变角直坡（坡度角滑杆页·c8_s1 D47）——opt.run＝坡水平跨度px（页面按两阶段算术单源
+ * H(θ)=min(run0·tanθ,H_max)·run(θ)=θ>0?H/tanθ:trackLen 算好传入·库内禁另算角度）；SFa=clamp(run/len,0.02,0.95)·t=u/SFa·高=H(1-t)→tanθ≡H/run 恒角；
+ * run 缺省/0 回退 SFa=0.62（非 straightAng 调用零diff）；旧 straight45/deg45 分支逐字保留；变体白名单追加: run（记忆化 key 追加 run）
  */
 var L1_TRACK_SLAB=12,L1_TRACK_MEMO=null;
-function l1trackH(u,H,shape){
+function l1trackH(u,H,shape,len,run){
+  if(shape==='straightAng'){var SFa=(run>0&&len>0)?run/len:0.62;SFa=SFa<0.02?0.02:(SFa>0.95?0.95:SFa);return u>=SFa?0:H*(1-u/SFa);}/* D47轮42项①：rise=H·水平跨=SFa·len=run→tanθ≡H/run 恒角（θ由页面 H(θ)/run(θ) 两阶段单源决定） */
+  if(shape==='straight45'){var SFs=len>0?H/len:0.62;SFs=SFs<0.02?0.02:(SFs>0.95?0.95:SFs);return u>=SFs?0:H*(1-u/SFs);}/* D46轮41项④：run=SFs·len=H→rise/run=H/H=1→θ恒45°（算术单源·禁另写角度） */
   var SF=0.62;
   if(u>=SF)return 0;
   var t=u/SF;
@@ -842,10 +849,11 @@ PROPS.track_slope.geom=function(opt){
   opt=opt||{};
   var H=opt.H||0,shape=opt.shape||'ease',len=opt.len||640;
   var ext=opt.extendLeft===true?len:(typeof opt.extendLeft==='number'&&opt.extendLeft>0?opt.extendLeft:0);   /* D11轮7#1：左端同坡度外推水平px */
-  var key=H+'|'+shape+'|'+len+'|'+ext;
+  var run=(typeof opt.run==='number'&&opt.run>0)?opt.run:0;   /* D47轮42项①：straightAng 坡水平跨度px（缺省0＝非straightAng零diff） */
+  var key=H+'|'+shape+'|'+len+'|'+ext+'|'+run;
   if(L1_TRACK_MEMO&&L1_TRACK_MEMO.key===key)return L1_TRACK_MEMO.g;
   var N=240,raw=[],i,u;
-  for(i=0;i<=N;i++){u=i/N;raw.push({x:-len/2+len*u,y:-(L1_TRACK_SLAB+l1trackH(u,H,shape))});}
+  for(i=0;i<=N;i++){u=i/N;raw.push({x:-len/2+len*u,y:-(L1_TRACK_SLAB+l1trackH(u,H,shape,len,run))});}/* D46轮41项④：第4参传len（straight45 SFs=H/len 依赖；旧形状签名兼容零diff）；D47轮42项①：第5参传run（straightAng SFa=run/len 依赖） */
   if(ext>0){   /* D11轮7#1 append-only：沿首段切向前插外推点（x线性ext·y同坡度）——s=0在外推左端，禁左端水平shelf */
     var k0=(raw[1].y-raw[0].y)/(raw[1].x-raw[0].x),M=Math.max(1,Math.ceil(ext/(len/N))),pre=[];
     for(i=M;i>=1;i--){var tx=ext*i/M;pre.push({x:raw[0].x-tx,y:raw[0].y-tx*k0});}
