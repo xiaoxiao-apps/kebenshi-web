@@ -96,6 +96,11 @@
  * P2 外推＝μ滑杆到0即达（zeroUniform→s1-a3 已接线）；P5-P7 对比序列＝同J/同急停/探针同点手工三跑（clip c1/c2/c3 均可达）。
  * 纪律：器材一律 PROPS 调用禁私画；物理常量单点；动画期间禁逐帧DOM写；慢放只缩每帧推进仿真时间；
  *   禁描点/禁样条/禁跑后连线；坐标域每跑预置不跳轴；禁内建随机。
+ * D43轮38（丝滑手感包 P1-P3/P7·蔡总 11-30 22:04 拍板「先丝滑后语音」·基线 add2a65·铁律：语音 clip 文案/触发/歌词字幕引擎生命周期零碰·触发语义(pulse/电平)/物理积分/槽判定/pointerCapture 接线/拖拽阈值 零碰）：
+ *   项①P1 加载遮罩淡出＝就绪单源 bootLift（首帧全绘制完成 bootFrameDone ∧ 在册 sprite 全就绪 bootSprite 计数归零 ∨ BOOT_CEIL_MS=2.5s 兜底上限）→#boot-mask 加 .off（CSS 淡出 .35s）→400ms 后 removeChild（bootFired 闸＝幂等一次）；
+ *   项②P2 微过渡全在 exp-motion.html 页内 CSS（ui.css 共享件零碰）；
+ *   项③P3 提示生命周期单源 showHint（textContent 写入→显示→3s 淡出→淡出结束清 textContent='' 防残影复闪）；showFsToast 退化为「只拼文案后走 showHint」，调用点接线零改；字幕层自有 entry 淡出生命周期不共用；
+ *   项④P7 拖拽视觉 lerp（dragVisPos 单源·k=12≈100ms 追上）——拖拽中实体的「绘制位」追随逻辑位；逻辑位/槽判定/hit/物理一律读 logic 零改；松手后继续追随至 <0.5px 收敛并自删条目（禁瞬跳）；dragVisSweep 每帧清 30 帧未触碰残影；抓起 grabbing 光标（仅变化时写 DOM）＋微提影 dragLift（shadowBlur+2/offsetY-1·绘制层 save/restore 内）。
  * ============================================================ */
 (function () {
   'use strict';
@@ -698,11 +703,71 @@
     if (acc > DT * 600) acc = 0;
   }
 
+  /* ===== D43轮38项①P1：加载遮罩淡出（就绪单源·样式与 DOM 在 exp-motion.html）=====
+     就绪＝首帧全绘制完成（tick 内 draw 成功后 bootFrameDone）∧ 在册 sprite 全就绪（bootSprite 计数归零）；
+     BOOT_CEIL_MS 兜底上限＝sprite 缺失环境（props-mech 只 warn 不画）也不把页面永久关在白幕后面；bootFired 闸＝幂等一次。 */
+  var BOOT_CEIL_MS = 2500, bootPending = 0, bootDrawn = false, bootFired = false;
+  function bootLift() {
+    if (bootFired || !bootDrawn || bootPending > 0) return;
+    bootFired = true;
+    var m = document.getElementById('boot-mask');
+    if (!m) return;
+    m.classList.add('off');
+    setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 400);
+  }
+  function bootFrameDone() { if (!bootDrawn) { bootDrawn = true; bootLift(); } }
+  function bootSprite(fn, hook) {                                  // 在册 sprite 就绪计数（缺钩子的件不计 pending·回调双用＝置 dirty 重绘＋计数递减）
+    if (!fn || !fn[hook]) return;
+    bootPending++;
+    fn[hook](function () { dirty = true; bootPending--; bootLift(); });
+  }
+
+  /* ===== D43轮38项④P7：拖拽视觉 lerp（绘制层 only）=====
+     拖拽中实体「绘制位」vis 指数追随「逻辑位」logic：vis += (logic−vis)·(1−e^(−dt·DRAG_LERP_K))，k=12≈100ms 追上；
+     本函数只被绘制点调用——逻辑位/槽判定/hit/物理一律读 logic 零改；返回 null＝无残影，调用方直接用 logic；
+     松手后（dragging=false）继续追随至 <DRAG_VIS_EPS 收敛并删条目（禁瞬跳）；dragVisSweep 每帧清 TTL 帧未被触碰的残影
+     （实体被删/拖回 dock/转激活吸附＝绘制路径不再经过它，防条目滞留常驻续绘）。 */
+  var DRAG_LERP_K = 12, DRAG_VIS_EPS = 0.5, DRAG_VIS_TTL = 30, DRAG_VIS_REL = 24, VIS_DT = 1 / 60, dragVis = {}, dragVisFrame = 0;
+  function dragVisPos(key, lx, ly, dragging) {
+    var e = dragVis[key];
+    if (!e) { if (!dragging) return null; e = dragVis[key] = { k: key, x: lx, y: ly, lx: lx, ly: ly, f: dragVisFrame, dg: true, rel: 0 }; return e; }
+    e.lx = lx; e.ly = ly; e.f = dragVisFrame; e.dg = !!dragging;
+    var k = 1 - Math.exp(-(VIS_DT > 0 ? VIS_DT : 1 / 60) * DRAG_LERP_K);
+    e.x += (lx - e.x) * k; e.y += (ly - e.y) * k;
+    if (dragging) { e.rel = 0; return e; }
+    /* 松手后只再追随 DRAG_VIS_REL 帧（禁瞬跳）；逻辑位自身仍随车运动者（测速仪挂钩/探针同步）不无限追尾＝残影根治 */
+    e.rel++;
+    if (e.rel > DRAG_VIS_REL || (Math.abs(e.x - lx) < DRAG_VIS_EPS && Math.abs(e.y - ly) < DRAG_VIS_EPS)) { delete dragVis[key]; return null; }
+    return e;
+  }
+  function dragVisSweep() {
+    dragVisFrame++;
+    for (var k in dragVis) if (Object.prototype.hasOwnProperty.call(dragVis, k) && dragVisFrame - dragVis[k].f > DRAG_VIS_TTL) delete dragVis[k];
+  }
+  function dragVisDrop(prefix) { for (var k in dragVis) if (Object.prototype.hasOwnProperty.call(dragVis, k) && k.indexOf(prefix) === 0) delete dragVis[k]; }
+  function dragVisUnsettled() { for (var k in dragVis) if (Object.prototype.hasOwnProperty.call(dragVis, k)) return true; return false; }
+  function dragVisualPos() {
+    var best = null;
+    for (var k in dragVis) {
+      if (!Object.prototype.hasOwnProperty.call(dragVis, k)) continue;
+      var e = dragVis[k];
+      if (!best || (e.dg && !best.dg) || (e.dg === best.dg && e.f > best.f)) best = e;
+    }
+    return best ? { key: best.k, x: best.x, y: best.y, lx: best.lx, ly: best.ly, dragging: !!best.dg } : null;
+  }
+  function dragLift() {                                            // 抓起微提影（绘制层·调用点必须在 save/restore 内）
+    ctx.shadowColor = 'rgba(20,30,45,.30)';
+    ctx.shadowBlur = (ctx.shadowBlur || 0) + 2;
+    ctx.shadowOffsetY = (ctx.shadowOffsetY || 0) - 1;
+  }
+
   /* ===== rAF 单循环 ===== */
   var lastUserT = 0;
   function markUser() { lastUserT = performance.now(); }
   function tick(now) {
     var dtReal = lastNow ? Math.min(48, now - lastNow) : 16; lastNow = now;
+    VIS_DT = dtReal / 1000;                                        // D43轮38项④P7：拖拽视觉 lerp 帧步长（绘制层单源·与物理积分时间零耦合）
+    dragVisSweep();
     RS.idle = (now - lastUserT) / 1000;
     if (S.trans.active) {                                      // 飞入飞出600ms
       S.trans.t += dtReal;
@@ -725,6 +790,7 @@
     syncProbes(); updateHook(); syncOverlay(); syncMRR();
     dirty = true;                                              // 全canvas常驻重绘（动画期间禁逐帧DOM写）
     draw(now);
+    bootFrameDone();                                             // D43轮38项①P1：首个成功全绘制帧＝遮罩就绪源之一（幂等）
     requestAnimationFrame(tick);
   }
   function syncProbes() {                                      // D6⑦：轨外整车实例＝实时|v|（与10Hz采样解耦）
@@ -934,7 +1000,15 @@
     for (var i = 0; i < S.blocks.length; i++) {
       var b = S.blocks[i];
       if (b.active) { var w = world(b.sp); PROPS.stop_block(ctx, w.x, w.y, { w: bd.w, h: bd.h }); }
-      else PROPS.stop_block(ctx, b.x, b.y, { w: bd.w, h: bd.h });
+      else {
+        /* D43轮38项④P7：拖拽中＝绘制位走 lerp（逻辑位 b.x/b.y 零改＝松手 nearestSpPx 落带判定同读逻辑位）＋抓起微提影 */
+        var dgB = S.ps.mode === 'block' && S.ps.idx === i;
+        var vpB = dragVisPos('blk' + i, b.x, b.y, dgB);
+        ctx.save();
+        if (vpB && dgB) dragLift();
+        PROPS.stop_block(ctx, vpB ? vpB.x : b.x, vpB ? vpB.y : b.y, { w: bd.w, h: bd.h });
+        ctx.restore();
+      }
     }
   }
   /* D6⑧：测力计实例＝dock拖出才在场（手持自由位·近车自动钩线·水平拖它拉车）；轮6#9→轮7#7：横放variant＝件层竖放同一绘制函数rotate±90°真旋转（数字随体转·废胶囊/程序体）·
@@ -1007,8 +1081,15 @@
         ropeWith(meterAt(ctx));                                  // 表先画·绳后画（车最后画＝表→绳→车）
       }
     } else {
-      PROPS.meter_side(ctx, S.meter.x, S.meter.y, { r: r, range: 5, bodyH: L.meterH, flash: r >= 5 ? 1 : 0 });
-      txt('把挂钩拖到车身上挂钩', S.meter.x, S.meter.y - 12, 11, '#64748b', 'center');   // D13轮8#5：bbox重叠才engage（旧「拖近自动挂钩」文案已废）
+      /* D43轮38项④P7：竖放自由拖＝绘制位走 lerp（挂钩态另有 updateHook 低通，两条平滑路径不叠加）；S.meter.x/y 逻辑位零改＝engage 谓词/hit 判定同源＋抓起微提影 */
+      var dgM = S.ps.mode === 'meter' && S.meter.dragging;
+      var vpM = dragVisPos('mtr', S.meter.x, S.meter.y, dgM);
+      var vmx = vpM ? vpM.x : S.meter.x, vmy = vpM ? vpM.y : S.meter.y;
+      ctx.save();
+      if (vpM && dgM) dragLift();
+      PROPS.meter_side(ctx, vmx, vmy, { r: r, range: 5, bodyH: L.meterH, flash: r >= 5 ? 1 : 0 });
+      ctx.restore();
+      txt('把挂钩拖到车身上挂钩', vmx, vmy - 12, 11, '#64748b', 'center');   // D13轮8#5：bbox重叠才engage（旧「拖近自动挂钩」文案已废）
     }
   }
   /* 轮4#2：平板小卡车＝驾驶室+车轮+平板（零唇）——冻结库零改合成：
@@ -1099,7 +1180,14 @@
       var px, py;
       if (pr.free) { px = pr.fx; py = pr.fy; }
       else { var w = world(pr.sp); px = w.x; py = w.y; }
+      /* D43轮38项④P7：拖拽中测速仪绘制位走 lerp（pr.sp/pr.free/pr.hold 采样判定逻辑零改）＋抓起微提影 */
+      var dgP = S.ps.mode === 'probe' && S.ps.idx === i;
+      var vpP = dragVisPos('prb' + i, px, py, dgP);
+      if (vpP) { px = vpP.x; py = vpP.y; }
+      ctx.save();
+      if (vpP && dgP) dragLift();
       PROPS.speedo_probe(ctx, px, py, { v: pr.v, vmax: V_PROBE_MAX, hold: pr.hold, w: 88 });
+      ctx.restore();
       txt(pr.free ? '#' + (i + 1) + ' 整车' : '#' + (i + 1) + ' 位置 ' + (pr.sp / PXM).toFixed(1) + ' 米' + (pr.hold ? '·保持' : ''), px, py + 16, 10, '#475569', 'center');
     });
   }
@@ -1390,6 +1478,7 @@
   }
   function onMove(ev) {
     var p = canvasXY(ev);
+    if (S.ps.mode !== 'idle' && cv.style.cursor !== 'grabbing') cv.style.cursor = 'grabbing';   // D43轮38项④P7：抓起态 grabbing 光标（仅变化时写 DOM＝动画期禁逐帧 DOM 写不破）
     if (S.ps.mode === 'probe' && S.probes[S.ps.idx]) {
       applyProbePos(S.probes[S.ps.idx], p);                    // 全屏自由拖：轨内吸附/轨外整车（D6⑦）
       dirty = true; return;
@@ -1492,6 +1581,7 @@
       else { S.meter.dragging = false; if (S.pull.active) { S.pull.dragging = false; S.pull.mode = 'coasting'; S.pull.F = 0; } }   // 轮6#10松手＝停意向：F=0摩擦滑行停＋表针0绳松（停稳归idle在physicsSub）·D17轮12#2：松手保持挂钩（再抓再拉·只有上移0.2s/拖回dock才脱）
     }
     S.ps = { mode: 'idle', idx: -1 };
+    if (cv.style.cursor === 'grabbing') cv.style.cursor = 'default';   // D43轮38项④P7：松手复原光标（悬停 pointer/default 判定下一次 onMove 照旧）
     dirty = true;
   }
 
@@ -1505,16 +1595,23 @@
     var back = document.querySelector('header .back');
     if (back) back.style.display = fs ? 'none' : '';
   }
-  /* D41轮36项②：全屏失败显因——静默失败变 toast（顶部居中pill·3s自动淡出·textContent写入防注入·样式在 exp-motion.html #fs-toast） */
-  var fsToastT = 0;
-  function showFsToast(reason) {
+  /* D41轮36项②→D43轮38项③P3：提示生命周期单源 showHint——textContent 写入（防注入）→显示→HINT_MS 后撤 .show 淡出→淡出走完（CSS .3s）清 textContent=''
+     （防残影复闪：旧实现淡出后文案常驻，下一次淡入的第一帧会闪出上一条）；
+     全屏失败显因 showFsToast 退化为「只拼文案后走 showHint」（.catch(showFsToast)/fullscreenerror 接线零改·文案逐字不变）；
+     字幕层自有 entry 淡出生命周期零碰不共用（铁律③）。样式在 exp-motion.html #fs-toast。 */
+  var HINT_MS = 3000, HINT_FADE_MS = 320, hintT = 0, hintClearT = 0;
+  function showHint(msg) {
     var t = document.getElementById('fs-toast');
     if (!t) return;
-    t.textContent = '全屏不可用：' + ((reason && reason.message) || '此浏览器不支持元素全屏');
+    t.textContent = String(msg == null ? '' : msg);
     t.classList.add('show');
-    clearTimeout(fsToastT);
-    fsToastT = setTimeout(function () { t.classList.remove('show'); }, 3000);
+    clearTimeout(hintT); clearTimeout(hintClearT);
+    hintT = setTimeout(function () {
+      t.classList.remove('show');
+      hintClearT = setTimeout(function () { if (!t.classList.contains('show')) t.textContent = ''; }, HINT_FADE_MS);
+    }, HINT_MS);
   }
+  function showFsToast(reason) { showHint('全屏不可用：' + ((reason && reason.message) || '此浏览器不支持元素全屏')); }
   function syncMuteBtn() {                                       // 轮4#6：照c7 DOM——🔊/🔇 图标钮＋title声音＋.toggle.on 态
     var b = document.getElementById('btn-mute');
     if (b) { b.textContent = S.muted ? '🔇' : '🔊'; b.classList.toggle('on', !S.muted); }
@@ -1603,10 +1700,11 @@
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (e) { cv.addEventListener(e, onUp); });
   }
 
-  /* ===== sprite 就绪重绘钩子（工程红线：canvas重绘钩子） ===== */
-  if (PROPS.meter_side && PROPS.meter_side.onLoad) PROPS.meter_side.onLoad(function () { dirty = true; });
-  if (PROPS.rope_marker && PROPS.rope_marker.onSprite) PROPS.rope_marker.onSprite(function () { dirty = true; });
-  if (PROPS.person_adult && PROPS.person_adult.onSprite) PROPS.person_adult.onSprite(function () { dirty = true; });
+  /* ===== sprite 就绪重绘钩子（工程红线：canvas重绘钩子）＋D43轮38项①P1：同一回调双用＝置 dirty 重绘＋遮罩就绪计数（bootSprite 单源·缺钩子的件不计 pending） ===== */
+  bootSprite(PROPS.meter_side, 'onLoad');
+  bootSprite(PROPS.rope_marker, 'onSprite');
+  bootSprite(PROPS.person_adult, 'onSprite');
+  setTimeout(function () { bootDrawn = true; bootPending = 0; bootLift(); }, BOOT_CEIL_MS);   // 兜底上限：sprite 缺失环境也不把页面永久关在白幕后
 
   /* ===== init ===== */
   wire();
@@ -1638,6 +1736,8 @@
         S.pull.active = true; S.pull.dragging = true; S.pull.mode = 'pulling'; S.pull.dir = dir === -1 ? -1 : 1;
         if (Math.abs(S.car.v) < V_EPS) S.pull.peakT = PEAK_T;
       },
+      showHint: showHint,                                         // D43轮38项③P3：提示生命周期单源（探针 case26(c)：立即显→3.4s 后 opacity0＋textContent 清空）
+      dragVisualPos: dragVisualPos,                               // D43轮38项④P7：当前拖拽实体绘制位＋逻辑位（探针 case26(d) |vis−logic| 断言）
       vpull: function () { return V_PULL; },                      // 轮6#10助匀速单源（探针断言用）
       vramp: function () { return V_RAMP; },                      // D15轮10#5②助匀速v目标坡道时长单源（探针连续性核算用）
       tracePoly: function (kind) { return tc && tc.polyline ? tc.polyline(kind || 't') : null; },   // D15轮10#5③：TraceChart decimation后笔迹[{col,t,v}]（probe连续性断言：col严格递增＝每像素列≤1点无竖直晕带＋相邻|Δv|≤a_max·Δt）

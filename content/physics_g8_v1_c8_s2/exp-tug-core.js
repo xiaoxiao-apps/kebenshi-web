@@ -59,6 +59,11 @@
  *   实心地面（土黄实心体＋草绿薄带·蔡总12:03禁一条线）；顶中纯文本合力行只在变化时写 DOM（PhET 笔记#10）。
  * MRR：window.MRR={mode:'tug',tug:RS} 原地 mutate 禁重赋值；core 每 tick 写电平/脉冲；GUIDE_RESET/GUIDE_PAUSE 接线。
  * 积分器：1/240s 子步＋rAF；慢放0.2×。
+ * D43轮38（丝滑手感包 P1-P3/P7·蔡总 11-30 22:04 拍板「先丝滑后语音」·基线 add2a65·铁律：语音 clip 文案/触发/歌词字幕引擎生命周期零碰·触发语义(pulse/电平)/物理积分/槽判定/pointerCapture 接线/拖拽阈值 零碰）：
+ *   项①P1 加载遮罩淡出＝就绪单源 bootLift（首帧全绘制完成 bootFrameDone ∧ 在册 sprite 全就绪 bootSprite 计数归零 ∨ BOOT_CEIL_MS=2.5s 兜底上限）→#boot-mask 加 .off（CSS 淡出 .35s）→400ms 后 removeChild（bootFired 闸＝幂等一次）；
+ *   项②P2 微过渡全在 exp-tug.html 页内 CSS（ui.css 共享件零碰）；
+ *   项③P3 提示生命周期单源 showHint（textContent 写入→显示→3s 淡出→淡出结束清 textContent='' 防残影复闪）；showFsToast 退化为「只拼文案后走 showHint」，调用点接线零改；字幕层自有 entry 淡出生命周期不共用；
+ *   项④P7 拖拽视觉 lerp（dragVisPos 单源·k=12≈100ms 追上）——拖拽中实体的「绘制位」追随逻辑位；逻辑位/槽判定/hit/物理一律读 logic 零改；松手后继续追随至 <0.5px 收敛并自删条目（禁瞬跳）；dragVisSweep 每帧清 30 帧未触碰残影；抓起 grabbing 光标（仅变化时写 DOM）＋微提影 dragLift（shadowBlur+2/offsetY-1·绘制层 save/restore 内）。
  * ============================================================ */
 (function () {
   'use strict';
@@ -506,17 +511,78 @@
     return false;
   }
 
+  /* ===== D43轮38项①P1：加载遮罩淡出（就绪单源·样式与 DOM 在 exp-tug.html）=====
+     就绪＝首帧全绘制完成（tick 内 draw 成功后 bootFrameDone）∧ 在册 sprite 全就绪（bootSprite 计数归零）；
+     BOOT_CEIL_MS 兜底上限＝sprite 缺失环境（props-mech 只 warn 不画）也不把页面永久关在白幕后面；bootFired 闸＝幂等一次。 */
+  var BOOT_CEIL_MS = 2500, bootPending = 0, bootDrawn = false, bootFired = false;
+  function bootLift() {
+    if (bootFired || !bootDrawn || bootPending > 0) return;
+    bootFired = true;
+    var m = document.getElementById('boot-mask');
+    if (!m) return;
+    m.classList.add('off');
+    setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 400);
+  }
+  function bootFrameDone() { if (!bootDrawn) { bootDrawn = true; bootLift(); } }
+  function bootSprite(fn, hook) {                                  // 在册 sprite 就绪计数（缺钩子的件不计 pending·回调双用＝置 dirty 重绘＋计数递减）
+    if (!fn || !fn[hook]) return;
+    bootPending++;
+    fn[hook](function () { dirty = true; bootPending--; bootLift(); });
+  }
+
+  /* ===== D43轮38项④P7：拖拽视觉 lerp（绘制层 only）=====
+     拖拽中实体「绘制位」vis 指数追随「逻辑位」logic：vis += (logic−vis)·(1−e^(−dt·DRAG_LERP_K))，k=12≈100ms 追上；
+     本函数只被绘制点调用——逻辑位/槽判定/hit/物理一律读 logic 零改；返回 null＝无残影，调用方直接用 logic；
+     松手后（dragging=false）继续追随至 <DRAG_VIS_EPS 收敛并删条目（禁瞬跳）；dragVisSweep 每帧清 TTL 帧未被触碰的残影
+     （实体被删/拖回 dock/转激活吸附＝绘制路径不再经过它，防条目滞留常驻续绘）。 */
+  var DRAG_LERP_K = 12, DRAG_VIS_EPS = 0.5, DRAG_VIS_TTL = 30, DRAG_VIS_REL = 24, VIS_DT = 1 / 60, dragVis = {}, dragVisFrame = 0;
+  function dragVisPos(key, lx, ly, dragging) {
+    var e = dragVis[key];
+    if (!e) { if (!dragging) return null; e = dragVis[key] = { k: key, x: lx, y: ly, lx: lx, ly: ly, f: dragVisFrame, dg: true, rel: 0 }; return e; }
+    e.lx = lx; e.ly = ly; e.f = dragVisFrame; e.dg = !!dragging;
+    var k = 1 - Math.exp(-(VIS_DT > 0 ? VIS_DT : 1 / 60) * DRAG_LERP_K);
+    e.x += (lx - e.x) * k; e.y += (ly - e.y) * k;
+    if (dragging) { e.rel = 0; return e; }
+    /* 松手后只再追随 DRAG_VIS_REL 帧（禁瞬跳）；逻辑位自身仍随车运动者（测速仪挂钩/探针同步）不无限追尾＝残影根治 */
+    e.rel++;
+    if (e.rel > DRAG_VIS_REL || (Math.abs(e.x - lx) < DRAG_VIS_EPS && Math.abs(e.y - ly) < DRAG_VIS_EPS)) { delete dragVis[key]; return null; }
+    return e;
+  }
+  function dragVisSweep() {
+    dragVisFrame++;
+    for (var k in dragVis) if (Object.prototype.hasOwnProperty.call(dragVis, k) && dragVisFrame - dragVis[k].f > DRAG_VIS_TTL) delete dragVis[k];
+  }
+  function dragVisDrop(prefix) { for (var k in dragVis) if (Object.prototype.hasOwnProperty.call(dragVis, k) && k.indexOf(prefix) === 0) delete dragVis[k]; }
+  function dragVisUnsettled() { for (var k in dragVis) if (Object.prototype.hasOwnProperty.call(dragVis, k)) return true; return false; }
+  function dragVisualPos() {
+    var best = null;
+    for (var k in dragVis) {
+      if (!Object.prototype.hasOwnProperty.call(dragVis, k)) continue;
+      var e = dragVis[k];
+      if (!best || (e.dg && !best.dg) || (e.dg === best.dg && e.f > best.f)) best = e;
+    }
+    return best ? { key: best.k, x: best.x, y: best.y, lx: best.lx, ly: best.ly, dragging: !!best.dg } : null;
+  }
+  function dragLift() {                                            // 抓起微提影（绘制层·调用点必须在 save/restore 内）
+    ctx.shadowColor = 'rgba(20,30,45,.30)';
+    ctx.shadowBlur = (ctx.shadowBlur || 0) + 2;
+    ctx.shadowOffsetY = (ctx.shadowOffsetY || 0) - 1;
+  }
+
   /* ===== rAF 单循环（子步 1/240） ===== */
   function tick(now) {
     var dt = lastNow ? Math.min(48, now - lastNow) / 1000 : 0.016; lastNow = now;
+    VIS_DT = dt;                                                 // D43轮38项④P7：拖拽视觉 lerp 帧步长（绘制层单源·与物理子步 1/240 零耦合）
+    dragVisSweep();
     RS.idle = (now - lastUserT) / 1000;
     var scaled = S.slow ? dt * 0.2 : dt;
     var ch = false;
     var left = scaled;
     while (left > 1e-9) { var h = Math.min(SUB, left); ch = advance(h) || ch; left -= h; }
-    if (!S.paused && (S.race === 'run' || S.fx.length || S.drag || S.frozen || ch)) dirty = true;   // D31项⑤：暂停期只按需重绘（dirty由勾选/控件置位·merge特例自置）
+    if (!S.paused && (S.race === 'run' || S.fx.length || S.drag || S.frozen || ch || dragVisUnsettled())) dirty = true;   // D43轮38项④P7：拖拽残影未收敛期续绘（收敛即自删条目＝不常驻）   // D31项⑤：暂停期只按需重绘（dirty由勾选/控件置位·merge特例自置）
     /* D24轮19R1防御：draw异常不得杀rAF循环（requestAnimationFrame在其后＝旧路径一抛全冻）——catch内console.error如实报＋dirty=true下帧重画，禁吞错静默 */
-    if (dirty) { dirty = false; try { draw(); } catch (e) { console.error('[exp-tug] draw异常（rAF循环保活）', e); dirty = true; } }
+    /* D43轮38项①P1：首个成功全绘制帧＝遮罩就绪源之一（bootFrameDone 幂等·draw 异常帧不算就绪） */
+    if (dirty) { dirty = false; try { draw(); bootFrameDone(); } catch (e) { console.error('[exp-tug] draw异常（rAF循环保活）', e); dirty = true; } }
     requestAnimationFrame(tick);
   }
 
@@ -694,7 +760,13 @@
     var d = S.drag; if (!d) return;
     var kind = (d.p || d).kind;   // D24轮19R1：拖池示例时p=null→kind自drag记录取（＝d.p?d.p的kind:d的kind·旧首行直取对null抛TypeError杀rAF循环→画布永冻）
     var fn = kind === 'adult' ? PROPS.person_adult : PROPS.person_child_c8;
-    fn(ctx, d.x, d.y, { pose: 'pull', team: d.team, dir: d.team === 'red' ? 1 : -1, h: personH({ kind: kind }), t: S.t });
+    /* D43轮38项④P7：拖拽中人物「绘制位」走 lerp（d.x/d.y 逻辑位＝磁吸预览/落槽判定/hit 单源零改）＋抓起微提影 */
+    var vp = dragVisPos('person', d.x, d.y, true);
+    var vx = vp ? vp.x : d.x, vy = vp ? vp.y : d.y;
+    ctx.save();
+    if (vp) dragLift();
+    fn(ctx, vx, vy, { pose: 'pull', team: d.team, dir: d.team === 'red' ? 1 : -1, h: personH({ kind: kind }), t: S.t });
+    ctx.restore();
   }
   function drawFx() {
     S.fx.forEach(function (f) {
@@ -1106,6 +1178,7 @@
   }
   function onMove(ev) {
     var p0 = canvasXY(ev);
+    if (S.ps.mode === 'drag' && cv.style.cursor !== 'grabbing') cv.style.cursor = 'grabbing';   // D43轮38项④P7：抓起态 grabbing 光标（仅变化时写 DOM＝动画期禁逐帧 DOM 写不破）
     if (S.ps.mode === 'drag' && S.drag) {
       var d = S.drag;
       d.px = p0.x; d.py = p0.y;                            // 原始指针位（磁吸判定/静默拒单源）
@@ -1125,8 +1198,10 @@
   }
   function onUp(ev) {
     if (S.ps.mode !== 'drag' || !S.drag) { S.ps.mode = 'idle'; return; }
-    var d = S.drag, p0 = { x: d.x, y: d.y };
+    var d = S.drag, p0 = { x: d.x, y: d.y };                    // D43轮38项④P7：落槽/回池判定读逻辑位 d.x/d.y（绘制位 vis 零参与＝判定语义不变）
     S.drag = null; S.ps.mode = 'idle';
+    dragVisDrop('person');                                       // D43轮38项④P7：松手即弃幽灵残影（drawDrag 不再经过·留条目会白续绘 TTL 帧）
+    if (cv.style.cursor === 'grabbing') cv.style.cursor = 'default';   // D43轮38项④P7：松手复原光标（悬停判定下一次 onMove 照旧）
     var ownPool = d.team === 'red' ? L.poolRed : L.poolBlue;
     if (d.p && inRect(p0, ownPool)) { d.p.place = 'pool'; d.p.slot = -1; d.p.dy = 0; sfx('Click'); dirty = true; return; }
     if (d.from === 'poolSample') {
@@ -1188,16 +1263,23 @@
     var b = document.getElementById('btn-full');
     if (b) b.textContent = on ? '⛶' : (document.fullscreenElement ? '退出全屏' : '全屏');
   }
-  /* D41轮36项②：全屏失败显因——静默失败变 toast（顶部居中pill·3s自动淡出·textContent写入防注入·样式在 exp-tug.html #fs-toast） */
-  var fsToastT = 0;
-  function showFsToast(reason) {
+  /* D41轮36项②→D43轮38项③P3：提示生命周期单源 showHint——textContent 写入（防注入）→显示→HINT_MS 后撤 .show 淡出→淡出走完（CSS .3s）清 textContent=''
+     （防残影复闪：旧实现淡出后文案常驻，下一次淡入的第一帧会闪出上一条）；
+     全屏失败显因 showFsToast 退化为「只拼文案后走 showHint」（.catch(showFsToast)/fullscreenerror 接线零改·文案逐字不变）；
+     字幕层自有 entry 淡出生命周期零碰不共用（铁律③）。样式在 exp-tug.html #fs-toast。 */
+  var HINT_MS = 3000, HINT_FADE_MS = 320, hintT = 0, hintClearT = 0;
+  function showHint(msg) {
     var t = document.getElementById('fs-toast');
     if (!t) return;
-    t.textContent = '全屏不可用：' + ((reason && reason.message) || '此浏览器不支持元素全屏');
+    t.textContent = String(msg == null ? '' : msg);
     t.classList.add('show');
-    clearTimeout(fsToastT);
-    fsToastT = setTimeout(function () { t.classList.remove('show'); }, 3000);
+    clearTimeout(hintT); clearTimeout(hintClearT);
+    hintT = setTimeout(function () {
+      t.classList.remove('show');
+      hintClearT = setTimeout(function () { if (!t.classList.contains('show')) t.textContent = ''; }, HINT_FADE_MS);
+    }, HINT_MS);
   }
+  function showFsToast(reason) { showHint('全屏不可用：' + ((reason && reason.message) || '此浏览器不支持元素全屏')); }
   function syncMuteBtn() {                                       // D19轮14#7：声音🔊/🔇 icon＋.toggle.on 态（照场景1）
     var b = document.getElementById('btn-mute');
     if (b) { b.textContent = S.muted ? '🔇' : '🔊'; b.classList.toggle('on', !S.muted); }
@@ -1414,9 +1496,11 @@
   /* ===== init ===== */
   wire();
   if (window.ForceOverlay) { ForceOverlay.setOn(false); ForceOverlay.setLegendN(DISP); }
-  PROPS.person_adult.onSprite(function () { dirty = true; });
-  PROPS.person_child_c8.onSprite(function () { dirty = true; });
-  PROPS.rope_marker.onSprite(function () { dirty = true; });
+  /* D43轮38项①P1：sprite 就绪回调双用＝置 dirty 重绘＋遮罩就绪计数（bootSprite 单源·缺钩子的件不计 pending） */
+  bootSprite(PROPS.person_adult, 'onSprite');
+  bootSprite(PROPS.person_child_c8, 'onSprite');
+  bootSprite(PROPS.rope_marker, 'onSprite');
+  setTimeout(function () { bootDrawn = true; bootPending = 0; bootLift(); }, BOOT_CEIL_MS);   // 兜底上限：sprite 缺失环境（props-mech 只 warn 不画）也不把页面永久关在白幕后
   syncMuteBtn(); syncFullBtn();
   syncMuReadout(); syncRunButtons(); syncSwap(); syncFreezeBtn();
   resize();
@@ -1503,6 +1587,8 @@
       });
       return out;
     },
+    showHint: showHint,                 // D43轮38项③P3：提示生命周期单源（探针 case26(c)：立即显→3.4s 后 opacity0＋textContent 清空）
+    dragVisualPos: dragVisualPos,       // D43轮38项④P7：当前拖拽实体绘制位＋逻辑位（探针 case26(d) |vis−logic| 断言）
     personPos: personPos,               // D33轮28项②：人物世界位（探针核后退钳制不出屏）
     leanOf: leanOf,                     // D33轮28项②A：后仰角单源（探针核随步进上升·2s后仍摆动）
     cutRetreat: cutRetreatOf,           // D33轮28项②A：后退位移单源（leanT×46钳RETREAT_MAX）

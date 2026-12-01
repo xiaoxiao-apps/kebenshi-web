@@ -90,9 +90,19 @@
   /* D41轮36项②：全屏失败显因toast（顶部居中pill·ui token色·opacity过渡·3s自动淡出由core计时·不吃事件·文案只走textContent） */
   #fs-toast{position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:30;max-width:80vw;background:var(--ink,#2c2a26);color:#fff;font-size:12px;line-height:1.4;padding:6px 14px;border-radius:999px;box-shadow:0 2px 8px var(--shadow,rgba(0,0,0,.2));opacity:0;transition:opacity .3s;pointer-events:none}
   #fs-toast.show{opacity:.95}
+  /* ===== D43轮38项①P1：加载遮罩（body首元素·白底居中灰字·z40 在控制栏/字幕层之上、语音启动层之下）——
+     就绪单源由 core 判定（首帧全绘制完成∧在册sprite就绪∨2.5s兜底上限）→加 .off 淡出.35s→400ms后移除节点（幂等一次） ===== */
+  #boot-mask{position:fixed;inset:0;z-index:40;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .35s}
+  #boot-mask span{font-size:13px;color:#8a94a0;letter-spacing:.5px}
+  #boot-mask.off{opacity:0;pointer-events:none}
+  /* ===== D43轮38项②P2：微过渡（页内CSS·ui.css 共享件零碰＝他章手感零影响）——
+     只作用控制栏药丸/值盒/段盒/复选行/下拉；选择器明禁字幕层·浮标层·提示toast·加载遮罩（四者各有自有过渡，此处不覆盖不共用） ===== */
+  button.seg,button.secondary,button.toggle,.readout,.zgroup,.chk-panel label,select{transition:background-color .12s,opacity .12s,transform .12s}
+  button:active{transform:scale(.97)}
 </style>
 </head>
 <body>
+<div id="boot-mask"><span>加载中…</span></div><!-- D43轮38项①P1：加载遮罩（core 就绪单源→.off 淡出.35s→400ms后移除节点·幂等一次） -->
 <header>
   <a class="back" href="/index.html">← 返回章卡</a><!-- 轮4#6：返回章卡钮样式+位置照c7（顶栏.back链接）；章卡页 catalog 登记轮建，先回总站首页防404 -->
   <span class="title">探究阻力对运动的影响与惯性</span>
@@ -172,8 +182,8 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261127D26"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261125D15"></script>
-<script src="exp-motion-core.js?v=20261130D41"></script>
-<script src="probe-s1.js?v=20261130D42"></script>
+<script src="exp-motion-core.js?v=20261201D43"></script>
+<script src="probe-s1.js?v=20261201D43"></script>
 <script src="guide-data.js?v=20261126D21"></script>
 <script>window.GUIDE_CFG={state:window.MRR,lyric:true};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲）；D42轮37项②：lyric:true＝歌词式单行字幕（仅c8两页启用·vB-core缺省off） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>

@@ -1321,13 +1321,95 @@
     var cOk = /p\.catch\(showFsToast\)/.test(src) && /q\.catch\(showFsToast\)/.test(src) &&
       /webkitRequestFullscreen/.test(src) && /webkitExitFullscreen/.test(src) &&
       /addEventListener\('fullscreenerror', showFsToast\)/.test(src) &&
-      /t\.textContent = '全屏不可用：'/.test(src) &&
+      /showHint\('全屏不可用：'/.test(src) &&
       /#fs-toast\.show\{opacity/.test(htm) && /pointer-events:none/.test(htm);
     check('D41 case24(c) 读码：handler含catch＋webkit分支＋fullscreenerror＋toastCSS', cOk,
       'p.catch=' + /p\.catch\(showFsToast\)/.test(src) + ' q.catch=' + /q\.catch\(showFsToast\)/.test(src) +
       ' webkitReq=' + /webkitRequestFullscreen/.test(src) + ' webkitExit=' + /webkitExitFullscreen/.test(src) +
       ' fserror=' + /addEventListener\('fullscreenerror', showFsToast\)/.test(src) +
       ' css.show=' + /#fs-toast\.show\{opacity/.test(htm));
+  }
+
+  /* ---------- case 26 D43轮38 丝滑手感包（P1 加载遮罩／P2 微过渡／P3 提示生命周期单源／P7 拖拽视觉 lerp·与 c8_s1 同口径） ---------- */
+  async function caseSilk(x) {
+    function check2(name, ok, detail) { check(name, ok, detail); }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function frames(n) { return new Promise(function (r) { var i = 0; (function nx() { if (i++ >= n) return r('frames'); requestAnimationFrame(nx); })(); }); }
+    var cv = document.getElementById('scene');
+    var htm = '';
+    try { htm = await (await fetch('exp-tug.html')).text(); } catch (e) { htm = ''; }
+    /* (a) P1 加载遮罩：已移除＋画布中心命中栈含 canvas（遮罩不再吃事件·语音启动层 z80 覆盖中心＝既有设计，故用命中栈而非单点命中）＋CSS .35s/.off 规则 */
+    var r0 = cv.getBoundingClientRect();
+    var cx = Math.round(r0.left + r0.width / 2), cy = Math.round(r0.top + r0.height / 2);
+    var stack = document.elementsFromPoint(cx, cy);
+    var mask = document.getElementById('boot-mask');
+    var cssFade = /#boot-mask\{[^}]*transition:opacity \.35s/.test(htm);
+    var cssOff = /#boot-mask\.off\{opacity:0;pointer-events:none\}/.test(htm);
+    check2('silk-boot-mask', 'D43 case26(a) P1 遮罩淡出后已移除＋画布中心命中栈含canvas＋CSS .35s/.off',
+      !mask && stack.indexOf(cv) >= 0 && cssFade && cssOff,
+      'mask在DOM=' + !!mask + ' 栈顶=' + (stack[0] ? (stack[0].id || stack[0].className || stack[0].tagName) : 'null')
+      + ' 含canvas=' + (stack.indexOf(cv) >= 0) + ' css.35s=' + cssFade + ' css.off=' + cssOff);
+    /* (b) P2 微过渡：btn-reset computed transition 含 background-color .12s＋按下 scale(.97) 规则在位＋字幕文本层仍歌词自有 .15s（未被覆盖）＋选择器禁表 0 命中 */
+    var bReset = document.getElementById('btn-reset');
+    var trB = bReset ? (getComputedStyle(bReset).transition || '') : '';
+    var capT = document.querySelector('.gvb-caption .guide-caption-text');
+    var trC = capT ? (getComputedStyle(capT).transition || '') : '';
+    var mSel = htm.match(/([^\n{}]*)\{transition:background-color \.12s,opacity \.12s,transform \.12s\}/);
+    var selClean = !!mSel && !/guide-caption|gvb-|fs-toast|boot-mask/.test(mSel[1]);
+    var actRule = /button:active\{transform:scale\(\.97\)\}/.test(htm);
+    check2('silk-micro-transition', 'D43 case26(b) P2 btn-reset过渡含background-color .12s＋字幕层仍.15s未被覆盖＋选择器禁表0命中',
+      /background-color/.test(trB) && /0?\.12s/.test(trB) && actRule && !!capT && /opacity/.test(trC) && /0?\.15s/.test(trC) && !/0?\.12s/.test(trC) && selClean,
+      'btn.transition="' + trB + '" 字幕.transition="' + trC + '" active规则=' + actRule + ' 选择器="' + (mSel ? mSel[1].trim() : 'null') + '" 禁表洁净=' + selClean);    /* (c) P3 提示生命周期单源：showHint('T') 立即可见；3.4s 后 opacity=0 且 textContent===''（淡出末清空防残影复闪） */
+    var toast = document.getElementById('fs-toast');
+    if (!x.showHint || !toast) {
+      check2('silk-hint-lifecycle', 'D43 case26(c) P3 showHint单源（立即显→3.4s后 opacity0＋textContent清空）', false,
+        'showHint=' + !!x.showHint + ' #fs-toast=' + !!toast);
+    } else {
+      toast.classList.remove('show'); toast.textContent = '';
+      x.showHint('T');
+      var imm = toast.classList.contains('show') && toast.textContent === 'T';
+      await wait(3400);
+      var op = parseFloat(getComputedStyle(toast).opacity);
+      check2('silk-hint-lifecycle', 'D43 case26(c) P3 showHint单源（立即显→3.4s后 opacity0＋textContent清空）',
+        imm && !toast.classList.contains('show') && toast.textContent === '' && op < 0.01,
+        '立即可见=' + imm + ' 3.4s后 show=' + toast.classList.contains('show') + ' opacity=' + op + ' text="' + toast.textContent + '"');
+    }    /* (d) P7 拖拽视觉 lerp：合成快跳拖池示例（斜下 30px＝远离绳锚不触磁吸）→跳后即时 |vis−logic|>2px·停 300ms 后 <2px·逻辑位恰＝指针位（磁吸/落槽判定零改）·grabbing 光标
+       stub setPointerCapture＝合成 pointerId 无活动指针会抛 NotFoundError（core 接线零碰） */
+    if (!x.dragVisualPos) {
+      check2('silk-drag-lerp', 'D43 case26(d) P7 拖拽视觉lerp（快跳后>2px·停300ms<2px·逻辑位＝指针位·grabbing）', false, 'dragVisualPos 未导出');
+    } else {
+      x.reset();
+      await frames(2);
+      var sr = x.poolSampleRects('red').adult;
+      var p0 = { x: sr.x, y: sr.y - sr.h * 0.5 };
+      var p1 = { x: p0.x + 18, y: p0.y + 24 };                               // 30px 快跳（斜下远离绳锚·250ms 内 e^-3≈5% 残差＝1.5px<2px 阈）
+      var rect = cv.getBoundingClientRect();
+      function pev(t, p) { return new PointerEvent(t, { clientX: rect.left + p.x, clientY: rect.top + p.y, pointerId: 7, bubbles: true, cancelable: true }); }
+      var oCap = cv.setPointerCapture, oRel = cv.releasePointerCapture;
+      cv.setPointerCapture = function () {}; cv.releasePointerCapture = function () {};
+      var grabbed = false, gap1 = -1, gap2 = -1, logicOk = false, cursorGrab = '', snapSlot = -9;
+      try {
+        cv.dispatchEvent(pev('pointerdown', p0));
+        grabbed = !!x.S.drag && x.S.ps.mode === 'drag';
+        await frames(1);                                                     // 抓起帧＝残影播种在抓起位（真人手势同序）
+        cv.dispatchEvent(pev('pointermove', p1));
+        cursorGrab = cv.style.cursor;
+        await frames(1);
+        var v1 = x.dragVisualPos();
+        gap1 = v1 ? Math.hypot(v1.x - v1.lx, v1.y - v1.ly) : -1;
+        await wait(300);
+        var v2 = x.dragVisualPos();
+        gap2 = v2 ? Math.hypot(v2.x - v2.lx, v2.y - v2.ly) : 0;
+        logicOk = !!v2 && Math.abs(v2.lx - p1.x) < 0.5 && Math.abs(v2.ly - p1.y) < 0.5;
+        snapSlot = x.S.drag ? x.S.drag.snapSlot : -9;
+        cv.dispatchEvent(pev('pointerup', p1));
+      } finally { cv.setPointerCapture = oCap; cv.releasePointerCapture = oRel; }
+      check2('silk-drag-lerp', 'D43 case26(d) P7 拖拽视觉lerp（快跳后>2px·停300ms<2px·逻辑位＝指针位·grabbing）',
+        grabbed && gap1 > 2 && gap2 >= 0 && gap2 < 2 && logicOk && cursorGrab === 'grabbing' && snapSlot < 0,
+        '抓起=' + grabbed + ' 跳后即时gap=' + gap1.toFixed(2) + 'px(须>2) 停300ms gap=' + gap2.toFixed(2) + 'px(须<2)'
+        + ' 逻辑位＝指针位=' + logicOk + ' 磁吸snapSlot=' + snapSlot + '(须<0＝未触磁吸) cursor=' + cursorGrab);
+      x.reset();
+    }
   }
 
   /* ---------- case 25 D42轮37项①②：歌词式单行字幕（lyric flag·四断言·两页同口径）
@@ -1459,6 +1541,7 @@
     caseCutFrictionFreeze(x);       // D38轮33项①：剪断瞬间拍 cutSnap 冻摩擦滚拉力（f恒冻>0/T单调减/合力自动翻dirOut/定格闸/软重置清null）
     await caseZoneFit(x);           // D39轮34项①②：控制栏单行硬规则＋fitZone梯队＋窝卡让位（四视口子iframe真媒体档·idle/run两态）
     await caseFsToast();            // D41轮36项②③：全屏失败显因 fs-toast（stub拒绝显因/webkit兜底不误报/读码双证）
+    await caseSilk(x);              // D43轮38项①②③④：丝滑手感包（P1遮罩移除/P2微过渡不覆盖字幕/P3提示单源清空/P7拖拽视觉lerp）
     await caseLyric(x);             // D42轮37项①②：歌词式单行字幕（单行容器/真实mp3行窗同步/位置单源零交动力卡/换行微过渡）
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
