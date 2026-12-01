@@ -104,6 +104,11 @@
  * D44轮39（蔡总 12-01 09:42 两症状·基线 428e751·物理终态冻结零改动：停距/甩阈/探针读数/触发键/语音全冻结）：
  *   项①缓坡慢滑卡帧取证＝A/B皆非（禁猜改→物理零改·probe case27(a) 转平滑度门禁防回归）：根因A几何取整不成立——GEOM.at 本已段内线性插值（props-mech.js at() 三分量 lerp·只读核实零碰·props-mech 不改），无头恒步(1/60×150帧)六场景（ease/deg45/concave×默认μ/低μ·含钦定 setHUi(40)+ease+默认μ）sp 增量连续浮点无固定量子；根因B静动切换抖振不成立——破静与滑动同为 μ_k=μ_s/K_STATIC 力跨 V_EPS 连续，六场景 v 零交叉=0、v=0→重启=0、慢滑段无整帧停顿；缓滑本身为亚像素运动（0.003~0.4px/帧）＋宿主 rAF 帧间隔抖动（无头实测 dt 3~30ms→帧间增量 max/med 3.3·vsync 恒帧率下无此抖动）＝卡帧观感来源，非物理/代码缺陷；钦定场景（H40 ease 默认μ）tanθmax=0.081<μ_s=0.10 轻推后驻停＝物理正确持住态。
  *   项②面板力值迅速上涨滚值＝显示层单源 D.disp{pull,f,fmax}（τ=DISP_TAU=0.14s 指数逼近·tick 内 k=1−exp(−VIS_DT/τ) 真实帧步长与仿真时间解耦＝P7 同口径·慢放不减速滚值）：drawReadout 拉力行/条A值/条B值/两bar宽全读 D.disp（barFrac=disp.f/disp.fmax·条B宽=disp.fmax/fmax 天花板同滚·μ=0 时条B恒满轨照旧）；速度行读 car.v 瞬时零改（蔡总只点「力」）；状态标签（实时静摩擦/滑动摩擦/最大静摩擦）gripReadout 逐帧即时派生不滚；reset/未开始待命态 disp 立即归零＋'--'照旧（禁滚'--'·D24 契约保留；未开始而拉车中仅拉力行跟随）；gripReadout/S.pull.F 等物理与读数语义零改；导出 __exp2.dispForces()/targets()；probe case27(b)：start 后 disp.pull/f/fmax 单调增且 ≤0.5s 达目标±0.1＋vRow=car.v 瞬时逐帧全等＋reset 后全 0 回 '--'。
+ * D45轮40（蔡总 12-01 10:56·基线 dfe2ea3·物理/触发键/语音文案/面板/其他形状与阶段行为全冻结）：
+ *   项①「轻推」药丸＝缓坡坡顶停驻态专属（显示条件单源 tapPillOn()：shape==='ease' ∧ RS.hasStarted ∧ !S.held ∧ car.sp<S_SPLIT ∧ |theta(car.sp)|≤TH_TOP(=0.06rad·坡顶近平台段「坡顶阶段」口径) ∧ |car.v|≤V_EPS——车一动即隐·离坡顶/换形状/重置即隐；deg45/concave/水平态/坡中停驻一律不显）；
+ *   位置＝开始药丸同一单源 startBtnRect()（禁第二套坐标）·文案「轻推」·样式照开始药丸 token（基蓝#2563eb rrect8＋影＋白14px700）；开始药丸 held 才显/轻推药丸 !held 才显＝两者互斥不叠；
+ *   点击＝现 tap 路径原样复用（tapPush：S.push={active:true,mode:'tap',t:0}·physicsSub PUSH_T 内线性 ramp 至 TAP_V0·pulse('tap')→s1-tap 语音照旧·禁新物理）·连点幂等（push.active 期间不重入）；命中并入 onDown 药丸命中单源（tapPillOn 时同 rect 命中走 tap）·探针合成点击同路（__exp.tapPillClick）；
+ *   项②probe case28 五断言：(a)ease+start 停驻坡顶→药丸可见+文案+rect=开始药丸单源±0.5 (b)合成点击→|v|>V_EPS+药丸隐 (c)deg45 同流程→恒不显 (d)h=0 水平→恒不显 (e)滑离坡顶(theta>TH_TOP)再停→不显；既有 case27 pin 零改。
  * ============================================================ */
 (function () {
   'use strict';
@@ -154,6 +159,8 @@
   var UNHOOK_HOLD_T = 0.2;     // s D16轮11#3→D17轮12#2：unhook滞回＝上移（y<bbox顶−30px）持续≥0.2s才unhook（回位即清计时·D16 x出带滞回已废＝左右拉保持挂钩）
   var A_UNI = 0.15, T_UNI = 0.5;   // 匀速判定 |a|<阈值 持续0.5s
   var V_EPS = 0.02;            // m/s 静止判据
+  var TH_TOP = 0.06;           // rad D45轮40：坡顶阶段角阈＝缓坡坡顶近平台段（|theta|≤TH_TOP 才算「坡顶」·轻推药丸显示判据专用·物理零耦合）
+  var TAP_PILL_LABEL = '轻推'; // D45轮40：坡顶停驻轻推药丸文案（样式照开始药丸token·位置共用startBtnRect单源）
   var PROBE_HZ = 10;           // 探针电子数显采样
   var PROBE_MAX = 6;           // 探针实例上限（防clutter）
   var BLOCK_MAX = 2;           // 挡块实例上限（D6⑨）
@@ -1348,6 +1355,29 @@
     ctx.restore();
     txt('开始', r.x + r.w / 2, r.y + r.h / 2 + 1, 14, '#fff', 'center', '700');   // D13轮8#6：车旁钮两模统一「开始」（旧坡=0「给推力」文案已废·双模语义由sel-jmode承载）
   }
+  /* ===== D45轮40：「轻推」药丸（缓坡坡顶停驻态专属·显示条件单源tapPillOn·位置共用startBtnRect·点击走现tap路径禁新物理） ===== */
+  function tapPillOn() {
+    return S.shape === 'ease' && RS.hasStarted && !S.held &&
+      S.car.sp < S_SPLIT && Math.abs(GEOM.at(S.car.sp).theta) <= TH_TOP && Math.abs(S.car.v) <= V_EPS;
+  }
+  function tapPush() {                                            // 轻推药丸点击＝startRun分支1静持轻推同一路（475行原参数）·连点幂等：push.active期间不重入
+    if (S.trans.active) return;
+    if (S.push.active) return;
+    S.push.active = true; S.push.mode = 'tap'; S.push.t = 0; pulse('tap');
+    sfx('Click');
+    dirty = true;
+  }
+  function drawTapPill() {
+    if (!tapPillOn() || S.trans.active) { S._tapPill = null; return; }
+    var r = startBtnRect();                                       // 位置＝开始药丸同一单源rect（禁另写坐标）
+    S._tapPill = r;
+    ctx.save();
+    ctx.shadowColor = 'rgba(20,30,45,.30)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#2563eb';                                    // ui.css button基蓝同token（照开始药丸）
+    rrect(r.x, r.y, r.w, r.h, 8); ctx.fill();
+    ctx.restore();
+    txt(TAP_PILL_LABEL, r.x + r.w / 2, r.y + r.h / 2 + 1, 14, '#fff', 'center', '700');
+  }
   function draw(now) {
     ctx.clearRect(0, 0, W, H);
     /* 场景切换飞入飞出600ms（本章单场景但留接口） */
@@ -1366,6 +1396,7 @@
     else { drawMeter(); drawCarAndWeights(); }
     drawDetached(); drawProbes(); drawDockBar(); drawStackGhost(); drawWeightGhost();   // D14轮9#1：砝码拖拽幽灵最上层（dock格上方即时可见）·D17轮12#1：堆顶虚线幽灵位在幽灵砝码下
     drawStartBtn();                                              // 轮5#2：车旁浮动开始钮（held才显·器材层上）
+    drawTapPill();                                               // D45轮40：轻推药丸（缓坡坡顶停驻态才显·与开始钮互斥不叠）
     drawChart(); drawReadout();                                // 标签/面板（轮4#1：canvas解说条已废·解说＝语音clip＋字幕浮标）
     if (window.ForceOverlay) ForceOverlay.draw(ctx, { w: W, h: H });
     ctx.restore();
@@ -1444,6 +1475,8 @@
     var p = canvasXY(ev);
     /* 轮5#2：车旁浮动开始钮最优先命中——点击→startRun（车动＋钮隐·held=false） */
     if (S.held && S._startBtn && inRect(p, S._startBtn)) { startRun(); return; }
+    /* D45轮40：轻推药丸命中并入同一药丸命中单源（tapPillOn时同rect命中走现tap路径·与开始钮held互斥不叠） */
+    if (tapPillOn() && S._tapPill && inRect(p, S._tapPill)) { tapPush(); return; }
     /* 既有实例优先（探针→挡块→测力计） */
     var hi = probeHit(p);
     if (hi >= 0) { S.ps = { mode: 'probe', idx: hi }; cv.setPointerCapture(ev.pointerId); ev.preventDefault(); return; }
@@ -1800,6 +1833,13 @@
       muEffAt: muEffAt,                                           // 轮7#6：μ_eff单源（倒置+0.6/抱死+0.35·clamp≤1.5·lockSoft抓力限）
       kStatic: function () { return K_STATIC; },                  // D22轮17#8：静/动比单源（probe读数断言同步1.1）
       gripReadout: gripReadout,                                   // D21轮16#6→D24轮19R3：摩擦组单源（f/fmax/held/stateLabel/maxLabel/valueText/barFrac/ratio·probe grip-labels/grip-prestart同读drawReadout公式）
+      tapPillOn: tapPillOn,                                       // D45轮40：轻推药丸显示条件单源（probe case28）
+      tapPillRect: function () { return tapPillOn() ? startBtnRect() : null; },   // 药丸rect＝开始药丸同一单源startBtnRect（无第二套坐标）
+      tapPillLabel: function () { return TAP_PILL_LABEL; },       // 文案单源「轻推」
+      tapPillClick: tapPush,                                      // 合成点击＝onDown命中同路（tap路径复用·禁新物理）
+      startBtnRect: startBtnRect,                                 // 开始药丸位置单源（case28(a) rect±0.5参照）
+      thTop: function () { return TH_TOP; },                      // 坡顶阶段角阈单源0.06rad
+      vEps: function () { return V_EPS; },                        // 静止判据单源
       probeAdd: function (sp) { S.probes.push({ sp: sp, v: 0, hold: false, passed: false, free: false, fx: 0, fy: 0 }); return S.probes.length - 1; },
       probeMove: function (i, sp) { if (S.probes[i]) { S.probes[i].sp = sp; S.probes[i].free = false; } },
       probeRemove: function (i) { S.probes.splice(i, 1); },

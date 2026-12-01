@@ -9,6 +9,9 @@
      新增 case24 fs-toast（(a)stub标准API reject(TEST-DENY)→toast可见显因 (b)stub无标准API+webkit spy→调用1次且无toast (c)读码双证catch+webkit分支+fullscreenerror）——D41全屏健壮化两页同口径。
    D44 轮39：新增 case27（异步双记录·蔡总12-01 09:42两症状）——(a) smooth-slow-slide 缓坡慢滑平滑度门禁（取证A/B皆非后转防回归：真慢滑deg45 H40 μ0.05恒步120帧 sp增量median>0·整帧停顿=0·max≤2×median·v零交叉=0·v=0重启=0＋钦定场景setHUi(40)+ease+默认μ滑动段零抖振·驻停tanθ<μ_s真持住）；
      (b) disp-roll 面板力值滚值显示（__exp2.dispForces/targets：待命全0+'--'→hasStarted+setPull后disp.pull/f/fmax单调增·≤500ms达目标±0.1·首帧<50%非瞬跳·vRow=|car.v|瞬时逐帧全等＝速度行不滚·reset后全0回'--'禁滚'--'）。
+   D45 轮40：新增 case28（异步五记录·蔡总12-01 10:56「轻推」药丸＝缓坡坡顶停驻态专属）——(a) ease+start停驻坡顶→tapPillOn+文案「轻推」+rect=开始药丸单源startBtnRect±0.5+真实rAF帧S._tapPill在位；
+     (b) 合成pointerdown同路命中→tap路径（push.mode='tap'）→|v|>V_EPS+药丸隐+连点幂等（push.active期间不重入push.t不回零）；(c) deg45同流程恒不显；(d) h=0水平恒不显（S_SPLIT=0）；
+     (e) 车置坡中段(|theta|>TH_TOP)再停驻→恒不显（theta条件独立生效）——钩子__exp.tapPillOn/tapPillRect/tapPillLabel/tapPillClick/startBtnRect/thTop/vEps·既有case27 pin零改。
    D18 轮13：新增 case14 slope-pull-diff（轮13#1：deg45恒θ坡中段同μ同载·上坡拉(dir=-1)稳态读数−下坡拉(dir=+1)稳态读数≈2·m·g·sinθ(±5%)——
      公式F=μ_k·mgcosθ−dir·mgsinθ的μ项在差中相消＝纯重力分量断言·clamp≥0/θ恒坡段/μ>tanθ三保·0.45s>PEAK_T取动摩擦稳态·__exp.setPull(on,dir)扩参；
      水平θ=0退化μ_k·N零回归＝case5匀速拉边沿照跑＋读代码核承载）；
@@ -1026,6 +1029,130 @@
     return out;
   }
 
+  /* ---------- case28 D45轮40（蔡总12-01 10:56：「轻推」药丸＝缓坡坡顶停驻态专属·五断言·钩子__exp.tapPillOn/tapPillRect/tapPillLabel/tapPillClick/startBtnRect/thTop/vEps） ----------
+     (a) tap-pill-top：ease+start（自动tap轻推）→无头恒步至停驻（连续60帧|v|≤V_EPS）：tapPillOn=true·文案「轻推」·tapPillRect=开始药丸单源startBtnRect±0.5·真实rAF帧后S._tapPill在位（draw路径实绘）·停驻点|theta|≤TH_TOP在坡顶阶段
+     (b) tap-pill-click：合成pointerdown同路命中S._tapPill中心（onDown同路）→push.mode='tap'·推进后|v|>V_EPS·tapPillOn=false（车动即隐）·连点幂等＝push.active期间二次点击push.t不回零不重入
+     (c) tap-pill-deg45：deg45 H40同流程（start→滑行→停驻）每10帧采样tapPillOn恒false（形状条件）
+     (d) tap-pill-flat：h=0水平双模起步→采样恒false（S_SPLIT=0·sp<S_SPLIT永不成立）
+     (e) tap-pill-offtop：ease H40车置坡中段（|theta|>TH_TOP·sp<S_SPLIT）v=0再停驻→恒false（theta条件独立生效·滑离坡顶即使再停不显） ---------- */
+  async function caseTapPillS1() {
+    var out = [];
+    var x = window.__exp, cv = document.getElementById('scene');
+    function rec(id, name, ok, detail) {
+      out.push({ id: id, name: name, ok: !!ok, detail: detail || '' });
+      console.log('[PROBE_S1] ' + (ok ? 'PASS' : 'FAIL') + ' ' + id + '（' + name + '）— ' + (detail || ''));
+    }
+    function frames(n) { return new Promise(function (r) { var i = 0; (function nx() { if (i++ >= n) return r('frames'); requestAnimationFrame(nx); })(); }); }
+    function clean() {
+      x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false);
+      x.S.trans.active = false; x.S.trans.cb = null;
+      x.setMu(0.10, 0.35); x.setWeights(0);
+    }
+    /* 无头恒步至停驻：先越过推力窗(0.3s)再poll——连续stillF帧|v|≤V_EPS即停驻（t=0帧v=0假停驻防误判） */
+    function stepToPark(maxF, stillF) {
+      var eps = x.vEps(), still = 0;
+      for (var i = 0; i < 30; i++) x.step(1 / 60);
+      for (var j = 0; j < maxF; j++) {
+        x.step(1 / 60);
+        still = Math.abs(x.S.car.v) <= eps ? still + 1 : 0;
+        if (still >= stillF) return { parked: true, frames: 30 + j + 1 };
+      }
+      return { parked: false, frames: 30 + maxF };
+    }
+    if (!x.tapPillOn) {
+      rec('tap-pill', 'D45 case28 轻推药丸钩子在位', false, '__exp.tapPillOn 缺失');
+      return out;
+    }
+    var TH = x.thTop(), EPS = x.vEps();
+
+    /* --- (a)+(b) ease钦定场景：start→自动tap→停驻坡顶→药丸显→合成点击→车动药丸隐 --- */
+    try {
+      clean(); x.setHUi(40); x.setH(40, 'ease');
+      x.start();
+      var pk = stepToPark(600, 60);
+      var thPark = Math.abs(x.world(x.S.car.sp).theta);
+      var on1 = x.tapPillOn();
+      var r1 = x.tapPillRect(), r2 = x.startBtnRect();
+      var rectSame = !!r1 && !!r2 && Math.abs(r1.x - r2.x) <= 0.5 && Math.abs(r1.y - r2.y) <= 0.5 &&
+        Math.abs(r1.w - r2.w) <= 0.5 && Math.abs(r1.h - r2.h) <= 0.5;
+      var labelOk = x.tapPillLabel() === '轻推';
+      var topOk = pk.parked && x.S.car.sp < x.split() && thPark <= TH;
+      await frames(2);                                          // 真实rAF draw帧→S._tapPill实绘在位
+      var drawn = !!x.S._tapPill && Math.abs(x.S._tapPill.x - r2.x) <= 0.5 && Math.abs(x.S._tapPill.y - r2.y) <= 0.5;
+      var aOk = pk.parked && on1 && labelOk && rectSame && topOk && drawn && !x.S.held;
+      rec('tap-pill-top', 'D45 case28(a) ease坡顶停驻→轻推药丸显（文案+单源rect±0.5+实绘）', aOk,
+        '停驻=' + pk.parked + '(' + pk.frames + '帧) 坡顶段sp=' + x.S.car.sp.toFixed(1) + '<split' + x.split().toFixed(1) + '=' + (x.S.car.sp < x.split()) +
+        ' |θ|=' + thPark.toFixed(4) + '≤TH_TOP' + TH + '=' + (thPark <= TH) + ' on=' + on1 + ' 文案「' + x.tapPillLabel() + '」=' + labelOk +
+        ' rect=startBtnRect±0.5=' + rectSame + ' 实绘S._tapPill在位=' + drawn);
+
+      /* (b) 合成点击同路：pointerdown命中S._tapPill中心→tap路径→车动药丸隐＋连点幂等 */
+      var r = x.S._tapPill, crect = cv.getBoundingClientRect();
+      function pev(t, p) { return new PointerEvent(t, { clientX: crect.left + p.x, clientY: crect.top + p.y, pointerId: 9, bubbles: true, cancelable: true }); }
+      cv.dispatchEvent(pev('pointerdown', { x: r.x + r.w / 2, y: r.y + r.h / 2 }));
+      var modeTap = x.S.push.active && x.S.push.mode === 'tap';
+      x.step(1 / 60); x.step(1 / 60); x.step(1 / 60);
+      var t1 = x.S.push.t;
+      cv.dispatchEvent(pev('pointerdown', { x: r.x + r.w / 2, y: r.y + r.h / 2 }));   // 连点：push.active期间不重入
+      var t2 = x.S.push.t;
+      var idem = t2 >= t1 && t2 > 0;
+      for (var k = 0; k < 8; k++) x.step(1 / 60);              // 越过ramp首段→|v|>V_EPS
+      var moved = Math.abs(x.S.car.v) > EPS;
+      var hid = !x.tapPillOn();
+      rec('tap-pill-click', 'D45 case28(b) 合成点击→tap路径→车动药丸隐＋连点幂等', modeTap && moved && hid && idem,
+        'push.mode=tap=' + modeTap + ' 点击后|v|=' + Math.abs(x.S.car.v).toFixed(3) + '>V_EPS' + EPS + '=' + moved +
+        ' 药丸隐=' + hid + ' 连点幂等(push.t ' + t1.toFixed(3) + '→' + t2.toFixed(3) + '不回零)=' + idem);
+    } catch (e) {
+      rec('tap-pill-top', 'D45 case28(a) ease坡顶停驻→轻推药丸显（文案+单源rect±0.5+实绘）', false, '异常: ' + (e && e.message));
+      rec('tap-pill-click', 'D45 case28(b) 合成点击→tap路径→车动药丸隐＋连点幂等', false, '异常: ' + (e && e.message));
+    }
+
+    /* --- (c) deg45同流程恒不显 --- */
+    try {
+      clean(); x.setH(40, 'deg45');
+      x.start();
+      var hitsC = 0;
+      for (var i2 = 0; i2 < 600; i2++) { x.step(1 / 60); if (i2 % 10 === 0 && x.tapPillOn()) hitsC++; }
+      var pkC = Math.abs(x.S.car.v) <= EPS;
+      rec('tap-pill-deg45', 'D45 case28(c) deg45同流程→药丸恒不显', hitsC === 0 && pkC,
+        '600帧采样命中=' + hitsC + '(须0) 末停驻=' + pkC + '（形状条件shape!==ease恒false）');
+    } catch (e) {
+      rec('tap-pill-deg45', 'D45 case28(c) deg45同流程→药丸恒不显', false, '异常: ' + (e && e.message));
+    }
+
+    /* --- (d) h=0水平恒不显 --- */
+    try {
+      clean(); x.setHUi(0);
+      x.start();
+      var hitsD = 0;
+      for (var i3 = 0; i3 < 300; i3++) { x.step(1 / 60); if (i3 % 5 === 0 && x.tapPillOn()) hitsD++; }
+      rec('tap-pill-flat', 'D45 case28(d) h=0水平→药丸恒不显', hitsD === 0 && x.split() === 0,
+        '300帧采样命中=' + hitsD + '(须0) S_SPLIT=' + x.split() + '（水平态sp<S_SPLIT永不成立）');
+    } catch (e) {
+      rec('tap-pill-flat', 'D45 case28(d) h=0水平→药丸恒不显', false, '异常: ' + (e && e.message));
+    }
+
+    /* --- (e) 滑离坡顶（theta>TH_TOP）再停驻→恒不显 --- */
+    try {
+      clean(); x.setHUi(40); x.setH(40, 'ease');
+      x.start();
+      for (var i4 = 0; i4 < 30; i4++) x.step(1 / 60);          // 越过推力窗
+      var pts = x.geom().pts, split = x.split(), sOff = -1;
+      for (var i5 = 0; i5 < pts.length; i5++) { if (pts[i5].s < split && Math.abs(pts[i5].theta) > TH) { sOff = pts[i5].s; break; } }
+      var found = sOff >= 0;
+      x.S.car.sp = sOff; x.S.car.v = 0; x.S.push.active = false; x.S.push.t = 0;   // 车置坡中段（滑离坡顶后位形）再停驻
+      var hitsE = 0;
+      for (var i6 = 0; i6 < 120; i6++) { x.step(1 / 60); if (x.tapPillOn()) hitsE++; }
+      var thE = Math.abs(x.world(x.S.car.sp).theta);
+      var stayE = Math.abs(x.S.car.v) <= EPS && x.S.car.sp < split;
+      rec('tap-pill-offtop', 'D45 case28(e) 滑离坡顶(theta>TH_TOP)再停驻→恒不显', found && stayE && thE > TH && hitsE === 0,
+        '坡中段取样s=' + (found ? sOff.toFixed(1) : '无') + '(|θ|=' + thE.toFixed(4) + '>TH_TOP' + TH + '=' + (thE > TH) + ') 120帧再停驻=' + stayE + ' 命中=' + hitsE + '(须0)');
+    } catch (e) {
+      rec('tap-pill-offtop', 'D45 case28(e) 滑离坡顶(theta>TH_TOP)再停驻→恒不显', false, '异常: ' + (e && e.message));
+    }
+    x.blockClear(); x.reset(); x.setHUi(150); x.setH(150, 'deg45');
+    return out;
+  }
+
   /* ---------- 电池 ---------- */
   window.PROBE_S1 = {
     viewports: [
@@ -1078,7 +1205,7 @@
     /* 等 core init＋sprite 帧稳定后自动跑（900ms>飞入600ms＋余量；run() 内另有 trans 强制清锁双保险）；
        D39轮34项⑤：窄档四视口电池（子 iframe 异步）先跑→结果并入同一份 PROBE_RESULTS／同一条「总计」行；
        D41轮36项①：子 iframe URL 已改 ?probe=1（过 __exp 暴露门）→此处加「仅顶层」闸防子页递归自启电池；case24 fs-toast（异步）随后同并入；
-       D42轮37项②：case25 歌词式单行字幕（异步）最后并入 */
+       D42轮37项②：case25 歌词式单行字幕（异步）最后并入；D45轮40：case28 轻推药丸（异步）最后并入 */
     setTimeout(function () {
       caseZoneFitS1(window.__exp)
         .catch(function (e) { return [{ id: 'zone-fit', name: 'D39 窄档四视口电池', ok: false, detail: '异常: ' + (e && e.message) }]; })
@@ -1097,6 +1224,10 @@
         .then(function (extra) {
           return caseSmoothDispS1().then(function (t) { return extra.concat(t); },
             function (e) { return extra.concat([{ id: 'smooth-disp', name: 'D44 平滑门禁＋力值滚值', ok: false, detail: '异常: ' + (e && e.message) }]); });
+        })
+        .then(function (extra) {
+          return caseTapPillS1().then(function (t) { return extra.concat(t); },
+            function (e) { return extra.concat([{ id: 'tap-pill', name: 'D45 轻推药丸', ok: false, detail: '异常: ' + (e && e.message) }]); });
         })
         .then(function (extra) { window.PROBE_S1.run(extra); });
     }, 900);
