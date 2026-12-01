@@ -101,6 +101,9 @@
  *   项②P2 微过渡全在 exp-motion.html 页内 CSS（ui.css 共享件零碰）；
  *   项③P3 提示生命周期单源 showHint（textContent 写入→显示→3s 淡出→淡出结束清 textContent='' 防残影复闪）；showFsToast 退化为「只拼文案后走 showHint」，调用点接线零改；字幕层自有 entry 淡出生命周期不共用；
  *   项④P7 拖拽视觉 lerp（dragVisPos 单源·k=12≈100ms 追上）——拖拽中实体的「绘制位」追随逻辑位；逻辑位/槽判定/hit/物理一律读 logic 零改；松手后继续追随至 <0.5px 收敛并自删条目（禁瞬跳）；dragVisSweep 每帧清 30 帧未触碰残影；抓起 grabbing 光标（仅变化时写 DOM）＋微提影 dragLift（shadowBlur+2/offsetY-1·绘制层 save/restore 内）。
+ * D44轮39（蔡总 12-01 09:42 两症状·基线 428e751·物理终态冻结零改动：停距/甩阈/探针读数/触发键/语音全冻结）：
+ *   项①缓坡慢滑卡帧取证＝A/B皆非（禁猜改→物理零改·probe case27(a) 转平滑度门禁防回归）：根因A几何取整不成立——GEOM.at 本已段内线性插值（props-mech.js at() 三分量 lerp·只读核实零碰·props-mech 不改），无头恒步(1/60×150帧)六场景（ease/deg45/concave×默认μ/低μ·含钦定 setHUi(40)+ease+默认μ）sp 增量连续浮点无固定量子；根因B静动切换抖振不成立——破静与滑动同为 μ_k=μ_s/K_STATIC 力跨 V_EPS 连续，六场景 v 零交叉=0、v=0→重启=0、慢滑段无整帧停顿；缓滑本身为亚像素运动（0.003~0.4px/帧）＋宿主 rAF 帧间隔抖动（无头实测 dt 3~30ms→帧间增量 max/med 3.3·vsync 恒帧率下无此抖动）＝卡帧观感来源，非物理/代码缺陷；钦定场景（H40 ease 默认μ）tanθmax=0.081<μ_s=0.10 轻推后驻停＝物理正确持住态。
+ *   项②面板力值迅速上涨滚值＝显示层单源 D.disp{pull,f,fmax}（τ=DISP_TAU=0.14s 指数逼近·tick 内 k=1−exp(−VIS_DT/τ) 真实帧步长与仿真时间解耦＝P7 同口径·慢放不减速滚值）：drawReadout 拉力行/条A值/条B值/两bar宽全读 D.disp（barFrac=disp.f/disp.fmax·条B宽=disp.fmax/fmax 天花板同滚·μ=0 时条B恒满轨照旧）；速度行读 car.v 瞬时零改（蔡总只点「力」）；状态标签（实时静摩擦/滑动摩擦/最大静摩擦）gripReadout 逐帧即时派生不滚；reset/未开始待命态 disp 立即归零＋'--'照旧（禁滚'--'·D24 契约保留；未开始而拉车中仅拉力行跟随）；gripReadout/S.pull.F 等物理与读数语义零改；导出 __exp2.dispForces()/targets()；probe case27(b)：start 后 disp.pull/f/fmax 单调增且 ≤0.5s 达目标±0.1＋vRow=car.v 瞬时逐帧全等＋reset 后全 0 回 '--'。
  * ============================================================ */
 (function () {
   'use strict';
@@ -444,6 +447,7 @@
     clearPulses();
     for (var rk in RS) { if (rk.indexOf('has') !== 0) RS[rk] = false; }   // has*完成度电平重置保留（轮4#8）
     RS.hasStarted = false;                                   // D24轮19R3例外：重置回「实时静摩擦 --」待开始态（start置true照旧）
+    dispReset();                                               // D44轮39项②：重置即 disp 全零（禁滚'--'·下一帧 updateDisp 待命分支保持零）
     RS.diagram = S.diagram; RS.narr = S.narr; RS.slow = S.slow;
     RS.locked = S.locked; RS.upright = S.upright;
     RS.muSlope = S.mu.slope; RS.muFlat = S.mu.flat; RS.muBed = S.muBed;
@@ -787,7 +791,7 @@
       S.wDrag = { x: S.wSnap.x0 + (S.wSnap.tx - S.wSnap.x0) * eS, y: S.wSnap.y0 + (S.wSnap.ty - S.wSnap.y0) * eS };
       if (kS >= 1) { S.wSnap = null; S.wDrag = null; addWeight(1); }
     }
-    syncProbes(); updateHook(); syncOverlay(); syncMRR();
+    syncProbes(); updateHook(); syncOverlay(); syncMRR(); updateDisp();   // D44轮39项②：力值滚值显示层逐帧逼近（单源真实帧步长VIS_DT·物理零碰）
     dirty = true;                                              // 全canvas常驻重绘（动画期间禁逐帧DOM写）
     draw(now);
     bootFrameDone();                                             // D43轮38项①P1：首个成功全绘制帧＝遮罩就绪源之一（幂等）
@@ -1242,6 +1246,35 @@
     if (used > 0) { ctx.fillStyle = col; ctx.fillRect(x, y, used, h); }
     ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   }
+  /* ===== D44轮39项②：面板力值滚值显示层（单源 D.disp·仅 drawReadout/__exp2 消费·物理/gripReadout/S.pull.F 零耦合零改动）=====
+     τ=DISP_TAU=0.14s 指数逼近「迅速上涨」：k=1−exp(−VIS_DT/τ) 用 tick 真实帧步长（P7 同口径·与仿真时间/慢放解耦）；
+     reset/未开始待命＝立即归零（禁滚'--'·D24 待命契约保留：条A值'--'/条A空轨）；未开始而拉车中仅拉力行跟随（拉力物理即时存在）；
+     速度行不滚（读 car.v 瞬时·蔡总只点「力」）；状态标签不滚（gripReadout 逐帧即时派生）。 */
+  var DISP_TAU = 0.14;
+  var D = { disp: { pull: 0, f: 0, fmax: 0 } };
+  function dispReset() { D.disp.pull = 0; D.disp.f = 0; D.disp.fmax = 0; }
+  function updateDisp() {
+    if (!RS.hasStarted && !S.pull.active) { dispReset(); return; }
+    var k = 1 - Math.exp(-(VIS_DT > 0 ? VIS_DT : 1 / 60) / DISP_TAU);
+    D.disp.pull += ((S.pull.active ? S.pull.F : 0) - D.disp.pull) * k;
+    if (!RS.hasStarted) { D.disp.f = 0; D.disp.fmax = 0; return; }
+    var g = gripReadout();
+    D.disp.f += (g.f - D.disp.f) * k;
+    D.disp.fmax += (g.fmax - D.disp.fmax) * k;
+  }
+  function dispReadout() {
+    var g = gripReadout();
+    return {
+      pull: D.disp.pull, f: D.disp.f, fmax: D.disp.fmax,
+      vRow: Math.abs(S.car.v),
+      pullText: D.disp.pull.toFixed(1),
+      valueText: RS.hasStarted ? D.disp.f.toFixed(1) + ' 牛' : g.valueText,
+      fmaxText: D.disp.fmax.toFixed(1),
+      barFrac: D.disp.fmax > 1e-6 ? clamp(D.disp.f / D.disp.fmax, 0, 1) : 0,
+      maxBarFrac: g.fmax > 1e-6 ? clamp(D.disp.fmax / g.fmax, 0, 1) : 1,
+      stateLabel: g.stateLabel, maxLabel: g.maxLabel, held: g.held
+    };
+  }
   function drawReadout() {
     if (!S.values) return;
     var r = L.readout;
@@ -1249,21 +1282,22 @@
     ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.strokeStyle = COL.pull; ctx.lineWidth = 1.2; ctx.strokeRect(r.x, r.y, r.w, r.h);
     var car = S.car;
-    txt('速度　　' + Math.abs(car.v).toFixed(2) + ' 米/秒', r.x + 10, r.y + 18, 13, COL.v, 'left', '700');
-    txt('拉力　　' + (S.pull.active ? S.pull.F : 0).toFixed(1) + ' 牛', r.x + 10, r.y + 42, 13, COL.pull);
-    /* D21轮16#2#3：摩擦组（分隔线＋组头＋条A状态标签bar＋条B最大静摩擦天花板bar）——摩擦值单一来源gripReadout（旧独立行0.0vs组内2.0同屏矛盾消除） */
-    var g = gripReadout();
+    txt('速度　　' + Math.abs(car.v).toFixed(2) + ' 米/秒', r.x + 10, r.y + 18, 13, COL.v, 'left', '700');   // D44：速度行＝car.v 瞬时零改（不滚）
+    /* D21轮16#2#3：摩擦组（分隔线＋组头＋条A状态标签bar＋条B最大静摩擦天花板bar）——摩擦值单一来源gripReadout（旧独立行0.0vs组内2.0同屏矛盾消除）
+       D44轮39项②：拉力行/条A值/条B值/两bar宽全读 D.disp（dispReadout 单源·标签即时不滚·滚值仅力） */
+    var dr = dispReadout();
+    txt('拉力　　' + dr.pullText + ' 牛', r.x + 10, r.y + 42, 13, COL.pull);
     var gx0 = r.x + 8, gx1 = r.x + r.w - 8;
     ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(gx0, r.y + 52); ctx.lineTo(gx1, r.y + 52); ctx.stroke();
     txt('摩擦力', r.x + 10, r.y + 66, 11, '#64748b', 'left', '700');
     var barX = r.x + 66, barW = r.w - 66 - 50, barH = 10;
-    txt(g.stateLabel, r.x + 10, r.y + 86, 11, COL.fric, 'left', '700');
-    txt(g.valueText, r.x + r.w - 10, r.y + 86, 11, COL.fric, 'right', '700');   // D24轮19R3：条A值文本＝gripReadout.valueText单源（未开始'--'不带牛）
-    drawGripBar(barX, r.y + 81, barW, barH, g.barFrac, COL.fric);
-    txt(g.maxLabel, r.x + 10, r.y + 108, 11, '#1e293b', 'left', '700');
-    txt(g.fmax.toFixed(1) + ' 牛', r.x + r.w - 10, r.y + 108, 11, '#1e293b', 'right', '700');
-    drawGripBar(barX, r.y + 103, barW, barH, 1, 'rgba(234,88,12,.35)');
+    txt(dr.stateLabel, r.x + 10, r.y + 86, 11, COL.fric, 'left', '700');
+    txt(dr.valueText, r.x + r.w - 10, r.y + 86, 11, COL.fric, 'right', '700');   // D24轮19R3：未开始'--'不带牛（dispReadout 待命透传 g.valueText）
+    drawGripBar(barX, r.y + 81, barW, barH, dr.barFrac, COL.fric);
+    txt(dr.maxLabel, r.x + 10, r.y + 108, 11, '#1e293b', 'left', '700');
+    txt(dr.fmaxText + ' 牛', r.x + r.w - 10, r.y + 108, 11, '#1e293b', 'right', '700');
+    drawGripBar(barX, r.y + 103, barW, barH, dr.maxBarFrac, 'rgba(234,88,12,.35)');
     ctx.restore();
   }
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
@@ -1770,6 +1804,11 @@
       probeMove: function (i, sp) { if (S.probes[i]) { S.probes[i].sp = sp; S.probes[i].free = false; } },
       probeRemove: function (i) { S.probes.splice(i, 1); },
       step: function (seconds) { simulate(seconds); syncProbes(); syncOverlay(); syncMRR(); drawCarAndWeights(); }   // 无头推进仿真（探针电池用；末调drawCarAndWeights＝同步刷新bedMount·电池run()同步执行期间rAF draw不跑·防脱离生成点用陈旧床位假绿）
+    };
+    window.__exp2 = {                                          // D44轮39项②：力值滚值显示层探针钩子
+      dispForces: dispReadout,                                 // 滚值快照（pull/f/fmax/vRow/pullText/valueText/fmaxText/barFrac/maxBarFrac/标签）＝drawReadout同单源
+      dispTau: function () { return DISP_TAU; },               // τ=0.14s 单源
+      targets: function () { var g = gripReadout(); return { pull: S.pull.active ? S.pull.F : 0, f: g.f, fmax: g.fmax }; }   // 物理目标（断言参照·gripReadout/S.pull.F零改）
     };
   }
 })();
