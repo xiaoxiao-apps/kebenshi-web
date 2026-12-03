@@ -131,8 +131,8 @@
       <!-- D49轮44项④（蔡总12-03 11:05#5＋12:43#2#3裁决）：单μ滑杆——坡段μ固定0.05（core MU_SLOPE_FIX 单源）不可调＝坡μ标签/滑杆/读数三件已删；
            grp-mu 常驻只含水平μ一条滑杆·全场景可调（含坡度=0）＝旧「坡=0两段μ锁0.05＋整段display:none＋上次值保留」机制整体废（core syncHSlot 只剩坡形|推力段互换） -->
       <span class="zlabel" id="lbl-mu-f">水平μ</span>
-      <span class="ctl-row" id="wrap-mu-f"><input type="range" id="rng-mu-flat" min="0" max="0.8" step="0.01" value="0.35"></span>
-      <span class="readout" id="ro-mu-flat">0.35</span>
+      <span class="ctl-row" id="wrap-mu-f"><input type="range" id="rng-mu-flat" min="0" max="0.8" step="0.01" value="0.6"></span>
+      <span class="readout" id="ro-mu-flat">0.60</span><!-- D52轮46项④：默认水平μ 0.35→0.6（蔡总拍板·core MU_FLAT_DEF 单源同值） -->
     </span>
     <span class="zgroup" id="slot-shape-j">
       <!-- D17轮12#3：坡形|推力段——坡>0=坡形select（wrap-shape）／坡=0=推力模select+滑杆（wrap-jset）display互换（推力簇贴锚左）；
@@ -146,6 +146,9 @@
         </select></span>
       </span>
       <span id="wrap-jset">
+        <!-- D52轮46项⑥：水平态＝「初始速度」单语义滑杆（0.2~3 m/s·写v0Set＝油门巡航锁速目标）——lbl-j 标签＋sel-jmode 隐藏由 core applyJUi 承载；
+             坡态＝双模照旧（wrap-jset 整段 display:none·内部 impulse 物理路径/setJ 探针钩全保留） -->
+        <span class="zlabel" id="lbl-j">初始速度</span>
         <span class="ctl-row" id="wrap-jmode"><select id="sel-jmode" title="坡=0起步方式：给推力＝冲量N·s／初始速度＝0.3s坡道拉至v0">
           <option value="j" selected>推力 N·s</option>
           <option value="v0">初始速度 m/s</option>
@@ -159,15 +162,15 @@
     <span class="zgroup" id="grp-h">
       <!-- 轮5#4：坡高滑杆常驻（坡=0也可随时调回）；D13轮8#1：坡段只含坡高滑杆+值盒（x锚死）；D47轮42项①：默认直坡＝坡度角滑杆语义（0..45° step1·默认14°=θc取整·切ease/concave由applyHSliderMode恢复坡高0..hMax step5·rng-h id/x锚/右簇定宽零改） -->
       <span class="zlabel" id="lbl-h">坡度</span>
-      <span class="ctl-row" id="wrap-h"><input type="range" id="rng-h" min="0" max="45" step="1" value="14"></span>
-      <span class="readout" id="ro-h" title="坡度角（度）：≤θc 高度随角度增长·水平跨度不变；＞θc 高度到顶·跨度收缩（坡底左移·水平段变长）">14°</span>
+      <span class="ctl-row" id="wrap-h"><input type="range" id="rng-h" min="0" max="45" step="1" value="10"></span>
+      <span class="readout" id="ro-h" title="坡度角（度）：≤θc 高度随角度增长·水平跨度不变；＞θc 高度到顶·跨度收缩（坡底左移·水平段变长）">10°</span><!-- D52轮46项④：默认坡度角 14→10（蔡总拍板·core DEG_DEF 单源同值） -->
     </span>
     <!-- D17轮12#3：系统段五药丸（力示意图/慢放/重置/声音/全屏·左对齐紧随坡段·返回章卡钮已删）；zlabel「系统」照c7 exp-bench -->
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
       <button id="btn-force" class="toggle" title="力的示意图">力示意图</button>
       <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变">慢放0.2×</button>
-      <button id="btn-reset" class="secondary" title="重置：车回起点·砝码重坐板·曲线清空（μ/坡高/坡形/器材/复选保留）">重置</button>
+      <button id="btn-reset" class="secondary" title="重置：全部参数回默认（μ0.6·坡度10°·砝码0·复选/视图开关）·器材清空·标记/教学链归零·车回起点·曲线清空·语音引导重开">重置</button><!-- D52轮46项③：btn-reset＝resetAll()全量回初始单源（旧「仅车状态」语义移交「重新开始」艺术字＝resetRun(true)） -->
       <button id="btn-mute" class="toggle on" title="声音">🔊</button>
       <button id="btn-full" class="secondary" title="全屏">全屏</button>
     </span>
@@ -185,8 +188,8 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261202D47"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261125D15"></script>
-<script src="exp-motion-core.js?v=20261203D51"></script>
-<script src="probe-s1.js?v=20261203D51"></script>
+<script src="exp-motion-core.js?v=20261203D52"></script>
+<script src="probe-s1.js?v=20261203D52"></script>
 <script src="guide-data.js?v=20261203D51"></script>
 <script>window.GUIDE_CFG={state:window.MRR,lyric:true,holdUntilIntro:true};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲）；D42轮37项②：lyric:true＝歌词式单行字幕（仅c8两页启用·vB-core缺省off）；D46轮41项②：holdUntilIntro:true＝欢迎词播完前冻结 steps 触发轮询（vB-core 闸·缺省off他章零碰·仅本页启用·s2不加） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
