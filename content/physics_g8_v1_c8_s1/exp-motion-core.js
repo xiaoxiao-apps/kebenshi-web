@@ -226,6 +226,7 @@
     locked: false, upright: false,          // P12车轮抱死／D7⑦倒置（轮朝上·180°车顶触路·轮7#6 μ_eff=μ路+0.6 clamp≤1.5）
     lockSoft: false,                        // 轮7#4：低速抱死（勾选瞬间v<1.0）＝减速限抓力内（μ_eff≤max(路μ,μ板)·砝码不甩）
     values: true,                             // D7④：探针显隐复选已砍（实例常驻可拖）；轮6#8：合净力复选已砍（面板＝数值/车轮抱死/倒置）
+    markOn: false, marksDrawn: 0,             // D51轮45项①：标记选框（勾选＝合格停稳画车前端竖虚线＋「第N次」·数据常记勾选只控渲染）／本帧实绘标记数（probe case37渲染断言）
     run: false, tRun: 0,
     uniformT: 0, uniform: false,
     axis: 't',                              // 曲线横轴 t/s
@@ -255,6 +256,9 @@
        flatWeights=坡0车上有砝码每session一次／muSettle·slopeZero·slopeNonZero=滑杆调完停1s防抖／slowOn=放慢0.2×开启 */
     slopeHold: false, breakStatic: false, dragWeight: false, dragScale: false, dragBlock: false, dragProbe: false,
     flatWeights: false, muSettle: false, slopeZero: false, slopeNonZero: false, slowOn: false,
+    /* D51轮45新电平/闩：markOn＝标记选框电平（repeat:true引擎上升沿＝每次勾选都播·非pulse防1s归零假沿）；chain1/2/3＝教学链闩（repeat:false+queue:true·
+       引擎排队重判要求电平持续到派发→vB __gvbClipHook 消费后清·硬重置随 GUIDE_RESET 重武装） */
+    markOn: false, chain1: false, chain2: false, chain3: false,
     /* P11侧立开关／P12抱死（D2 已接电） */
     sideFlip: false, rollSwitch: false,
     locked: false, upright: false,
@@ -273,6 +277,20 @@
   var probeHits = 0, muDirty = false, weightUniformFired = false, muUniformFired = false;
   var shLatch = false, bsLatch = false, flatWeightsFired = false;   // D48轮43：slopeHold/breakStatic边沿闩（车动/破静后置回false再arm）＋flatWeights session一次闩（重置不清）
   var muSettleT = 0, slopeSettleT = 0;                              // D48轮43：滑杆停1s防抖timer句柄
+  /* ===== D51轮45 B批：标记计数＋三步教学播报链（蔡总12-03裁决·B批） =====
+     标记：条件A（与 softResetOn 显示条件同源＝hasStarted ∧ !held ∧ sp≥S_SPLIT ∧ |v|≤V_EPS）上升沿 ∧ 本次真跑过（runMoved闩）→
+     记车前端停点（sp＋停时x）；数据常记·勾选只控渲染；软重置保留／硬重置清空；取消勾选隐藏·再勾恢复。零μ匀速永不停＝不计·坡道停驻 sp<S_SPLIT＝不计。
+     教学链：step0→1 首次μ_flat>0水平停稳→chain1（记d1/μ1）；step1→2 下次停稳 μ2<μ1 ∧ 实测 d2>d1 →chain2（d2≤d1 禁播＝知识点保真·链留step1可重试）；
+     step2→3 μ=0匀速建立（zeroUniform上升沿）：zeroFlat已消费（乱序早烧）→直接3s计时；未消费→等 vB-core __gvbClipEndHook('s1-zeroFlat') 音频完→3s→chain3；
+     25s看门狗兜底＝引擎 queue 重判掉clip（zeroUniform脉冲1s过期）时 chain3 仍可走通（旁路静默·主路＝音频完+3s契约不破）。
+     防双播：chain1/chain2 触发瞬间清同一停稳事件的 stopRough/stopSmooth 脉冲（替代＝每停稳至多一条播报；旧脉冲发射代码与触发词零改——
+     自然摩擦停本就不过 onRunStop vOld≥0.3 闸（D50实证）·仅撞块停稳会双源·suppress 单点收口）。
+     链状态不入 RS：resetRun 的 RS wipe 会把数值/闩全清＝链生命周期（软重置保留）必须由独立闭包对象承载。 */
+  var marks = [];
+  var chain = { step: 0, d1: null, d2: null, mu1: null };
+  var zeroFlatConsumed = false, pendingChain3 = false, chain3Timer = 0, chain3Watchdog = 0;
+  var runMoved = false, prevStopA = false, prevZeroUni = false;
+  var CHAIN3_DELAY_MS = 3000, CHAIN3_FALLBACK_MS = 25000;
   /* D48轮43项②破静力模型单源三件套：短绳自然长（弹簧rest·旧ropeWith内联算式收编）／坡设置（直坡=坡度角deg·其余=坡高px·tapPillOn/防抖分支/slopeHold共用）／
      轻推武装 tapArm＝F_tap 0→Fpeak线性ramp(PUSH_T)再0——算术依据：净冲量≈原运动学冲量 (F_peak−fmax)·PUSH_T/2 ≈ m·TAP_V0 → F_peak = fmax + 2m·TAP_V0/PUSH_T */
   function pullRestLen() { return CART_LEN_SC * L.cartScale * METER_ROPE_FRAC; }
@@ -507,13 +525,17 @@
     S.probes.forEach(function (p) { p.v = 0; p.hold = false; p.passed = false; });
     probeHits = 0; weightUniformFired = false; muUniformFired = false;
     clearPulses();
+    var keepChain1 = RS.chain1, keepChain2 = RS.chain2, keepChain3 = RS.chain3;   // D51b轮45：wipe前捕获教学链闩（电平须持续到派发·queue重判契约）
     for (var rk in RS) { if (rk.indexOf('has') !== 0) RS[rk] = false; }   // has*完成度电平重置保留（轮4#8）
     RS.guideT = 0;                                             // D49轮44项②：计时数值归零（上式布尔wipe后保数值型）·guideArmed 随wipe＝false（软重置不重新武装；硬重置由 intro 重播完再武装）
     RS.hasStarted = false;                                   // D24轮19R3例外：重置回「实时静摩擦 --」待开始态（start置true照旧）
     dispReset();                                               // D44轮39项②：重置即 disp 全零（禁滚'--'·下一帧 updateDisp 待命分支保持零）
     shLatch = false; bsLatch = false;                            // D48轮43：边沿闩随重置清（flatWeightsFired＝session一次·不随重置清）
+    runMoved = false; prevStopA = false; prevZeroUni = false;    // D51轮45：停稳/匀速边沿检测随重置re-arm（链状态与marks：软重置保留·硬重置走下方 chainHardReset）
     RS.diagram = S.diagram; RS.narr = S.narr; RS.slow = S.slow;
     RS.locked = S.locked; RS.upright = S.upright;
+    RS.markOn = S.markOn;                                        // D51轮45项①：wipe后恢复标记电平（复选保留语义·防引擎见假下降/上升沿重播）
+    RS.chain1 = keepChain1; RS.chain2 = keepChain2; RS.chain3 = keepChain3;   // D51b轮45：软重置/start保留待派发链闩（电平持续到派发→引擎派发→__gvbClipHook消费即清；硬重置由下方chainHardReset归零·此恢复在其前＝净硬重置行为零改）
     RS.muSlope = S.mu.slope; RS.muFlat = S.mu.flat; RS.muBed = S.muBed;
     RS.hPx = S.hPx; RS.shape = S.shape; RS.weights = S.wN;
     RS.probeCount = S.probes.length;
@@ -521,6 +543,7 @@
     if (window.ForceOverlay) ForceOverlay.clear();
     /* D49轮44项②：硬重置＝重开 guide session（清永久终止闩→intro 重播完后重新武装）；软重置 keepGuide=true 不清＝已终止保持终止 */
     if (!keepGuide) guideKilled = false;
+    if (!keepGuide) chainHardReset();                            // D51轮45：硬重置＝标记/计数/链状态/zeroFlat消费闩全清（chain clips 随下行 GUIDE_RESET.all 重武装）
     if (!keepGuide && window.GUIDE_RESET) window.GUIDE_RESET.all();
     dirty = true;
   }
@@ -788,6 +811,62 @@
     var mu = muEffAt(S.car.sp);                                // 轮7#6：分段条判据用有效μ（倒置摩擦大增→粗糙段语义）
     if (mu >= 0.35) pulse('stopRough'); else if (mu > 0) pulse('stopSmooth');
   }
+  /* ===== D51轮45：标记＋教学链 逐帧检测（tick simulate后 与 __exp.step simulate后 同口径调用＝无头电池/真rAF行为一致） ===== */
+  function updateChainAndMarks() {
+    if (Math.abs(S.car.v) > V_EPS) runMoved = true;
+    var zu = RS.zeroUniform === true;
+    if (zu && !prevZeroUni && chain.step === 2) armChain3();
+    prevZeroUni = zu;
+    var stopA = RS.hasStarted && !S.held && S.car.sp >= S_SPLIT && Math.abs(S.car.v) <= V_EPS;
+    if (stopA && !prevStopA && runMoved) { runMoved = false; onQualifiedStop(); }
+    prevStopA = stopA;
+  }
+  function onQualifiedStop() {
+    var fx = carFrontX();
+    marks.push({ n: marks.length + 1, sp: S.car.sp, x: fx });   // 计数与勾选无关（数据保留语义）·x＝停时车前端世界x（d1/d2 比较基准）
+    var muF = S.mu.flat;
+    if (chain.step === 0 && muF > 0) {
+      chain.step = 1; chain.d1 = fx; chain.mu1 = muF;
+      suppressStopClips();
+      RS.chain1 = true;
+    } else if (chain.step === 1 && muF < chain.mu1 && fx > chain.d1) {
+      chain.step = 2; chain.d2 = fx;
+      suppressStopClips();
+      RS.chain2 = true;
+    }
+    /* 其余（乱序/链满/μ未降/d2≤d1/μ=0撞停）＝回落既有通用词路径（stopRough/stopSmooth 照常）·链留原step可重试 */
+    dirty = true;
+  }
+  function suppressStopClips() {
+    RS.stopRough = false; RS.stopSmooth = false;
+    if (pulseTimers.stopRough) { clearTimeout(pulseTimers.stopRough); pulseTimers.stopRough = null; }
+    if (pulseTimers.stopSmooth) { clearTimeout(pulseTimers.stopSmooth); pulseTimers.stopSmooth = null; }
+  }
+  function armChain3() {
+    if (chain.step !== 2 || pendingChain3 || chain3Timer) return;
+    if (zeroFlatConsumed) { startChain3Timer(); return; }        // 乱序：zeroFlat 早烧过→匀速建立即起3s计（不重播）
+    pendingChain3 = true;
+    clearTimeout(chain3Watchdog);
+    chain3Watchdog = setTimeout(function () { chain3Watchdog = 0; if (pendingChain3 && chain.step === 2) { pendingChain3 = false; startChain3Timer(); } }, CHAIN3_FALLBACK_MS);
+  }
+  function startChain3Timer() {
+    clearTimeout(chain3Timer);
+    chain3Timer = setTimeout(function () { chain3Timer = 0; if (chain.step === 2) { chain.step = 3; RS.chain3 = true; dirty = true; } }, CHAIN3_DELAY_MS);
+  }
+  function onZeroFlatAudioEnd() {                                // vB-core __gvbClipEndHook('s1-zeroFlat')：音频 ended/error/文本模 单源→真实3s后 chain3
+    if (!pendingChain3) return;
+    pendingChain3 = false;
+    clearTimeout(chain3Watchdog); chain3Watchdog = 0;
+    startChain3Timer();
+  }
+  function chainHardReset() {                                    // 硬重置（resetRun(false)）专属：链/标记/zeroFlat消费闩全归零（引擎 firedSteps 由 GUIDE_RESET.all 重武装）
+    chain.step = 0; chain.d1 = null; chain.d2 = null; chain.mu1 = null;
+    marks.length = 0;
+    zeroFlatConsumed = false; pendingChain3 = false;
+    clearTimeout(chain3Timer); chain3Timer = 0;
+    clearTimeout(chain3Watchdog); chain3Watchdog = 0;
+    RS.chain1 = false; RS.chain2 = false; RS.chain3 = false;
+  }
 
   /* 仿真推进（tick 与 __exp.step 共用；慢放只缩每帧推进仿真时间） */
   var acc = 0;
@@ -870,7 +949,15 @@
     if (ev && ev.target && ev.target.closest && ev.target.closest('#guide-layer')) return;
     guideKilled = true; RS.guideArmed = false;
   }
-  window.__gvbClipHook = function (kind, audioId) { if (audioId === 's1-guide') RS.guideT = 0; };   // 消费闩：clip 实际播出即周期归零（12s阈值单源在 guide-data s1-guide trigger）
+  window.__gvbClipHook = function (kind, audioId) {
+    if (audioId === 's1-guide') RS.guideT = 0;   // 消费闩：clip 实际播出即周期归零（12s阈值单源在 guide-data s1-guide trigger）
+    /* D51轮45项②：教学链闩消费即清（派发后清→queue重判/下轮沿无残留）＋zeroFlat消费标志（乱序口径：早烧→step2匀速建立后直接3s计·不重播） */
+    if (audioId === 's1-chain1') RS.chain1 = false;
+    if (audioId === 's1-chain2') RS.chain2 = false;
+    if (audioId === 's1-chain3') RS.chain3 = false;
+    if (audioId === 's1-zeroFlat') zeroFlatConsumed = true;
+  };
+  window.__gvbClipEndHook = function (id) { if (id === 's1-zeroFlat') onZeroFlatAudioEnd(); };   // D51轮45项②：vB-core append-only 钩＝clip音频ended/error/文本模单源→chain3真实3s延迟计时
   function tick(now) {
     var dtReal = lastNow ? Math.min(48, now - lastNow) : 16; lastNow = now;
     VIS_DT = dtReal / 1000;                                        // D43轮38项④P7：拖拽视觉 lerp 帧步长（绘制层单源·与物理积分时间零耦合）
@@ -892,6 +979,7 @@
     if (!S.trans.active || S.trans.dir === 'in') simulate(dtReal / 1000 * (S.slow ? SLOWMO : 1) * (S.trans.active ? 0 : 1));
     /* D13轮8#5：旧「拖拽中鼠标停≥STILL_MS＝coasting」超时分支已删——intent滞回＝仅松手/明显回拖向车/脱钩才coast（onMove/onUp）·鼠标停住/微抖不断拉 */
     syncPullIntent();
+    updateChainAndMarks();                                       // D51轮45：标记计数＋教学链停稳/匀速边沿检测（simulate后·绘制前）
     /* D15轮10#2：砝码吸附动画推进（幽灵从松手点easeOut飞板中叠放位→addWeight(1)） */
     if (S.wSnap) {
       S.wSnap.t += dtReal / 1000;
@@ -994,6 +1082,7 @@
     RS.hPx = S.hPx; RS.shape = S.shape; RS.weights = S.wN;
     RS.slow = S.slow; RS.diagram = S.diagram; RS.narr = S.narr;
     RS.locked = S.locked; RS.upright = S.upright;
+    RS.markOn = S.markOn;                                        // D51轮45项①：标记电平逐帧同步（checkbox单源·wipe后自愈）
   }
 
   /* ===== 力示意图（ForceOverlay 三力＋读数·D6②全中文标签·禁N=/G=/f=字母主标签） ===== */
@@ -1523,6 +1612,26 @@
     ctx.restore();
     txt(SOFT_RESET_LABEL, r.x + r.w / 2, r.y + r.h / 2 + 1, 14, '#fff', 'center', '700');
   }
+  /* D51轮45项①：标记渲染——合格停稳记录的车前端位画竖虚线＋「第N次」（按存储sp经world重换算＝之后改坡度标记仍贴轨不漂）；
+     相邻标记<34px近距时标签上移16px防重叠；S.marksDrawn＝本帧实绘数（probe case37渲染断言·未勾选/空=0）；层序＝路面上器材下（draw内单点） */
+  function drawMarks() {
+    var drawn = 0;
+    if (S.markOn && marks.length) {
+      var lastX = null, lastLy = 0;
+      ctx.save();
+      ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeStyle = '#e11d48';
+      for (var i = 0; i < marks.length; i++) {
+        var m = marks[i], wc = world(m.sp), fx = carFrontX(wc);
+        ctx.beginPath(); ctx.moveTo(fx, wc.y - 2); ctx.lineTo(fx, wc.y - 56); ctx.stroke();
+        var ly = wc.y - 68;
+        if (lastX !== null && Math.abs(fx - lastX) < 34 && Math.abs(ly - lastLy) < 14) ly -= 16;
+        txt('第' + m.n + '次', fx, ly, 12, '#e11d48', 'center', '700');
+        lastX = fx; lastLy = ly; drawn++;
+      }
+      ctx.restore();
+    }
+    S.marksDrawn = drawn;
+  }
   function draw(now) {
     ctx.clearRect(0, 0, W, H);
     /* 场景切换飞入飞出600ms（本章单场景但留接口） */
@@ -1535,6 +1644,7 @@
     /* z序（D6③）：天空 < 路面 < 器材 < 标签 */
     drawSky();                                                 // 天空
     drawGround(); drawTrack();                                 // 路面
+    drawMarks();                                               // D51轮45项①：标记层（停点竖虚线＋「第N次」·路面上器材下）
     /* 器材（轮7#7测力计挂钩态层序随dir：右拉(dir=-1)车→短绳→表／左拉(dir=+1)表→短绳→车） */
     drawBlocks();
     if (S.meter.on && S.meter.hooked && meterDir() === -1) { drawCarAndWeights(); drawMeter(); }
@@ -1877,6 +1987,12 @@
       }
       sfx('Click'); dirty = true;
     });
+    /* D51轮45项①：标记选框——电平写 S.markOn/RS.markOn（引擎 repeat:true 上升沿＝每次勾选都播 s1-markOn·取消勾选只隐藏渲染数据保留＝不播）；
+       此处禁 pulse＝1s归零会造电平假下降沿→引擎误判重复上升沿循环重播 */
+    on('chk-mark', 'change', function (e) {
+      S.markOn = e.target.checked; RS.markOn = S.markOn;
+      sfx('Click'); dirty = true;
+    });
     function bindRange(id, ro, fn, fmt) {
       var el = document.getElementById(id); if (!el) return;
       el.addEventListener('input', function () {
@@ -2025,7 +2141,12 @@
       probeAdd: function (sp) { S.probes.push({ sp: sp, v: 0, hold: false, passed: false, free: false, fx: 0, fy: 0 }); return S.probes.length - 1; },
       probeMove: function (i, sp) { if (S.probes[i]) { S.probes[i].sp = sp; S.probes[i].free = false; } },
       probeRemove: function (i) { S.probes.splice(i, 1); },
-      step: function (seconds) { simulate(seconds); syncProbes(); syncOverlay(); syncMRR(); drawCarAndWeights(); }   // 无头推进仿真（探针电池用；末调drawCarAndWeights＝同步刷新bedMount·电池run()同步执行期间rAF draw不跑·防脱离生成点用陈旧床位假绿）
+      /* D51轮45测试钩（append-only）：标记＝选框态/标记数组副本[{n,sp,x＝停时车前端世界x}]/计数；教学链＝{step,d1,d2,mu1}快照 */
+      markOn: function () { return S.markOn; },
+      marks: function () { return marks.slice(); },
+      markCount: function () { return marks.length; },
+      chainState: function () { return { step: chain.step, d1: chain.d1, d2: chain.d2, mu1: chain.mu1 }; },
+      step: function (seconds) { simulate(seconds); updateChainAndMarks(); syncProbes(); syncOverlay(); syncMRR(); drawCarAndWeights(); }   // 无头推进仿真（探针电池用；D51轮45：并入 updateChainAndMarks＝与tick同口径停稳/匀速边沿检测；末调drawCarAndWeights＝同步刷新bedMount·电池run()同步执行期间rAF draw不跑·防脱离生成点用陈旧床位假绿）
     };
     window.__exp2 = {                                          // D44轮39项②：力值滚值显示层探针钩子
       dispForces: dispReadout,                                 // 滚值快照（pull/f/fmax/vRow/pullText/valueText/fmaxText/barFrac/maxBarFrac/标签）＝drawReadout同单源

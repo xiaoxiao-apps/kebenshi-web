@@ -244,6 +244,7 @@ function start(){
       if(settled)return;settled=true;
       if(curAudio===a)curAudio=null;
       setSpeaking(false);
+      if(!blocked&&window.__gvbClipEndHook){try{window.__gvbClipEndHook(id,failed);}catch(e){}}/* D51轮45 append-only：clip 音频结束(ended)/加载失败(error)单源→页面侧 __gvbClipEndHook（c8_s1 core 据此做 s1-zeroFlat 音频完+真实3s→chain3；blocked=启动层拦截未起播不算完；未注册钩＝零影响他章） */
       /* 反馈①：autoplay 被拦 → 显式启动层（一次生命周期只弹一次）；其余失败/已弹过 → 隐形手势兜底 */
       if(blocked&&!startUsed)showStartLayer();
       else if(failed)armUnlock();
@@ -341,6 +342,7 @@ function start(){
     if(mode==='sleep'){/* 休眠：只记内部状态，不显示不发声 */
       bar.style.display='none';
       bar.classList.remove('show');
+      if(window.__gvbClipEndHook&&entry.audioId){try{window.__gvbClipEndHook(entry.audioId,true);}catch(e){}}/* D51轮45 append-only：sleep 静默派发＝音频完同钩即刻走（failed=true·与 __gvbClipHook 置早退前同口径） */
       return;
     }
     if(HOLD_INTRO&&entry.kind==='intro')holdArm();/* D46轮41项②：欢迎词上屏即合闲置闸（sleep 态不 arm·text 模由 render 文本调度路开闸） */
@@ -383,7 +385,7 @@ function start(){
       /* 音频正常结束：字幕再驻留 400ms；加载失败/被拦截：回退纯文字时长 */
       scheduleHide(failed?Math.max(600,textDur(entry.text)-(now()-entry.at)):END_TAIL);
     });
-    if(!playing){setSpeaking(false);scheduleHide(textDur(entry.text));if(HOLD_INTRO&&entry.kind==='intro')holdScheduleRelease(textDur(entry.text));}/* D46轮41项②：无音频/text 模＝intro 文本调度完同口径开闸 */
+    if(!playing){setSpeaking(false);scheduleHide(textDur(entry.text));if(HOLD_INTRO&&entry.kind==='intro')holdScheduleRelease(textDur(entry.text));if(window.__gvbClipEndHook&&entry.audioId){try{window.__gvbClipEndHook(entry.audioId,true);}catch(e){}}}/* D46轮41项②：无音频/text 模＝intro 文本调度完同口径开闸；D51轮45 append-only：text 模/无音频源＝无 ended 事件→同钩即刻走 failed=true */
     else scheduleHide(MAX_DUR);/* 兜底上限，ended 会更早接管 */
     if(LYRIC)lyricBegin(entry,playing);/* D42轮37项①：歌词式行调度（append-only·flag off 不进） */
   }

@@ -10,15 +10,24 @@
    slowOn=放慢0.2×开启；diagram=力示意图开（repeat:false照旧d6形态）；uniformFlat=测力计挂钩＋水平＋匀速（uniformPull∧onFlat）；
    full/inertia/flip/v0=现脉冲照旧（limitFull/inertiaHold/flipGrip/v0Run）；end=七成就聚合queue照旧；
    breakStatic=破静瞬间（tap或pull·边沿一次·D48 core新增）。
+   D51轮45 B批新增4条＋zeroFlat改稿（蔡总12-03裁决·其余24条id/文案/音频戳逐字零改）：
+   markOn=标记选框电平上升沿（repeat:true引擎边沿＝每次勾选都播·取消勾选不播）；
+   chain1/chain2/chain3=三步教学播报链（repeat:false+queue:true·core RS闩电平触发·vB __gvbClipHook 派发即清＝排队重判不掉链）；
+   chain1=首次μ_flat>0水平停稳（替代该次 stopRough/stopSmooth·防双播suppress在core单点）；chain2=μ减且实测更远（d2≤d1禁播·回落通用词）；
+   chain3=s1-zeroFlat 音频完+真实3s（core setTimeout·vB __gvbClipEndHook 单源）；zeroFlat触发时机现状保留（zeroUniform∧hPx>0）仅文案改稿＋音频重合成戳D51。
    状态源=window.MRR（core 每 tick 原地 mutate）；引擎轮询 R.mode='motion'。 */
 window.C8S1_GUIDE={
   motion:{
     intro:{text:'欢迎来到运动与惯性实验室。在这里我们将和大家一起揭秘运动与惯性的奥秘，跟我来吧！首先，我们点击开始按钮释放小车，看看小车的运动状态。',audio:'s1-welcome'},
     steps:[
       {id:'s1-guide',repeat:true,trigger:'R.s1.guideArmed===true && R.s1.guideT>=12',say:'调节两段路面的摩擦系数，点开始释放小车；我们来看看车在不同摩擦系数路面下的运动状态。',audio:'s1-guide'},
+      {id:'s1-markOn',repeat:true,trigger:'R.s1.markOn===true',say:'标记打开了。每次小车停住，都会用虚线标出位置，记上第几次。',audio:'s1-markOn'},
       {id:'s1-stopRough',repeat:true,trigger:'R.s1.stopRough===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车没滑多远就停了。路面粗糙，阻力大，小车受阻力影响停得越快。',audio:'s1-stopRough'},
       {id:'s1-stopSmooth',repeat:true,trigger:'R.s1.stopSmooth===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车滑得远多了。路面光滑，阻力小，小车停得越慢。',audio:'s1-stopSmooth'},
-      {id:'s1-zeroFlat',repeat:false,queue:true,trigger:'R.s1.zeroUniform===true && R.s1.hPx>0',say:'水平路面没有摩擦力了，小车会保持着初速度一直匀速跑下去，直到遇到新作用在它身上的力，迫使它改变现在的运动状态。这就是牛顿第一定律。',audio:'s1-zeroFlat'},
+      {id:'s1-chain1',repeat:false,queue:true,trigger:'R.s1.chain1===true',say:'小车从坡顶滑落，到水平路面继续往前滑行一段距离停下。接下来我们减小一点摩擦系数再试试吧。',audio:'s1-chain1'},
+      {id:'s1-chain2',repeat:false,queue:true,trigger:'R.s1.chain2===true',say:'你们看这次是不是比第1次滑得更远一点，接下来我们把摩擦系数改为零，再试试吧。',audio:'s1-chain2'},
+      {id:'s1-zeroFlat',repeat:false,queue:true,trigger:'R.s1.zeroUniform===true && R.s1.hPx>0',say:'这次，水平路面没有摩擦力了，小车会保持着初速度一直匀速跑下去，直到遇到新作用在它身上的力，迫使它改变现在的运动状态。这就是牛顿第一定律。也叫惯性定律。',audio:'s1-zeroFlat'},
+      {id:'s1-chain3',repeat:false,queue:true,trigger:'R.s1.chain3===true',say:'接下来我们把坡度调为零，再装上砝码，推小车试试吧。',audio:'s1-chain3'},
       {id:'s1-slopeHold',repeat:true,trigger:'R.s1.slopeHold===true',say:'摩擦系数太大了，最大静摩擦顶住了重力，车下不去。轻推一下，克服最大静摩擦，车就动了。',audio:'s1-slopeHold'},
       {id:'s1-dragWeight',repeat:true,trigger:'R.s1.dragWeight===true',say:'给小车上面装上砝码再推车，看看会发生什么。',audio:'s1-dragWeight'},
       {id:'s1-dragScale',repeat:true,trigger:'R.s1.dragScale===true',say:'我们用测力计水平匀速拉动小车，看看测力计指针有什么变化',audio:'s1-dragScale'},
@@ -46,7 +55,7 @@ window.C8S1_GUIDE={
   audios:{
     's1-welcome':'guide/audio/s1-welcome.mp3?v=20261202D48','s1-guide':'guide/audio/s1-guide.mp3?v=20261202D48',
     's1-stopRough':'guide/audio/s1-stopRough.mp3?v=20261202D48','s1-stopSmooth':'guide/audio/s1-stopSmooth.mp3?v=20261202D48',
-    's1-zeroFlat':'guide/audio/s1-zeroFlat.mp3?v=20261202D48','s1-slopeHold':'guide/audio/s1-slopeHold.mp3?v=20261202D48',
+    's1-zeroFlat':'guide/audio/s1-zeroFlat.mp3?v=20261203D51','s1-slopeHold':'guide/audio/s1-slopeHold.mp3?v=20261202D48',
     's1-dragWeight':'guide/audio/s1-dragWeight.mp3?v=20261202D48','s1-dragScale':'guide/audio/s1-dragScale.mp3?v=20261202D48',
     's1-dragBlock':'guide/audio/s1-dragBlock.mp3?v=20261202D48','s1-dragProbe':'guide/audio/s1-dragProbe.mp3?v=20261202D48',
     's1-detachStay':'guide/audio/s1-detachStay.mp3?v=20261202D48','s1-crashFly':'guide/audio/s1-crashFly.mp3?v=20261202D48',
@@ -56,6 +65,8 @@ window.C8S1_GUIDE={
     's1-uniformFlat':'guide/audio/s1-uniformFlat.mp3?v=20261202D48','s1-full':'guide/audio/s1-full.mp3?v=20261202D48',
     's1-inertia':'guide/audio/s1-inertia.mp3?v=20261202D48','s1-flip':'guide/audio/s1-flip.mp3?v=20261202D48',
     's1-v0':'guide/audio/s1-v0.mp3?v=20261202D48','s1-end':'guide/audio/s1-end.mp3?v=20261202D48',
-    's1-breakStatic':'guide/audio/s1-breakStatic.mp3?v=20261202D48'
+    's1-breakStatic':'guide/audio/s1-breakStatic.mp3?v=20261202D48',
+    's1-markOn':'guide/audio/s1-markOn.mp3?v=20261203D51',
+    's1-chain1':'guide/audio/s1-chain1.mp3?v=20261203D51','s1-chain2':'guide/audio/s1-chain2.mp3?v=20261203D51','s1-chain3':'guide/audio/s1-chain3.mp3?v=20261203D51'
   }
 };
