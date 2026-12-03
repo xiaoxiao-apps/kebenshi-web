@@ -412,44 +412,28 @@ function start(){
   if(HOLD_INTRO)window.__gvbHold={armed:function(){return introHoldOn;},release:holdRelease};/* 探针钩子：仅 holdUntilIntro 页暴露（同 __gvbLyric 纪律） */
 
   /* ---------- D42轮37项①：歌词式单行字幕（仅 GUIDE_CFG.lyric===true 启用·append-only·缺省 off 分支逐字不变）
-     断行：say 文本按 。；！？，、 边界贪心断行·单行≤20字·<6字碎片并入邻行·行数组一次算好缓存于 entry._ly；
+     断行（D48轮43项⑤改）：say 文本只按句边界 。！？； 断行·每行完整一句（标点保留·禁逗号贪心拆句·禁硬切/碎片并句）·超宽句由 lyricFit 缩字号适配单行（禁截断）·行数组一次算好缓存于 entry._ly；
      随播报速度：有 audio 且在播→行时间窗＝该行字数/总字数×audio.duration·由 timeupdate/currentTime 驱动换行（真实语速✔）；
      无 audio/静音→兜底调度 4.2字/秒 同口径推进；entry 结束→.2s 淡出（沿用 hide() 收尾·bar transition 覆盖为 .2s）；
      换行微过渡 .15s opacity+translateY(4px)（禁瞬跳）；任何时刻只渲染当前行（禁多行堆叠）；
-     单行显示：white-space:nowrap·固定高 1.5em·font 13px（≤640档 12px）·max-width:92vw·居中·pointer-events:none；
+     单行显示：white-space:nowrap·固定高 1.5em·font 13px（≤640档 12px·D48轮43项⑤超宽句lyricFit缩字号下限7px）·max-width:92vw·居中（D48轮43项④：placeLyric自写left:50%单源）·pointer-events:none；
      位置单源：caption 底缘＝.zone rect 顶−8（resize/fitZone 后重测·换行时亦重测）→恒在控制栏上方、永不压面板。 ---------- */
   var LYRIC_CPS=4.2;        /* 兜底调度：字/秒 */
   var LYRIC_MAX=20;         /* 单行上限（字） */
   var LYRIC_FRAG=6;         /* 短于此的碎片并入邻行 */
   var LYRIC_SWAP=150;       /* 换行微过渡 ms（.15s） */
   var lyricTimer=null,lyricStyleEl=null,lyricActive=null,lyricZoneRO=null;
-  function lyricIsBreak(ch){return '。；！？，、'.indexOf(ch)>=0;}
+  function lyricIsBreak(ch){return '。！？；'.indexOf(ch)>=0;}/* D48轮43项⑤：只认句边界（逗号/顿号不再断行·禁贪心拆句） */
   function splitLyricLines(text){
-    var toks=[],buf='',i,j,ch;
+    /* D48轮43项⑤：整句断行＝只按 。！？； 句边界切·每行完整一句（标点保留在行尾）·末尾无标点余串自成一行·
+       禁逗号贪心拆句/禁LYRIC_MAX硬切/禁碎片并句——超宽句由 lyricFit 缩字号适配单行（禁截断） */
+    var lines=[],buf='',i,ch;
     for(i=0;i<(text||'').length;i++){
       ch=text.charAt(i);buf+=ch;
-      if(lyricIsBreak(ch)){toks.push(buf);buf='';}
+      if(lyricIsBreak(ch)){lines.push(buf);buf='';}
     }
-    if(buf)toks.push(buf);
-    var lines=[],acc='';
-    for(i=0;i<toks.length;i++){
-      var tk=toks[i];
-      if(tk.length>LYRIC_MAX){/* 无边界超长段：按上限硬切 */
-        if(acc){lines.push(acc);acc='';}
-        for(j=0;j<tk.length;j+=LYRIC_MAX)lines.push(tk.slice(j,j+LYRIC_MAX));
-        continue;
-      }
-      if(!acc||(acc+tk).length<=LYRIC_MAX)acc+=tk;/* 贪心装行 */
-      else{lines.push(acc);acc=tk;}
-    }
-    if(acc)lines.push(acc);
-    var out=[];
-    for(i=0;i<lines.length;i++){
-      if(out.length&&lines[i].length<LYRIC_FRAG){out[out.length-1]+=lines[i];continue;}/* 碎片并入前行 */
-      out.push(lines[i]);
-    }
-    if(out.length>1&&out[0].length<LYRIC_FRAG){out[1]=out[0]+out[1];out.shift();}/* 首行碎片并入次行 */
-    return out.length?out:[text];
+    if(buf)lines.push(buf);
+    return lines.length?lines:[text];
   }
   function lyricInit(){
     if(!lyricStyleEl){
@@ -503,9 +487,21 @@ function start(){
   }
   function placeLyric(){
     /* 位置单源：caption 底缘＝.zone rect 顶−8 → CSS bottom＝innerHeight−zoneTop+8（resize/fitZone/换行后重测） */
-    bar.style.fontSize=(window.innerWidth<=640?12:13)+'px';
+    bar.style.left='50%';/* D48轮43项④：水平居中单源＝自写left:50%（lyric CSS translate(-50%,0)照旧·base .gvb-caption 的 translate(calc(-50% − 36px),14px) 偏移规则不叠加） */
+    lyricFit();
     bar.style.height='1.5em';
     bar.style.bottom=Math.max(0,Math.round(window.innerHeight-lyricZoneTop()+8))+'px';
+  }
+  function lyricFit(){
+    /* D48轮43项⑤：超宽整句缩字号适配单行（禁截断）——基准13px（≤640档12px）先复位再量 scrollWidth·
+       超可用宽（bar.clientWidth·兜底92vw）按比例缩·下限7px；文本设置后由 lyricShowLine 再调一次（placeLyric时机文本可能未换） */
+    var base=(window.innerWidth<=640?12:13);
+    bar.style.fontSize=base+'px';
+    if(txtEl&&txtEl.textContent){
+      var avail=bar.clientWidth>0?bar.clientWidth:Math.round(window.innerWidth*0.92);
+      var w=txtEl.scrollWidth;
+      if(avail>0&&w>avail)bar.style.fontSize=Math.max(7,Math.floor(base*avail/w*10)/10)+'px';
+    }
   }
   function lyricBegin(entry,playing){
     lyricStop();
@@ -550,13 +546,14 @@ function start(){
     ly.idx=idx;
     placeLyric();/* 换行时重测 .zone 顶（fitZone 后单源跟随） */
     if(ly.swapT){clearTimeout(ly.swapT);ly.swapT=null;}
-    if(first){txtEl.classList.remove('lyric-out');txtEl.textContent=ly.lines[idx];return;}
+    if(first){txtEl.classList.remove('lyric-out');txtEl.textContent=ly.lines[idx];lyricFit();return;}/* D48轮43项⑤：文本落位后缩字号适配 */
     txtEl.classList.add('lyric-out');/* 换行微过渡 .15s opacity+translateY(4px)·禁瞬跳 */
     ly.swapT=setTimeout(function(){
       ly.swapT=null;
       txtEl.textContent=ly.lines[idx];/* 任何时刻只渲染当前行 */
       void txtEl.offsetWidth;
       txtEl.classList.remove('lyric-out');
+      lyricFit();/* D48轮43项⑤：换行后缩字号适配 */
     },LYRIC_SWAP);
   }
   function lyricStop(){
