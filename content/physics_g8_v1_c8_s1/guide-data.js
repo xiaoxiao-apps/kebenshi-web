@@ -15,7 +15,7 @@ window.C8S1_GUIDE={
   motion:{
     intro:{text:'欢迎来到运动与惯性实验室。在这里我们将和大家一起揭秘运动与惯性的奥秘，跟我来吧！首先，我们点击开始按钮释放小车，看看小车的运动状态。',audio:'s1-welcome'},
     steps:[
-      {id:'s1-guide',repeat:true,trigger:'R.s1.idle>12 && R.s1.hasStarted!==true',say:'调节两段路面的摩擦系数，点开始释放小车；我们来看看车在不同摩擦系数路面下的运动状态。',audio:'s1-guide'},
+      {id:'s1-guide',repeat:true,trigger:'R.s1.guideArmed===true && R.s1.guideT>=12',say:'调节两段路面的摩擦系数，点开始释放小车；我们来看看车在不同摩擦系数路面下的运动状态。',audio:'s1-guide'},
       {id:'s1-stopRough',repeat:true,trigger:'R.s1.stopRough===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车没滑多远就停了。路面粗糙，阻力大，小车受阻力影响停得越快。',audio:'s1-stopRough'},
       {id:'s1-stopSmooth',repeat:true,trigger:'R.s1.stopSmooth===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车滑得远多了。路面光滑，阻力小，小车停得越慢。',audio:'s1-stopSmooth'},
       {id:'s1-zeroFlat',repeat:false,queue:true,trigger:'R.s1.zeroUniform===true && R.s1.hPx>0',say:'水平路面没有摩擦力了，小车会保持着初速度一直匀速跑下去，直到遇到新作用在它身上的力，迫使它改变现在的运动状态。这就是牛顿第一定律。',audio:'s1-zeroFlat'},

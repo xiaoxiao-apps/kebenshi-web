@@ -13,8 +13,8 @@
      (b) 合成pointerdown同路命中→tap路径（push.mode='tap'）→|v|>V_EPS+药丸隐+连点幂等（push.active期间不重入push.t不回零）；(c) straight45同流程恒不显（D46轮41项④deg45→straight45改名）；(d) h=0水平恒不显（S_SPLIT=0）；
      (e) 车置坡中段(|theta|>TH_TOP)再停驻→恒不显（theta条件独立生效）——钩子__exp.tapPillOn/tapPillRect/tapPillLabel/tapPillClick/startBtnRect/thTop/vEps·既有case27 pin零改。
    D46 轮41：项④直坡恒45°——deg45→straight45 重钉（case1/2/3/4b/7/10/28(c)/收尾还原·每pin注一行算术 run=SFs·len=H→tanθ≡1·θ=45°；case14/case27(a) 例外保留库形状deg45＝45°下物理不可达·夹具专用注释在位）；case16/17 静摩擦持住教学迁 ease（持住前提 tanθ<0.4）；
-     新增 case29（异步六记录）：(a) welcome-46 欢迎词文案逐字+s1-welcome戳v=20261201D46+holdUntilIntro配置+__gvbHold钩子 (b) arrow-label-decouple 箭标与数值勾选解耦（diagram开values关→箭标带值·diagram关→注销·读码双证 lbl=S.diagram 单点/drawReadout仍S.values闸）
-     (c) hold-during-intro 合闸期 idle>12 不打断欢迎词（s1-guide零触发·core RS.idle零改·闸在引擎侧setPause） (d) hold-release intro播完自动开闸（释放时刻∈[13,30]s≠看门狗45s） (e) guide-after-release 开闸瞬间上升沿立即接管（≤2.5s字幕切s1-guide首行） (f) straight45-deadzone 几何pin坡中段|θ|=45°±0.5°+μ0.80全量程释放必滑（死区消除·旧deg45 tanθ≈0.203<0.8=死区对照）。
+     新增 case29（异步六记录）：(a) welcome-46 欢迎词文案逐字（D48改稿）+s1-welcome戳v=20261202D48+holdUntilIntro配置+__gvbHold钩子 (b) arrow-label-decouple 箭标与数值勾选解耦（diagram开values关→箭标带值·diagram关→注销·读码双证 lbl=S.diagram 单点/drawReadout仍S.values闸）
+     (c) hold-during-intro 合闸期 idle>12 不打断欢迎词（s1-guide零触发·core RS.idle零改·闸在引擎侧setPause） (d) hold-release intro播完自动开闸（释放时刻∈[13,30]s≠看门狗45s） (e) D49轮44项②改 guide-after-release 开闸→引导计时武装（guideT∈(0,12)·s1-guide未满12s不插播） (f) straight45-deadzone 几何pin坡中段|θ|=45°±0.5°+μ0.80全量程释放必滑（死区消除·旧deg45 tanθ≈0.203<0.8=死区对照）。
    D47 轮42：项①直坡改坡度角滑杆＝shape键straightAng（S.slopeDeg 0..45整数度·默认DEG_DEF=14=θc取整；hPx=H(θ)=min(0.62·trackLen·tanθ,hMax)派生·run(θ)=H/tanθ两阶段；setH/setHUi在straightAng下入参=deg）——
      case27新增(c)geom-pins六场景最终几何pin（一次钉死禁再返工）：straightAng θ10/20/35/45（hPx=H(θ)±0.5·坡中段|θ|=deg±0.3°＝恒角线性段前向差分无量子·分界跨度∈ext+run−[0,len/240]±0.5＝S_SPLIT为坡上最后采样点floor界·grow(run≡run0±0.5)/cap(hPx≡hMax)两阶段断言）＋ease/concave照旧（hPx=150·tanθmax=1.5H/(0.62len)·2H/(0.62len)±0.6°＝采样离散曲率界）；(a)平滑/(b)滚值口径零改照过；case29(c)字幕归属断言加字符串卫生（剥空白/尾…·整行∨前8字⊂欢迎词文案·归属意图不放宽·D46半成品遗留假阴修复）；
      项②轻推药丸扩任意坡停驻（tapPillOn删ease形状与TH_TOP限制·slopeSetting=straightAng?slopeDeg:hPx>0）——case28翻面+扩：(c)straightAng θ20 μ0.5坡道停驻→显（tan20°=0.364<μ_s0.5轻推后真持住） (c2)ease坡中段停驻→显（旧(e)翻面·TH_TOP限制已删） (d)θ=0/h=0→不显照旧 (e2)水平段停驻(sp≥S_SPLIT)→不显；(a)(b)照旧；收尾还原＝straightAng 14°（case27/case28/case29(f)三处同钉）；case1-10/14/16/17 straight45/deg45/ease库形状夹具零改照过。
@@ -64,6 +64,7 @@
    竞态防护：run() 先清 trans 锁（飞入 600ms 可能未走完→startRun 静默拒发）。 */
 (function () {
   'use strict';
+  /* ## 进行中 D49轮44（A批）：项①case30~33＋项⑤case34~36＝待写；既有case1~29项④适配＝已落盘（case9/14/16/17/23/25/27/28/29） */
 
   var STEP = 0.05;                       // 采样步长（<脉冲1s窗，边沿不漏）
 
@@ -322,7 +323,7 @@
 
   /* ---------- case 9 坡高滑杆x锚死（h-slider-anchor·D13轮8#1→D17轮12#3分段药丸式）：DOM硬断言 rng-h 的 getBoundingClientRect().x 在坡>0/坡=0两态差≤1px
      （新锚源＝右簇「坡段+系统段」flex:0 0 auto定宽左对齐·左簇flex:1 1 auto右对齐贴锚吸收两态宽差）；
-     坡=0态断言：摩擦段grp-mu整段display:none＋坡形|推力段wrap-shape/wrap-jset display互换＋推力段右缘贴坡段左（间距∈(0,16]px＝zone gap·无白空洞） ---------- */
+     坡=0态断言（D49轮44项④改）：摩擦段grp-mu常驻（只水平μ一条滑杆可见·旧整段display:none已废）＋坡形|推力段wrap-shape/wrap-jset display互换＋推力段右缘贴坡段左（间距∈(0,16]px＝zone gap·无白空洞） ---------- */
   function caseHSliderAnchor(x) {
     var el = document.getElementById('rng-h');
     if (!el) return { ok: false, detail: 'rng-h 缺失' };
@@ -333,8 +334,10 @@
     var x2 = el.getBoundingClientRect().left, w2 = el.getBoundingClientRect().width;
     /* D17轮12#3：坡=0态＝摩擦段整段隐藏＋段内wrap互换 */
     var segSwap = (function () {
-      var gm = document.getElementById('grp-mu'), ws = document.getElementById('wrap-shape'), js = document.getElementById('wrap-jset');
-      return !!(gm && ws && js && gm.style.display === 'none' && ws.style.display === 'none' && js.style.display !== 'none');
+      /* D49轮44项④：坡=0态＝摩擦段常驻（只含水平μ一条滑杆·旧「整段display:none＋两段μ锁0.05」已删）＋坡形|推力段 wrap 互换 */
+      var gm = document.getElementById('grp-mu'), ws = document.getElementById('wrap-shape'), js = document.getElementById('wrap-jset'), mf = document.getElementById('wrap-mu-f');
+      return !!(gm && ws && js && mf && gm.style.display !== 'none' && mf.getBoundingClientRect().width > 0 &&
+        ws.style.display === 'none' && js.style.display !== 'none');
     })();
     /* 无白空洞——推力段（slot-shape-j）右缘贴坡段（grp-h）左（间距∈(0,16]） */
     var adjOk = false, gapAdj = -1;
@@ -348,7 +351,7 @@
     var dx = Math.abs(x1 - x2), dw = Math.abs(w1 - w2);
     return {
       ok: dx <= 1 && dw <= 1 && segSwap && adjOk,
-      detail: '坡高滑杆x: 坡>0=' + x1.toFixed(1) + ' 坡=0=' + x2.toFixed(1) + ' Δx=' + dx.toFixed(2) + 'px(须≤1) Δw=' + dw.toFixed(2) + 'px 段互换(摩擦隐/坡形隐/推力显)=' + segSwap +
+      detail: '坡高滑杆x: 坡>0=' + x1.toFixed(1) + ' 坡=0=' + x2.toFixed(1) + ' Δx=' + dx.toFixed(2) + 'px(须≤1) Δw=' + dw.toFixed(2) + 'px 段互换(摩擦段常驻含水平μ/坡形隐/推力显)=' + segSwap +
         ' 推力段→坡段间距=' + gapAdj.toFixed(1) + 'px(须∈(0,16]贴锚左)'
     };
   }
@@ -474,10 +477,12 @@
   }
 
   /* ---------- case14 坡道拉车上下坡读数差（D18轮13#1）：deg45恒θ坡中段·同μ同载·上拉稳态F−下拉稳态F ≈ 2·m·g·sinθ（±5%）——
-     μ=0.6>tanθ（桌面θ≈11.5°/窄屏θ≈23°均成立）→下拉读数不触clamp>0；0.45s>PEAK_T=0.2s＝动摩擦稳态；助匀速位移≤36px不出恒θ坡段 ---------- */
+     D49轮44项④：坡段μ固定0.05→μ_eff 由抱死附加构成（0.40＞tanθ 桌面11.5°/窄屏23°均成立）→下拉读数不触clamp>0；0.45s>PEAK_T=0.2s＝动摩擦稳态；助匀速位移≤36px不出恒θ坡段 ---------- */
   function caseSlopePullDiff(x) {
     x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false);
-    x.setH(150, 'deg45'); x.setMu(0.60, 0.60); x.setWeights(1);   // D46轮41项④例外保留库形状deg45：straight45(θ=45°)下 F_down=mg(μ_k·cosθ−sinθ)＜0 恒clamp 0→2mgsinθ恒等式物理不可达（μ上限0.8＜tan45°=1）——本无头夹具专用（props-mech旧分支逐字保留·UI不再出现deg45）
+    /* D49轮44项④适配：坡段μ固定0.05（tanθ≈0.203＞0.05→裸坡必滑·F_down=mg(μ_k·cosθ−sinθ)＜0 恒clamp 0＝2mgsinθ恒等式不可达）→改抱死构造：
+       μ_eff＝0.05＋LOCK_MU_ADD0.35＝0.40（v=0勾选＝lockSoft·上限max(路μ0.05,μ板0.5)=0.5不生效）→μ_k＝0.40/1.1＝0.3636＞tanθ0.203→F_down＞0 不触clamp；
+       μ项在 F_up−F_down 中相消＝2mgsinθ 恒等式与±5%容差零改；D46轮41项④例外保留库形状deg45：straight45(θ=45°)下 F_down=mg(μ_k·cosθ−sinθ)＜0 恒clamp 0→2mgsinθ恒等式物理不可达（μ上限0.8＜tan45°=1）——本无头夹具专用（props-mech旧分支逐字保留·UI不再出现deg45） */
     var split = x.split();
     x.S.held = false; x.S.car.sp = split * 0.5; x.S.car.v = 0; x.S.car.a = 0;
     var th = x.world(x.S.car.sp).theta;
@@ -488,6 +493,7 @@
     x.setPull(null);
     var th2 = x.world(x.S.car.sp).theta;
     var diff = fUp - fDown, err = Math.abs(diff - expected) / expected;
+    x.setLocked(false);                                            // D49轮44项④：抱死夹具不外泄
     var ok = err <= 0.05 && fUp > 0 && fDown > 0 && th > 0.05 && Math.abs(th2 - th) < 0.01;   // 起止θ同在恒θ坡段双保险
     return {
       ok: ok,
@@ -515,6 +521,7 @@
 
   /* ---------- case16 摩擦组标签（D21轮16#6→D22轮17#8同步1.1→D24轮19R3标签改名）：持住态μ_s 0.4→0.8扫掠——静摩擦f＝m·g·sinθ不变(±1%)·最大静摩擦f_max＝μ_s·m·g·cosθ线性涨(±2%)·持住标签=「实时静摩擦」；
      滑动态(v>V_EPS)标签=「滑动摩擦」且f＝μ_s/K_STATIC·N＝fmax/1.1（静/动两全·破静掉格）·天花板标签恒「最大静摩擦」；reserve/reserveRatio键清尽（轮15第三行全删）；
+     D49轮44项④：坡段μ固定0.05→持住扫掠改抱死/倒置附加μ三档（μ_eff 读 muEffAt 单源）·教学断言（实时静摩擦=施加值/天花板线性）零改；
      缓坡H=100 ease（D46轮41项④迁移：持住前提 tanθ＜0.4——ease H100 中段 tanθmax=1.5·100/(0.62·1190)≈0.203＜0.4 全档 drive≤holdF 真持住；straight45 tanθ≡1＞0.8上限物理不可持）·车置坡中段·每档重置v=0读 __exp.gripReadout（与drawReadout同公式单源·三新标签在位/旧行不在DOM量承载）；
      D24轮19R3：本case测开赛后读数态——先置RS.hasStarted=true（未开始'--'待命态由case17 grip-prestart专测） ---------- */
   function caseGripLabels(x) {
@@ -526,36 +533,42 @@
     var th = x.world(x.S.car.sp).theta;
     var m = 1 + 0.5 * x.S.wN, Gv = 9.8;
     var tanTh = Math.abs(Math.tan(th));
-    /* 真持住硬前提：μ_min=0.4 时 drive≤holdF（tanθ<0.4）→ 推进0.3s车纹丝不动 */
-    x.setMu(0.40, 0.40); x.S.car.v = 0; x.S.car.a = 0; x.step(0.30);
-    var heldStill = Math.abs(x.S.car.v) <= 1e-6;
-    var fExpect = m * Gv * Math.abs(Math.sin(th));
-    var mus = [0.40, 0.50, 0.60, 0.70, 0.80], fs = [], fms = [], heldLblOk = true;
-    for (var i = 0; i < mus.length; i++) {
-      x.setMu(mus[i], mus[i]); x.S.car.v = 0; x.S.car.a = 0;       // 持住态（每档重置静止·读公式）
+    /* D49轮44项④适配：坡段μ固定 MU_SLOPE_FIX=0.05→「持住」不能再靠调坡μ构造（tanθmax≈0.203＞0.05 裸坡必滑）＝改抱死/倒置附加μ三档扫掠；
+       真持住硬前提：每档 μ_eff（读 x.muEffAt 单源＝抱死0.40／倒置0.65／抱死+倒置→lockSoft限至max(0.05,μ板0.5)=0.50）均＞tanθ→drive≤holdF→推进0.3s车纹丝不动；
+       教学断言零改：f/m＝g·sinθ 不变(±1%)·fmax/m＝μ_eff·g·cosθ（对 μ_eff 线性过原点·±2%）·标签「实时静摩擦/最大静摩擦」 */
+    var cfgs = [{ lock: true, up: false, tag: '抱死' }, { lock: false, up: true, tag: '倒置' }, { lock: true, up: true, tag: '抱死+倒置' }];
+    var fs = [], fms = [], mus = [], heldLblOk = true, stillAll = true, tags = [];
+    for (var i = 0; i < cfgs.length; i++) {
+      x.setLocked(cfgs[i].lock); x.setUpright(cfgs[i].up);
+      x.S.car.v = 0; x.S.car.a = 0; x.step(0.30);                  // 持住态（每档重置静止·读公式）
+      if (Math.abs(x.S.car.v) > 1e-6) stillAll = false;
+      var mi = 1 + 0.5 * x.S.wN;                                   // 每档重取质量（砝码→质量）
       var g = x.gripReadout();
-      fs.push(g.f); fms.push(g.fmax);
+      mus.push(x.muEffAt(x.S.car.sp)); fs.push(g.f / mi); fms.push(g.fmax / mi); tags.push(cfgs[i].tag);
       if (g.stateLabel !== '实时静摩擦' || g.maxLabel !== '最大静摩擦') heldLblOk = false;   // D24轮19R3：持住标签改名「实时静摩擦」
     }
+    var heldStill = stillAll;
+    var fExpect = Gv * Math.abs(Math.sin(th));                     // 单位质量归一（f/m＝g·sinθ）
     var fDev = 0; for (i = 0; i < fs.length; i++) fDev = Math.max(fDev, Math.abs(fs[i] - fExpect) / fExpect);
     var fOk = fDev <= 0.01;
     var linDev = 0, linOk = true;
     for (i = 0; i < mus.length; i++) {
-      var want = mus[i] * m * Gv * Math.cos(th), dv = Math.abs(fms[i] - want) / want;
+      var want = mus[i] * Gv * Math.cos(th), dv = Math.abs(fms[i] - want) / want;
       linDev = Math.max(linDev, dv); if (dv > 0.02) linOk = false;
     }
     /* 滑动态边沿：v>V_EPS → 标签切「滑动摩擦」·f＝μ_s/K_STATIC·N＝fmax/1.1（D22轮17#8静/动两全·破静掉格）；旧reserve/reserveRatio键清尽 */
-    x.setMu(0.50, 0.50); x.S.car.v = 0.5;
+    x.setUpright(false); x.setLocked(true); x.S.car.v = 0.5;   // D49轮44项④：滑动态档＝抱死 μ_eff0.40（坡μ固定后不再靠 setMu 首参）
     var gs = x.gripReadout();
     var slideOk = gs.stateLabel === '滑动摩擦' && gs.maxLabel === '最大静摩擦' && Math.abs(gs.f - gs.fmax / x.kStatic()) < 1e-9;
     var cleanOk = !('reserve' in gs) && !('reserveRatio' in gs);
-    var preOk = tanTh < 0.40 && heldStill;
+    x.setLocked(false);                                            // D49轮44项④：抱死夹具不外泄
+    var preOk = tanTh < 0.40 && heldStill && mus.every(function (mv) { return mv > tanTh; });   // 每档真持住前提（μ_eff＞tanθ）
     var fx = function (a) { return a.map(function (v) { return v.toFixed(2); }).join('/'); };
     return {
       ok: preOk && fOk && linOk && heldLblOk && slideOk && cleanOk,
-      detail: 'θ=' + (th * 180 / Math.PI).toFixed(1) + '° tanθ=' + tanTh.toFixed(3) + '(须<0.4) 持住静止=' + heldStill +
-        ' m=' + m + 'kg f恒=' + fx(fs) + '(偏差' + (fDev * 100).toFixed(2) + '%≤1%)' +
-        ' fmax=' + fx(fms) + '(线性偏差' + (linDev * 100).toFixed(2) + '%≤2%)' +
+      detail: 'θ=' + (th * 180 / Math.PI).toFixed(1) + '° tanθ=' + tanTh.toFixed(3) + '(须<0.4) 三档持住静止=' + heldStill +
+        ' μ_eff档=' + tags.join('/') + ':' + fx(mus) + '(须>tanθ) f/m恒=' + fx(fs) + '(偏差' + (fDev * 100).toFixed(2) + '%≤1%)' +
+        ' fmax/m=' + fx(fms) + '(＝μ_eff·g·cosθ 线性偏差' + (linDev * 100).toFixed(2) + '%≤2%)' +
         ' 持住标签实时静摩擦=' + heldLblOk + ' 滑动标签切换=' + slideOk + ' reserve键清尽=' + cleanOk
     };
   }
@@ -565,7 +578,7 @@
      x.reset()回'--'（resetRun例外清hasStarted·重置回待开始态单源） ---------- */
   function caseGripPreStart(x) {
     x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false);
-    x.setH(100, 'ease'); x.setWeights(1); x.setMu(0.80, 0.80);   // D46轮41项④：deg45→ease·缓坡tanθmax≈0.203<0.4<μ=0.8→start轻推后必回持住
+    x.setH(100, 'ease'); x.setWeights(1); x.setMu(0.80, 0.35); x.setLocked(true);   // D46轮41项④：deg45→ease；D49轮44项④：坡段μ固定0.05→持住改抱死 μ_eff=0.40＞tanθmax≈0.203·μ_k=0.3636＞tanθ→start轻推后必回持住
     var g0 = x.gripReadout();
     var preOk = g0.valueText === '--' && g0.barFrac === 0 && g0.stateLabel === '实时静摩擦' &&
       g0.maxLabel === '最大静摩擦' && g0.fmax > 0 && x.RS.hasStarted === false;
@@ -578,6 +591,7 @@
       g1.stateLabel === '实时静摩擦' && x.RS.hasStarted === true && heldBack;
     x.reset();
     var g2 = x.gripReadout();
+    x.setLocked(false);                                            // D49轮44项④：抱死夹具不外泄
     var backOk = g2.valueText === '--' && g2.barFrac === 0 && x.RS.hasStarted === false;
     return {
       ok: preOk && numOk && backOk,
@@ -593,7 +607,7 @@
      (b) 无横溢 zone.scrollWidth ≤ clientWidth+1
      (d) chk-panel 在视口内 且与曲线面板（L.chartOuter·canvas坐标换页坐标）零交
      (e) 坡高 rng-h x 两态（坡>0/坡=0）Δx≤1px（D41轮36项①：右簇永不隐藏/永不swap＝btn-slow/fullicon-s1 出梯队→两态右簇宽恒定）
-         ＋按态可见集（全视口）：坡>0态 摩擦段/坡形段可见·推力段设计隐；坡=0态 摩擦组(grp-mu/wrap-mu-*)D17设计隐藏为对·推力段可见·坡形隐；btn-full 恒文字「全屏/退出全屏」⛶=0
+         ＋按态可见集（全视口）：坡>0态 摩擦段/坡形段可见·推力段设计隐；坡=0态（D49轮44项④）摩擦段常驻＝grp-mu＋水平μ滑杆可见为对·推力段可见·坡形隐；btn-full 恒文字「全屏/退出全屏」⛶=0
          ＋1280 档另核坡>0全控件可见（btn-slow/两μ读数/两μ标签/lbl-shape）与坡=0态 btn-slow/ro-j 可见＝桌面零退化（梯队不收）
      两态＝坡>0（默认150）／坡=0（grp-mu 整段隐·wrap 互换）；D41：子iframe URL ?probe=1（S1 __exp 暴露门=debug|probe·?embed=1 拿不到 __exp＝D39四红根因） ---------- */
   function childViewportS1(vw, vh, fn) {
@@ -657,13 +671,13 @@
           /* D41轮36项①：按态可见集采样（坡>0态）——摩擦段/坡形段须可见·推力段设计隐；ctl＝1280档「梯队不收」全可见核 */
           out.hi = {
             grpMu: vis('grp-mu'), shape: vis('wrap-shape'), jsetHidden: !vis('wrap-jset') && !vis('rng-j'),
-            ctl: ['btn-slow', 'ro-mu-slope', 'ro-mu-flat', 'lbl-mu-s', 'lbl-mu-f', 'lbl-shape'].map(vis)
+            ctl: ['btn-slow', 'ro-mu-flat', 'lbl-mu-f', 'lbl-shape'].map(vis)   // D49轮44项④：坡μ读数/标签两件已删
           };
           x2.setHUi(0);
           out.st.push({ name: '坡=0', s: zoneFitSampleS1(w, x2) });
           /* 按态可见集采样（坡=0态）——摩擦组(grp-mu/wrap-mu-*)D17设计隐藏为对（禁判FAIL）·推力段可见·坡形隐 */
           out.lo = {
-            muHidden: !vis('grp-mu') && !vis('wrap-mu-s') && !vis('wrap-mu-f'),
+            muFlat: vis('grp-mu') && vis('wrap-mu-f') && vis('rng-mu-flat'),   // D49轮44项④：坡=0态摩擦段常驻（读数/标签在≤820/≤560媒体档设计隐藏＝只核段盒＋滑杆本体）
             jset: vis('wrap-jset') && vis('rng-j'), shapeHidden: !vis('sel-shape'),
             ctl: ['btn-slow', 'ro-j'].map(vis)
           };
@@ -681,7 +695,7 @@
             var b = r.st.every(function (t) { return t.s.noOver; });
             var dd = r.st.every(function (t) { return t.s.panelIn && t.s.panelFree; });
             /* D41轮36项①：坡高锚Δx＋按态可见集（全视口）＋S1全屏钮恒文字（⛶swap废除）＋1280桌面零退化（坡>0全控件·坡=0 btn-slow/ro-j） */
-            var visOk = r.hi.jsetHidden && r.lo.muHidden && r.lo.jset && r.lo.shapeHidden;
+            var visOk = r.hi.jsetHidden && r.lo.muFlat && r.lo.jset && r.lo.shapeHidden;   // D49轮44项④：坡=0态摩擦段常驻＝muFlat 为对
             var fullOk = r.fullText === '全屏' || r.fullText === '退出全屏';
             var deskOk = vp[0] !== 1280 || (r.hi.grpMu && r.hi.shape && r.hi.ctl.every(Boolean) && r.lo.ctl.every(Boolean) && r.fullText === '全屏');
             var eOk = r.dx <= 1 && visOk && fullOk && deskOk;
@@ -691,7 +705,7 @@
                 return t.name + '[a rows=' + t.s.rows + '/h=' + t.s.h + ' b sw=' + t.s.sw + '/cw=' + t.s.cw
                   + ' d in=' + t.s.panelIn + '/free=' + t.s.panelFree + '(chkTop=' + t.s.chkTop.toFixed(0) + '/曲线底=' + t.s.chartBot.toFixed(0) + ')]';
               }).join(' ') + ' e Δx(rng-h两态)=' + r.dx.toFixed(2) + 'px(须≤1) 按态可见集[hi jset隐=' + r.hi.jsetHidden
-                + ' lo mu隐=' + r.lo.muHidden + '/jset=' + r.lo.jset + '/shape隐=' + r.lo.shapeHidden + ']=' + visOk
+                + ' lo 摩擦段常驻(水平μ)=' + r.lo.muFlat + '/jset=' + r.lo.jset + '/shape隐=' + r.lo.shapeHidden + ']=' + visOk
                 + ' btn-full="' + r.fullText + '"(须文字禁⛶)=' + fullOk
                 + (vp[0] === 1280 ? ' 1280零退化 hi.ctl=' + r.hi.ctl.join(',') + ' lo.ctl=' + r.lo.ctl.join(',') + '=' + deskOk : '')
             };
@@ -863,7 +877,7 @@
     if (!cap || !txt) { rec('lyric-hook', 'D42 case25 字幕容器在位', false, 'cap=' + !!cap + ' txt=' + !!txt); return out; }
     var mode0 = g.getMode(), hs0 = (x && x.RS) ? x.RS.hasStarted : null;
     g.setMode('voice');
-    if (x && x.RS) x.RS.hasStarted = true;                 // 挡 s1-guide(idle>12) 触发打断采样
+    if (x && x.RS) { x.RS.hasStarted = true; x.RS.guideArmed = false; }   // D49轮44项②：挡 s1-guide（新trigger＝guideArmed∧guideT≥12·旧 idle>12&&hasStarted 已废）触发打断采样
     /* (a) 单行容器（无audio→兜底时钟） */
     var TXT_A = '坡度越陡，小车滑下来越快，在水平面上滑行的距离就越远。质量越大，运动状态越难改变。';
     g.say(TXT_A, null);
@@ -984,17 +998,19 @@
       x.start();                                    // tanθ0≈0.054>μ_s=0.05→非轻推·静止自加速持续慢滑（a≈0.085m/s²）
       var mA = metrics(sample(120));
       var aSmooth = mA.med > 0 && mA.stalls === 0 && mA.max <= 2 * mA.med && mA.zc === 0 && mA.restarts === 0;
-      /* 钦定取证单场景：setHUi(40)＋ease＋默认μ——轻推后驻停＝物理正确（tanθmax<μ_s）·滑动段零抖振断言·停驻点真持住证据 */
+      /* 钦定取证单场景：setHUi(40)＋ease＋默认μ——D49轮44项④新规格算术：坡段μ固定0.05·ease H40 坡顶段 tanθ≈0.010（smoothstep 端点导数＝0·
+         tanθmax=1.5·40/(0.62·len)≈0.081 只在中段成立）→start 自动轻推 v0≈TAP_V0=0.3m/s·坡顶段减速度≈μ_k·g=0.0455·9.8≈0.45m/s²→滑行≈0.1m(8px)
+         即在 tanθ≈0.004 处回持住（未及中段）＝「驻停」仍是新物理正解·判据由 tanθ<μ_s0.10 收紧为 tanθ<坡段μ0.05＋整帧停顿=0（收紧非放宽） */
       x.reset(); x.S.trans.active = false; x.S.trans.cb = null;
       x.setHUi(40); x.setH(40, 'ease'); x.setMu(0.10, 0.35); x.setWeights(0);
       x.start();
       var mB = metrics(sample(150));
       var thEnd = x.world(x.S.car.sp).theta;
-      var parkHold = Math.abs(Math.tan(thEnd)) < 0.10;
-      var bSmooth = mB.zc === 0 && mB.restarts === 0 && parkHold;
+      var parkHold = Math.abs(Math.tan(thEnd)) < 0.05;   // D49轮44项④：坡段μ单源0.05（旧0.10判据收紧）
+      var bSmooth = mB.zc === 0 && mB.restarts === 0 && mB.stalls === 0 && parkHold;   // D49轮44项④：零抖振门禁追加整帧停顿=0
       rec('smooth-slow-slide', 'D44 case27(a) 缓坡慢滑平滑度门禁', aSmooth && bSmooth,
         '慢滑deg45H40μ0.05恒步120帧：增量med=' + mA.med.toFixed(4) + 'px max=' + mA.max.toFixed(4) + 'px(max/med=' + (mA.med > 0 ? (mA.max / mA.med).toFixed(2) : 'inf') + '≤2) 整帧停顿=' + mA.stalls + ' zc=' + mA.zc + ' 重启=' + mA.restarts +
-        '；钦定easeH40默认μ150帧：zc=' + mB.zc + ' 重启=' + mB.restarts + ' 停驻tanθ=' + Math.abs(Math.tan(thEnd)).toFixed(4) + '<μ_s0.10真持住=' + parkHold +
+        '；钦定easeH40默认μ（坡段μ固定0.05）150帧：zc=' + mB.zc + ' 重启=' + mB.restarts + ' 停顿=' + mB.stalls + ' 停驻tanθ=' + Math.abs(Math.tan(thEnd)).toFixed(4) + '<坡段μ0.05真持住=' + parkHold +
         '（取证A/B皆非·物理零改·证据见core头D44注释）');
     } catch (e) {
       rec('smooth-slow-slide', 'D44 case27(a) 缓坡慢滑平滑度门禁', false, '异常: ' + (e && e.message));
@@ -1155,9 +1171,12 @@
       rec('tap-pill-click', 'D45 case28(b) 合成点击→tap路径→车动药丸隐＋连点幂等', false, '异常: ' + (e && e.message));
     }
 
-    /* --- (c) D47轮42项②翻面：straightAng θ20 μ坡0.5 坡道停驻→药丸显（旧「直坡恒不显」废止＝任意坡停驻都显；物理依据：tan20°=0.364<μ_s0.5→startRun自动轻推至TAP_V0·μ_k=0.4545>tanθ减速→坡道真持住停驻v≡0） --- */
+    /* --- (c) D47轮42项②翻面→D49轮44项④适配：straightAng θ20 坡道停驻→药丸显（旧「直坡恒不显」废止＝任意坡停驻都显）；
+       物理依据（新规格：坡段μ固定0.05＜tan20°=0.364→裸坡必滑＝停驻只能由抱死/倒置附加μ构造）：倒置 μ_eff=0.05+UPSIDE_MU_ADD0.6=0.65→
+       静持 hold=0.65·mg·cos20°=0.611mg＞drive=mg·sin20°=0.342mg→startRun自动轻推；μ_k=0.65/1.1=0.5909＞tan20°=0.364→轻推后真减速回持住停驻v≡0。
+       （抱死单用 μ_eff=0.40：静持够但 μ_k=0.3636≈tan20°＝减速度≈0 边际不回停→故取倒置·在任务书「同用抱死/倒置构造」口径内） --- */
     try {
-      clean(); x.setMu(0.50, 0.35); x.setH(20, 'straightAng');
+      clean(); x.setUpright(true); x.setH(20, 'straightAng');
       x.start();
       var pkC = stepToPark(600, 60);
       var onC = x.tapPillOn(), r1C = x.tapPillRect(), r2C = x.startBtnRect();
@@ -1165,10 +1184,10 @@
       var slopeC = x.S.car.sp < x.split() && x.S.slopeDeg === 20 && x.S.hPx > 0;
       await frames(2);
       var drawnC = !!x.S._tapPill && Math.abs(x.S._tapPill.x - r2C.x) <= 0.5 && Math.abs(x.S._tapPill.y - r2C.y) <= 0.5;
-      rec('tap-pill-straight-park', 'D47 case28(c) straightAng θ20 μ0.5坡道停驻→药丸显', pkC.parked && onC && rectC && slopeC && drawnC && x.tapPillLabel() === '轻推',
+      rec('tap-pill-straight-park', 'D47 case28(c) straightAng θ20 倒置μ_eff0.65坡道停驻→药丸显', pkC.parked && onC && rectC && slopeC && drawnC && x.tapPillLabel() === '轻推',
         '停驻=' + pkC.parked + '(' + pkC.frames + '帧) sp=' + x.S.car.sp.toFixed(1) + '<split' + x.split().toFixed(1) + '=' + (x.S.car.sp < x.split()) + ' slopeDeg=' + x.S.slopeDeg + ' hPx=' + x.S.hPx.toFixed(1) + ' on=' + onC + ' 文案「' + x.tapPillLabel() + '」 rect=startBtnRect±0.5=' + rectC + ' 实绘S._tapPill在位=' + drawnC);
     } catch (e) {
-      rec('tap-pill-straight-park', 'D47 case28(c) straightAng θ20 μ0.5坡道停驻→药丸显', false, '异常: ' + (e && e.message));
+      rec('tap-pill-straight-park', 'D47 case28(c) straightAng θ20 倒置μ_eff0.65坡道停驻→药丸显', false, '异常: ' + (e && e.message));
     }
 
     /* --- (d) D47轮42项②：θ=0/h=0水平→恒不显照旧（slopeSetting=0双保险·S_SPLIT=0） --- */
@@ -1184,9 +1203,10 @@
       rec('tap-pill-flat', 'D47 case28(d) θ=0/h=0水平→药丸恒不显', false, '异常: ' + (e && e.message));
     }
 
-    /* --- (c2) D47轮42项②：ease坡中段停驻→药丸显（旧D45(e)翻面·TH_TOP坡顶限制已删＝坡道阶段任意位置停驻都显；物理依据：ease H40 tanθmax=0.081<μ_s0.10→中段真持住v≡0） --- */
+    /* --- (c2) D47轮42项②：ease坡中段停驻→药丸显（旧D45(e)翻面·TH_TOP坡顶限制已删＝坡道阶段任意位置停驻都显）；
+       D49轮44项④适配：坡段μ固定0.05＜中段 tanθ(＞TH_TOP0.06)→裸坡中段必滑＝改抱死构造 μ_eff=0.05+0.35=0.40（v=0勾选＝lockSoft·上限max(0.05,μ板0.5)=0.5不生效）＞tanθmax0.081→中段真持住v≡0 --- */
     try {
-      clean(); x.setH(40, 'ease');
+      clean(); x.setH(40, 'ease'); x.setLocked(true);
       x.start();
       for (var i4 = 0; i4 < 30; i4++) x.step(1 / 60);          // 越过推力窗
       var p2 = x.geom().pts, sp2 = x.split(), sOff2 = -1;
@@ -1221,16 +1241,17 @@
   }
 
   /* ---------- case29 D46轮41（项①②③④·异步六记录·蔡总12-01 16:22/16:36/22:01 定稿·基线032f623） ----------
-     (a) welcome-46：intro.text 逐字＋s1-welcome 戳 v=20261201D46＋GUIDE_CFG.holdUntilIntro=true＋__gvbHold 钩子在位；
+     (a) welcome-46：intro.text 逐字（D48轮43改稿定稿文案）＋s1-welcome 戳 v=20261202D48＋GUIDE_CFG.holdUntilIntro=true＋__gvbHold 钩子在位；
      (b) arrow-label-decouple：diagram开＋values关→箭标带数值（lbl=S.diagram 单点·syncOverlay 首行早退保证 lbl 恒真）＋diagram关→注销无注册＋读码双证 drawReadout 仍 !S.values 闸；
-     (c) hold-during-intro：GuideEngine.reset() 重放欢迎词→闸合 armed→13s 时 RS.idle>12 但 s1-guide 不打断（字幕仍欢迎词首行）；
+     (c) hold-during-intro：btn-reset 硬重置重放欢迎词→闸合 armed→13s 时 RS.idle>12 但 s1-guide 不打断（字幕仍欢迎词分行·guideArmed 仍 false）；
      (d) hold-release：intro 音频 ended（16.39s）→闸自动开·释放时刻∈[13,30]s（≠看门狗45s兜底）；
-     (e) guide-after-release：开闸瞬间 idle 已>12→引擎解冻首帧上升沿 s1-guide 立即触发（≤2.5s 字幕切其首行）；
+     (e) D49轮44项②改 guide-after-release：开闸→引导计时武装（guideArmed=true·0<guideT<12 累计中·s1-guide 未满12s不插播）；12s/24s 周期＋用户动作永久终止＋硬/软重置重武装差异由 case36 专测；
      (f) straight45-deadzone：几何pin 坡中段|θ|=45°±0.5°（算术 SFs=clamp(150/1190,0.02,0.95)=0.126·run=SFs·len=H=150px→rise/run=1→θ=atan1=45°）
          ＋μ_slope=0.80 全量程释放必滑（a=g·sin45°−μ_k·g·cos45°=9.8·0.7071·(1−0.8/1.1)≈1.90m/s²>0；旧deg45 run=0.62·1190≈738px→tanθ≈0.203<0.8＝死区持住→死区消除）。 */
   async function case29S1() {
     var out = [], x = window.__exp;
-    var TXT46 = '欢迎来到运动与惯性实验室，在这里，我们将和大家一起揭秘运动与惯性的奥秘，跟我来吧！首先，我们调节两段路面的摩擦力系数，然后点击开始';/* D46定稿文案单源（(a)逐字断言/(c)歌词分行归属断言共用） */
+    var TXT46 = '欢迎来到运动与惯性实验室。在这里我们将和大家一起揭秘运动与惯性的奥秘，跟我来吧！首先，我们点击开始按钮释放小车，看看小车的运动状态。';/* D48轮43改稿定稿文案单源（(a)逐字断言/(c)歌词分行归属断言共用·变量名 TXT46 沿用＝历史id零改） */
+    var GUIDE_HEAD = '调节两段路面的摩擦系数';/* D49轮44项②：s1-guide 首句头（splitLyricLines 按。！？；断行→首行＝「调节两段路面的摩擦系数，点开始释放小车；」·归属断言取头若干字） */
     function rec(id, name, ok, detail) { out.push({ id: id, name: name, ok: !!ok, detail: detail || '' }); console.log('[PROBE_S1] ' + (ok ? 'PASS' : 'FAIL') + ' ' + id + '（' + name + '）— ' + (detail || '')); }/* D46：extra 记录 run() 不打印→自带打印（与既有异步 case 同口径） */
     function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
     function cap() { var el = document.querySelector('.gvb-caption'); return el ? (el.textContent || '') : ''; }
@@ -1239,10 +1260,10 @@
     try {
       var gd = window.C8S1_GUIDE;
       var txtOk = !!gd && gd.motion.intro.text === TXT46;
-      var stampOk = !!gd && String(gd.audios['s1-welcome']).indexOf('v=20261201D46') > 0;
+      var stampOk = !!gd && String(gd.audios['s1-welcome']).indexOf('v=20261202D48') > 0;   // D49轮44：D48 改稿重合成戳
       var cfgOk = !!(window.GUIDE_CFG && window.GUIDE_CFG.holdUntilIntro === true) && !!window.__gvbHold && typeof window.__gvbHold.armed === 'function';
       rec('welcome-46', 'D46 case29(a) 欢迎词文案逐字＋音频戳＋闲置闸配置/钩子', txtOk && stampOk && cfgOk,
-        '文案逐字=' + txtOk + ' 戳v=20261201D46=' + stampOk + ' holdUntilIntro/钩子=' + cfgOk);
+        '文案逐字(D48改稿)=' + txtOk + ' 戳v=20261202D48=' + stampOk + ' holdUntilIntro/钩子=' + cfgOk);
     } catch (e) { rec('welcome-46', 'D46 case29(a) 欢迎词文案逐字＋音频戳＋闲置闸配置/钩子', false, '异常: ' + (e && e.message)); }
 
     /* (b) 箭标与数值勾选解耦（lbl=S.diagram 单点·读码双证） */
@@ -1262,7 +1283,7 @@
       var offOk = caps.length === 0 && uncaps.indexOf('grav') >= 0;
       FO.register = oR; FO.unregister = oU;
       chkNum.checked = true; chkNum.dispatchEvent(new Event('change')); x.S.values = true;     // 还原
-      var src = await (await fetch('exp-motion-core.js?v=20261201D46')).text();
+      var src = await (await fetch('exp-motion-core.js?v=20261203D49')).text();
       var srcOk = /var lbl = S\.diagram;/.test(src) && !/var lbl = S\.values;/.test(src) && /if \(!S\.values\) return;/.test(src);
       rec('arrow-label-decouple', 'D46 case29(b) 箭标与数值勾选解耦（lbl=S.diagram单点）', lblOk && offOk && srcOk,
         'values关箭标「' + gravL + '」/「' + normL + '」带值=' + lblOk + ' diagram关注销=' + offOk + ' 读码(lbl=S.diagram·drawReadout仍S.values闸)=' + srcOk);
@@ -1285,31 +1306,37 @@
 
     /* (c)(d)(e) 闲置闸端到端：reset重放欢迎词→合闸13s idle>12不打断→播完自动开闸→s1-guide上升沿接管 */
     try {
-      x.reset(); x.RS.hasStarted = false;
-      window.GuideEngine.reset();   // startAck 已由 case25 启动层点击置位→say(intro)直达 showEntry→holdArm 同步合闸
+      document.getElementById('btn-reset').click();   // D49轮44项②：硬重置真路径（resetRun(false)→清 guideKilled＋GUIDE_RESET.all()→intro 重播→holdArm 同步合闸）；startAck 已由 case25 启动层点击置位
+      x.RS.hasStarted = false;
       var armed0 = false;
       for (var i2 = 0; i2 < 20 && !armed0; i2++) { armed0 = window.__gvbHold.armed(); if (!armed0) await sleep(100); }
       var t0 = Date.now();
       await sleep(13000);
       var idle13 = x.RS.idle, holdTxt = cap();
       var holdClean = holdTxt.replace(/^[^\u4e00-\u9fff]*/, '').replace(/\s+/g, '').replace(/…$/, '');   // 剥🎓图标前缀＋字符串卫生（D47轮42：首跑实证行尾可携不可见空白致indexOf假阴·归属意图不放宽）
-      var introOn = holdClean.length > 0 && (TXT46.indexOf(holdClean) >= 0 || (holdClean.length >= 8 && TXT46.indexOf(holdClean.slice(0, 8)) >= 0)), guideOff = holdTxt.indexOf('拖下面的分段条') < 0;   // 13s=音频79%→当前行为欢迎词中后段分行（非首行）＝归属断言：整行⊂欢迎词文案 ∨ 前8字⊂文案（8个连续汉字归属力足够·容歌词行窗边界截读）
-      var cOk = armed0 && window.__gvbHold.armed() && idle13 > 12 && introOn && guideOff && x.RS.hasStarted === false;
+      var introOn = holdClean.length > 0 && (TXT46.indexOf(holdClean) >= 0 || (holdClean.length >= 8 && TXT46.indexOf(holdClean.slice(0, 8)) >= 0)), guideOff = holdTxt.indexOf(GUIDE_HEAD) < 0;   // 13s=音频79%→当前行为欢迎词中后段分行（非首行）＝归属断言：整行⊂欢迎词文案 ∨ 前8字⊂文案（8个连续汉字归属力足够·容歌词行窗边界截读）
+      var cOk = armed0 && window.__gvbHold.armed() && idle13 > 12 && introOn && guideOff && x.RS.hasStarted === false && x.RS.guideArmed === false;   // D49轮44项②：合闸期未武装（intro 未播完）
       rec('hold-during-intro', 'D46 case29(c) 合闸期idle>12不打断欢迎词（s1-guide零触发）', cOk,
-        'armed=' + armed0 + '→13s仍合闸=' + window.__gvbHold.armed() + ' RS.idle=' + idle13.toFixed(1) + 's>12 字幕「' + holdTxt.slice(0, 14) + '…」∈欢迎词分行=' + introOn + ' s1-guide未插播=' + guideOff + ' hasStarted=false=' + (x.RS.hasStarted === false));
+        'armed=' + armed0 + '→13s仍合闸=' + window.__gvbHold.armed() + ' RS.idle=' + idle13.toFixed(1) + 's>12 字幕「' + holdTxt.slice(0, 14) + '…」∈欢迎词分行=' + introOn + ' s1-guide未插播=' + guideOff + ' hasStarted=false=' + (x.RS.hasStarted === false) + ' guideArmed=false=' + (x.RS.guideArmed === false));
       var tRel = -1;
       for (var k2 = 0; k2 < 60; k2++) { if (!window.__gvbHold.armed()) { tRel = Date.now() - t0; break; } await sleep(500); }
       var relSec = tRel / 1000;
       rec('hold-release', 'D46 case29(d) intro播完→闸自动开（≠看门狗45s）', tRel > 0 && relSec >= 13 && relSec <= 30,
         '释放时刻=' + (tRel > 0 ? relSec.toFixed(1) + 's' : '未释放(轮询30s超时)') + '（音频16.39s·failed文本兜底≈18.5s·看门狗45s未达）');
-      var gOk = false, gTxt = '';
-      for (var j = 0; j < 10; j++) { await sleep(250); gTxt = cap(); if (gTxt.indexOf('拖下面的分段条') >= 0) { gOk = true; break; } }
-      rec('guide-after-release', 'D46 case29(e) 开闸瞬间s1-guide上升沿立即接管', gOk,
-        '≤2.5s内字幕=「' + gTxt.slice(0, 18) + '…」含s1-guide首行=' + gOk + '（idle>12∧!hasStarted·core RS.idle零改·闸在引擎侧）');
+      /* D49轮44项②翻面：旧「开闸瞬间 s1-guide 上升沿立即接管（idle>12）」已废＝新契约 intro 播完才武装＋武装后满12s才播（12s/24s…周期·任一用户动作永久终止）；
+         本记录＝开闸后 2.5s 内断言「已武装＋guideT 正在累计（0<guideT<12）＋s1-guide 尚未插播」·12s/24s 周期与终止/重武装由 case36 专测 */
+      var gOk = false, gTxt = '', gT = -1, gArm = false;
+      for (var j = 0; j < 10; j++) {
+        await sleep(250); gTxt = cap(); gArm = x.RS.guideArmed === true; gT = x.RS.guideT;
+        if (gArm && gT > 0 && gT < 12 && gTxt.indexOf(GUIDE_HEAD) < 0) { gOk = true; break; }
+      }
+      rec('guide-after-release', 'D49 case29(e) 开闸→引导计时武装（guideT累计中·s1-guide未满12s不插播）', gOk,
+        '≤2.5s内 guideArmed=' + gArm + ' guideT=' + (gT >= 0 ? gT.toFixed(2) : 'n/a') + 's∈(0,12)=' + (gT > 0 && gT < 12) +
+        ' 字幕=「' + gTxt.slice(0, 18) + '…」未含s1-guide首句=' + (gTxt.indexOf(GUIDE_HEAD) < 0) + '＝' + gOk + '（新trigger＝guideArmed∧guideT≥12·旧idle>12口径废·RS.idle字段保留）');
     } catch (e) {
       rec('hold-during-intro', 'D46 case29(c) 合闸期idle>12不打断欢迎词（s1-guide零触发）', false, '异常: ' + (e && e.message));
       rec('hold-release', 'D46 case29(d) intro播完→闸自动开（≠看门狗45s）', false, '异常: ' + (e && e.message));
-      rec('guide-after-release', 'D46 case29(e) 开闸瞬间s1-guide上升沿立即接管', false, '异常: ' + (e && e.message));
+      rec('guide-after-release', 'D49 case29(e) 开闸→引导计时武装（guideT累计中·s1-guide未满12s不插播）', false, '异常: ' + (e && e.message));
     }
     return out;
   }

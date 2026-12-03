@@ -336,6 +336,8 @@ function start(){
     entry.at=now();
     cur=entry;
     clearHide();
+    if(window.__gvbClipHook){try{window.__gvbClipHook(entry.kind||'step',entry.audioId||null);}catch(e){}}/* D49轮44项②：clip 实际播出钩子（append-only·未注册＝零影响）——
+      页面 core 侧据此把周期计时归零（s1-guide 的 12s 重计＝消费闩·不依赖引擎 repeat/cooldown 机制）；置 sleep 早退之前＝静默派发同样算一次消费 */
     if(mode==='sleep'){/* 休眠：只记内部状态，不显示不发声 */
       bar.style.display='none';
       bar.classList.remove('show');
@@ -406,6 +408,8 @@ function start(){
     if(introHoldWatch){clearTimeout(introHoldWatch);introHoldWatch=null;}
     if(!introHoldOn)return;
     introHoldOn=false;
+    window.__gvbIntroEndN=(window.__gvbIntroEndN||0)+1;/* D49轮44项②：intro 结束事件计数（append-only·holdRelease 单点＝音频ended/文本调度完/45s看门狗/切text·sleep模 四路同口径）——
+      页面 core 侧 tick 消费此计数＝引导提醒计时武装点（未消费＝零影响·缺省无副作用） */
     if(window.GuideEngine&&GuideEngine.pause){holdSelfPause=true;GuideEngine.pause(false);holdSelfPause=false;}
   }
   function holdScheduleRelease(ms){setTimeout(holdRelease,Math.max(0,ms||0));}

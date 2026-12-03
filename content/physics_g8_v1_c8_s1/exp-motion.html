@@ -27,8 +27,8 @@
   .chk-panel{position:absolute;top:290px;right:12px;z-index:11;flex-direction:column;align-items:flex-start;gap:6px}
   /* D17轮12#3：控制栏单行硬规则——.zone nowrap（禁换行禁把系统段挤出）；
      锚源＝右簇（坡段｜系统段）flex:0 0 auto定宽左对齐（两态恒宽→坡高滑杆x任何状态不变·两态Δx≤1px probe硬断言）；
-     左簇（摩擦段｜坡形/推力段）flex:1 1 auto右对齐贴锚吸收全部伸缩：坡=0摩擦段display:none整段隐藏（μ锁0.05由setMuPair承载）·
-     坡形|推力段内wrap-shape/wrap-jset display互换（推力簇右端自然贴锚左＝无白空洞·D15 grid叠放槽已废）；
+     左簇（摩擦段｜坡形/推力段）flex:1 1 auto右对齐贴锚吸收全部伸缩：D49轮44项④＝摩擦段常驻只含水平μ一条滑杆（坡μ三件已删·左簇自然宽收窄一档·
+     锚源在右簇定宽→坡高滑杆x两态恒定口径不破）·坡形|推力段内wrap-shape/wrap-jset display互换（推力簇右端自然贴锚左＝无白空洞·D15 grid叠放槽已废）；
      左簇内滑杆可缩（min-width 64px）·右簇内滑杆不缩保坡高定宽；单行≤96四态（fitZone梯队照旧） */
   .zone{flex-wrap:nowrap}
   #zone-left{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-end;flex:1 1 auto;min-width:0}
@@ -120,16 +120,15 @@
     <span class="ctl-row"><label><input type="checkbox" id="chk-upright">倒置（轮朝上）</label></span>
   </div>
   <!-- D17轮12#3：控制栏分段药丸式（开发规则⑭基线·类名全出自ui.css D17 append段禁手绘）——
-       左簇（右对齐贴锚）＝段「摩擦」(坡μ/水平μ两滑杆·坡=0整段隐藏锁0.05)｜段「坡形/推力」(坡>0=坡形select·坡=0=推力模select+滑杆贴锚左·wrap互换)；
+       左簇（右对齐贴锚）＝段「摩擦」(D49轮44项④：只水平μ一条滑杆·常驻全场景可调·坡段μ固定0.05)｜段「坡形/推力」(坡>0=坡形select·坡=0=推力模select+滑杆贴锚左·wrap互换)；
        右簇（定宽左对齐＝坡高滑杆x锚源）＝段「坡」(坡高滑杆+值盒·常驻轮5#4)｜段「系统」五药丸(力示意图/慢放/重置/声音/全屏·:active压暗·toggle .on深填白字)；
        返回章卡钮已删（开发规则⑭：导航归章卡页·顶栏.back链接照c7保留）；开始钮＝车旁浮动canvas钮（轮5#2）；
        D14轮9#1：砝码枚数＝顶部器材dock weight_cyl缩略拖放（D17轮12#1：接收区=车bbox外扩40px∪堆叠柱·堆顶虚线幽灵位·松手吸附坐入）·计数反馈只走dock角标n/6 -->
   <div class="zone">
     <span id="zone-left">
     <span class="zgroup" id="grp-mu">
-      <span class="zlabel" id="lbl-mu-s">坡μ</span><!-- 轮6#6：坡=0两段μ锁0.05＋摩擦段整段display:none（D17轮12#3：syncHSlot单点显隐+disabled·右簇定宽锚源不依赖左簇宽恒定） -->
-      <span class="ctl-row" id="wrap-mu-s"><input type="range" id="rng-mu-slope" min="0" max="0.8" step="0.01" value="0.10"></span>
-      <span class="readout" id="ro-mu-slope">0.10</span>
+      <!-- D49轮44项④（蔡总12-03 11:05#5＋12:43#2#3裁决）：单μ滑杆——坡段μ固定0.05（core MU_SLOPE_FIX 单源）不可调＝坡μ标签/滑杆/读数三件已删；
+           grp-mu 常驻只含水平μ一条滑杆·全场景可调（含坡度=0）＝旧「坡=0两段μ锁0.05＋整段display:none＋上次值保留」机制整体废（core syncHSlot 只剩坡形|推力段互换） -->
       <span class="zlabel" id="lbl-mu-f">水平μ</span>
       <span class="ctl-row" id="wrap-mu-f"><input type="range" id="rng-mu-flat" min="0" max="0.8" step="0.01" value="0.35"></span>
       <span class="readout" id="ro-mu-flat">0.35</span>
@@ -185,12 +184,12 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261202D47"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261125D15"></script>
-<script src="exp-motion-core.js?v=20261202D48"></script>
-<script src="probe-s1.js?v=20261202D48"></script>
-<script src="guide-data.js?v=20261202D48"></script>
+<script src="exp-motion-core.js?v=20261203D49"></script>
+<script src="probe-s1.js?v=20261203D49"></script>
+<script src="guide-data.js?v=20261203D49"></script>
 <script>window.GUIDE_CFG={state:window.MRR,lyric:true,holdUntilIntro:true};/* motion 单场景页：R.mode='motion' 恒定（core 每 tick 写 window.MRR 电平/脉冲）；D42轮37项②：lyric:true＝歌词式单行字幕（仅c8两页启用·vB-core缺省off）；D46轮41项②：holdUntilIntro:true＝欢迎词播完前冻结 steps 触发轮询（vB-core 闸·缺省off他章零碰·仅本页启用·s2不加） */window.GUIDE_DATA=window.C8S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261028v13"></script>
-<script src="../_lib/guide/vB-core.js?v=20261202D48"></script>
+<script src="../_lib/guide/vB-core.js?v=20261203D49"></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>
