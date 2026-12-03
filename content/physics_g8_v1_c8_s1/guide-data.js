@@ -15,12 +15,13 @@
    chain1/chain2/chain3=三步教学播报链（repeat:false+queue:true·core RS闩电平触发·vB __gvbClipHook 派发即清＝排队重判不掉链）；
    chain1=首次μ_flat>0水平停稳（替代该次 stopRough/stopSmooth·防双播suppress在core单点）；chain2=μ减且实测更远（d2≤d1禁播·回落通用词）；
    chain3=s1-zeroFlat 音频完+真实3s（core setTimeout·vB __gvbClipEndHook 单源）；zeroFlat触发时机现状保留（zeroUniform∧hPx>0）仅文案改稿＋音频重合成戳D51。
+   D52b轮46续（蔡总12-03 22:31拍板）：s1-guide 措辞改稿（「调节两段路面的摩擦系数…」→「调节路面的摩擦系数…」·trigger/其余字段零改）＋音频主会话重合成戳 v=20261203D52b；其余28条 id/文案/戳逐字零改。
    状态源=window.MRR（core 每 tick 原地 mutate）；引擎轮询 R.mode='motion'。 */
 window.C8S1_GUIDE={
   motion:{
     intro:{text:'欢迎来到运动与惯性实验室。在这里我们将和大家一起揭秘运动与惯性的奥秘，跟我来吧！首先，我们点击开始按钮释放小车，看看小车的运动状态。',audio:'s1-welcome'},
     steps:[
-      {id:'s1-guide',repeat:true,trigger:'R.s1.guideArmed===true && R.s1.guideT>=12',say:'调节两段路面的摩擦系数，点开始释放小车；我们来看看车在不同摩擦系数路面下的运动状态。',audio:'s1-guide'},
+      {id:'s1-guide',repeat:true,trigger:'R.s1.guideArmed===true && R.s1.guideT>=12',say:'调节路面的摩擦系数，点开始释放小车；我们来看看车在不同摩擦系数路面下的运动状态。',audio:'s1-guide'},
       {id:'s1-markOn',repeat:true,trigger:'R.s1.markOn===true',say:'标记打开了。每次小车停住，都会用虚线标出位置，记上第几次。',audio:'s1-markOn'},
       {id:'s1-stopRough',repeat:true,trigger:'R.s1.stopRough===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车没滑多远就停了。路面粗糙，阻力大，小车受阻力影响停得越快。',audio:'s1-stopRough'},
       {id:'s1-stopSmooth',repeat:true,trigger:'R.s1.stopSmooth===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车滑得远多了。路面光滑，阻力小，小车停得越慢。',audio:'s1-stopSmooth'},
@@ -53,7 +54,7 @@ window.C8S1_GUIDE={
   },
 
   audios:{
-    's1-welcome':'guide/audio/s1-welcome.mp3?v=20261202D48','s1-guide':'guide/audio/s1-guide.mp3?v=20261202D48',
+    's1-welcome':'guide/audio/s1-welcome.mp3?v=20261202D48','s1-guide':'guide/audio/s1-guide.mp3?v=20261203D52b',
     's1-stopRough':'guide/audio/s1-stopRough.mp3?v=20261202D48','s1-stopSmooth':'guide/audio/s1-stopSmooth.mp3?v=20261202D48',
     's1-zeroFlat':'guide/audio/s1-zeroFlat.mp3?v=20261203D51','s1-slopeHold':'guide/audio/s1-slopeHold.mp3?v=20261202D48',
     's1-dragWeight':'guide/audio/s1-dragWeight.mp3?v=20261202D48','s1-dragScale':'guide/audio/s1-dragScale.mp3?v=20261202D48',
