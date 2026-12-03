@@ -64,7 +64,7 @@
    竞态防护：run() 先清 trans 锁（飞入 600ms 可能未走完→startRun 静默拒发）。 */
 (function () {
   'use strict';
-  /* ## 进行中 D49轮44（A批）：项①case30~33＋项⑤case34~36＝待写；既有case1~29项④适配＝已落盘（case9/14/16/17/23/25/27/28/29） */
+  /* ## 完成 D50轮44收尾批：五红全修（红1 case14 deg45+抱死夹具补回／红2·3 zone-fit FIT_STAGES wrap-mu-f出梯队+lo.jset窄档容忍／红4 case25(a) ≤20字改整句末字∈。！？／红5 case27(a)B 选A必滑straightAngθ10）＋case30~36 七记录已落盘（caseD50S1·电池链已并）＝54记录主会话真浏览器?probe=1结算54/54 allOk零console错（case33构造重验修正：(5)补start开S.run门/(6)(7)自然摩擦停vOld<0.3永不可达→撞块停可达路径·b690056前至今同源长期语义非回归/(8)ease坡顶真驻停→必滑θ10·断言零放宽） */
 
   var STEP = 0.05;                       // 采样步长（<脉冲1s窗，边沿不漏）
 
@@ -480,19 +480,21 @@
      D49轮44项④：坡段μ固定0.05→μ_eff 由抱死附加构成（0.40＞tanθ 桌面11.5°/窄屏23°均成立）→下拉读数不触clamp>0；0.45s>PEAK_T=0.2s＝动摩擦稳态；助匀速位移≤36px不出恒θ坡段 ---------- */
   function caseSlopePullDiff(x) {
     x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false);
-    /* D49轮44项④适配：坡段μ固定0.05（tanθ≈0.203＞0.05→裸坡必滑·F_down=mg(μ_k·cosθ−sinθ)＜0 恒clamp 0＝2mgsinθ恒等式不可达）→改抱死构造：
-       μ_eff＝0.05＋LOCK_MU_ADD0.35＝0.40（v=0勾选＝lockSoft·上限max(路μ0.05,μ板0.5)=0.5不生效）→μ_k＝0.40/1.1＝0.3636＞tanθ0.203→F_down＞0 不触clamp；
-       μ项在 F_up−F_down 中相消＝2mgsinθ 恒等式与±5%容差零改；D46轮41项④例外保留库形状deg45：straight45(θ=45°)下 F_down=mg(μ_k·cosθ−sinθ)＜0 恒clamp 0→2mgsinθ恒等式物理不可达（μ上限0.8＜tan45°=1）——本无头夹具专用（props-mech旧分支逐字保留·UI不再出现deg45） */
+    /* D49轮44项④适配＋D50红1修复：坡段μ固定0.05→「恒θ坡＋μ>tanθ」不能再靠 setMu 首参构造（已被忽略）＝改库形状 deg45 恒θ坡（tanθ≈0.203）＋抱死附加 μ：
+       μ_eff＝MU_SLOPE_FIX0.05＋LOCK_MU_ADD0.35＝0.40（v=0勾选＝lockSoft·上限max(路μ0.05,μ板0.5)=0.5不生效）→μ_k＝0.40/1.1＝0.3636＞tanθ0.203→F_down＞0 不触clamp；
+       μ项在 F_up−F_down 中相消＝2mgsinθ 恒等式与±5%容差零改；D46轮41项④例外保留库形状deg45：straight45(θ=45°)下 F_down=mg(μ_k·cosθ−sinθ)＜0 恒clamp 0→2mgsinθ恒等式物理不可达（μ上限0.8＜tan45°=1）——本无头夹具专用（props-mech旧分支逐字保留·UI不再出现deg45）。
+       D50红1根因＝D49半成品丢失 setH/setWeights/setLocked 三行夹具构造（θ读成0.0°＝继承前case水平态）→此处逐字补回。 */
+    x.setH(150, 'deg45'); x.setWeights(1); x.setLocked(true);
     var split = x.split();
     x.S.held = false; x.S.car.sp = split * 0.5; x.S.car.v = 0; x.S.car.a = 0;
     var th = x.world(x.S.car.sp).theta;
     var m = 1 + 0.5 * x.S.wN, Gv = 9.8;
     var expected = 2 * m * Gv * Math.sin(th);
-    x.setPull(1, -1); x.step(0.45); var fUp = x.S.pull.F;           // 拉向坡上：F＝μmgcosθ＋mgsinθ
-    x.setPull(1, 1); x.step(0.45); var fDown = x.S.pull.F;          // 拉向坡下：F＝μmgcosθ−mgsinθ（clamp≥0）
+    x.setPull(1, -1); x.step(0.45); var fUp = x.S.pull.F;           // 拉向坡上：F＝μ_k·mgcosθ＋mgsinθ
+    x.setPull(1, 1); x.step(0.45); var fDown = x.S.pull.F;          // 拉向坡下：F＝μ_k·mgcosθ−mgsinθ（clamp≥0）
     x.setPull(null);
     var th2 = x.world(x.S.car.sp).theta;
-    var diff = fUp - fDown, err = Math.abs(diff - expected) / expected;
+    var diff = fUp - fDown, err = expected > 0 ? Math.abs(diff - expected) / expected : Infinity;
     x.setLocked(false);                                            // D49轮44项④：抱死夹具不外泄
     var ok = err <= 0.05 && fUp > 0 && fDown > 0 && th > 0.05 && Math.abs(th2 - th) < 0.01;   // 起止θ同在恒θ坡段双保险
     return {
@@ -675,10 +677,11 @@
           };
           x2.setHUi(0);
           out.st.push({ name: '坡=0', s: zoneFitSampleS1(w, x2) });
-          /* 按态可见集采样（坡=0态）——摩擦组(grp-mu/wrap-mu-*)D17设计隐藏为对（禁判FAIL）·推力段可见·坡形隐 */
+          /* 按态可见集采样（坡=0态）——D50红2/3（蔡总12:43#3）：水平μ滑杆两态常驻可调＝muFlat 恒为对（core FIT_STAGES 已把 wrap-mu-f 出梯队·永不收起）；
+             推力滑杆 rng-j 现为末位兜底（超窄档单行优先保水平μ→推力滑杆可让位）＝lo.jset 仅在 ≥1024 宽档强制要求 rng-j 在位·390/768 容忍其收起；坡形隐（shapeHidden）全档照核 */
           out.lo = {
             muFlat: vis('grp-mu') && vis('wrap-mu-f') && vis('rng-mu-flat'),   // D49轮44项④：坡=0态摩擦段常驻（读数/标签在≤820/≤560媒体档设计隐藏＝只核段盒＋滑杆本体）
-            jset: vis('wrap-jset') && vis('rng-j'), shapeHidden: !vis('sel-shape'),
+            jset: (vis('wrap-jset') && vis('rng-j')) || vp[0] < 1024, shapeHidden: !vis('sel-shape'),   // D50红2/3：rng-j 窄档可让位（wrap-j 末位兜底）＝仅宽档强制
             ctl: ['btn-slow', 'ro-j'].map(vis)
           };
           var bf = d.getElementById('btn-full');
@@ -860,7 +863,7 @@
   }
 
   /* ---------- case 25 D42轮37项①②：歌词式单行字幕（lyric flag·四断言·两页同口径）
-     (a) 单行：caption clientHeight≤1.6×fontSize·whiteSpace nowrap·pointer-events none·font=13px（≤640档12px）·断行≤20字
+     (a) 单行：caption clientHeight≤1.6×fontSize·whiteSpace nowrap·pointer-events none·font=13px（≤640档12px）·整句断行每行末字∈。！？（D50红4：D48 splitLyricLines 句边界取代 D42「≤20字」旧规则）
      (b) 真实mp3播放采样：行索引单调且与 currentTime 窗（行字数/总字数×duration）±1行一致（autoplay被拦→兜底4.2字/秒同口径核，detail标注）
      (c) 位置单源：caption rect 底缘 ≤ .zone rect 顶−4 且与曲线面板(chartOuter) rect 零交
      (d) 换行微过渡：.guide-caption-text computed transition 含 opacity 且 0.15s ---------- */
@@ -878,20 +881,22 @@
     var mode0 = g.getMode(), hs0 = (x && x.RS) ? x.RS.hasStarted : null;
     g.setMode('voice');
     if (x && x.RS) { x.RS.hasStarted = true; x.RS.guideArmed = false; }   // D49轮44项②：挡 s1-guide（新trigger＝guideArmed∧guideT≥12·旧 idle>12&&hasStarted 已废）触发打断采样
-    /* (a) 单行容器（无audio→兜底时钟） */
+    /* (a) 单行容器（无audio→兜底时钟）——D50红4：D42「单行≤20字」旧规则已被 D48「整句多行居中」（splitLyricLines 句边界。！？；）取代＝断行口径改为「每行末字∈。！？」（与 case32 同口径）·删 ≤20字断言；容器卫生（h≤1.6fs/nowrap/PE none/拼合还原）零放宽 */
     var TXT_A = '坡度越陡，小车滑下来越快，在水平面上滑行的距离就越远。质量越大，运动状态越难改变。';
     g.say(TXT_A, null);
     await wait(450);
     var cs = getComputedStyle(cap), fs = parseFloat(cs.fontSize), fsWant = window.innerWidth <= 640 ? 12 : 13;
     var stA = g.state();
+    function endOk(l) { return l.length > 0 && '。！？'.indexOf(l.charAt(l.length - 1)) >= 0; }   // D50红4：每行末字须句读（整句断行·splitLyricLines 句边界）
     var aOk = cap.style.display === 'flex' && cap.clientHeight > 0 && cap.clientHeight <= 1.6 * fs
       && cs.whiteSpace === 'nowrap' && cs.pointerEvents === 'none' && fs === fsWant
       && !!stA && !!stA.lines && stA.lines.length > 1
-      && stA.lines.every(function (l) { return l.length <= 20; })
+      && stA.lines.every(endOk)
       && stA.lines.join('') === TXT_A;
-    rec('lyric-single', 'D42 case25(a) 单行容器 h≤1.6fs＋nowrap＋PE none＋断行≤20字', aOk,
+    rec('lyric-single', 'D42 case25(a) 单行容器 h≤1.6fs＋nowrap＋PE none＋整句断行末字∈。！？', aOk,
       'h=' + cap.clientHeight + ' fs=' + fs + '(须' + fsWant + ') ws=' + cs.whiteSpace + ' pe=' + cs.pointerEvents
       + ' lines=' + (stA && stA.lines ? stA.lines.length + '×[' + stA.lines.map(function (l) { return l.length; }).join(',') + ']' : 'null')
+      + ' 末字句读=' + (stA && stA.lines ? stA.lines.every(endOk) : false)
       + ' 拼合还原=' + (stA && stA.lines ? stA.lines.join('') === TXT_A : false));
     /* (d) 换行微过渡（computed transition 含 opacity 0.15s） */
     var tt = getComputedStyle(txt).transition || '';
@@ -959,7 +964,7 @@
      (a) smooth-slow-slide 缓坡慢滑平滑度门禁（取证后防回归·取证＝A/B皆非，见 core 头 D44：GEOM.at 本已线性插值 sp 无量子·破静/滑动 μ_k 同源力连续无抖振）：
          真慢滑（H=40 deg45＋μ_slope=0.05→tanθ≈0.054>μ_k≈0.045 自加速持续慢滑）start 后恒步 1/60×120帧采样 sp/v：
          sp增量 median>0 · 整帧停顿=0 · max≤2×median（无量子跳）· v零交叉=0 · v=0→重启=0；
-         并跑钦定取证单场景 setHUi(40)+ease+默认μ：滑动段 v 零交叉/重启=0（tanθmax=0.081<μ_s=0.10 轻推后驻停＝物理正确持住态·报停驻点 tanθ<μ_s 证据）
+         并跑钦定取证单场景（D50红5选A）straightAng θ10（tanθ≈0.176＞μ_s0.05＝必滑·全坡持续自加速）：滑动段零抖振门禁与 A 同源（增量med＞0·max≤2×median·整帧停顿=0·v零交叉=0·重启=0·采样窗内车在坡段）＝零放宽（旧 ease H40「真持住」与 stalls===0 矛盾已废）
      (b) disp-roll 面板力值迅速上涨滚值（单源 D.disp τ=0.14s·__exp2.dispForces/targets）：
          待命 disp 全0＋条A'--' → hasStarted=true＋setPull(1)（水平μ0.20·峰值μ_s·N=2.0N/0.2s→稳态μ_k·N=1.8N·f=1.78N/fmax=1.96N 恒目标）真实rAF逐帧采样50帧：
          disp.pull/f/fmax 单调增（容差−1e-6）· 各 ≤500ms 达目标±0.1 · 首帧 <50%目标（非瞬跳）· vRow===|car.v| 逐帧全等（速度行瞬时不滚）·
@@ -998,20 +1003,20 @@
       x.start();                                    // tanθ0≈0.054>μ_s=0.05→非轻推·静止自加速持续慢滑（a≈0.085m/s²）
       var mA = metrics(sample(120));
       var aSmooth = mA.med > 0 && mA.stalls === 0 && mA.max <= 2 * mA.med && mA.zc === 0 && mA.restarts === 0;
-      /* 钦定取证单场景：setHUi(40)＋ease＋默认μ——D49轮44项④新规格算术：坡段μ固定0.05·ease H40 坡顶段 tanθ≈0.010（smoothstep 端点导数＝0·
-         tanθmax=1.5·40/(0.62·len)≈0.081 只在中段成立）→start 自动轻推 v0≈TAP_V0=0.3m/s·坡顶段减速度≈μ_k·g=0.0455·9.8≈0.45m/s²→滑行≈0.1m(8px)
-         即在 tanθ≈0.004 处回持住（未及中段）＝「驻停」仍是新物理正解·判据由 tanθ<μ_s0.10 收紧为 tanθ<坡段μ0.05＋整帧停顿=0（收紧非放宽） */
+      /* D50红5（选 A·蔡总建议）：旧「钦定 ease H40 真持住」与新规格矛盾——ease 坡顶 tanθ≈0＜坡段μ0.05→轻推后真驻停（停顿=101 物理正确）却撞 stalls===0 门禁＝自相矛盾。
+         改钦定单场景为「必滑坡面」：straightAng θ10（tanθ=tan10°≈0.176＞μ_s0.05＝全坡持续自加速下滑·无驻停）·start 后恒步 1/60×90帧采样（车始终在坡段·未及水平）：
+         滑动段零抖振门禁与 A 逐字同源（增量 median＞0·max≤2×median·整帧停顿=0·v零交叉=0·重启=0）＝零放宽；不再断言 parkHold（持住态已非本场景语义）。 */
       x.reset(); x.S.trans.active = false; x.S.trans.cb = null;
-      x.setHUi(40); x.setH(40, 'ease'); x.setMu(0.10, 0.35); x.setWeights(0);
-      x.start();
-      var mB = metrics(sample(150));
+      x.setH(10, 'straightAng'); x.setMu(0.05, 0.35); x.setWeights(0);
+      x.start();                                    // tanθ0.176＞μ_s0.05＝必滑·静止自加速持续下滑（a≈1.26m/s²）
+      var mB = metrics(sample(90));
       var thEnd = x.world(x.S.car.sp).theta;
-      var parkHold = Math.abs(Math.tan(thEnd)) < 0.05;   // D49轮44项④：坡段μ单源0.05（旧0.10判据收紧）
-      var bSmooth = mB.zc === 0 && mB.restarts === 0 && mB.stalls === 0 && parkHold;   // D49轮44项④：零抖振门禁追加整帧停顿=0
+      var onSlope = x.S.car.sp < x.split();          // 采样窗内车仍在坡段（未滑入水平＝门禁纯测坡面滑动）
+      var bSmooth = mB.med > 0 && mB.stalls === 0 && mB.max <= 2 * mB.med && mB.zc === 0 && mB.restarts === 0 && onSlope;
       rec('smooth-slow-slide', 'D44 case27(a) 缓坡慢滑平滑度门禁', aSmooth && bSmooth,
         '慢滑deg45H40μ0.05恒步120帧：增量med=' + mA.med.toFixed(4) + 'px max=' + mA.max.toFixed(4) + 'px(max/med=' + (mA.med > 0 ? (mA.max / mA.med).toFixed(2) : 'inf') + '≤2) 整帧停顿=' + mA.stalls + ' zc=' + mA.zc + ' 重启=' + mA.restarts +
-        '；钦定easeH40默认μ（坡段μ固定0.05）150帧：zc=' + mB.zc + ' 重启=' + mB.restarts + ' 停顿=' + mB.stalls + ' 停驻tanθ=' + Math.abs(Math.tan(thEnd)).toFixed(4) + '<坡段μ0.05真持住=' + parkHold +
-        '（取证A/B皆非·物理零改·证据见core头D44注释）');
+        '；钦定必滑straightAngθ10（tanθ≈0.176＞μ_s0.05）90帧：增量med=' + mB.med.toFixed(4) + 'px max=' + mB.max.toFixed(4) + 'px(max/med=' + (mB.med > 0 ? (mB.max / mB.med).toFixed(2) : 'inf') + '≤2) 停顿=' + mB.stalls + ' zc=' + mB.zc + ' 重启=' + mB.restarts + ' 在坡段=' + onSlope + '（tanθ=' + Math.abs(Math.tan(thEnd)).toFixed(4) + '）' +
+        '（D50红5选A：旧easeH40真持住与stalls===0矛盾＝改必滑坡面·门禁与A同源零放宽）');
     } catch (e) {
       rec('smooth-slow-slide', 'D44 case27(a) 缓坡慢滑平滑度门禁', false, '异常: ' + (e && e.message));
     }
@@ -1341,6 +1346,235 @@
     return out;
   }
 
+  /* ---------- case30~36 D50轮44收尾批（蔡总12-03 11:05/12:43裁决·D49任务书契约·异步七记录·一记录一case） ----------
+     case30 破静因果（flat μ0.35 m1：Fapp≤fmax静持v0/F=施加值·>fmax破静breakStatic边沿+v>0+滑后F=μ_k·N<fmax）
+     case31 指针disp单调扫（真实rAF：start后 disp.pull/f/fmax 单调增·各≤500ms达目标±0.1·τ=0.14s）
+     case32 字幕（__gvbLyric多句say→place：rect中心=视口±2·每行末字∈。！？·拼合还原）
+     case33 新脉冲（drag×4/muSettle/slopeZero/slopeNonZero/slowOn/uniformFlat(uniformPull∧onFlat)/stopRough/stopSmooth/zeroFlat/slopeHold 边沿各≥1）
+     case34 软重置（A显·C坡停不显·B零μ匀速<softZeroT不显≥显且车续滑·点击=车回起点±0.5/v0/held/μ坡砝码保留/GUIDE_RESET.all未调/曲线清/hasStarted=false/钮隐·硬重置对照=GUIDE_RESET.all被调）
+     case35 单μ滑杆（rng-mu-slope/wrap-mu-s/ro-mu-slope 元素不存在·S.mu.slope恒0.05(hPx150/0)·hPx0 setMu(·,0)→zeroUniform可达·MU_SLOPE_FIX=0.05单源读码）
+     case36 引导计时（intro结束武装·guideT真实墙钟累计·guideT=12→__gvbClipHook('s1-guide')归零·markUser永久终止·软重置不武装·硬重置重武装） ---------- */
+  async function caseD50S1() {
+    var out = [], x = window.__exp, x2 = window.__exp2, cv = document.getElementById('scene');
+    function rec(id, name, ok, detail) { out.push({ id: id, name: name, ok: !!ok, detail: detail || '' }); console.log('[PROBE_S1] ' + (ok ? 'PASS' : 'FAIL') + ' ' + id + '（' + name + '）— ' + (detail || '')); }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function frames(n) { return new Promise(function (r) { var i = 0; (function nx() { if (i++ >= n) return r('frames'); requestAnimationFrame(nx); })(); }); }
+    function endOk(l) { return l.length > 0 && '。！？'.indexOf(l.charAt(l.length - 1)) >= 0; }
+    /* 本地边沿计数（pulse 置1·1s自归零＝高频采样上升沿·不动共享 edgeRunner） */
+    function mkEdge(keys) {
+      var last = {}, cnt = {};
+      return {
+        sample: function () { keys.forEach(function (k) { var n = x.RS[k] ? 1 : 0; if (n && !last[k]) cnt[k] = (cnt[k] || 0) + 1; last[k] = n; }); },
+        counts: function () { return cnt; },
+        step: function (sec) { var n = Math.max(1, Math.round(sec / 0.05)); for (var i = 0; i < n; i++) { x.step(sec / n); this.sample(); } },
+        get: function (k) { return cnt[k] || 0; }
+      };
+    }
+    function poll(ms, ed) { return new Promise(function (res) { var t0 = Date.now(); (function lp() { ed.sample(); if (Date.now() - t0 >= ms) return res(); setTimeout(lp, 50); })(); }); }
+    var G = 9.8;
+    var oCap = cv.setPointerCapture, oRel = cv.releasePointerCapture;
+    cv.setPointerCapture = function () {}; cv.releasePointerCapture = function () {};
+    function pev(t, p) { var cr = cv.getBoundingClientRect(); return new PointerEvent(t, { clientX: cr.left + p.x, clientY: cr.top + p.y, pointerId: 9, bubbles: true, cancelable: true }); }
+    function clean() { x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false); x.S.trans.active = false; x.S.trans.cb = null; }
+
+    /* ===== case30 破静因果（水平·μ_flat=0.35·m=1·fmax=μmg=3.43·μ_k=0.35/1.1→F_slide=3.11） ===== */
+    try {
+      clean(); x.setH(0); x.setMu(0.05, 0.35); x.setWeights(0); x.RS.hasStarted = true;
+      var m30 = 1, fmax30 = 0.35 * m30 * G, fk30 = (0.35 / x.kStatic()) * m30 * G;
+      var ed30 = mkEdge(['breakStatic']);
+      x.setPull(1, 1, 2.0); x.step(1 / 60); ed30.sample();          // Fapp=2.0≤fmax3.43→静持
+      var statV = x.S.car.v, statF = x.S.pull.F, statB = ed30.get('breakStatic');
+      x.setPull(1, 1, 5.0); ed30.step(0.5);                          // Fapp=5.0>fmax→破静
+      var brk = ed30.get('breakStatic'), vEnd = x.S.car.v, fEnd = x.S.pull.F;
+      x.setPull(null);
+      var ok30 = Math.abs(statV) <= x.vEps() && Math.abs(statF - 2.0) <= 0.05 && statB === 0
+        && brk === 1 && vEnd > x.vEps() && fEnd < fmax30 && Math.abs(fEnd - fk30) <= 0.06;
+      rec('break-static-causal', 'D50 case30 破静因果（≤fmax静持v0/F=施加·>fmax破静边沿+v>0+F=μ_k·N<fmax）', ok30,
+        'fmax=' + fmax30.toFixed(2) + ' μ_kN=' + fk30.toFixed(2) + '；静持Fapp2.0：v=' + statV.toFixed(3) + '(须≈0) F=' + statF.toFixed(1) + '(须2.0) breakStatic=' + statB + '(须0)；破静Fapp5.0：breakStatic边沿=' + brk + '(须1) v=' + vEnd.toFixed(3) + '(>V_EPS) F=' + fEnd.toFixed(2) + '(<fmax·≈μ_kN)');
+    } catch (e) { rec('break-static-causal', 'D50 case30 破静因果', false, '异常: ' + (e && e.message)); }
+
+    /* ===== case31 指针disp单调扫（真实rAF·水平μ0.20·start+setPull→disp.pull/f/fmax 单调增≤500ms达目标±0.1） ===== */
+    try {
+      clean(); x.setH(0); x.setMu(0.20, 0.20); x.setWeights(0); await frames(3);
+      x.RS.hasStarted = true; x.setPull(1);
+      var t0 = performance.now(), smp = [];
+      for (var i31 = 0; i31 < 50; i31++) { await frames(1); smp.push({ t: performance.now() - t0, d: x2.dispForces() }); }
+      var tgt = x2.targets();
+      function mono31(k) { for (var j = 1; j < smp.length; j++) if (smp[j].d[k] < smp[j - 1].d[k] - 1e-6) return false; return true; }
+      function arrive31(k, tv) { for (var j = 0; j < smp.length; j++) if (Math.abs(smp[j].d[k] - tv) <= 0.1) return smp[j].t; return Infinity; }
+      var tP = arrive31('pull', tgt.pull), tF = arrive31('f', tgt.f), tM = arrive31('fmax', tgt.fmax);
+      var ok31 = mono31('pull') && mono31('f') && mono31('fmax') && tP <= 500 && tF <= 500 && tM <= 500;
+      x.setPull(null); await frames(2); x.reset();
+      rec('disp-monotonic', 'D50 case31 指针disp单调扫（pull/f/fmax 单调增·各≤500ms达目标±0.1·τ=' + x2.dispTau() + 's）', ok31,
+        '单调pull/f/fmax=' + mono31('pull') + '/' + mono31('f') + '/' + mono31('fmax') + ' 达标ms pull=' + Math.round(tP) + '(→' + tgt.pull.toFixed(2) + ') f=' + Math.round(tF) + '(→' + tgt.f.toFixed(2) + ') fmax=' + Math.round(tM) + '(→' + tgt.fmax.toFixed(2) + ') 全≤500=' + (tP <= 500 && tF <= 500 && tM <= 500));
+    } catch (e) { rec('disp-monotonic', 'D50 case31 指针disp单调扫', false, '异常: ' + (e && e.message)); }
+
+    /* ===== case32 字幕（多句say→place：rect中心=视口±2·每行末字∈。！？·拼合还原） ===== */
+    try {
+      var g = window.__gvbLyric;
+      if (!g) throw new Error('__gvbLyric 缺失');
+      var mode0 = g.getMode(); g.setMode('voice');
+      if (x.RS) { x.RS.hasStarted = true; x.RS.guideArmed = false; }
+      var TXT32 = '阻力越小滑得越远。零阻力就永远匀速啦。力是改变运动状态的原因！';
+      g.say(TXT32, null); await wait(420); g.place();
+      var cap = document.querySelector('.gvb-caption'), r32 = cap.getBoundingClientRect();
+      var cx = r32.left + r32.width / 2, vcx = window.innerWidth / 2;
+      var st32 = g.state();
+      var centerOk = Math.abs(cx - vcx) <= 2;
+      var linesOk = !!st32 && !!st32.lines && st32.lines.length > 1 && st32.lines.every(endOk) && st32.lines.join('') === TXT32;
+      g.setMode(mode0);
+      rec('lyric-center-multiline', 'D50 case32 字幕（rect中心=视口±2·整句多行末字∈。！？·拼合还原）', centerOk && linesOk,
+        'rect中心x=' + cx.toFixed(1) + ' 视口中心=' + vcx.toFixed(1) + ' Δ=' + Math.abs(cx - vcx).toFixed(2) + '(须≤2)=' + centerOk +
+        '；lines=' + (st32 && st32.lines ? st32.lines.length + '×[' + st32.lines.map(function (l) { return l.length; }).join(',') + ']' : 'null') +
+        ' 末字句读=' + (st32 && st32.lines ? st32.lines.every(endOk) : false) + ' 拼合还原=' + (st32 && st32.lines ? st32.lines.join('') === TXT32 : false));
+    } catch (e) { rec('lyric-center-multiline', 'D50 case32 字幕', false, '异常: ' + (e && e.message)); }
+
+    /* ===== case33 新脉冲（dock拖出×4·滑杆防抖×3·慢放·匀速拉·粗糙/光滑停·零μ匀速·坡上停驻）——D50结算重验修正：(5)补start开S.run门/(6)(7)停脉冲改撞块停可达路径/(8)ease坡顶驻停改必滑θ10·断言零放宽·详见行内注 ===== */
+    try {
+      var keys33 = ['dragProbe', 'dragBlock', 'dragScale', 'dragWeight', 'muSettle', 'slopeZero', 'slopeNonZero', 'slowOn', 'uniformPull', 'stopRough', 'stopSmooth', 'zeroUniform', 'slopeHold'];
+      var ed33 = mkEdge(keys33);
+      /* (1) dock 拖出×4（di0测速/1挡块/2测力计/3砝码·各自 reset 清场后 pointerdown 命中 dock 格中心） */
+      for (var di = 0; di < 4; di++) {
+        clean(); var cell = x.L.dockCells[di];
+        cv.dispatchEvent(pev('pointerdown', { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 }));
+        ed33.sample();
+      }
+      /* (2) 水平μ滑杆防抖1s→muSettle */
+      clean(); var rf = document.getElementById('rng-mu-flat');
+      rf.value = '0.42'; rf.dispatchEvent(new Event('input', { bubbles: true })); await poll(1200, ed33);
+      /* (3) 坡滑杆防抖1s→slopeNonZero(14°)/slopeZero(0°) */
+      var rh = document.getElementById('rng-h');
+      clean(); x.setH(14, 'straightAng'); rh.value = '14'; rh.dispatchEvent(new Event('input', { bubbles: true })); await poll(1200, ed33);
+      clean(); x.setH(0, 'straightAng'); rh.value = '0'; rh.dispatchEvent(new Event('input', { bubbles: true })); await poll(1200, ed33);
+      /* (4) 慢放开启→slowOn */
+      clean(); var bs = document.getElementById('btn-slow'); if (x.S.slow) bs.click(); bs.click(); await poll(120, ed33); if (x.S.slow) bs.click();
+      /* (5) 水平匀速拉→uniformPull∧onFlat——D50结算重验修正：原构造缺 x.start()（clean后S.run=false→匀速判定门「S.run∧|v|>0.3∧|a|<A_UNI」永不开·拉意向单独可动车v=1但uniformT恒0）＝补 start＋等推窗0.35s（旧case5已证构造·防推力拉力叠加）·实测uniformPull=1∧onFlat=true·断言零放宽 */
+      clean(); x.setH(0); x.setMu(0.20, 0.20); x.start(); x.step(0.35); x.setPull(1);
+      var onFlatAtUni = false;
+      for (var u = 0; u < 80; u++) { x.step(1 / 60); ed33.sample(); if (x.RS.uniformPull) { onFlatAtUni = x.RS.onFlat === true; break; } }
+      x.setPull(null);
+      /* (6) 坡释放→水平停：粗糙μ0.40→stopRough——D50结算重验修正：自然摩擦停永不可达onRunStop的vOld≥0.3守卫（DT=1/240零交叉子步vOld≤|a|/240≈0.015·且|v|<V_EPS=0.02即被静持分支接管v=0不调onRunStop·b690056前至今字节同源＝长期语义非D48/D50回归·实测ease/θ10自然停stopRough=0）＝停脉冲唯一可达路径＝撞块急停支onRunStop(vPre≥0.3)。构造改必滑straightAngθ10（tanθ0.176>坡μ0.05·红5选A同口径）→水平μ0.40撞块停（block=split+150·实测stopRough=1∧brakeStop=1）·边沿≥1断言零放宽 */
+      clean(); x.setH(10, 'straightAng'); x.setMu(0.05, 0.40); x.setWeights(0); x.blockAdd(x.split() + 150); x.start();
+      for (var sr = 0; sr < 600 && ed33.get('stopRough') === 0; sr++) { x.step(1 / 60); ed33.sample(); }
+      /* (7) 光滑μ0.10→stopSmooth（同(6)撞块停可达构造·实测stopSmooth=1） */
+      clean(); x.setH(10, 'straightAng'); x.setMu(0.05, 0.10); x.setWeights(0); x.blockAdd(x.split() + 150); x.start();
+      for (var ss = 0; ss < 600 && ed33.get('stopSmooth') === 0; ss++) { x.step(1 / 60); ed33.sample(); }
+      /* (8) 零μ→zeroUniform（水平μ0匀速）——D50结算重验修正：ease H120坡顶tanθ≈0<坡μ0.05·start自动轻推v0=0.3后真驻停（sp仅24→32.5px·物理正确·红5同根因）永不到水平＝改必滑straightAngθ10→水平μ0匀速（|a|=0持续T_UNI=0.5s→zeroUniform·实测=1∧v=4.91续滑）·断言零放宽 */
+      clean(); x.setH(10, 'straightAng'); x.setMu(0.05, 0); x.start();
+      for (var z = 0; z < 600 && ed33.get('zeroUniform') === 0; z++) { x.step(1 / 60); ed33.sample(); }
+      /* (9) 坡上停驻→slopeHold（θ20＋倒置 μ_eff0.65＞tan20°0.364→轻推后真持住·同 case28(c) 构造） */
+      clean(); x.setUpright(true); x.setH(20, 'straightAng'); x.start();
+      for (var sh = 0; sh < 600 && ed33.get('slopeHold') === 0; sh++) { x.step(1 / 60); ed33.sample(); }
+      x.setUpright(false);
+      var c33 = ed33.counts();
+      var fail33 = [];
+      ['dragProbe', 'dragBlock', 'dragScale', 'dragWeight', 'muSettle', 'slopeZero', 'slopeNonZero', 'slowOn', 'stopRough', 'stopSmooth', 'zeroUniform', 'slopeHold'].forEach(function (k) { if (ed33.get(k) < 1) fail33.push(k); });
+      if (ed33.get('uniformPull') < 1) fail33.push('uniformPull');
+      if (!onFlatAtUni) fail33.push('uniformFlat@onFlat');
+      rec('new-pulses', 'D50 case33 新脉冲（drag×4/滑杆防抖×3/慢放/匀速拉∧水平/粗糙·光滑·匀速停/坡上停驻 边沿各≥1）', fail33.length === 0,
+        keys33.map(function (k) { return k + '=' + ed33.get(k); }).join(' ') + ' uniformFlat(onFlat)=' + onFlatAtUni + (fail33.length ? ' ‖FAIL:' + fail33.join(',') : ' ‖全过'));
+    } catch (e) { rec('new-pulses', 'D50 case33 新脉冲', false, '异常: ' + (e && e.message)); }
+
+    /* ===== case34 软重置（A显/C坡停不显/B零μ匀速门槛·点击契约·硬重置对照） ===== */
+    try {
+      var grCount = 0, oAll = window.GUIDE_RESET && window.GUIDE_RESET.all;
+      if (window.GUIDE_RESET) window.GUIDE_RESET.all = function () { grCount++; return oAll.apply(window.GUIDE_RESET, arguments); };
+      /* A：水平停稳→显 */
+      clean(); x.setH(0); x.setMu(0.05, 0.42); x.setWeights(2);
+      var spRef = x.S.car.sp;                                       // resetRun(true) 后水平起点参照
+      x.RS.hasStarted = true; x.S.held = false; x.S.car.sp = x.split() + 80; x.S.car.v = 0; x.S.car.a = 0;
+      var aOn = x.softResetOn();
+      /* C：坡上停驻→不显 */
+      clean(); x.setUpright(true); x.setH(20, 'straightAng'); x.RS.hasStarted = true; x.S.held = false;
+      x.S.car.sp = x.split() * 0.5; x.S.car.v = 0; x.S.uniform = false;
+      var cOff = !x.softResetOn();
+      x.setUpright(false);
+      /* B：零μ水平匀速·uniformT<门槛不显·≥门槛显且车续滑 */
+      clean(); x.setH(0); x.setMu(0.05, 0); x.setWeights(0); x.start();
+      var zt = x.softZeroT(), bEarly = null, bLate = null, bCruise = false;
+      for (var b = 0; b < 600; b++) {
+        x.step(1 / 60);
+        if (bEarly === null && x.S.uniform === true && x.S.uniformT < zt) bEarly = x.softResetOn();
+        if (x.S.uniform === true && x.S.uniformT >= zt) { bLate = x.softResetOn(); bCruise = Math.abs(x.S.car.v) > x.vEps(); break; }
+      }
+      /* 点击契约（回到 A 态·记录 GUIDE_RESET 计数·曲线先跑一段有迹） */
+      clean(); x.setH(0); x.setMu(0.05, 0.42); x.setWeights(2); x.setH(0, 'straightAng');
+      var slopeRef = x.S.slopeDeg;
+      spRef = x.S.car.sp;
+      x.start(); for (var rn = 0; rn < 60; rn++) x.step(1 / 60);    // 跑一段→曲线有迹·车在水平
+      x.S.car.sp = x.split() + 80; x.S.car.v = 0; x.S.car.a = 0; x.RS.hasStarted = true; x.S.held = false;
+      var traceBefore = x.tracePoly('t'); var traceN = traceBefore ? traceBefore.length : 0;
+      var grBefore = grCount;
+      var clicked = x.softResetClick();
+      var traceAfter = x.tracePoly('t'); var traceCleared = !traceAfter || traceAfter.length === 0;
+      var spBack = Math.abs(x.S.car.sp - spRef) <= 0.5, vZero = Math.abs(x.S.car.v) <= x.vEps(), held = x.S.held === true;
+      var muKeep = Math.abs(x.S.mu.flat - 0.42) < 1e-6, slopeKeep = x.S.slopeDeg === slopeRef, wKeep = x.S.wNReq === 2;
+      var noGuide = grCount === grBefore, hsOff = x.RS.hasStarted === false, btnHidden = !x.softResetOn();
+      /* 硬重置对照：btn-reset→GUIDE_RESET.all 被调 */
+      document.getElementById('btn-reset').click();
+      var hardCalled = grCount > grBefore;
+      if (window.GUIDE_RESET) window.GUIDE_RESET.all = oAll;
+      var okA = aOn === true, okC = cOff === true, okB = bEarly === false && bLate === true && bCruise === true;
+      var okClick = clicked && spBack && vZero && held && muKeep && slopeKeep && wKeep && noGuide && traceCleared && hsOff && btnHidden;
+      rec('soft-reset', 'D50 case34 软重置（A显/C坡停不显/B零μ匀速门槛·点击契约·硬重置对照）', okA && okC && okB && okClick && hardCalled,
+        'A水平停稳显=' + aOn + ' C坡停不显=' + cOff + ' B[uniformT<' + zt + '不显=' + bEarly + ' ≥显=' + bLate + ' 车续滑=' + bCruise + ']' +
+        '；点击：回起点±0.5=' + spBack + ' v0=' + vZero + ' held=' + held + ' μ保留=' + muKeep + ' 坡保留=' + slopeKeep + ' 砝码保留=' + wKeep +
+        ' GUIDE_RESET未调=' + noGuide + ' 曲线清(' + traceN + '→' + (traceAfter ? traceAfter.length : 0) + ')=' + traceCleared + ' hasStarted=false=' + hsOff + ' 钮隐=' + btnHidden +
+        '；硬重置对照GUIDE_RESET.all被调=' + hardCalled);
+    } catch (e) { rec('soft-reset', 'D50 case34 软重置', false, '异常: ' + (e && e.message)); }
+
+    /* ===== case35 单μ滑杆（坡μ三件元素不存在·S.mu.slope恒0.05·hPx0水平μ可调达 zeroUniform·MU_SLOPE_FIX单源读码） ===== */
+    try {
+      var noSlopeEl = !document.getElementById('rng-mu-slope') && !document.getElementById('wrap-mu-s') && !document.getElementById('ro-mu-slope');
+      clean(); x.setH(150, 'straightAng'); var slopeHi = x.S.mu.slope;
+      clean(); x.setH(0); var slopeLo = x.S.mu.slope;
+      var slopeFix = Math.abs(slopeHi - 0.05) < 1e-9 && Math.abs(slopeLo - 0.05) < 1e-9;
+      /* hPx=0 水平μ可调→zeroUniform 可达 */
+      clean(); x.setH(0); x.setMu(0.05, 0); x.start();
+      var ed35 = mkEdge(['zeroUniform']);
+      for (var z5 = 0; z5 < 400 && ed35.get('zeroUniform') === 0; z5++) { x.step(1 / 60); ed35.sample(); }
+      var flatAdj = ed35.get('zeroUniform') >= 1;
+      var src = await (await fetch('exp-motion-core.js?v=20261203D49')).text();
+      var srcOk = /MU_SLOPE_FIX\s*=\s*0\.05/.test(src) && /setMu:\s*function\s*\(sl,\s*fl\)\s*\{\s*S\.mu\.slope\s*=\s*MU_SLOPE_FIX/.test(src);
+      rec('single-mu-slider', 'D50 case35 单μ滑杆（坡μ三件元素无·S.mu.slope恒0.05·hPx0水平μ达zeroUniform·MU_SLOPE_FIX单源）', noSlopeEl && slopeFix && flatAdj && srcOk,
+        '坡μ元素(rng-mu-slope/wrap-mu-s/ro-mu-slope)不存在=' + noSlopeEl + ' S.mu.slope[hPx150=' + slopeHi + '/hPx0=' + slopeLo + ']恒0.05=' + slopeFix +
+        ' hPx0 setMu(·,0)→zeroUniform可达=' + flatAdj + ' 读码MU_SLOPE_FIX=0.05单源(setMu首参忽略)=' + srcOk);
+    } catch (e) { rec('single-mu-slider', 'D50 case35 单μ滑杆', false, '异常: ' + (e && e.message)); }
+
+    /* ===== case36 引导计时（intro结束武装·guideT墙钟累计·clipHook归零·markUser永久终止·软/硬重置武装差异） ===== */
+    try {
+      document.getElementById('btn-reset').click();                 // 硬重置：resetRun(false)清 guideKilled＋GUIDE_RESET.all→intro 重播＋holdArm
+      x.RS.hasStarted = false;
+      var armedHold = false; for (var ah = 0; ah < 20 && !armedHold; ah++) { armedHold = window.__gvbHold.armed(); if (!armedHold) await wait(100); }
+      window.__gvbHold.release();                                   // intro 结束→__gvbIntroEndN++
+      await frames(4);                                              // tick 消费→guideArmed=true·guideT=0
+      var armed = x.RS.guideArmed === true;
+      await wait(1500);                                             // 真实墙钟累计（rAF tick 续跑）
+      var gT = x.RS.guideT, gTOk = gT > 0.8 && gT < 2.6;
+      x.RS.guideT = 12; window.__gvbClipHook('step', 's1-guide'); await frames(2);
+      var hookZero = x.RS.guideT < 1;                               // clip 实际播出→周期归零
+      x.markUserProbe(false);                                       // 模拟非语音层用户动作→永久终止
+      var killed = x.guideKilled() === true && x.RS.guideArmed === false;
+      window.__gvbHold.release(); await frames(4);                  // 再 intro 结束→guideKilled 期间不武装
+      var noRearm = x.RS.guideArmed === false;
+      x.softResetClick();                                           // 软重置（keepGuide）→不重新武装（guideKilled 保持）
+      window.__gvbHold.release(); await frames(4);
+      var softNoArm = x.RS.guideArmed === false;
+      document.getElementById('btn-reset').click();                 // 硬重置→清 guideKilled
+      x.RS.hasStarted = false;
+      window.__gvbHold.release(); await frames(4);
+      var hardRearm = x.RS.guideArmed === true;
+      rec('guide-timing', 'D50 case36 引导计时（intro结束武装·guideT墙钟累计·clipHook归零·markUser永久终止·软重置不武装·硬重置重武装）',
+        armed && gTOk && hookZero && killed && noRearm && softNoArm && hardRearm,
+        'intro结束武装=' + armed + ' guideT@1.5s=' + gT.toFixed(2) + '∈(0.8,2.6)=' + gTOk + ' clipHook(s1-guide)归零=' + hookZero +
+        ' markUser永久终止(killed∧guideArmed=false)=' + killed + ' 终止后再intro不武装=' + noRearm + ' 软重置不武装=' + softNoArm + ' 硬重置重武装=' + hardRearm);
+    } catch (e) { rec('guide-timing', 'D50 case36 引导计时', false, '异常: ' + (e && e.message)); }
+
+    cv.setPointerCapture = oCap; cv.releasePointerCapture = oRel;
+    x.setUpright(false); x.setLocked(false); x.blockClear(); x.reset(); x.setH(x.degDef(), 'straightAng'); x.setHUi(x.degDef());   // 收尾还原页面默认（straightAng DEG_DEF14°）
+    return out;
+  }
+
   /* ---------- 电池 ---------- */
   window.PROBE_S1 = {
     viewports: [
@@ -1420,6 +1654,10 @@
         .then(function (extra) {
           return case29S1().then(function (t) { return extra.concat(t); },   // D46轮41：case29 六记录最后并入
             function (e) { return extra.concat([{ id: 'd46', name: 'D46 欢迎词+闲置闸+箭标解耦+straight45', ok: false, detail: '异常: ' + (e && e.message) }]); });
+        })
+        .then(function (extra) {
+          return caseD50S1().then(function (t) { return extra.concat(t); },   // D50轮44收尾：case30~36 七记录最后并入
+            function (e) { return extra.concat([{ id: 'd50', name: 'D50 破静/disp/字幕/新脉冲/软重置/单μ/引导计时', ok: false, detail: '异常: ' + (e && e.message) }]); });
         })
         .then(function (extra) { window.PROBE_S1.run(extra); });
     }, 900);

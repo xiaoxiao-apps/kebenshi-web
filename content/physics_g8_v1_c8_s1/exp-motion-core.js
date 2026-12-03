@@ -386,7 +386,7 @@
      左簇隐藏梯队保留/扩展（μ读数→μ标签→推力读数→坡形标签→μ滑杆对→坡形/推力模下拉）吸收宽度；
      坡高/推力槽件不入梯队（syncHSlot专管显隐·防互踩）；砝码stepper已删（轮9#1）出梯队；
      zoneOverflow＝全zone内容宽核算（左区定宽flex:0 0 auto＋右区flex:1 1 auto·nowrap下内容超容器即溢出·grp-mu visibility收起仍占宽照计＝两态need一致锚不破） */
-  var FIT_STAGES = [['ro-mu-flat'], ['lbl-mu-f'], ['ro-j'], ['lbl-shape'], ['wrap-mu-f'], ['sel-shape', 'wrap-jmode']];   // D41轮36项①：右簇件全部出梯队·窄档兜底两阶段追加（μ滑杆→坡形/推力模下拉）；D49轮44项④：坡μ三件（读数/标签/滑杆）随元素删除出梯队＝每阶段只剩水平μ单件
+  var FIT_STAGES = [['ro-mu-flat'], ['lbl-mu-f'], ['ro-j'], ['lbl-shape'], ['sel-shape', 'wrap-jmode'], ['wrap-j']];   // D41轮36项①：右簇件全部出梯队·窄档兜底两阶段追加；D49轮44项④：坡μ三件随元素删除出梯队；D50红2/3（蔡总12:43#3水平μ滑杆两态常驻可调）：wrap-mu-f 出梯队＝水平μ滑杆永不收起·改把坡=0推力滑杆 wrap-j 列为末位兜底（超窄档单行优先保水平μ·推力滑杆可让位）
   function fitApply(st, hide) {
     st.forEach(function (id) {
       var el = document.getElementById(id); if (el) el.style.display = hide ? 'none' : '';
