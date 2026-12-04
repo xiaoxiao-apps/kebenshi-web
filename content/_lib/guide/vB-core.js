@@ -222,6 +222,7 @@ function start(){
 
   /* ---------- 配音播放 ---------- */
   var curAudio=null;
+  var curClipId=null;/* D52c轮47项①：当前在播 clip id 单源（playClip 起播置位·stopAudio/settle 清空）＝__gvbAudioState 读口·语音打断验收（case43）：新clip派发即stopAudio掐旧Audio→本id随换新 */
   var audioResumeAt=0,pauseT=0;/* EG3-2 暂停联动：音频续播断点 / 暂停起点（字幕驻留时间冻结用） */
   function setSpeaking(on){spkEl.classList.toggle('on',!!on);}
   function stopAudio(){
@@ -229,6 +230,7 @@ function start(){
       var a=curAudio;curAudio=null;
       try{a.pause();}catch(e){}
     }
+    curClipId=null;/* D52c轮47项①：停播即清在播id（打断/收尾/切换统一口径） */
     setSpeaking(false);
   }
   /* 返回 true = 已成功起播（字幕驻留改由 ended 驱动）；false = 走纯文字时长 */
@@ -239,10 +241,11 @@ function start(){
     if(!src)return false;
     var a=new Audio(src);
     curAudio=a;
+    curClipId=id;/* D52c轮47项①：起播即在播id（stopAudio 已先清旧·打断＝旧id→新id 单点切换） */
     var settled=false;
     function settle(failed,blocked){
       if(settled)return;settled=true;
-      if(curAudio===a)curAudio=null;
+      if(curAudio===a){curAudio=null;curClipId=null;}/* D52c轮47项①：本clip自然结束/失败＝清在播id（仅当未被新clip顶替时清·防误清新id） */
       setSpeaking(false);
       if(!blocked&&window.__gvbClipEndHook){try{window.__gvbClipEndHook(id,failed);}catch(e){}}/* D51轮45 append-only：clip 音频结束(ended)/加载失败(error)单源→页面侧 __gvbClipEndHook（c8_s1 core 据此做 s1-zeroFlat 音频完+真实3s→chain3；blocked=启动层拦截未起播不算完；未注册钩＝零影响他章） */
       /* 反馈①：autoplay 被拦 → 显式启动层（一次生命周期只弹一次）；其余失败/已弹过 → 隐形手势兜底 */
@@ -416,6 +419,9 @@ function start(){
   }
   function holdScheduleRelease(ms){setTimeout(holdRelease,Math.max(0,ms||0));}
   if(HOLD_INTRO)window.__gvbHold={armed:function(){return introHoldOn;},release:holdRelease};/* 探针钩子：仅 holdUntilIntro 页暴露（同 __gvbLyric 纪律） */
+  /* D52c轮47项①（append-only·缺省无副作用·他章零碰）：语音在播状态读口——当前在播 clipId＋isPlaying 布尔；
+     页面/探针据此验收「语音打断」：新clip派发瞬间 stopAudio 掐旧Audio→clipId 即换新、isPlaying 不出现两条并存（无队列/无叠播） */
+  window.__gvbAudioState=function(){return {clipId:curClipId,isPlaying:!!(curAudio&&!curAudio.paused&&!curAudio.ended)};};
 
   /* ---------- D42轮37项①：歌词式单行字幕（仅 GUIDE_CFG.lyric===true 启用·append-only·缺省 off 分支逐字不变）
      断行（D48轮43项⑤改）：say 文本只按句边界 。！？； 断行·每行完整一句（标点保留·禁逗号贪心拆句·禁硬切/碎片并句）·超宽句由 lyricFit 缩字号适配单行（禁截断）·行数组一次算好缓存于 entry._ly；

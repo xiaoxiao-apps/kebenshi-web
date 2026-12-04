@@ -170,6 +170,7 @@
   var MU_FLAT_DEF = 0.6, H_DEF = 150, SHAPE_DEF = 'straightAng', WN_DEF = 0;   // 滑杆默认＋初始砝码0枚（轮4#9）；D47轮42项①：默认形状＝变角直坡 straightAng（坡度角滑杆·D46 straight45 被其θ=45特例覆盖）；D49轮44项④：坡段μ滑杆已删（旧坡段μ默认常量随之废）；D52轮46项④：默认水平μ 0.35→0.6（蔡总拍板·单源＝本常量·resetAll/html初值/读数同源）
   var ANG_RUN_FRAC = 0.62, DEG_DEF = 10, DEG_MAX = 45;   // D47轮42项①：straightAng 两阶段单源常量——run0=0.62×trackLen（与库SF同值）；θc＝两阶段分界（tanθc=H_max/run0·θ≤θc 高度随角度增长/run恒run0·θ>θc 高度封顶/run收缩·θc数值随视口≈14°与默认角解耦）；D52轮46项④：默认坡度角 14→10（蔡总拍板·10°<θc 落高度增长段·tan10°≈0.176＞坡μ0.05→必滑）；滑杆上限45°（tan45°=1＞μ上限0.8→θ>38.7°全μ必滑）
   var MU_SLOPE_FIX = 0.05;     // D49轮44项④单源（蔡总12-03 11:05#5＋12:43#2#3裁决）：坡段μ固定0.05不可调（任何场景含hPx=0）·旧轮6#6「坡=0两段μ锁定」机制整体废＝只剩水平段一条μ滑杆全场景可调；物理后果＝tanθ>0.05（θ>约2.9°）坡道必滑·坡上停驻只由抱死(+0.35→0.40)/倒置(+0.6→0.65)附加μ造成
+  var MU_H0_LOCK = 0.03;       // D52c轮47项④单源（蔡总12-04 00:04#④逐字锁定值0.03·旧0.05废）：坡=0（hPx=0 纯水平/踏板巡航模）水平μ锁定此值不可调——滑杆 disabled＋指示显锁值＋S.mu.flat 单源写入；坡>0 滑杆照旧可调（含μ=0 zeroUniform 教学场景）；resetAll 按最终坡度分派（坡=0→MU_H0_LOCK·坡>0→MU_FLAT_DEF）
   var CART_H_SC = 2 * 17 + 8 + 44 + 44 * 0.42;   // 车高sc单位单源（cart_bed契约：轮径34＋底8＋车身44＋驾驶室顶 rise 44×0.42≈104.5·轮4#2⑤倒置/挡块共用）
   var CART_LEN_SC = 150;       // sc 车长（cart_bed W=150sc契约单源·轮6#9短绳自然长=车长×METER_ROPE_FRAC用）
   var BLOCK_H_FRAC = 0.8;      // 挡块高上限＝车高×0.8（轮4#5单源）
@@ -298,6 +299,7 @@
      自然摩擦停本就不过 onRunStop vOld≥0.3 闸（D50实证）·仅撞块停稳会双源·suppress 单点收口）。
      链状态不入 RS：resetRun 的 RS wipe 会把数值/闩全清＝链生命周期（软重置保留）必须由独立闭包对象承载。 */
   var marks = [];
+  var brakeStopN = 0;   // D52c轮47项③：水平模式刹车/停止标记配对计数（刹车N↔停止N 同N·取消勾选/硬重置归零）
   var chain = { step: 0, d1: null, d2: null, mu1: null };
   var zeroFlatConsumed = false, pendingChain3 = false, chain3Timer = 0, chain3Watchdog = 0;
   var runMoved = false, prevStopA = false, prevZeroUni = false;
@@ -458,12 +460,17 @@
      D49轮44项④（蔡总12-03 11:05#5＋12:43#2#3裁决）：旧轮6#6「坡=0两段μ锁定＋摩擦段整段隐藏＋上次值保留」机制整体删除——
      坡段μ恒 MU_SLOPE_FIX(0.05) 任何场景不可调（滑杆/读数/标签三件已从 html 删除）；水平段μ滑杆常驻全场景可调（含坡度=0）；
      grp-mu 常驻只含水平μ一条滑杆（左簇 flex:1 1 auto 右对齐贴锚吸收伸缩·锚源＝右簇定宽→坡高 rng-h x 不破＝D12单行布局契约口径更新） */
-  function setMuFlat(fl) {
-    S.mu.flat = fl;
-    if (MU_SEGS[1]) MU_SEGS[1].mu = fl;
-    RS.muFlat = fl;
-    var el = document.getElementById('rng-mu-flat'); if (el) el.value = String(fl);
-    var ro = document.getElementById('ro-mu-flat'); if (ro) ro.textContent = fl.toFixed(2);
+  var muFlatAdj = MU_FLAT_DEF;   // D52c轮47项④：坡>0 用户可调μ记忆（坡=0锁定MU_H0_LOCK·回坡>0恢复此值·resetAll 重置为MU_FLAT_DEF）
+  function setMuFlat(fl, force) {
+    /* D52c轮47项④：坡=0（hPx=0）水平μ锁定 MU_H0_LOCK 单源——UI写入口（滑杆bindRange/syncHSlot/resetAll）在此收口（滑杆disabled·bindRange不触发）；
+       force=true（__exp.setMu 探针专用）＝绕锁直写 fl（测物理μ参数化·case30/31/33 既有 hPx0 设μ断言零改）；坡>0 照旧可调（fl 数值记忆 muFlatAdj·回坡>0恢复） */
+    if (typeof fl === 'number') muFlatAdj = fl;
+    if (S.hPx === 0 && !force) S.mu.flat = MU_H0_LOCK;
+    else S.mu.flat = muFlatAdj;
+    if (MU_SEGS[1]) MU_SEGS[1].mu = S.mu.flat;
+    RS.muFlat = S.mu.flat;
+    var el = document.getElementById('rng-mu-flat'); if (el) { el.value = String(S.mu.flat); el.disabled = (S.hPx === 0); }
+    var ro = document.getElementById('ro-mu-flat'); if (ro) { ro.textContent = S.mu.flat.toFixed(2); ro.title = (S.hPx === 0) ? '坡=0水平μ锁定' + MU_H0_LOCK + '（蔡总拍板·不可调）' : '水平段摩擦系数'; }
   }
   function syncHSlot() {
     var h0 = (S.hPx === 0);
@@ -471,6 +478,7 @@
        D49轮44项④：摩擦段（grp-mu）不再随坡=0隐藏＝常驻（μ锁分支已删·zoneOverflow 的 display:none 不计宽分支对本页恒不触发＝两态 need 一致锚不破） */
     var ws = document.getElementById('wrap-shape'); if (ws) ws.style.display = h0 ? 'none' : 'flex';
     var js = document.getElementById('wrap-jset'); if (js) js.style.display = h0 ? 'flex' : 'none';   // inline CSS默认none→显式flex（禁''回退踩默认隐藏）
+    setMuFlat();                                                 // D52c轮47项④：坡=0⇄坡>0 切换→水平μ锁定/恢复单源重同步（hPx=0锁MU_H0_LOCK＋滑杆disabled·hPx>0恢复muFlatAdj）
     applyJUi();                                                // D52轮46项⑥：水平态＝「初始速度」单语义滑杆（sel-jmode隐藏）／坡态＝双模照旧
     fitZone();                                                   // 段显隐互换后重评梯队（右簇定宽锚源不受左簇伸缩影响·坡高锚x不破）
   }
@@ -633,8 +641,8 @@
     onBtn('btn-slow', false); onBtn('btn-force', false);
     if (window.ForceOverlay) window.ForceOverlay.setOn(false);
     syncMuteBtn();
-    setMuFlat(MU_FLAT_DEF);
     rebuildGeom(); RS.hPx = S.hPx; RS.shape = S.shape;
+    setMuFlat(S.hPx === 0 ? MU_H0_LOCK : MU_FLAT_DEF);           // D52c轮47项④：resetAll μ按最终坡度分派（坡=0锁MU_H0_LOCK·坡>0回MU_FLAT_DEF）·须在rebuildGeom后（hPx已更新）
     applyHSliderMode(); syncHSlot();
     resetRun(false);                                             // 硬重置收尾：车回坡顶起点·chainHardReset（标记/链/zeroFlat闩）·guideKilled清·GUIDE_RESET.all（intro重播）
     dirty = true;
@@ -808,6 +816,7 @@
       car.v += car.a * dt;
       if (car.v * vOld < 0) {                                  // 摩擦不得反推
         car.v = 0;
+        if (braking) S.pedal.brake = false;                    // D52c轮47项③：刹车闩锁减速至 v=0 自动解除（恒力F_BRAKE_DEF 到位即松·再点再闩）
         onRunStop(vOld, onFlat);
       }
       /* 砝码脱离（轮4#3·D2双分支保留）：行程中只认切向减速度 |a_t|>μ板·g（0.5·常规路面μ≤0.35永不甩出；抱死滑动μ0.7可甩出）
@@ -894,6 +903,7 @@
   }
   /* ===== D51轮45：标记＋教学链 逐帧检测（tick simulate后 与 __exp.step simulate后 同口径调用＝无头电池/真rAF行为一致） ===== */
   function updateChainAndMarks() {
+    if (S.hPx === 0) { RS.chain1 = false; RS.chain2 = false; RS.chain3 = false; }   // D52c轮47项⑤：坡=0禁链播报（trigger电平强制false·已武装未派发即清·切回坡>0不重播；stopRough/stopSmooth 已有hPx>0闸零改）
     if (Math.abs(S.car.v) > V_EPS) runMoved = true;
     var zu = RS.zeroUniform === true;
     if (zu && !prevZeroUni && chain.step === 2) armChain3();
@@ -904,7 +914,14 @@
   }
   function onQualifiedStop() {
     var fx = carFrontX();
-    marks.push({ n: marks.length + 1, sp: S.car.sp, x: fx });   // 计数与勾选无关（数据保留语义）·x＝停时车前端世界x（d1/d2 比较基准）
+    /* D52c轮47项③：水平模式（hPx=0）停稳＝「停止N」标记（与刹车N配对·brakeStopN 单源）；项②：标记记录门控 S.markOn（取消勾选已清空·再勾从第1次重记）；项⑤：坡=0不进教学链 */
+    if (S.hPx === 0) {
+      if (S.markOn) marks.push({ n: marks.length + 1, sp: S.car.sp, x: fx, label: '停止' + brakeStopN });
+      dirty = true;
+      return;
+    }
+    /* 坡>0：「第N次」标记（项②门控markOn）＋三步教学链（项⑤仅坡>0·d1/d2 比较基准＝停时车前端世界x） */
+    if (S.markOn) marks.push({ n: marks.length + 1, sp: S.car.sp, x: fx, label: '第' + (marks.length + 1) + '次' });
     var muF = S.mu.flat;
     if (chain.step === 0 && muF > 0) {
       chain.step = 1; chain.d1 = fx; chain.mu1 = muF;
@@ -924,7 +941,7 @@
     if (pulseTimers.stopSmooth) { clearTimeout(pulseTimers.stopSmooth); pulseTimers.stopSmooth = null; }
   }
   function armChain3() {
-    if (chain.step !== 2 || pendingChain3 || chain3Timer) return;
+    if (chain.step !== 2 || pendingChain3 || chain3Timer || S.hPx === 0) return;   // D52c轮47项⑤：坡=0不武装chain3（禁链播报单源）
     if (zeroFlatConsumed) { startChain3Timer(); return; }        // 乱序：zeroFlat 早烧过→匀速建立即起3s计（不重播）
     pendingChain3 = true;
     clearTimeout(chain3Watchdog);
@@ -943,6 +960,7 @@
   function chainHardReset() {                                    // 硬重置（resetRun(false)）专属：链/标记/zeroFlat消费闩全归零（引擎 firedSteps 由 GUIDE_RESET.all 重武装）
     chain.step = 0; chain.d1 = null; chain.d2 = null; chain.mu1 = null;
     marks.length = 0;
+    brakeStopN = 0;                                              // D52c轮47项③：硬重置＝刹车/停止配对计数归零
     zeroFlatConsumed = false; pendingChain3 = false;
     clearTimeout(chain3Timer); chain3Timer = 0;
     clearTimeout(chain3Watchdog); chain3Watchdog = 0;
@@ -1186,29 +1204,93 @@
     RS.markOn = S.markOn;                                        // D51轮45项①：标记电平逐帧同步（checkbox单源·wipe后自愈）
   }
 
-  /* ===== 力示意图（ForceOverlay 三力＋读数·D6②全中文标签·禁N=/G=/f=字母主标签） ===== */
+  /* ===== 力示意图（ForceOverlay 箭体＋core 单源标签布局·D6②全中文标签·禁N=/G=/f=字母主标签） =====
+     D52c轮47项⑥：箭体仍走 ForceOverlay（register label:''＝禁其内部标签）·标签统一由 core drawForceLabels 单源布局——
+     沿箭向箭尖外侧延长线落标签（小箭同样沿向偏移）·两标签 bbox 相交＝后画者沿法向弹开（摩擦+驱动两小箭文字零交叠）；
+     新增踏板驱动力箭（油门ramp＝m·a+摩擦／巡航＝摩擦平衡值 前向·刹车＝恒力F_BRAKE_DEF 后向）＝旧「只画摩擦」bug 修复 */
+  var overlayLabels = [];   // 本帧力标签 [{x0,y0,ux,uy,len,color,text}]（syncOverlay 重建·drawForceLabels 消费）
+  var FO_MINLEN = 10;       // force-overlay MINLEN 同值（core 标签布局复刻箭长规则·禁第二套几何）
+  function forceArrowLen(magN, maxLen) {
+    var CM = (window.ForceOverlay && window.ForceOverlay.getScale) ? window.ForceOverlay.getScale() : 26;
+    var len = (magN || 0) * CM;
+    if (typeof maxLen === 'number' && maxLen > 0) len = Math.min(len, maxLen);
+    if (len < FO_MINLEN) len = FO_MINLEN;
+    return len;
+  }
+  function regForce(FO, id, point, dir, magN, color, text, maxLen) {
+    FO.register(id, { point: point, dir: dir, magN: magN, color: color, label: '' });   // label:''＝ForceOverlay 不画字（core drawForceLabels 单源画）
+    var m = Math.hypot(dir.x, dir.y) || 1;
+    overlayLabels.push({ x0: point.x, y0: point.y, ux: dir.x / m, uy: dir.y / m, len: forceArrowLen(magN, maxLen), color: color, text: text });
+  }
   function syncOverlay() {
     var FO = window.ForceOverlay; if (!FO) return;
-    if (!S.diagram) { FO.unregister('grav'); FO.unregister('norm'); FO.unregister('fric'); FO.unregister('pullF'); return; }
+    overlayLabels.length = 0;
+    if (!S.diagram) { FO.unregister('grav'); FO.unregister('norm'); FO.unregister('fric'); FO.unregister('pullF'); FO.unregister('drive'); FO.unregister('brakeF'); return; }
     var car = S.car, m = carMass();
     var p = GEOM.at(car.sp), th = p.theta;
     var w = world(car.sp);
     var hh = 60 * L.cartScale;
     var com = { x: w.x - Math.sin(th) * hh, y: w.y - Math.cos(th) * hh };
     var N = m * G * Math.cos(th);
-    var lbl = S.diagram;   // D46轮41项③：箭标与数值勾选解耦——能到此处必 S.diagram=true（上首行早退）→示意图开箭必带标签；数值勾选只管 drawReadout 数据框（其 S.values 闸照旧）
-    /* 箭头标签跟车走（ForceOverlay 注册点=车质心）：重力/支持力/摩擦力＋值单位 */
-    FO.register('grav', { point: com, dir: { x: 0, y: 1 }, magN: m * G, color: COL.grav, label: lbl ? '重力 ' + (m * G).toFixed(1) + 'N' : '' });
-    FO.register('norm', { point: com, dir: { x: -Math.sin(th), y: -Math.cos(th) }, magN: N, color: COL.norm, label: lbl ? '支持力 ' + N.toFixed(1) + 'N' : '' });
+    var fwd = { x: Math.cos(th), y: Math.sin(th) };      // 沿轨前向（+s 前进/下坡）
+    var back = { x: -Math.cos(th), y: -Math.sin(th) };
+    var fkin = muEffAt(car.sp) / K_STATIC * N;           // 滑动摩擦 μ_k·N（D22轮17#8）
+    /* 箭头标签跟车走（ForceOverlay 注册点=车质心）：重力/支持力/摩擦力＋值单位（标签由 drawForceLabels 单源画） */
+    regForce(FO, 'grav', com, { x: 0, y: 1 }, m * G, COL.grav, '重力 ' + (m * G).toFixed(1) + 'N');
+    regForce(FO, 'norm', com, { x: -Math.sin(th), y: -Math.cos(th) }, N, COL.norm, '支持力 ' + N.toFixed(1) + 'N');
     var fmag = 0, fdir = null;
-    if (Math.abs(car.v) > V_EPS) { fmag = muEffAt(car.sp) / K_STATIC * N; fdir = { x: -Math.cos(th) * (car.v > 0 ? 1 : -1), y: -Math.sin(th) * (car.v > 0 ? 1 : -1) }; }   // D22轮17#8滑动摩擦μ_k·N
-    else if (Math.abs(Math.sin(th)) > 1e-4 || S.pull.active) { fmag = Math.min(Math.abs(m * G * Math.sin(th)) + (S.pull.active ? S.pull.F : 0), muEffAt(car.sp) * N); fdir = { x: -Math.cos(th) * (Math.sin(th) > 0 ? 1 : -1), y: -Math.sin(th) * (Math.sin(th) > 0 ? 1 : -1) }; }
-    if (fdir && fmag > 0.05) FO.register('fric', { point: com, dir: fdir, magN: fmag, color: COL.fric, label: lbl ? '摩擦力 ' + fmag.toFixed(1) + 'N' : '' });
+    if (Math.abs(car.v) > V_EPS) { fmag = fkin; fdir = { x: back.x * (car.v > 0 ? 1 : -1), y: back.y * (car.v > 0 ? 1 : -1) }; }   // D22轮17#8滑动摩擦μ_k·N
+    else if (Math.abs(Math.sin(th)) > 1e-4 || S.pull.active) { fmag = Math.min(Math.abs(m * G * Math.sin(th)) + (S.pull.active ? S.pull.F : 0), muEffAt(car.sp) * N); fdir = { x: back.x * (Math.sin(th) > 0 ? 1 : -1), y: back.y * (Math.sin(th) > 0 ? 1 : -1) }; }
+    if (fdir && fmag > 0.05) regForce(FO, 'fric', com, fdir, fmag, COL.fric, '摩擦力 ' + fmag.toFixed(1) + 'N');
     else FO.unregister('fric');
     if (S.pull.active && S.pull.F > 0.05) {
-      FO.register('pullF', { point: com, dir: { x: Math.cos(th) * S.pull.dir, y: Math.sin(th) * S.pull.dir }, magN: S.pull.F, color: COL.pull, label: lbl ? '拉力 ' + S.pull.F.toFixed(1) + 'N' : '' });   // 轮6#9：箭头随拉向dir±1
+      regForce(FO, 'pullF', com, { x: fwd.x * S.pull.dir, y: fwd.y * S.pull.dir }, S.pull.F, COL.pull, '拉力 ' + S.pull.F.toFixed(1) + 'N');   // 轮6#9：箭头随拉向dir±1
     } else FO.unregister('pullF');
+    /* D52c轮47项⑥：踏板驱动力箭（水平模式 hPx=0 专属·油门前向驱动／刹车后向制动·旧「只画摩擦」bug 修复）——
+       油门 ramp＝m·a+摩擦（净力=驱动−摩擦=m·a）／巡航 a=0＝摩擦平衡值（case45：巡航驱动≈摩擦±5%）；刹车＝恒力 F_BRAKE_DEF 后向（与摩擦同向·标签法向弹开防叠） */
+    var pedalFlat = S.hPx === 0 && S.run && !S.held;
+    var throttling = pedalFlat && S.pedal.throttle && !S.pedal.brake;
+    var braking = pedalFlat && S.pedal.brake;
+    if (throttling) {
+      var driveMag = fkin + m * Math.max(0, car.a);
+      if (driveMag > 0.05) regForce(FO, 'drive', com, fwd, driveMag, COL.pull, '驱动力 ' + driveMag.toFixed(1) + 'N'); else FO.unregister('drive');
+      FO.unregister('brakeF');
+    } else if (braking) {
+      regForce(FO, 'brakeF', com, back, F_BRAKE_DEF, COL.fric, '刹车力 ' + F_BRAKE_DEF.toFixed(1) + 'N');
+      FO.unregister('drive');
+    } else { FO.unregister('drive'); FO.unregister('brakeF'); }
     /* 轮6#8：合净力箭头/复选已砍净（面板＝数值/车轮抱死/倒置） */
+  }
+  /* D52c轮47项⑥：力标签单源布局——沿箭向箭尖外延长线落点（gap=12·小箭同样沿向偏移）·bbox 相交＝后画者沿法向弹开（步长=h+2·摩擦+驱动两小箭零交叠）；
+     白底盒+彩字（照 ForceOverlay label 形态）；S._forceLabels＝本帧标签bbox读口（probe case45 零交叠断言） */
+  function drawForceLabels() {
+    if (!S.diagram || !overlayLabels.length) { S._forceLabels = null; return; }
+    ctx.save();
+    ctx.font = '600 12px "PingFang SC","Microsoft YaHei",sans-serif';
+    var placed = [], out = [];
+    for (var i = 0; i < overlayLabels.length; i++) {
+      var it = overlayLabels[i];
+      var tipx = it.x0 + it.ux * it.len, tipy = it.y0 + it.uy * it.len;
+      var gap = 12, cx = tipx + it.ux * gap, cy = tipy + it.uy * gap;
+      var bw = ctx.measureText(it.text).width + 8, bh = 15;
+      var nx = -it.uy, ny = it.ux, guard = 0, collided = true;
+      while (collided && guard < 12) {
+        collided = false;
+        for (var k = 0; k < placed.length; k++) { var b0 = placed[k]; if (Math.abs(cx - b0.cx) < (bw + b0.w) / 2 && Math.abs(cy - b0.cy) < (bh + b0.h) / 2) { collided = true; break; } }
+        if (collided) { cx += nx * (bh + 2); cy += ny * (bh + 2); guard++; }
+      }
+      placed.push({ cx: cx, cy: cy, w: bw, h: bh });
+      out.push({ text: it.text, cx: cx, cy: cy, w: bw, h: bh, color: it.color });
+    }
+    for (var j = 0; j < out.length; j++) {
+      var b = out[j];
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.fillRect(b.cx - b.w / 2, b.cy - b.h / 2, b.w, b.h);
+      ctx.fillStyle = b.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(b.text, b.cx, b.cy);
+    }
+    S._forceLabels = out;
+    ctx.restore();
   }
 
   /* ===== 绘制（D6③ z序：天空<路面<器材<标签） ===== */
@@ -1728,17 +1810,19 @@
   }
   function pedalPress(w) {
     if (!pedalsOn()) return false;
+    /* D52c轮47项③：踏板闩锁语义——点击一次闩锁（松手不解除·持续生效）；油门闩锁＝巡航锁v0（直到刹车点击）·刹车闩锁＝恒力减速（v=0自动解除）；互斥（点刹车＝松油门闩＋合刹车闩·点油门＝松刹车闩）；停后再点油门＝重新起步巡航 */
     if (w === 'throttle') {
       if (!S.run || S.held) pedalStartFlat();
       S.pedal.throttle = true; S.pedal.brake = false;
     } else {
       S.pedal.brake = true; S.pedal.throttle = false;
+      if (S.markOn) { brakeStopN++; marks.push({ n: marks.length + 1, sp: S.car.sp, x: carFrontX(), label: '刹车' + brakeStopN }); }   // 项③：刹车闩锁合闸瞬间记「刹车N」标记（车前端·与停止N配对）
     }
     dirty = true;
     return true;
   }
   function pedalRelease(w) {
-    if (w === 'throttle') S.pedal.throttle = false; else S.pedal.brake = false;
+    /* D52c轮47项③：闩锁语义＝松手不解除（持续生效）——保留为探针兼容空操作（throttleUp/brakeUp 不再清闩·刹车闩由 v=0 自动解除·油门闩由刹车点击/重置解除） */
     dirty = true;
   }
   /* D52b项②（蔡总12-03 22:31逐字：参照图片样子重新绘制·左刹车右油门·禁原图抠图/禁图片资源）：纯canvas矢量重绘——
@@ -1829,7 +1913,7 @@
         ctx.beginPath(); ctx.moveTo(fx, wc.y - 2); ctx.lineTo(fx, wc.y - 56); ctx.stroke();
         var ly = wc.y - 68;
         if (lastX !== null && Math.abs(fx - lastX) < 34 && Math.abs(ly - lastLy) < 14) ly -= 16;
-        txt('第' + m.n + '次', fx, ly, 12, '#e11d48', 'center', '700');
+        txt(m.label || ('第' + m.n + '次'), fx, ly, 12, '#e11d48', 'center', '700');   // D52c轮47项③：标签单源 m.label（坡>0「第N次」／水平「刹车N」「停止N」）·旧硬编码「第N次」为回退
         lastX = fx; lastLy = ly; drawn++;
       }
       ctx.restore();
@@ -1860,6 +1944,7 @@
     drawSoftReset();                                             // D49轮44项③→D52轮46项②：「重新开始」纯艺术字（器材托盘底缘下带水平居中·运行结束停稳/零μ匀速满5s才显·与开始钮held互斥·与轻推药丸坡停/水平停互斥）
     drawChart(); drawReadout();                                // 标签/面板（轮4#1：canvas解说条已废·解说＝语音clip＋字幕浮标）
     if (window.ForceOverlay) ForceOverlay.draw(ctx, { w: W, h: H });
+    drawForceLabels();                                         // D52c轮47项⑥：箭体画完→core 单源标签沿箭向布局（ForceOverlay label:'' 已禁其内部字）
     ctx.restore();
   }
   /* 本章单场景但留接口：SCENE_SWITCH.to(name,cb)＝飞出600ms→cb→（宿主切换后）飞入 */
@@ -2104,7 +2189,7 @@
     S.wDrag = { x: p.x, y: p.y };
   }
   function onUp(ev) {
-    if (S.pedal.throttle || S.pedal.brake) { S.pedal.throttle = false; S.pedal.brake = false; }   // D52轮46项⑥⑦：松手即推力/制动力消失纯摩擦滑行（幂等·非踏板手势无害）
+    /* D52c轮47项③：踏板闩锁语义——松手不再清闩（油门闩锁持续巡航直到刹车点击·刹车闩锁持续到v=0自动解除）；旧「松手即推力/制动力消失」已废 */
     var p = ev ? canvasXY(ev) : null;
     var toDock = p && inRect(p, L.dockBar, 14);                // 拖回顶部横条＝删除该实例（静默·轮4#1横幅已废）
     if (S.ps.mode === 'probe' && S.ps.idx >= 0 && toDock) S.probes.splice(S.ps.idx, 1);
@@ -2202,6 +2287,7 @@
        此处禁 pulse＝1s归零会造电平假下降沿→引擎误判重复上升沿循环重播 */
     on('chk-mark', 'change', function (e) {
       S.markOn = e.target.checked; RS.markOn = S.markOn;
+      if (!S.markOn) { marks.length = 0; brakeStopN = 0; }   // D52c轮47项②：取消勾选＝清空标记数组＋计数归零（再勾从第1次重记·旧「隐藏保留」已废）
       sfx('Click'); dirty = true;
     });
     function bindRange(id, ro, fn, fmt) {
@@ -2219,7 +2305,7 @@
     function slopeSettleArm() { clearTimeout(slopeSettleT); slopeSettleT = setTimeout(function () { pulse(slopeSettingNow() === 0 ? 'slopeZero' : 'slopeNonZero'); checkFlatWeights(); }, 1000); }
     /* D49轮44项④：坡μ滑杆绑定已删（坡段μ固定 MU_SLOPE_FIX 不可调）＝muSettleArm 现挂点只剩水平μ滑杆（s1-muSettle 语义不变＝水平滑杆调完停1s防抖）；
        D20轮15#2 持住态调μ→s1-grip 照旧（grip clip 已随 D48 改稿删除＝脉冲保留无引用·零副作用） */
-    bindRange('rng-mu-flat', 'ro-mu-flat', function (v) { S.mu.flat = v; MU_SEGS[1].mu = v; muDirty = true; RS.muFlat = v; if (Math.abs(S.car.v) <= V_EPS) pulse('grip'); muSettleArm(); }, function (v) { return v.toFixed(2); });
+    bindRange('rng-mu-flat', 'ro-mu-flat', function (v) { setMuFlat(v); muDirty = true; if (Math.abs(S.car.v) <= V_EPS) pulse('grip'); muSettleArm(); }, function (v) { return v.toFixed(2); });   // D52c轮47项④：走 setMuFlat 单源（坡>0记忆muFlatAdj·坡=0滑杆disabled不触发）＝禁第二套直写 S.mu.flat/MU_SEGS/RS.muFlat
     /* D7③：μ板滑杆已砍（内部常量·轮4#3=0.5）；D7⑨坡高滑杆联动坡=0⇄给推力槽（held车随rebuildGeom实时重摆坡顶·轮4#4） */
     bindRange('rng-h', 'ro-h', function (v) {
       if (S.shape === 'straightAng') S.slopeDeg = clamp(Math.round(v), 0, DEG_MAX);   // D47轮42项①：直坡滑杆语义＝坡度角（整数度0..45·hPx=H(θ)由rebuildGeom派生单源）
@@ -2277,7 +2363,7 @@
       geom: function () { return GEOM; }, split: function () { return S_SPLIT; }, world: world,
       pxm: function () { return PXM; },                        // D6⑩：Δx硬断言换算用
       start: startRun, reset: function () { resetRun(true); },
-      setMu: function (sl, fl) { S.mu.slope = MU_SLOPE_FIX; MU_SEGS[0].mu = MU_SLOPE_FIX; setMuFlat(fl); },   // D49轮44项④：签名不变·第一参忽略（坡段μ恒 MU_SLOPE_FIX 单源）·第二参写水平μ（含 DOM 滑杆/读数同步＝旧 setMuPair 职责收编）
+      setMu: function (sl, fl) { S.mu.slope = MU_SLOPE_FIX; MU_SEGS[0].mu = MU_SLOPE_FIX; setMuFlat(fl, true); },   // D49轮44项④：签名不变·第一参忽略（坡段μ恒 MU_SLOPE_FIX 单源）·第二参写水平μ；D52c轮47项④：force=true 绕坡=0锁（探针直写物理μ·case30/31/33 零改）·UI锁仍走 syncHSlot/bindRange/resetAll
       setH: function (v, shape) { if (shape) S.shape = shape; if (S.shape === 'straightAng') S.slopeDeg = clamp(Math.round(v), 0, DEG_MAX); else S.hPx = v; rebuildGeom(); },   // D47轮42项①：straightAng下入参＝坡度角deg（hPx=H(θ)派生走rebuildGeom单源）；其余形状＝px照旧
       /* μ板＝内部常量0.5（轮4#3·脱离判据 |a_t|>μ板·g） */
       setWeights: function (n) { S.wNReq = clamp(n, 0, W_MAX); S.wN = S.upright ? 0 : S.wNReq; S.weights = null; },   // 轮4#8：start内resetRun按wNReq重坐板→钩子必须同写枚数设置源
@@ -2363,7 +2449,11 @@
       cruiseV: function () { return S.v0Set; },
       setV0: function (v) { S.v0Set = clamp(v, V0_MIN, V0_MAX); applyJUi(); if (!S.run) rebuildChart(); },
       fBrakeDef: function () { return F_BRAKE_DEF; },
-      resetAll: resetAll
+      resetAll: resetAll,
+      /* D52c轮47项③④⑥⑦测试钩（append-only）：踏板闩锁态快照／坡=0水平μ锁定值单源／力标签bbox读口（probe case43~45） */
+      pedalLatch: function () { return { throttleLatch: !!S.pedal.throttle, brakeLatch: !!S.pedal.brake }; },
+      muH0Lock: function () { return MU_H0_LOCK; },
+      forceLabels: function () { return S._forceLabels ? S._forceLabels.slice() : null; }
     };
     window.__exp2 = {                                          // D44轮39项②：力值滚值显示层探针钩子
       dispForces: dispReadout,                                 // 滚值快照（pull/f/fmax/vRow/pullText/valueText/fmaxText/barFrac/maxBarFrac/标签）＝drawReadout同单源
