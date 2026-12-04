@@ -19,6 +19,8 @@
    D53轮48（蔡总12-04 09:09#1#3拍板）：项① s1-welcome 音频主会话重剪（句间停顿1s·intro 文案逐字零改）戳→v=20261204D53；项③ s1-zeroFlat 文案改稿「摩擦力系数为零，路面上的摩擦力消失。」＋音频重合成戳→v=20261204D53（触发时机/chain3+3s机制零改）；其余27条 id/文案/戳逐字零改。
    D54轮49（蔡总12-04 13:52#4#5拍板）：项⑤a s1-zeroFlat 回退D51逐字（纠正D53项③误实现·trigger时机/chain3「zeroFlat播完+3s」机制零改）＋音频主会话重合成戳→v=20261204D54；
    项④ 新clip s1-markOff＝标记复选取消勾选边沿（pulse·repeat:true每次取消都播「标记清除了。」）；项⑤b 新clip s1-muZero＝水平μ滑杆调至0（muSettle同源1s防抖∧μ==0·repeat:true每次调零都播）——与 zeroFlat（下滑进匀速＝牛顿第一定律）两条独立互不替代；两条音频主会话已合成戳v=20261204D54；其余28条 id/文案/戳逐字零改。
+   D55轮50（蔡总12-04 16:13#2#4拍板）：项② s1-chain3 文案改稿「接下来我们把坡度调为零，再推小车试试吧。」＋音频主会话重合成4.536s戳→v=20261204D55（trigger时机/chain3「zeroFlat播完+3s」机制零改）；
+   项④ 新clip s1-chain4~7＝水平刹车教学链（repeat:false+queue:true·core brakeChain闩电平触发同chain1-3机制：chain4=chain3播完后坡调0武装·chain5=首次完整油门起步→刹车闩→v=0自解刹停（记d1/w1）·chain6=再刹停∧砝码增多∧d2>d1（d2≤d1禁播回落通用词可重试）·chain7=chain6播完+2s（同chain3+3s机制·2s单源））；四条音频主会话已合成（chain4 6.936s/chain5 4.152s/chain6 11.184s/chain7 7.368s）戳v=20261204D55；其余28条 id/文案/戳逐字零改。
    状态源=window.MRR（core 每 tick 原地 mutate）；引擎轮询 R.mode='motion'。 */
 window.C8S1_GUIDE={
   motion:{
@@ -32,7 +34,11 @@ window.C8S1_GUIDE={
       {id:'s1-chain1',repeat:false,queue:true,trigger:'R.s1.chain1===true',say:'小车从坡顶滑落，到水平路面继续往前滑行一段距离停下。接下来我们减小一点摩擦系数再试试吧。',audio:'s1-chain1'},
       {id:'s1-chain2',repeat:false,queue:true,trigger:'R.s1.chain2===true',say:'你们看这次是不是比第1次滑得更远一点，接下来我们把摩擦系数改为零，再试试吧。',audio:'s1-chain2'},
       {id:'s1-zeroFlat',repeat:false,queue:true,trigger:'R.s1.zeroUniform===true && R.s1.hPx>0',say:'这次，水平路面没有摩擦力了，小车会保持着初速度一直匀速跑下去，直到遇到新作用在它身上的力，迫使它改变现在的运动状态。这就是牛顿第一定律。也叫惯性定律。',audio:'s1-zeroFlat'},
-      {id:'s1-chain3',repeat:false,queue:true,trigger:'R.s1.chain3===true',say:'接下来我们把坡度调为零，再装上砝码，推小车试试吧。',audio:'s1-chain3'},
+      {id:'s1-chain3',repeat:false,queue:true,trigger:'R.s1.chain3===true',say:'接下来我们把坡度调为零，再推小车试试吧。',audio:'s1-chain3'},
+      {id:'s1-chain4',repeat:false,queue:true,trigger:'R.s1.chain4===true',say:'我们来踩下油门，然后再踩下刹车，观察小车从开始刹车到停止的距离。',audio:'s1-chain4'},
+      {id:'s1-chain5',repeat:false,queue:true,trigger:'R.s1.chain5===true',say:'接下来我们给小车装上砝码，再试一次吧。',audio:'s1-chain5'},
+      {id:'s1-chain6',repeat:false,queue:true,trigger:'R.s1.chain6===true',say:'你们看，这次刹车的距离明显比第1次要长。这是因为小车装上砝码，质量变大了，惯性也变大了，就更难刹停了。',audio:'s1-chain6'},
+      {id:'s1-chain7',repeat:false,queue:true,trigger:'R.s1.chain7===true',say:'接下来我们在车前进的路上放置挡块，让车直接撞上挡板，看看会发生什么。',audio:'s1-chain7'},
       {id:'s1-slopeHold',repeat:true,trigger:'R.s1.slopeHold===true',say:'摩擦系数太大了，最大静摩擦顶住了重力，车下不去。轻推一下，克服最大静摩擦，车就动了。',audio:'s1-slopeHold'},
       {id:'s1-dragWeight',repeat:true,trigger:'R.s1.dragWeight===true',say:'给小车上面装上砝码再推车，看看会发生什么。',audio:'s1-dragWeight'},
       {id:'s1-dragScale',repeat:true,trigger:'R.s1.dragScale===true',say:'我们用测力计水平匀速拉动小车，看看测力计指针有什么变化',audio:'s1-dragScale'},
@@ -74,6 +80,7 @@ window.C8S1_GUIDE={
     's1-breakStatic':'guide/audio/s1-breakStatic.mp3?v=20261202D48',
     's1-markOn':'guide/audio/s1-markOn.mp3?v=20261203D51',
     's1-markOff':'guide/audio/s1-markOff.mp3?v=20261204D54','s1-muZero':'guide/audio/s1-muZero.mp3?v=20261204D54',
-    's1-chain1':'guide/audio/s1-chain1.mp3?v=20261203D51','s1-chain2':'guide/audio/s1-chain2.mp3?v=20261203D51','s1-chain3':'guide/audio/s1-chain3.mp3?v=20261203D51'
+    's1-chain1':'guide/audio/s1-chain1.mp3?v=20261203D51','s1-chain2':'guide/audio/s1-chain2.mp3?v=20261203D51','s1-chain3':'guide/audio/s1-chain3.mp3?v=20261204D55',
+    's1-chain4':'guide/audio/s1-chain4.mp3?v=20261204D55','s1-chain5':'guide/audio/s1-chain5.mp3?v=20261204D55','s1-chain6':'guide/audio/s1-chain6.mp3?v=20261204D55','s1-chain7':'guide/audio/s1-chain7.mp3?v=20261204D55'
   }
 };

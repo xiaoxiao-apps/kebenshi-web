@@ -176,6 +176,7 @@
     if (!s || !s.point) return;
     var u = unit(s.dir), len = (s.magN || 0) * CM;
     if (typeof s.maxLen === 'number' && s.maxLen > 0) len = Math.min(len, s.maxLen);   // x轮：箭长上限（重力等大值力可见）
+    if (typeof s.minPx === 'number' && s.minPx > 0 && len < s.minPx) len = s.minPx;   // D55轮50项⑤ append-only：最小可见箭长（可选参·magN语义不变·缺省章节零影响）
     var color = s.color || defColor || '#dc2626';
     var ox = (s.offset && s.offset.x) || 0, oy = (s.offset && s.offset.y) || 0;   // D30轮25：偏置位参数（整体平移·标签随动）
     var px = s.point.x + ox, py = s.point.y + oy;
