@@ -1,6 +1,12 @@
 /* ============================================================
  * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9＋D10＋D11＋D12＋D13＋D14＋D15＋D16＋D17＋D18＋D20＋D21·2026-11-26）
  * 基线＝a7680ce。设计书 v19（11-26 10:24冻结）＋变更单轮16六项权威；样板间＝c7_s1 exp-road/exp-bench。
+ * D54 轮49（蔡总12-04 13:52五条反馈·基线0c06748）：
+ *   项①刹车踏板＋标签整体上移单源（pedalRects：brakeY=min(底缘对齐位, zoneTop−PEDAL_ZONE_GAP−标签带)·zoneTop=H−10−zoneH chk-panel钳位同口径·左油门y零改·命中rect随动·PEDAL_LABEL_DY单源化）。
+ *   项②F_BRAKE_DEF 3→0.5（唯一物理常量改·蔡总拍板刹车距离约6倍长·公式注释同步 s=m·v0²/(2(F刹+μ_k·mg))）。
+ *   项③水平「刹车N/停止N」成对虚线间距离标注（markDistPairs配对单源·distM=(停止sp−刹车sp)/PXM·drawMarkDist两线水平居中·TAN.y+MARK_DIST_DY=44绿层下避μ指示行·米两位小数·随marks生命周期·坡「第N次」不加·S._markDistLabels读口）。
+ *   项④标记复选取消勾选边沿→pulse('markOff')（s1-markOff「标记清除了。」·markOn电平语义/清空语义零改）。
+ *   项⑤b muZero与muSettle同源同1s防抖（settled时S.mu.flat==0加发pulse('muZero')·与zeroFlat下滑匀速牛顿定律clip独立互不替代·zeroFlat回退D51逐字在guide-data）。
  * D52b 轮46续（蔡总12-03 22:31两条＋D52结算四红·基线30d3c02）：
  *   项①guide-data s1-guide措辞改稿＋戳v=20261203D52b（数据文件·core零涉）。
  *   项②踏板参照图纯canvas矢量重绘：左刹车＝宽矮圆角面(66×30)＋3条水平深色圆头横肋(贯宽80%)／右油门＝竖长圆角面(26×68)＋黑点阵(2列×5行)·
@@ -162,7 +168,7 @@
   var DETACH_FREEZE = 0.15;    // s 脱离帧保留原位再积分（手感：车走了码愣一下；撞块crash=0立即抛物·D6⑩）
   var J_DEF = 2;               // N·s 给推力（原同冲量·D7⑨：仅坡=0出现·坡≠0隐藏；对比序列锁同值）
   var V0_DEF = 1.0, V0_MIN = 0.2, V0_MAX = 3;   // D13轮8#6：初始速度模默认/范围（m/s·0.3s坡道拉至v0·甩阈v0>μ板·g·0.3≈1.47涌现）
-  var F_BRAKE_DEF = 3;         // N D52轮46项⑦：刹车踏板恒定制动力单源（与运动方向相反·与地面摩擦叠加合成减速度 a=(F刹+μ_k·mg)/m；μ=0 刹停距离 s=m·v0²/(2(F刹+μmg))＝m·v0²/(2F刹) ∝ m 严格正比质量）
+  var F_BRAKE_DEF = 0.5;       // N D52轮46项⑦→D54轮49项②（蔡总12-04 13:52#2拍板 3→0.5＝刹车距离约变长6倍）：刹车踏板恒定制动力单源（与运动方向相反·与地面摩擦叠加合成减速度 a=(F刹+μ_k·mg)/m·μ_k=μ/K_STATIC；刹停距离 s=m·v0²/(2(F刹+μ_k·mg))·坡0锁μ0.03 m=1 v0=1 → ≈0.65m·仍随m单调增）
   var PUSH_T = 0.3;            // s 推力有限时长（轮5#6：0.3s内F=J/0.3·a=F/m−摩擦·|a|>μ板·g砝码才滑出；静持轻推同改有限时长ramp禁瞬时Δv尖峰）
   var TAP_V0 = 0.3;            // m/s 坡≠0静持时start自动轻推末速（D7⑨·clip s1-tap·轮5#6改PUSH_T内线性ramp至此值）
   var FRONT_AXLE_SC = 48;      // sc 前轮心轴向偏移（cart_bed前轴距 wb=W×0.32=150×0.32·契约同源）
@@ -269,8 +275,10 @@
     slopeHold: false, breakStatic: false, dragWeight: false, dragScale: false, dragBlock: false, dragProbe: false,
     flatWeights: false, muSettle: false, slopeZero: false, slopeNonZero: false, slowOn: false,
     /* D51轮45新电平/闩：markOn＝标记选框电平（repeat:true引擎上升沿＝每次勾选都播·非pulse防1s归零假沿）；chain1/2/3＝教学链闩（repeat:false+queue:true·
-       引擎排队重判要求电平持续到派发→vB __gvbClipHook 消费后清·硬重置随 GUIDE_RESET 重武装） */
-    markOn: false, chain1: false, chain2: false, chain3: false,
+       引擎排队重判要求电平持续到派发→vB __gvbClipHook 消费后清·硬重置随 GUIDE_RESET 重武装）；
+       D54轮49项④：markOff＝取消勾选边沿脉冲（事件型一次·pulse与dragWeight同模式·markOn电平语义零改）；
+       D54轮49项⑤b：muZero＝水平μ调至0防抖脉冲（muSettle同源1s·两clip独立互不替代） */
+    markOn: false, markOff: false, muZero: false, chain1: false, chain2: false, chain3: false,
     /* P11侧立开关／P12抱死（D2 已接电） */
     sideFlip: false, rollSwitch: false,
     locked: false, upright: false,
@@ -1839,15 +1847,19 @@
      命中测试随新几何（pedalRects 导出沿用 D52 钩子·S._pedalDraw＝绘制状态读口：sink位移/标签·probe case39/42 断言源） */
   var PEDAL_LABELS = { brake: '刹车', throttle: '油门' };   // 踏板下方小字标签单源（教学辨识·置null即删）
   var PEDAL_SINK = 3;                                        // px 按压下沉量（规格2~4px）
+  var PEDAL_LABEL_DY = 11, PEDAL_LABEL_HALFH = 5, PEDAL_ZONE_GAP = 4;   // px D54轮49项①单源：标签中心＝踏板底缘+DY（字号10·middle基线半字高5）·刹车标签底缘与控制栏顶缘最小间隙GAP
   function pedalRects() {
     if (!pedalsOn()) return null;
     var bw = 66, bh = 30;                                    // 刹车：宽矮 66:30＝2.2:1
     var tw = 26, th = 68;                                    // 油门：高窄 26:68≈1:2.6
     var half = (L.trackLen || 1200) / 2;
-    var y = clamp(TAN.y + 30, 60, Math.max(60, H - L.zoneH - th - 22));   // 摩擦色阶层（TAN.y+4起8px厚）下方·含标签带不出控制栏以上可视下缘
+    var y = clamp(TAN.y + 30, 60, Math.max(60, H - L.zoneH - th - 22));   // 摩擦色阶层（TAN.y+4起8px厚）下方·左油门零改（D54项①：旧底缘对齐上界=刹车标签叠控制栏根因）
     var lx = clamp(TAN.x - half + 24, 8, Math.max(8, W - tw - 8));        // D53轮48项⑤换位：左＝油门（clamp边界随tw）
     var rx = clamp(TAN.x + half - 24 - bw, 8, Math.max(8, W - bw - 8));   // 右＝刹车（clamp边界随bw）
-    return { throttle: { x: lx, y: y, w: tw, h: th }, brake: { x: rx, y: y + th - bh, w: bw, h: bh } };   // D53轮48项⑤：左油门右刹车·底缘对齐
+    /* D54轮49项①（蔡总12-04 13:52#1）：刹车踏板＋标签整体上移单源——标签底缘（brakeY+bh+PEDAL_SINK+DY+半字高）与控制栏顶缘（H−10−zoneH·chk-panel钳位同源口径）留 PEDAL_ZONE_GAP 间隙；左油门 y 零改·命中rect随新位置（pedalRects 即命中源） */
+    var zoneTop = H - 10 - L.zoneH;
+    var brakeY = Math.min(y + th - bh, zoneTop - PEDAL_ZONE_GAP - (bh + PEDAL_SINK + PEDAL_LABEL_DY + PEDAL_LABEL_HALFH));
+    return { throttle: { x: lx, y: y, w: tw, h: th }, brake: { x: rx, y: brakeY, w: bw, h: bh } };   // D53轮48项⑤：左油门右刹车·D54项①：刹车独立上移（不再底缘对齐）
   }
   function drawPedals() {
     var pr = pedalRects();
@@ -1862,7 +1874,7 @@
     };
   }
   function drawPedalLabel(r, sink, label) {
-    if (label) txt(label, r.x + r.w / 2, r.y + sink + r.h + 11, 10, '#475569', 'center', '600');
+    if (label) txt(label, r.x + r.w / 2, r.y + sink + r.h + PEDAL_LABEL_DY, 10, '#475569', 'center', '600');   // D54轮49项①：DY单源（pedalRects 刹车上移净空同读）
   }
   function drawBrakePedal(r, sink) {
     var y = r.y + sink, down = sink > 0;
@@ -1907,9 +1919,38 @@
     drawPedalLabel(r, sink, PEDAL_LABELS && PEDAL_LABELS.throttle);
   }
   /* D51轮45项①：标记渲染——合格停稳记录的车前端位画竖虚线＋「第N次」（按存储sp经world重换算＝之后改坡度标记仍贴轨不漂）；
-     相邻标记<34px近距时标签上移16px防重叠；S.marksDrawn＝本帧实绘数（probe case37渲染断言·未勾选/空=0）；层序＝路面上器材下（draw内单点） */
+     相邻标记<34px近距时标签上移16px防重叠；S.marksDrawn＝本帧实绘数（probe case37渲染断言·未勾选/空=0）；层序＝路面上器材下（draw内单点）；
+     D54轮49项③：水平「刹车N/停止N」成对虚线间距离标注（drawMarkDist 单源·随标记生命周期＝marks派生零独立状态·坡模式「第N次」不加） */
+  var MARK_DIST_DY = 44;   // px D54轮49项③单源：距离标注基线＝TAN.y下方（摩擦绿色层底缘+12以下·避「水平段摩擦系数」指示行+26）
+  function markDistPairs() {
+    /* 配对单源：labels「刹车N」×「停止N」按N撮合（brakeStopN 计数同源）→[{n,xBrake,xStop,spBrake,spStop,distM}]·distM＝(停止sp−刹车sp)/PXM 物理米（px→米单源换算） */
+    var brakes = {}, pairs = [];
+    for (var i = 0; i < marks.length; i++) {
+      var m = marks[i], mb = /^刹车(\d+)$/.exec(m.label || ''), ms = /^停止(\d+)$/.exec(m.label || '');
+      if (mb) brakes[mb[1]] = m;
+      else if (ms && brakes[ms[1]]) {
+        var bm = brakes[ms[1]];
+        pairs.push({ n: +ms[1], spBrake: bm.sp, spStop: m.sp, distM: (m.sp - bm.sp) / PXM });
+      }
+    }
+    return pairs;
+  }
+  function drawMarkDist() {
+    var out = [];
+    var pairs = markDistPairs();
+    for (var i = 0; i < pairs.length; i++) {
+      var p = pairs[i];
+      var xb = carFrontX(world(p.spBrake)), xs = carFrontX(world(p.spStop));
+      var cx = (xb + xs) / 2, y = TAN.y + MARK_DIST_DY;
+      var text = p.distM.toFixed(2) + '米';
+      txt(text, cx, y, 12, '#e11d48', 'center', '700');
+      out.push({ n: p.n, text: text, distM: p.distM, cx: cx, y: y, xBrake: xb, xStop: xs });
+    }
+    return out;
+  }
   function drawMarks() {
     var drawn = 0;
+    var distLabels = [];
     if (S.markOn && marks.length) {
       var lastX = null, lastLy = 0;
       ctx.save();
@@ -1923,8 +1964,10 @@
         lastX = fx; lastLy = ly; drawn++;
       }
       ctx.restore();
+      distLabels = drawMarkDist();   // D54轮49项③：虚线画完→成对距离标注（绿层下方·两线水平居中）
     }
     S.marksDrawn = drawn;
+    S._markDistLabels = distLabels;   // probe case48 读口（未勾选/空/坡模式＝[]）
   }
   function draw(now) {
     ctx.clearRect(0, 0, W, H);
@@ -2289,11 +2332,12 @@
       }
       sfx('Click'); dirty = true;
     });
-    /* D51轮45项①：标记选框——电平写 S.markOn/RS.markOn（引擎 repeat:true 上升沿＝每次勾选都播 s1-markOn·取消勾选只隐藏渲染数据保留＝不播）；
-       此处禁 pulse＝1s归零会造电平假下降沿→引擎误判重复上升沿循环重播 */
+    /* D51轮45项①：标记选框——电平写 S.markOn/RS.markOn（引擎 repeat:true 上升沿＝每次勾选都播 s1-markOn）；
+       此处 markOn 禁 pulse＝1s归零会造电平假下降沿→引擎误判重复上升沿循环重播；
+       D54轮49项④：取消勾选边沿→pulse('markOff')（事件型一次性·与 dragWeight 同 pulse 模式·s1-markOff「标记清除了。」）；清空语义 D52c 零改 */
     on('chk-mark', 'change', function (e) {
       S.markOn = e.target.checked; RS.markOn = S.markOn;
-      if (!S.markOn) { marks.length = 0; brakeStopN = 0; }   // D52c轮47项②：取消勾选＝清空标记数组＋计数归零（再勾从第1次重记·旧「隐藏保留」已废）
+      if (!S.markOn) { marks.length = 0; brakeStopN = 0; pulse('markOff'); }   // D52c轮47项②：取消勾选＝清空标记数组＋计数归零（再勾从第1次重记·旧「隐藏保留」已废）；D54轮49项④：同边沿加发 markOff 脉冲
       sfx('Click'); dirty = true;
     });
     function bindRange(id, ro, fn, fmt) {
@@ -2306,8 +2350,9 @@
         dirty = true;
       });
     }
-    /* D48轮43：滑杆调完停1s防抖（任一input重计时）——μ＝muSettle一播·坡＝按 settled 时=0/≠0分支 slopeZero/slopeNonZero＋flatWeights补查 */
-    function muSettleArm() { clearTimeout(muSettleT); muSettleT = setTimeout(function () { pulse('muSettle'); }, 1000); }
+    /* D48轮43：滑杆调完停1s防抖（任一input重计时）——μ＝muSettle一播·坡＝按 settled 时=0/≠0分支 slopeZero/slopeNonZero＋flatWeights补查；
+       D54轮49项⑤b：muZero 与 muSettle 同源同防抖（同一定时器·1s后仍 S.mu.flat==0 →加发 muZero 脉冲＝调零瞬间播「摩擦力调为零…」·与 zeroFlat（下滑匀速＝牛顿第一定律）两clip独立互不替代） */
+    function muSettleArm() { clearTimeout(muSettleT); muSettleT = setTimeout(function () { pulse('muSettle'); if (S.mu.flat === 0) pulse('muZero'); }, 1000); }
     function slopeSettleArm() { clearTimeout(slopeSettleT); slopeSettleT = setTimeout(function () { pulse(slopeSettingNow() === 0 ? 'slopeZero' : 'slopeNonZero'); checkFlatWeights(); }, 1000); }
     /* D49轮44项④：坡μ滑杆绑定已删（坡段μ固定 MU_SLOPE_FIX 不可调）＝muSettleArm 现挂点只剩水平μ滑杆（s1-muSettle 语义不变＝水平滑杆调完停1s防抖）；
        D20轮15#2 持住态调μ→s1-grip 照旧（grip clip 已随 D48 改稿删除＝脉冲保留无引用·零副作用） */
@@ -2459,7 +2504,11 @@
       /* D52c轮47项③④⑥⑦测试钩（append-only）：踏板闩锁态快照／坡=0水平μ锁定值单源／力标签bbox读口（probe case43~45） */
       pedalLatch: function () { return { throttleLatch: !!S.pedal.throttle, brakeLatch: !!S.pedal.brake }; },
       muH0Lock: function () { return MU_H0_LOCK; },
-      forceLabels: function () { return S._forceLabels ? S._forceLabels.slice() : null; }
+      forceLabels: function () { return S._forceLabels ? S._forceLabels.slice() : null; },
+      /* D54轮49项③测试钩（append-only）：距离标注＝本帧绘制快照[{n,text,distM,cx,y,xBrake,xStop}]（drawMarks 单源派生·未勾选/空/无成对＝[]）·绿层参照 tanY（μ色阶带＝TAN.y+4..+12）·MARK_DIST_DY 基线偏置单源 */
+      markDistLabels: function () { return S._markDistLabels ? S._markDistLabels.slice() : []; },
+      tanY: function () { return TAN.y; },
+      markDistDy: function () { return MARK_DIST_DY; }
     };
     window.__exp2 = {                                          // D44轮39项②：力值滚值显示层探针钩子
       dispForces: dispReadout,                                 // 滚值快照（pull/f/fmax/vRow/pullText/valueText/fmaxText/barFrac/maxBarFrac/标签）＝drawReadout同单源

@@ -17,6 +17,8 @@
    chain3=s1-zeroFlat 音频完+真实3s（core setTimeout·vB __gvbClipEndHook 单源）；zeroFlat触发时机现状保留（zeroUniform∧hPx>0）仅文案改稿＋音频重合成戳D51。
    D52b轮46续（蔡总12-03 22:31拍板）：s1-guide 措辞改稿（「调节两段路面的摩擦系数…」→「调节路面的摩擦系数…」·trigger/其余字段零改）＋音频主会话重合成戳 v=20261203D52b；其余28条 id/文案/戳逐字零改。
    D53轮48（蔡总12-04 09:09#1#3拍板）：项① s1-welcome 音频主会话重剪（句间停顿1s·intro 文案逐字零改）戳→v=20261204D53；项③ s1-zeroFlat 文案改稿「摩擦力系数为零，路面上的摩擦力消失。」＋音频重合成戳→v=20261204D53（触发时机/chain3+3s机制零改）；其余27条 id/文案/戳逐字零改。
+   D54轮49（蔡总12-04 13:52#4#5拍板）：项⑤a s1-zeroFlat 回退D51逐字（纠正D53项③误实现·trigger时机/chain3「zeroFlat播完+3s」机制零改）＋音频主会话重合成戳→v=20261204D54；
+   项④ 新clip s1-markOff＝标记复选取消勾选边沿（pulse·repeat:true每次取消都播「标记清除了。」）；项⑤b 新clip s1-muZero＝水平μ滑杆调至0（muSettle同源1s防抖∧μ==0·repeat:true每次调零都播）——与 zeroFlat（下滑进匀速＝牛顿第一定律）两条独立互不替代；两条音频主会话已合成戳v=20261204D54；其余28条 id/文案/戳逐字零改。
    状态源=window.MRR（core 每 tick 原地 mutate）；引擎轮询 R.mode='motion'。 */
 window.C8S1_GUIDE={
   motion:{
@@ -24,11 +26,12 @@ window.C8S1_GUIDE={
     steps:[
       {id:'s1-guide',repeat:true,trigger:'R.s1.guideArmed===true && R.s1.guideT>=12',say:'调节路面的摩擦系数，点开始释放小车；我们来看看车在不同摩擦系数路面下的运动状态。',audio:'s1-guide'},
       {id:'s1-markOn',repeat:true,trigger:'R.s1.markOn===true',say:'标记打开了。每次小车停住，都会用虚线标出位置，记上第几次。',audio:'s1-markOn'},
+      {id:'s1-markOff',repeat:true,trigger:'R.s1.markOff===true',say:'标记清除了。',audio:'s1-markOff'},
       {id:'s1-stopRough',repeat:true,trigger:'R.s1.stopRough===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车没滑多远就停了。路面粗糙，阻力大，小车受阻力影响停得越快。',audio:'s1-stopRough'},
       {id:'s1-stopSmooth',repeat:true,trigger:'R.s1.stopSmooth===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车滑得远多了。路面光滑，阻力小，小车停得越慢。',audio:'s1-stopSmooth'},
       {id:'s1-chain1',repeat:false,queue:true,trigger:'R.s1.chain1===true',say:'小车从坡顶滑落，到水平路面继续往前滑行一段距离停下。接下来我们减小一点摩擦系数再试试吧。',audio:'s1-chain1'},
       {id:'s1-chain2',repeat:false,queue:true,trigger:'R.s1.chain2===true',say:'你们看这次是不是比第1次滑得更远一点，接下来我们把摩擦系数改为零，再试试吧。',audio:'s1-chain2'},
-      {id:'s1-zeroFlat',repeat:false,queue:true,trigger:'R.s1.zeroUniform===true && R.s1.hPx>0',say:'摩擦力系数为零，路面上的摩擦力消失。',audio:'s1-zeroFlat'},
+      {id:'s1-zeroFlat',repeat:false,queue:true,trigger:'R.s1.zeroUniform===true && R.s1.hPx>0',say:'这次，水平路面没有摩擦力了，小车会保持着初速度一直匀速跑下去，直到遇到新作用在它身上的力，迫使它改变现在的运动状态。这就是牛顿第一定律。也叫惯性定律。',audio:'s1-zeroFlat'},
       {id:'s1-chain3',repeat:false,queue:true,trigger:'R.s1.chain3===true',say:'接下来我们把坡度调为零，再装上砝码，推小车试试吧。',audio:'s1-chain3'},
       {id:'s1-slopeHold',repeat:true,trigger:'R.s1.slopeHold===true',say:'摩擦系数太大了，最大静摩擦顶住了重力，车下不去。轻推一下，克服最大静摩擦，车就动了。',audio:'s1-slopeHold'},
       {id:'s1-dragWeight',repeat:true,trigger:'R.s1.dragWeight===true',say:'给小车上面装上砝码再推车，看看会发生什么。',audio:'s1-dragWeight'},
@@ -39,6 +42,7 @@ window.C8S1_GUIDE={
       {id:'s1-crashFly',repeat:true,trigger:'R.s1.crashFly===true',say:'车突然停住，砝码却停不住，往前滑出小车。砝码具有惯性，保持原来的运动状态，虽然车停了，但它却停不住，滑出小车。',audio:'s1-crashFly'},
       {id:'s1-flatWeights',repeat:false,trigger:'R.s1.flatWeights===true',say:'我们来试试不同推力下，砝码跟小车的运动状态。',audio:'s1-flatWeights'},
       {id:'s1-muSettle',repeat:true,trigger:'R.s1.muSettle===true',say:'摩擦力系数越大，路面越粗糙。',audio:'s1-muSettle'},
+      {id:'s1-muZero',repeat:true,trigger:'R.s1.muZero===true',say:'摩擦力调为零，路面没有摩擦力。',audio:'s1-muZero'},
       {id:'s1-slopeZero',repeat:true,trigger:'R.s1.slopeZero===true',say:'现在我们调成一条水平路面',audio:'s1-slopeZero'},
       {id:'s1-slopeNonZero',repeat:true,trigger:'R.s1.slopeNonZero===true',say:'高度越高，滑得越快越远',audio:'s1-slopeNonZero'},
       {id:'s1-slowOn',repeat:true,trigger:'R.s1.slowOn===true',say:'放慢速度，更好观察',audio:'s1-slowOn'},
@@ -57,7 +61,7 @@ window.C8S1_GUIDE={
   audios:{
     's1-welcome':'guide/audio/s1-welcome.mp3?v=20261204D53','s1-guide':'guide/audio/s1-guide.mp3?v=20261203D52b',
     's1-stopRough':'guide/audio/s1-stopRough.mp3?v=20261202D48','s1-stopSmooth':'guide/audio/s1-stopSmooth.mp3?v=20261202D48',
-    's1-zeroFlat':'guide/audio/s1-zeroFlat.mp3?v=20261204D53','s1-slopeHold':'guide/audio/s1-slopeHold.mp3?v=20261202D48',
+    's1-zeroFlat':'guide/audio/s1-zeroFlat.mp3?v=20261204D54','s1-slopeHold':'guide/audio/s1-slopeHold.mp3?v=20261202D48',
     's1-dragWeight':'guide/audio/s1-dragWeight.mp3?v=20261202D48','s1-dragScale':'guide/audio/s1-dragScale.mp3?v=20261202D48',
     's1-dragBlock':'guide/audio/s1-dragBlock.mp3?v=20261202D48','s1-dragProbe':'guide/audio/s1-dragProbe.mp3?v=20261202D48',
     's1-detachStay':'guide/audio/s1-detachStay.mp3?v=20261202D48','s1-crashFly':'guide/audio/s1-crashFly.mp3?v=20261202D48',
@@ -69,6 +73,7 @@ window.C8S1_GUIDE={
     's1-v0':'guide/audio/s1-v0.mp3?v=20261202D48','s1-end':'guide/audio/s1-end.mp3?v=20261202D48',
     's1-breakStatic':'guide/audio/s1-breakStatic.mp3?v=20261202D48',
     's1-markOn':'guide/audio/s1-markOn.mp3?v=20261203D51',
+    's1-markOff':'guide/audio/s1-markOff.mp3?v=20261204D54','s1-muZero':'guide/audio/s1-muZero.mp3?v=20261204D54',
     's1-chain1':'guide/audio/s1-chain1.mp3?v=20261203D51','s1-chain2':'guide/audio/s1-chain2.mp3?v=20261203D51','s1-chain3':'guide/audio/s1-chain3.mp3?v=20261203D51'
   }
 };
