@@ -422,6 +422,18 @@ function start(){
   /* D52c轮47项①（append-only·缺省无副作用·他章零碰）：语音在播状态读口——当前在播 clipId＋isPlaying 布尔；
      页面/探针据此验收「语音打断」：新clip派发瞬间 stopAudio 掐旧Audio→clipId 即换新、isPlaying 不出现两条并存（无队列/无叠播） */
   window.__gvbAudioState=function(){return {clipId:curClipId,isPlaying:!!(curAudio&&!curAudio.paused&&!curAudio.ended)};};
+  /* D53轮48项②（append-only·缺省无副作用·他章零碰——钩子 vB 单源暴露，页面 core markUser 单点调用）：
+     任何用户动作（与 core lastUserT/guideKilled 同事件源：开始/轻推/重新开始/重置/滑杆/复选/拖器材/踏板点击）→立即停播当前语音＋收字幕（静默停·不等播完·不排队）；
+     动作若触发新 clip→playClip 既有 stopAudio 前置＝旧停后立即播新（D52c 打断语义保留）；guideKilled/12s周期/武装语义在 core 侧零改；
+     intro 在播被动作打断→holdRelease 立即开闸（防引擎 45s 看门狗冻结；core 侧 guideKilled 已置＝引导永久解除，不武装） */
+  window.__gvbUserStop=function(){
+    if(introHoldOn)holdRelease();
+    if(LYRIC)lyricStop();/* 歌词行调度器/监听清理（模式不切·仅停当前条） */
+    clearHide();stopAudio();
+    cur=null;
+    bar.classList.remove('show');
+    setTimeout(function(){if(!cur)bar.style.display='none';},260);/* 与 EG4a onStop/hide() 同收尾口径 */
+  };
 
   /* ---------- D42轮37项①：歌词式单行字幕（仅 GUIDE_CFG.lyric===true 启用·append-only·缺省 off 分支逐字不变）
      断行（D48轮43项⑤改）：say 文本只按句边界 。！？； 断行·每行完整一句（标点保留·禁逗号贪心拆句·禁硬切/碎片并句）·超宽句由 lyricFit 缩字号适配单行（禁截断）·行数组一次算好缓存于 entry._ly；

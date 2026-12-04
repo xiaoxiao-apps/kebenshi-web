@@ -195,7 +195,7 @@
   var V_EPS = 0.02;            // m/s 静止判据
   var TH_TOP = 0.06;           // rad D45轮40：坡顶阶段角阈＝缓坡坡顶近平台段；D47轮42项②：已出 tapPillOn 判据（药丸扩任意坡停驻）——保留常量＋thTop()导出＝case28(a)坡顶段证据/坡中段取样参照
   var TAP_PILL_LABEL = '轻推'; // D45轮40：坡顶停驻轻推药丸文案（样式照开始药丸token·位置共用startBtnRect单源）
-  var SOFT_RESET_LABEL = '重新开始', SOFT_ZERO_T = 5;   // D49轮44项③→D52轮46项②（蔡总裁决）：文案「软重置」→「重新开始」（纯艺术字无背景胶囊·位置＝器材托盘正下方水平居中·行为契约不变＝resetRun(true)）＋零摩擦匀速巡航显钮门槛（s·复用 S.uniformT 现语义＝|v|>0.3∧|a|<A_UNI∧run 连续计时·D52项⑥：油门巡航锁速算匀速）
+  var SOFT_RESET_LABEL = '重新开始', SOFT_ZERO_T = 10;  // D49轮44项③→D52轮46项②→D53轮48项④（蔡总12-04 09:09#4#5#7三合一裁决）：文案「重新开始」（纯艺术字无背景胶囊·位置＝器材托盘正下方水平居中·点击语义不变＝resetRun(true)）；门槛5→10s·计时起点改 run 起跑（S.tRun·非匀速判定起点 S.uniformT）∧仍前进（|v|>V_EPS）；判定体纯运动态＝零读参数（调坡/μ/复选/踏板永不隐钮·单源见 softResetOn）
   var PROBE_HZ = 10;           // 探针电子数显采样
   var PROBE_MAX = 6;           // 探针实例上限（防clutter）
   var BLOCK_MAX = 2;           // 挡块实例上限（D6⑨）
@@ -746,6 +746,7 @@
     var pedalFlat = S.hPx === 0 && S.run && !S.held;
     var throttling = pedalFlat && S.pedal.throttle && !S.pedal.brake;
     var braking = pedalFlat && S.pedal.brake;
+    if (braking && Math.abs(car.v) <= V_EPS) { S.pedal.brake = false; braking = false; }   // D53轮48红3：刹车闩锁 v=0 自动解除单源前置——旧解除点仅过零分支（car.v*vOld<0）不可达：静持分支先吃 |v|<V_EPS 吸 0 永不过零＝case44/蔡总09:09#7 按钮不显根因；此点覆盖静持/过零全路径（过零分支同款解除保留＝子步过冲兜底·同契约）
     if (throttling) {
       if (car.v < S.v0Set) { car.a = S.v0Set / PUSH_T; car.v = Math.min(S.v0Set, car.v + car.a * dt); if (car.v >= S.v0Set) car.a = 0; }
       else { car.v = S.v0Set; car.a = 0; }
@@ -1059,6 +1060,7 @@
     lastUserT = performance.now();
     if (ev && ev.target && ev.target.closest && ev.target.closest('#guide-layer')) return;
     guideKilled = true; RS.guideArmed = false;
+    if (window.__gvbUserStop) window.__gvbUserStop();   // D53轮48项②：任何用户动作→立即停播当前在播语音（vB-core 单源钩子·与 guideKilled 同事件源同判据：语音层自有控件上方早退＝不打断）
   }
   window.__gvbClipHook = function (kind, audioId) {
     /* D52b红A：intro（s1-welcome）派发＝新周期起点——清沿/落定闩＋解除武装（intro 期间 guideArmed 必须 false·硬重置 wipe 后双保险） */
@@ -1227,6 +1229,8 @@
     overlayLabels.length = 0;
     if (!S.diagram) { FO.unregister('grav'); FO.unregister('norm'); FO.unregister('fric'); FO.unregister('pullF'); FO.unregister('drive'); FO.unregister('brakeF'); return; }
     var car = S.car, m = carMass();
+    var lbl = S.diagram;   // D53轮48红1：箭标显隐单源恢复（D46契约：箭标跟箭走＝示意图开→标签带值·与 S.values 数值勾选解耦·drawReadout 仍 S.values 门零改）——标签文本经 fTxt 统一带值（D52c 沿箭向标位布局保留）
+    function fTxt(nm, val) { return lbl ? nm + ' ' + val.toFixed(1) + 'N' : nm; }
     var p = GEOM.at(car.sp), th = p.theta;
     var w = world(car.sp);
     var hh = 60 * L.cartScale;
@@ -1236,15 +1240,15 @@
     var back = { x: -Math.cos(th), y: -Math.sin(th) };
     var fkin = muEffAt(car.sp) / K_STATIC * N;           // 滑动摩擦 μ_k·N（D22轮17#8）
     /* 箭头标签跟车走（ForceOverlay 注册点=车质心）：重力/支持力/摩擦力＋值单位（标签由 drawForceLabels 单源画） */
-    regForce(FO, 'grav', com, { x: 0, y: 1 }, m * G, COL.grav, '重力 ' + (m * G).toFixed(1) + 'N');
-    regForce(FO, 'norm', com, { x: -Math.sin(th), y: -Math.cos(th) }, N, COL.norm, '支持力 ' + N.toFixed(1) + 'N');
+    regForce(FO, 'grav', com, { x: 0, y: 1 }, m * G, COL.grav, fTxt('重力', m * G));
+    regForce(FO, 'norm', com, { x: -Math.sin(th), y: -Math.cos(th) }, N, COL.norm, fTxt('支持力', N));
     var fmag = 0, fdir = null;
     if (Math.abs(car.v) > V_EPS) { fmag = fkin; fdir = { x: back.x * (car.v > 0 ? 1 : -1), y: back.y * (car.v > 0 ? 1 : -1) }; }   // D22轮17#8滑动摩擦μ_k·N
     else if (Math.abs(Math.sin(th)) > 1e-4 || S.pull.active) { fmag = Math.min(Math.abs(m * G * Math.sin(th)) + (S.pull.active ? S.pull.F : 0), muEffAt(car.sp) * N); fdir = { x: back.x * (Math.sin(th) > 0 ? 1 : -1), y: back.y * (Math.sin(th) > 0 ? 1 : -1) }; }
-    if (fdir && fmag > 0.05) regForce(FO, 'fric', com, fdir, fmag, COL.fric, '摩擦力 ' + fmag.toFixed(1) + 'N');
+    if (fdir && fmag > 0.05) regForce(FO, 'fric', com, fdir, fmag, COL.fric, fTxt('摩擦力', fmag));
     else FO.unregister('fric');
     if (S.pull.active && S.pull.F > 0.05) {
-      regForce(FO, 'pullF', com, { x: fwd.x * S.pull.dir, y: fwd.y * S.pull.dir }, S.pull.F, COL.pull, '拉力 ' + S.pull.F.toFixed(1) + 'N');   // 轮6#9：箭头随拉向dir±1
+      regForce(FO, 'pullF', com, { x: fwd.x * S.pull.dir, y: fwd.y * S.pull.dir }, S.pull.F, COL.pull, fTxt('拉力', S.pull.F));   // 轮6#9：箭头随拉向dir±1
     } else FO.unregister('pullF');
     /* D52c轮47项⑥：踏板驱动力箭（水平模式 hPx=0 专属·油门前向驱动／刹车后向制动·旧「只画摩擦」bug 修复）——
        油门 ramp＝m·a+摩擦（净力=驱动−摩擦=m·a）／巡航 a=0＝摩擦平衡值（case45：巡航驱动≈摩擦±5%）；刹车＝恒力 F_BRAKE_DEF 后向（与摩擦同向·标签法向弹开防叠） */
@@ -1253,10 +1257,10 @@
     var braking = pedalFlat && S.pedal.brake;
     if (throttling) {
       var driveMag = fkin + m * Math.max(0, car.a);
-      if (driveMag > 0.05) regForce(FO, 'drive', com, fwd, driveMag, COL.pull, '驱动力 ' + driveMag.toFixed(1) + 'N'); else FO.unregister('drive');
+      if (driveMag > 0.05) regForce(FO, 'drive', com, fwd, driveMag, COL.pull, fTxt('驱动力', driveMag)); else FO.unregister('drive');
       FO.unregister('brakeF');
     } else if (braking) {
-      regForce(FO, 'brakeF', com, back, F_BRAKE_DEF, COL.fric, '刹车力 ' + F_BRAKE_DEF.toFixed(1) + 'N');
+      regForce(FO, 'brakeF', com, back, F_BRAKE_DEF, COL.fric, fTxt('刹车力', F_BRAKE_DEF));
       FO.unregister('drive');
     } else { FO.unregister('drive'); FO.unregister('brakeF'); }
     /* 轮6#8：合净力箭头/复选已砍净（面板＝数值/车轮抱死/倒置） */
@@ -1756,16 +1760,17 @@
     ctx.restore();
     txt(TAP_PILL_LABEL, r.x + r.w / 2, r.y + r.h / 2 + 1, 14, '#fff', 'center', '700');
   }
-  /* ===== D49轮44项③→D52轮46项②：「重新开始」纯艺术字（显示条件单源 softResetOn·位置＝器材托盘dockBar正下方水平居中·点击＝resetRun(true) 不 startRun） =====
-     A 运行结束停稳：hasStarted ∧ 车在水平段(sp≥S_SPLIT) ∧ |v|≤V_EPS ∧ !held ∧ 无踏板按住（D52项⑥水平态适配·覆盖坡道释放→水平停住／水平滑停／刹车停稳／轻推后终到水平停住）；
-     B 零摩擦匀速巡航满 SOFT_ZERO_T 秒：uniformT≥5 ∧ uniform ∧ μ_eff(车位)=0（＝zeroUniform 同判据·钮出现时车继续滑不打断·油门巡航锁速a=0计入匀速）；
-     C 坡上停驻一律不显（A 的 sp≥S_SPLIT 闸＝抱死/倒置坡上停驻归轻推药丸管）；
-     D52项②形态＝纯艺术字（粗体＋白描边＋投影＋蓝渐变填充·无背景胶囊）；行为契约不变：点击只走 resetRun(true) 现有清除范围（keepGuide→不调 GUIDE_RESET→语音不从头·禁新增任何额外清除调用＝标记虚线层跨软重置保留前提·踏板态清已并入resetRun单源） */
+  /* ===== D49轮44项③→D52轮46项②→D53轮48项④：「重新开始」纯艺术字（显示条件单源 softResetOn＝纯运动态·蔡总12-04 09:09#4#5#7 三合一契约·位置＝器材托盘dockBar正下方水平居中·点击＝resetRun(true) 不 startRun） =====
+     a run起跑后停稳：hasStarted ∧ !held ∧ 车在水平段(sp≥S_SPLIT) ∧ |v|≤V_EPS——含水平踏板模式刹停（依赖红3刹车闩锁 v=0 自解·停稳即显钮）；
+     b 起跑(tRun·非匀速判定起点)≥SOFT_ZERO_T(10s) ∧ 仍前进(|v|>V_EPS)——μ=0滑行/油门巡航/任何长滑都算；油门停后再起步＝新计时周期（pedalPress 内 tRun 清零）；
+     参数变化永不隐钮（#5bug修复）：判定体零读 hPx/μ/复选/器材/坡度——坡>0零μ跑车出钮后调坡度0/调μ/勾复选钮仍在；车重新运动→隐·再停→显（#7钮恒随运动态）；
+     水平模式钮与踏板共存（#4）：钮显时油门/刹车照点照生效（旧「踏板按住隐钮」闸已删·踩下即车动→按b/a自然判定）；
+     坡上停驻一律不显（a 的 sp≥S_SPLIT 闸＝抱死/倒置坡上停驻归轻推药丸管·零改）；
+     形态＝纯艺术字（粗体＋白描边＋投影＋蓝渐变填充·无背景胶囊）；点击语义不变：只走 resetRun(true) 现有清除范围（keepGuide→不调 GUIDE_RESET→语音不从头·禁新增任何额外清除调用＝标记虚线层跨软重置保留前提·踏板闩锁清已并入resetRun单源） */
   function softResetOn() {
     if (S.trans.active || S.held || !RS.hasStarted) return false;
-    if (S.pedal.throttle || S.pedal.brake) return false;                 // D52轮46项⑥：踏板按住期间不显（松开后停稳/巡航规则再评）
-    if (S.car.sp >= S_SPLIT && Math.abs(S.car.v) <= V_EPS) return true;
-    return S.uniform === true && S.uniformT >= SOFT_ZERO_T && muEffAt(S.car.sp) === 0;
+    if (S.car.sp >= S_SPLIT && Math.abs(S.car.v) <= V_EPS) return true;   // a 停稳（含踏板刹停·与踏板共存）
+    return S.tRun >= SOFT_ZERO_T && Math.abs(S.car.v) > V_EPS;            // b 起跑≥10s仍前进（纯运动态·零读参数）
   }
   function softResetRect() {
     var bw = 112, bh = 28;                                               // D52轮46项②：命中带＝艺术字包围盒（17px粗体四字＋描边余量）
@@ -1798,7 +1803,7 @@
     ctx.fillText(SOFT_RESET_LABEL, r.x + r.w / 2, r.y + r.h / 2);
     ctx.restore();
   }
-  /* ===== D52轮46项⑥⑦→D52b项②：水平模式踏板（刹车＝canvas左侧摩擦层下方／油门＝右侧摩擦层下方·参照图纯canvas矢量重绘·canvas绘制＋命中＋按住语义） =====
+  /* ===== D52轮46项⑥⑦→D52b项②→D53轮48项⑤：水平模式踏板（油门＝canvas左侧摩擦层下方／刹车＝右侧摩擦层下方·D53项⑤位置互换·参照图纯canvas矢量重绘·canvas绘制＋命中＋按住语义） =====
      仅 hPx=0 水平态可见（坡态隐藏·pedalsOn 单源）；按下＝pedalPress——油门首按未起步＝自动起步（水平态开始钮已撤·起步语义保留：held解除·hasStarted置位·start脉冲·车置水平起点·无冲量推力窗）；
      松开＝pedalRelease（pointerup/cancel/leave→onUp 单源全松·探针钩 throttleDown/Up·brakeDown/Up 同路）；触屏＋鼠标同源（pointer事件·setPointerCapture保按住滑出仍收到up） */
   function pedalsOn() { return S.hPx === 0 && !S.trans.active; }
@@ -1813,6 +1818,7 @@
     /* D52c轮47项③：踏板闩锁语义——点击一次闩锁（松手不解除·持续生效）；油门闩锁＝巡航锁v0（直到刹车点击）·刹车闩锁＝恒力减速（v=0自动解除）；互斥（点刹车＝松油门闩＋合刹车闩·点油门＝松刹车闩）；停后再点油门＝重新起步巡航 */
     if (w === 'throttle') {
       if (!S.run || S.held) pedalStartFlat();
+      else if (Math.abs(S.car.v) <= V_EPS) { S.tRun = 0; S.uniformT = 0; rebuildChart(); }   // D53轮48项④：停后再点油门＝新 run 计时周期（「重新开始」b条件起点＝起步瞬间·曲线同清防 tRun 回退重叠）
       S.pedal.throttle = true; S.pedal.brake = false;
     } else {
       S.pedal.brake = true; S.pedal.throttle = false;
@@ -1825,11 +1831,11 @@
     /* D52c轮47项③：闩锁语义＝松手不解除（持续生效）——保留为探针兼容空操作（throttleUp/brakeUp 不再清闩·刹车闩由 v=0 自动解除·油门闩由刹车点击/重置解除） */
     dirty = true;
   }
-  /* D52b项②（蔡总12-03 22:31逐字：参照图片样子重新绘制·左刹车右油门·禁原图抠图/禁图片资源）：纯canvas矢量重绘——
-     刹车（左）＝宽矮圆角矩形（w:h≈2.2:1）白/米白面＋3条水平深色圆头横肋（等距·横贯面宽80%）；
-     油门（右）＝竖长圆角矩形（h:w≈2.6:1）白/米白面＋黑点阵（2列×5行均匀分布）；
-     两踏板同底色家族（白面＋深色细节＋细描边＋投影）·底缘对齐同带·适配摩擦层下方；
-     按压态＝下沉 PEDAL_SINK px＋面略暗＋肋/点加深，松开复原；正下方小字标签＝PEDAL_LABELS 单源（蔡总不要可删＝置null）；
+  /* D52b项②（蔡总12-03 22:31逐字：参照图片样子重新绘制·禁原图抠图/禁图片资源）→D53轮48项⑤位置互换（左油门·右刹车）：纯canvas矢量重绘——
+     油门（左）＝竖长圆角矩形（h:w≈2.6:1）白/米白面＋黑点阵（2列×5行均匀分布）；
+     刹车（右）＝宽矮圆角矩形（w:h≈2.2:1）白/米白面＋3条水平深色圆头横肋（等距·横贯面宽80%）；
+     两踏板同底色家族（白面＋深色细节＋细描边＋投影）·底缘对齐同带·适配摩擦层下方；形状/尺寸/按压反馈/小字标签零改·仅互换位置（命中矩形随位置走）；
+     按压态＝下沉 PEDAL_SINK px＋面略暗＋肋/点加深，松开复原（D53红2：下沉跟随闩锁态＝闩合沉3px·刹车v=0自解/油门被刹车互斥清/重新开始全清→回0）；正下方小字标签＝PEDAL_LABELS 单源（蔡总不要可删＝置null）；
      命中测试随新几何（pedalRects 导出沿用 D52 钩子·S._pedalDraw＝绘制状态读口：sink位移/标签·probe case39/42 断言源） */
   var PEDAL_LABELS = { brake: '刹车', throttle: '油门' };   // 踏板下方小字标签单源（教学辨识·置null即删）
   var PEDAL_SINK = 3;                                        // px 按压下沉量（规格2~4px）
@@ -1839,9 +1845,9 @@
     var tw = 26, th = 68;                                    // 油门：高窄 26:68≈1:2.6
     var half = (L.trackLen || 1200) / 2;
     var y = clamp(TAN.y + 30, 60, Math.max(60, H - L.zoneH - th - 22));   // 摩擦色阶层（TAN.y+4起8px厚）下方·含标签带不出控制栏以上可视下缘
-    var lx = clamp(TAN.x - half + 24, 8, Math.max(8, W - bw - 8));
-    var rx = clamp(TAN.x + half - 24 - tw, 8, Math.max(8, W - tw - 8));
-    return { throttle: { x: rx, y: y, w: tw, h: th }, brake: { x: lx, y: y + th - bh, w: bw, h: bh } };   // 左刹车右油门·底缘对齐
+    var lx = clamp(TAN.x - half + 24, 8, Math.max(8, W - tw - 8));        // D53轮48项⑤换位：左＝油门（clamp边界随tw）
+    var rx = clamp(TAN.x + half - 24 - bw, 8, Math.max(8, W - bw - 8));   // 右＝刹车（clamp边界随bw）
+    return { throttle: { x: lx, y: y, w: tw, h: th }, brake: { x: rx, y: y + th - bh, w: bw, h: bh } };   // D53轮48项⑤：左油门右刹车·底缘对齐
   }
   function drawPedals() {
     var pr = pedalRects();
@@ -1938,7 +1944,7 @@
     if (S.meter.on && S.meter.hooked && meterDir() === -1) { drawCarAndWeights(); drawMeter(); }
     else { drawMeter(); drawCarAndWeights(); }
     drawDetached(); drawProbes(); drawDockBar(); drawStackGhost(); drawWeightGhost();   // D14轮9#1：砝码拖拽幽灵最上层（dock格上方即时可见）·D17轮12#1：堆顶虚线幽灵位在幽灵砝码下
-    drawPedals();                                              // D52轮46项⑥⑦→D52b项②：水平态踏板（左刹车宽矮横肋/右油门高窄点阵·摩擦层下方·药丸层下）
+    drawPedals();                                              // D52轮46项⑥⑦→D52b项②→D53轮48项⑤：水平态踏板（左油门高窄点阵/右刹车宽矮横肋·摩擦层下方·药丸层下）
     drawStartBtn();                                              // 轮5#2：车旁浮动开始钮（held才显·器材层上·D52项⑥水平态隐藏）
     drawTapPill();                                               // D45轮40：轻推药丸（D47轮42项②：任意坡停驻态才显·与开始钮held互斥不叠）
     drawSoftReset();                                             // D49轮44项③→D52轮46项②：「重新开始」纯艺术字（器材托盘底缘下带水平居中·运行结束停稳/零μ匀速满5s才显·与开始钮held互斥·与轻推药丸坡停/水平停互斥）
@@ -2420,7 +2426,7 @@
       softResetRect: function () { return softResetOn() ? softResetRect() : null; },   // 艺术字命中带rect（不显时null＝无第二套坐标）
       softResetLabel: function () { return SOFT_RESET_LABEL; },   // 文案单源「重新开始」（D52轮46项②）
       softResetClick: softResetClick,                             // 合成点击＝onDown命中同路（resetRun(true)·不 startRun）
-      softZeroT: function () { return SOFT_ZERO_T; },             // 零μ匀速显钮门槛单源5s
+      softZeroT: function () { return SOFT_ZERO_T; },             // D53轮48项④：显钮门槛单源10s（计时起点＝tRun run起跑）
       guideKilled: function () { return guideKilled; },           // D49轮44项②：永久终止闩读口（probe case36）
       markUserProbe: function (inGuideLayer) { markUser(inGuideLayer ? { target: { closest: function () { return {}; } } } : null); },   // 合成用户动作（inGuideLayer=true＝语音层自身控件→只刷idle不解除武装）
       tapPillRect: function () { return tapPillOn() ? startBtnRect() : null; },   // 药丸rect＝开始药丸同一单源startBtnRect（无第二套坐标）
