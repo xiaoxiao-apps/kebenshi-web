@@ -64,6 +64,12 @@
    竞态防护：run() 先清 trans 锁（飞入 600ms 可能未走完→startRun 静默拒发）。 */
 (function () {
   'use strict';
+  /* ## 完成 D56轮51（基线c3d2790·蔡总12-05 09:42三条反馈·09:54「按照推荐的来吧，开工」＝项②取方案A）：
+     项①μ=0只播muZero·chain2永不重播（core双保险：(a) chain2Dispatched 一次性闩——__gvbClipHook('s1-chain2')置位·chainHardReset清零·onQualifiedStop step1→2 加 !chain2Dispatched 闸＝每硬重置周期至多派发一次；(b) μ=0 settle互斥——muSettleArm 防抖 settled∧S.mu.flat===0 分支加 RS.chain2=false（清未消费电平·engine-core R8-1 queue重试重判电平即放弃派发）＋pulse('muZero')照旧）——chain3/zeroFlat/chain3+3s机制零改；case49(d)读码门禁适配（muSettleArm新体逐字）＋case55新增；
+     项②坡0时序·方案A（core：坡→0当tick armBrakeChain 仍武装（autoCheckMark＋brakeChain.step=4）但不再置 RS.chain4——chain4 延到 __gvbClipEndHook('s1-slopeZero') 单源 onSlopeZeroAudioEnd→dispatchChain4（brakeChain.step===4∧!chain4Dispatched→RS.chain4=true·chain4Dispatched闩保至多一次·幂等）；看门狗兜底 CHAIN4_FALLBACK_MS=15000（end钩悬挂时超时补派发·同chain3/chain7先例）；防「slopeZero防抖脉冲掐断chain4」根因治愈）——case51(c)适配（armedNoC4中间态＋手动clipEndHook('s1-slopeZero')）＋case56新增；
+     项③重新开始不打断语音（core markUser 早退再扩展：softResetPointerHit(ev)＝ev.type==='pointerdown'∧ev.target===cv∧softResetHitTest(canvasXY(ev))→只刷 lastUserT·不停播不置 guideKilled 不解除武装；softResetHitTest(p)＝softResetOn()∧S._softReset∧inRect(p,·)＝onDown 软重置分支同源单点（onDown 改用同一 softResetHitTest）；resetRun(true) 行为逐字零改）——case57新增（对照真实滑杆动作立即停＋guideKilled置）；
+     项④探针：case55（μ=0互斥）/case56（坡0时序A）/case57（软重置豁免）新增（caseD56S1链尾并入·75记录目标＝72+3）＋case49(d)（muSettleArm新体）/case51(c)（chain4时点·方案A）适配＋fetch读码戳 core/probe 全升D56防缓存假过（guide-data/force-overlay 戳留D55·vB-core 戳留D53）；
+     白名单恰3件（core/probe/html）·guide-data/vB-core/guide/audio/force-overlay/s2/props-mech/catalog 零碰·35条文案逐字零改（含chain4~7/muZero/slopeZero）·audios戳零改·物理常量零改（K_STATIC1.1/MU_BED0.5/LOCK+0.35/UPSIDE+0.6/坡μ0.05/MU_H0_LOCK0.03/F_BRAKE_DEF0.5/MU_FLAT_DEF0.6/DEG_DEF10/SOFT_ZERO_T10/MIN_ARROW_PX14）·D52c~D55已验收行为除明确改动点零回归·html两script戳 exp-motion-core.js/probe-s1.js→?v=20261205D56（guide-data/vB-core戳零改）·禁git禁自跑浏览器 */
   /* ## 完成 D55轮50（基线07ed0d7·蔡总12-04 16:13六条反馈）：
      项①视图钮不打断语音（core markUser 早退单源扩展 VIEW_CTL_SEL='#guide-layer, #btn-full, #btn-mute, .back'——全屏/静音/返回章卡命中＝只刷 lastUserT·不停播不解除武装不置 guideKilled；实验动作（开始/踏板/滑杆/复选/拖器材/测力计）打断语义逐字零改）——case47(c)读码门禁适配＋case50新增；
      项②chain3改稿（guide-data say逐字＝「接下来我们把坡度调为零，再推小车试试吧。」·戳→v=20261204D55·mp3主会话重合成4.536s入库·trigger/「zeroFlat播完+3s」机制零改）——case38新增逐字断言；
@@ -810,7 +816,7 @@
     clearToast();
     /* (c) 读码双证：catch＋webkit分支＋fullscreenerror 监听＋toast CSS .show 规则＋textContent 写入（禁innerHTML） */
     var src = '', htm = '';
-    try { src = await (await fetch('exp-motion-core.js?v=20261204D55')).text(); } catch (e) { src = ''; }
+    try { src = await (await fetch('exp-motion-core.js?v=20261205D56')).text(); } catch (e) { src = ''; }
     try { htm = await (await fetch('exp-motion.html')).text(); } catch (e) { htm = ''; }
     var cOk = /p\.catch\(showFsToast\)/.test(src) && /q\.catch\(showFsToast\)/.test(src) &&
       /webkitRequestFullscreen/.test(src) && /webkitExitFullscreen/.test(src) &&
@@ -1339,7 +1345,7 @@
       var offOk = uncaps.indexOf('grav') >= 0 && x.forceLabels() === null;
       FO.unregister = oU;
       chkNum.checked = true; chkNum.dispatchEvent(new Event('change')); x.S.values = true;     // 还原
-      var src = await (await fetch('exp-motion-core.js?v=20261204D55')).text();
+      var src = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
       var srcOk = /var lbl = S\.diagram;/.test(src) && !/var lbl = S\.values;/.test(src) && /if \(!S\.values\) return;/.test(src);
       rec('arrow-label-decouple', 'D46 case29(b) 箭标与数值勾选解耦（lbl=S.diagram单源·D53红1 forceLabels读口）', lblOk && offOk && srcOk,
         'values关箭标「' + gravL + '」/「' + normL + '」带值=' + lblOk + ' diagram关注销+无标签=' + offOk + ' 读码(lbl=S.diagram·drawReadout仍S.values闸)=' + srcOk);
@@ -1623,7 +1629,7 @@
       var ed35 = mkEdge(['zeroUniform']);
       for (var z5 = 0; z5 < 600 && ed35.get('zeroUniform') === 0; z5++) { x.step(1 / 60); ed35.sample(); }
       var zeroHi = ed35.get('zeroUniform') >= 1;
-      var src = await (await fetch('exp-motion-core.js?v=20261204D55')).text();
+      var src = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
       var srcOk = /MU_SLOPE_FIX\s*=\s*0\.05/.test(src) && /MU_H0_LOCK\s*=\s*0\.03/.test(src) && /setMu:\s*function\s*\(sl,\s*fl\)\s*\{\s*S\.mu\.slope\s*=\s*MU_SLOPE_FIX/.test(src);
       /* D52轮46项①断言翻面：坡段μ标签文字整体删除＝core 源码（含注释）零残留「坡段摩擦系数」字符串·drawMuIndicator 只绘水平段一条 */
       var noSlopeLabel = src.indexOf('坡段摩擦系数') < 0;
@@ -2072,7 +2078,7 @@
       ck41('rect=托盘底缘下带·水平居中', !!r41 && !!db && r41.y >= db.y + db.h && r41.y <= db.y + db.h + 20 && Math.abs(r41.x + r41.w / 2 - cw41 / 2) <= 2,
         'r.y=' + (r41 && r41.y.toFixed(1)) + ' dock底=' + (db && db.y + db.h) + ' 中心x=' + (r41 && (r41.x + r41.w / 2).toFixed(1)) + ' 画布中线=' + (cw41 / 2).toFixed(1));
       /* (b) 无胶囊＝drawSoftReset 纯文字绘制路径（函数体源码零rrect·strokeText+fillText在） */
-      var src41 = await (await fetch('exp-motion-core.js?v=20261204D55')).text();
+      var src41 = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
       var m41 = src41.match(/function drawSoftReset\(\)[\s\S]*?\n  \}/);
       var body41 = m41 ? m41[0] : '';
       ck41('无背景胶囊（纯艺术字路径）', body41.length > 0 && body41.indexOf('rrect') < 0 && body41.indexOf('strokeText') > 0 && body41.indexOf('fillText') > 0,
@@ -2138,7 +2144,7 @@
       clean(); x.setHUi(x.degDef()); await frames(3);
       ck42('坡态踏板隐（_pedals/_pedalDraw null）', x.pedalsOn() === false && x.S._pedals === null && x.S._pedalDraw === null);
       /* (e) 源码grep：踏板段纯canvas矢量（禁Image(/base64/png/jpg·arc点阵+lineTo/moveTo横肋在） */
-      var src42 = await (await fetch('exp-motion-core.js?v=20261204D55')).text();
+      var src42 = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
       /* D52b结算修正（主会话·glob边界四忌）：旧切片止于 drawPedalLabel 闭括号，漏掉其后 drawBrakePedal(lineTo横肋)/drawThrottlePedal(arc点阵)→arc/lineTo假阴（产物纯canvas矢量本净）。
          修正：切片延至 drawThrottlePedal 闭括号，覆盖全部踏板矢量绘制函数。断言零放宽（仍禁Image/base64/png/jpg·仍要求arc+lineTo在）。 */
       var p0 = src42.indexOf('function pedalRects'), pT = src42.indexOf('function drawThrottlePedal');
@@ -2218,6 +2224,10 @@
           return caseD55S1().then(function (t) { return extra.concat(t); },   // D55轮50：case50~54 五记录最后并入（72记录目标）
             function (e) { return extra.concat([{ id: 'd55', name: 'D55 视图钮不打断/坡0回起点+刹车链/力图四修/测力计预开始', ok: false, detail: '异常: ' + (e && e.message) }]); });
         })
+        .then(function (extra) {
+          return caseD56S1().then(function (t) { return extra.concat(t); },   // D56轮51：case55~57 三记录最后并入（75记录目标）
+            function (e) { return extra.concat([{ id: 'd56', name: 'D56 μ=0互斥/坡0时序A/重新开始不打断语音', ok: false, detail: '异常: ' + (e && e.message) }]); });
+        })
         .then(function (extra) { window.PROBE_S1.run(extra); });
     }, 900);
   }
@@ -2245,7 +2255,7 @@
       var st = window.__gvbAudioState ? window.__gvbAudioState() : null;
       ck43('__gvbAudioState 返回 {clipId,isPlaying}', !!st && ('clipId' in st) && ('isPlaying' in st), JSON.stringify(st));
       /* D53轮48项②扩展：任何用户动作立即停播——vB __gvbUserStop 钩定义＋core markUser 单点调用（与 lastUserT/guideKilled 同事件源·语音层控件早退在前＝不打断） */
-      var csrc43 = await (await fetch('exp-motion-core.js?v=20261204D55')).text();
+      var csrc43 = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
       ck43('D53项②：vB __gvbUserStop 钩定义', /window\.__gvbUserStop\s*=\s*function/.test(vsrc) && typeof window.__gvbUserStop === 'function');
       ck43('D53项②：core markUser 单点调用（guideKilled 同事件源）', /function markUser[\s\S]{0,420}?__gvbUserStop/.test(csrc43) && /guideKilled = true; RS\.guideArmed = false;\s*\n\s*if \(window\.__gvbUserStop\) window\.__gvbUserStop\(\);/.test(csrc43));
     } catch (e) { ck43('异常', false, e && e.message); }
@@ -2310,7 +2320,7 @@
       var brake = findL(L2, /刹车力/);
       ck45('刹车态刹车箭在', !!brake, 'brake=' + (brake && brake.text));
       /* D55轮50项⑤：minLen/gap 单源读码门禁（core MIN_ARROW_PX=14 单源＋regForce spec.minPx 透传＋force-overlay drawOne append-only 可选参＋FORCE_LABEL_GAP 单源·magN注册值不变） */
-      var csrc45 = await (await fetch('exp-motion-core.js?v=20261204D55')).text();
+      var csrc45 = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
       var fsrc45 = await (await fetch('../_lib/v1/force-overlay.js?v=20261204D55')).text();
       ck45('D55项⑤ MIN_ARROW_PX/minPx透传/库append-only/GAP单源',
         csrc45.indexOf('var MIN_ARROW_PX = 14;') > 0 && csrc45.indexOf('minPx: MIN_ARROW_PX') > 0 && csrc45.indexOf('var FORCE_LABEL_GAP = 12;') > 0 && csrc45.indexOf('var gap = FORCE_LABEL_GAP') > 0 &&
@@ -2422,7 +2432,7 @@
       ck47('滑杆动作→立即停', stC.isPlaying === false && stC.clipId !== 's1-guide',
         '动作前clipId=' + stB2.clipId + '/playing=' + stB2.isPlaying + ' 动作后clipId=' + stC.clipId + '/playing=' + stC.isPlaying);
       /* (c) D55轮50项①适配：视图类控件早退＝不打断（单源清单 VIEW_CTL_SEL＝语音层+全屏+静音+返回章卡·closest 早退在 __gvbUserStop 调用之前） */
-      var csrc47 = await (await fetch('exp-motion-core.js?v=20261204D55')).text();
+      var csrc47 = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
       ck47('视图类控件早退不打断（读码·VIEW_CTL_SEL单源四选择器）', /closest\(VIEW_CTL_SEL\)\) return;[\s\S]{0,220}?__gvbUserStop/.test(csrc47) && csrc47.indexOf("var VIEW_CTL_SEL = '#guide-layer, #btn-full, #btn-mute, .back';") > 0);
       /* 收尾：硬重置还原（清 guideKilled＋参数回默认＋intro 重播·与前案收尾同口径） */
       document.getElementById('btn-reset').click();
@@ -2529,10 +2539,10 @@
       await wait(1150); await frames(6); await wait(200);
       ck49('再调零→muZero再播（repeat:true每次调零）', cnt('s1-muZero') === 2, 'muZero=' + cnt('s1-muZero'));
       /* (d) 读码/数据门禁：core单源（muZero同防抖定时器∧markOff取消边沿）∧guide-data两新clip逐字∧三戳D54 */
-      var src49 = await (await fetch('exp-motion-core.js?v=20261204D55')).text();
-      ck49('core单源（muZero同防抖∧markOff取消边沿）',
-        src49.indexOf("muSettleT = setTimeout(function () { pulse('muSettle'); if (S.mu.flat === 0) pulse('muZero'); }, 1000);") > 0 &&
-        src49.indexOf("if (!S.markOn) { marks.length = 0; brakeStopN = 0; brakeSp = null; brakeUsed = false; pulse('markOff'); }") > 0);   // D55轮50项④适配：同边沿加清刹车周期旗（清空语义零改）
+      var src49 = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
+      ck49('core单源（muZero同防抖∧D56项①μ=0 settle清chain2互斥∧markOff取消边沿）',
+        src49.indexOf("muSettleT = setTimeout(function () { pulse('muSettle'); if (S.mu.flat === 0) { RS.chain2 = false; pulse('muZero'); } }, 1000);") > 0 &&
+        src49.indexOf("if (!S.markOn) { marks.length = 0; brakeStopN = 0; brakeSp = null; brakeUsed = false; pulse('markOff'); }") > 0);   // D55轮50项④适配：同边沿加清刹车周期旗（清空语义零改）；D56轮51项①适配：muSettleArm μ=0分支加 RS.chain2=false 互斥
       var gsrc49 = await (await fetch('guide-data.js?v=20261204D55')).text();
       ck49('guide-data两新clip逐字＋三戳D54',
         gsrc49.indexOf("{id:'s1-markOff',repeat:true,trigger:'R.s1.markOff===true',say:'标记清除了。',audio:'s1-markOff'}") > 0 &&
@@ -2639,13 +2649,15 @@
       if (chkM51 && chkM51.checked) { chkM51.checked = false; chkM51.dispatchEvent(new Event('change')); }
       await wait(350);
       clipLog.length = 0;
-      x.setHUi(0);                                       // 坡→0＝武装事件（项③同事件）
+      x.setHUi(0);                                       // 坡→0＝武装事件（项③同事件）；D56项②方案A：arm step4＋autoCheckMark，但不立即派发chain4
+      var armedNoC4 = x.brakeChainState().step === 4 && x.RS.chain4 !== true && cnt('s1-chain4') === 0;   // D56项②：坡当tick chain4未派发（延到slopeZero end后）
+      if (window.__gvbClipEndHook) window.__gvbClipEndHook('s1-slopeZero', true);   // D56项②方案A：slopeZero播完end钩（同zeroFlat手动钩先例）→dispatchChain4
       await frames(6); await wait(300);
       ck51('chain1→2→3派发链走通', c3ok51 && uni51, 'step=' + x.chainState().step + ' chain3=' + cnt('s1-chain3') + ' 派发闩=' + x.chain3Dispatched());
-      ck51('chain3后坡0→自动勾选静默（chk√/markOn()true/RS.markOn恒false/cnt(markOn)=0/静默闩）＋chain4恰1派发（step4）',
-        x.markOn() === true && chkM51.checked === true && x.RS.markOn === false && x.markOnSilentProbe() === true && cnt('s1-markOn') === 0 &&
+      ck51('chain3后坡0→自动勾选静默（chk√/markOn()true/RS.markOn恒false/cnt(markOn)=0/静默闩）＋方案A：坡当tick不派发∧slopeZero end钩后chain4恰1（step4）',
+        armedNoC4 && x.markOn() === true && chkM51.checked === true && x.RS.markOn === false && x.markOnSilentProbe() === true && cnt('s1-markOn') === 0 &&
         cnt('s1-chain4') === 1 && x.brakeChainState().step === 4 && x.RS.brakeChainStep === 4 && x.S.held === true,
-        'markOn=' + x.markOn() + ' chk=' + chkM51.checked + ' RS.markOn=' + x.RS.markOn + ' 静默=' + x.markOnSilentProbe() + ' markOn播=' + cnt('s1-markOn') + ' chain4播=' + cnt('s1-chain4') + ' step=' + x.brakeChainState().step);
+        '坡tick未派发=' + armedNoC4 + ' markOn=' + x.markOn() + ' chk=' + chkM51.checked + ' RS.markOn=' + x.RS.markOn + ' 静默=' + x.markOnSilentProbe() + ' markOn播=' + cnt('s1-markOn') + ' chain4播=' + cnt('s1-chain4') + ' step=' + x.brakeChainState().step);
     } catch (e) { ck51('异常', false, e && e.message); }
     rec('slope0-return-brake-arm', 'D55 case51 坡0自动回起点＋刹车链武装（项③④：跑中坡0自动回起点/已起点no-op/chain3未播不武装/完整链后坡0自动勾选静默禁播markOn+chain4恰1）', ok51.indexOf(false) < 0 && ok51.length >= 5, det51.join(' '));
 
@@ -2687,7 +2699,7 @@
         cnt('s1-chain7') === 1 && x.brakeChainState().step === 7 && x.RS.brakeChainStep === 7 && Date.now() - t7 >= 2300,
         'chain7=' + cnt('s1-chain7') + ' step=' + x.brakeChainState().step + ' Δt=' + (Date.now() - t7));
       /* (d) 读码门禁＋硬重置归零 */
-      var src52 = await (await fetch('exp-motion-core.js?v=20261204D55')).text();
+      var src52 = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
       ck52('读码：d2>d1+砝码闸单源∧CHAIN7_DELAY_MS=2000单源∧clipEndHook(chain6)接线',
         src52.indexOf('S.wN > brakeChain.w1 && d !== null && brakeChain.d1 !== null && d > brakeChain.d1') > 0 &&
         src52.indexOf('var CHAIN7_DELAY_MS = 2000') > 0 &&
@@ -2760,7 +2772,7 @@
       var dr2 = window.__exp2.dispForces();
       ck54('松手→回待命--＋disp f归0', g2.valueText === '--' && dr2.valueText === '--' && dr2.f <= 0.1, 'grip=' + g2.valueText + ' disp=' + dr2.valueText + ' f=' + dr2.f.toFixed(2));
       /* 读码：pullPreStartLive单源＋双闸豁免 */
-      var src54 = await (await fetch('exp-motion-core.js?v=20261204D55')).text();
+      var src54 = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
       ck54('读码：pullPreStartLive单源＋gripReadout/updateDisp双闸豁免',
         src54.indexOf("function pullPreStartLive() { return !RS.hasStarted && S.pull.active && S.pull.mode === 'pulling'; }") > 0 &&
         src54.indexOf('if (!RS.hasStarted && !pullPreStartLive()) { D.disp.f = 0; D.disp.fmax = 0; return; }') > 0 &&
@@ -2775,6 +2787,160 @@
       clean(); x.setH(x.degDef(), 'straightAng'); x.setHUi(x.degDef()); x.setMu(0.05, 0.6); x.setWeights(0); x.setV0(1.0); x.reset();
     } catch (e) {}
     rec('meter-prestart-grip', 'D55 case54 测力计预开始静摩擦读数（项⑥：未拉--零改/预开始拉车f≈grip±0.1+fmax=μN/显示层滚值±0.1/松手回--/pullPreStartLive单源读码）', ok54.indexOf(false) < 0 && ok54.length >= 5, det54.join(' '));
+
+    return out;
+  }
+
+  /* ---------- caseD56 D56轮51（case55 μ=0只播muZero·chain2永不重播 · case56 坡0时序方案A·chain4延到slopeZero播完接播 · case57 重新开始不打断语音——三记录·75记录目标） ----------
+     case55（项①）：chain1→chain2坡>0自然停μ减实测更远各恰1派发（chain2Dispatched闩置位·step2）→真实rng-mu-flat滑杆置μ=0（muSettleArm 1s防抖）→muZero恰1派发∧chain2累计仍1（永不重播）∧RS.chain2=false（互斥清未消费电平）→再减μ重停chain2仍不重播（闩＋step已推进）——读码：μ=0 settle互斥RS.chain2=false ∧ onQualifiedStop !chain2Dispatched闸 ∧ clipHook chain2置闩 单源；
+     case56（项②方案A）：完整chain1→2→3→刹车链武装前置（step3＋chain3Dispatched＋brakeChain未武装step0）→真实rng-h滑杆置坡0：当tick同步断言只武装step4不派发chain4（RS.chain4≠true∧cnt=0∧派发闩false）→slopeZero防抖1s派发→sleep即时end钩→dispatchChain4→slopeZero(≥1)后chain4恰1接播（不互掐·step4·派发闩true）——读码：armBrakeChain看门狗∧dispatchChain4/onSlopeZeroAudioEnd∧clipEndHook(s1-slopeZero)接线∧CHAIN4_FALLBACK_MS=15000 单源；
+     case57（项③）：语音播放中（voice）→真实canvas pointerdown命中「重新开始」艺术字（softResetHitTest单源＝onDown同源）→clipId保留（不停播）∧guideKilled不置（不终止引导会话）∧run软重置（held/tRun0/sp回退）→对照：真实实验滑杆动作（markUser同事件源）→立即停播＋guideKilled置——读码：markUser softResetPointerHit早退单源（与onDown共用softResetHitTest）。 */
+  async function caseD56S1() {
+    var out = [], x = window.__exp;
+    function rec(id, name, ok, detail) { out.push({ id: id, name: name, ok: !!ok, detail: detail || '' }); console.log('[PROBE_S1] ' + (ok ? 'PASS' : 'FAIL') + ' ' + id + '（' + name + '）— ' + (detail || '')); }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function frames(n) { return new Promise(function (r) { var i = 0; (function nx() { if (i++ >= n) return r('frames'); requestAnimationFrame(nx); })(); }); }
+    function clean() { x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false); x.S.trans.active = false; x.S.trans.cb = null; x.S.pedal.throttle = false; x.S.pedal.brake = false; }
+    function hardReset() { document.getElementById('btn-reset').click(); if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); return frames(6); }
+    function runToStop56(capN) { for (var i = 0; i < (capN || 1200); i++) { x.step(1 / 60); if (x.RS.hasStarted && !x.S.held && x.S.car.sp >= x.split() && Math.abs(x.S.car.v) <= x.vEps()) return true; } return false; }
+    function runToUniform56(capN) { for (var i = 0; i < (capN || 600); i++) { x.step(1 / 60); if (x.RS.zeroUniform === true) return true; } return false; }
+    var clipLog = [], origHook = window.__gvbClipHook;
+    function cnt(id) { var n = 0; clipLog.forEach(function (v) { if (v === id) n++; }); return n; }
+    window.__gvbClipHook = function (kind, audioId) { clipLog.push(audioId); return origHook ? origHook.apply(this, arguments) : undefined; };/* 外包＝保留core侧消费闩（chain2Dispatched/chain3Dispatched/chain闩清） */
+    var g = window.__gvbLyric, mode0 = g ? g.getMode() : null;
+
+    /* ===== case55 μ=0只播muZero·chain2永不重播（项①·sleep静默派发） ===== */
+    var ok55 = [], det55 = [];
+    function ck55(n, c, i) { ok55.push(!!c); det55.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+    try {
+      await hardReset();
+      try { g.setMode('sleep'); } catch (e) {}
+      clipLog.length = 0;
+      /* (a) chain1→chain2 各恰1派发（坡>0自然停μ减实测更远·累计计数不重置＝直接证「永不重播」） */
+      clean(); x.setH(10, 'straightAng'); x.setHUi(10); x.setMu(0.05, 0.40); x.setWeights(0); x.setV0(1.0);
+      x.start(); runToStop56(900);                       // chain1（μ0.40自然停）
+      x.setMu(0.05, 0.30); x.start(); runToStop56(1200); // chain2（μ减实测更远）
+      await frames(6); await wait(250);
+      ck55('chain1→chain2各恰1派发＋chain2Dispatched闩置位（step2）',
+        cnt('s1-chain1') === 1 && cnt('s1-chain2') === 1 && x.chain2Dispatched() === true && x.chainState().step === 2,
+        'chain1=' + cnt('s1-chain1') + ' chain2=' + cnt('s1-chain2') + ' 派发闩=' + x.chain2Dispatched() + ' step=' + x.chainState().step);
+      /* (b) 真实rng-mu-flat滑杆置μ=0→muSettleArm 1s防抖→muZero恰1∧chain2累计仍1（永不重播）∧RS.chain2=false（互斥清未消费电平） */
+      var elMu55 = document.getElementById('rng-mu-flat');
+      elMu55.value = '0'; elMu55.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait(1150); await frames(6); await wait(250);
+      ck55('μ=0 settle→muZero恰1∧chain2累计仍1（永不重播）∧RS.chain2=false（互斥清电平）',
+        cnt('s1-muZero') === 1 && cnt('s1-chain2') === 1 && x.RS.chain2 === false,
+        'muZero=' + cnt('s1-muZero') + ' chain2累计=' + cnt('s1-chain2') + ' RS.chain2=' + x.RS.chain2);
+      /* (c) 再减μ重停→chain2仍不重播（chain2Dispatched闩＋step已推进2） */
+      elMu55.value = '0.20'; elMu55.dispatchEvent(new Event('input', { bubbles: true }));
+      x.start(); runToStop56(1200);
+      await frames(6); await wait(250);
+      ck55('再减μ重停→chain2仍不重播（闩＋step2）', cnt('s1-chain2') === 1 && x.chainState().step === 2,
+        'chain2累计=' + cnt('s1-chain2') + ' step=' + x.chainState().step);
+      /* (d) 读码门禁：μ=0 settle互斥＋chain2Dispatched一次性闩 单源 */
+      var src55 = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
+      ck55('读码：μ=0 settle互斥＋chain2Dispatched一次性闩 单源',
+        src55.indexOf("if (S.mu.flat === 0) { RS.chain2 = false; pulse('muZero'); }") > 0 &&
+        src55.indexOf('fx > chain.d1 && !chain2Dispatched') > 0 &&
+        src55.indexOf("if (audioId === 's1-chain2') { RS.chain2 = false; chain2Dispatched = true; }") > 0);
+    } catch (e) { ck55('异常', false, e && e.message); }
+    rec('muzero-chain2-exclusive', 'D56 case55 μ=0只播muZero·chain2永不重播（项①：chain1→2各恰1/μ=0 settle muZero恰1+chain2不重播+RS.chain2互斥/再减μ重停仍不重播/互斥+闩读码）', ok55.indexOf(false) < 0 && ok55.length >= 4, det55.join(' '));
+
+    /* ===== case56 坡0时序方案A（项②·chain4延到slopeZero播完接播·sleep静默派发） ===== */
+    var ok56 = [], det56 = [];
+    function ck56(n, c, i) { ok56.push(!!c); det56.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+    try {
+      await hardReset();
+      try { g.setMode('sleep'); } catch (e) {}
+      clipLog.length = 0;
+      /* 建完整chain1→2→3（刹车链武装前置：chain3Dispatched＋chain.step3·同case51(c)先例） */
+      clean(); x.setH(10, 'straightAng'); x.setHUi(10); x.setMu(0.05, 0.40); x.setWeights(0); x.setV0(1.0);
+      x.start(); runToStop56(900);                       // chain1
+      x.setMu(0.05, 0.30); x.start(); runToStop56(1200); // chain2
+      await frames(4); await wait(150);
+      x.setMu(0.05, 0); x.start();
+      var uni56 = runToUniform56(600);                   // zeroFlat（μ0匀速）
+      await frames(6); await wait(150);
+      if (window.__gvbClipEndHook) window.__gvbClipEndHook('s1-zeroFlat', true);
+      await wait(3300);                                  // chain3＝zeroFlat播完+真实3s
+      await frames(6); await wait(250);                  // sleep派发→clipHook消费＝chain3Dispatched
+      ck56('前置：chain1→2→3派发链走通（step3＋chain3Dispatched＋刹车链未武装step0）',
+        uni56 && x.chainState().step === 3 && x.chain3Dispatched() === true && x.brakeChainState().step === 0,
+        '匀速=' + uni56 + ' chainStep=' + x.chainState().step + ' chain3派发=' + x.chain3Dispatched() + ' brakeStep=' + x.brakeChainState().step);
+      /* 真实rng-h滑杆置坡0：方案A＝当tick只武装step4不派发chain4（同步断言·clipLog重置取净段） */
+      clipLog.length = 0;
+      var elH56 = document.getElementById('rng-h');
+      elH56.value = '0'; elH56.dispatchEvent(new Event('input', { bubbles: true }));
+      var onTick56 = x.brakeChainState().step === 4 && x.RS.chain4 !== true && cnt('s1-chain4') === 0 && x.chain4Dispatched() === false;
+      ck56('坡0当tick：刹车链武装step4∧chain4未派发（方案A延后·RS.chain4≠true∧cnt=0∧派发闩false）', onTick56,
+        'brakeStep=' + x.brakeChainState().step + ' RS.chain4=' + x.RS.chain4 + ' cntchain4=' + cnt('s1-chain4') + ' 派发闩=' + x.chain4Dispatched());
+      /* slopeZero防抖1s→派发→sleep即时end钩→dispatchChain4→chain4恰1接播（不互掐·顺序slopeZero→chain4） */
+      await wait(1300); await frames(10); await wait(300);
+      ck56('slopeZero防抖+end钩后：slopeZero在播(≥1)∧chain4恰1接播（不互掐·step4·派发闩true）',
+        cnt('s1-slopeZero') >= 1 && cnt('s1-chain4') === 1 && x.brakeChainState().step === 4 && x.chain4Dispatched() === true,
+        'slopeZero=' + cnt('s1-slopeZero') + ' chain4=' + cnt('s1-chain4') + ' brakeStep=' + x.brakeChainState().step + ' 派发闩=' + x.chain4Dispatched());
+      /* 读码门禁：方案A单源（armBrakeChain武装看门狗不即派发∧dispatchChain4/onSlopeZeroAudioEnd∧clipEndHook接线∧CHAIN4_FALLBACK=15000） */
+      var src56 = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
+      ck56('读码：方案A单源（armBrakeChain看门狗∧dispatchChain4/onSlopeZeroAudioEnd∧clipEndHook(s1-slopeZero)接线∧CHAIN4_FALLBACK_MS=15000）',
+        src56.indexOf('chain4Watchdog = setTimeout(function () { chain4Watchdog = 0; dispatchChain4(); }, CHAIN4_FALLBACK_MS);') > 0 &&
+        src56.indexOf('function dispatchChain4()') > 0 &&
+        src56.indexOf('function onSlopeZeroAudioEnd()') > 0 &&
+        src56.indexOf("if (id === 's1-slopeZero') onSlopeZeroAudioEnd();") > 0 &&
+        src56.indexOf('var CHAIN4_FALLBACK_MS = 15000') > 0 &&
+        src56.indexOf('RS.chain4 = true; dirty = true;') > 0 &&
+        x.chain4FallbackMs() === 15000);
+    } catch (e) { ck56('异常', false, e && e.message); }
+    rec('slope0-chain4-order', 'D56 case56 坡0时序方案A（项②：坡tick武装step4不派发chain4/slopeZero end钩后chain4恰1接播不互掐/dispatchChain4+看门狗15s单源读码）', ok56.indexOf(false) < 0 && ok56.length >= 4, det56.join(' '));
+
+    /* ===== case57 重新开始不打断语音（项③·voice真实模式） ===== */
+    var ok57 = [], det57 = [];
+    function ck57(n, c, i) { ok57.push(!!c); det57.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+    try {
+      await hardReset();
+      var AS = window.__gvbAudioState;
+      g.setMode('voice');
+      /* 建「重新开始」可见态：坡>0 μ>0滑行停稳（softResetOn条件a·车在水平段停稳） */
+      clean(); x.setH(10, 'straightAng'); x.setHUi(10); x.setMu(0.05, 0.30); x.setWeights(0); x.setV0(1.0);
+      x.start(); runToStop56(1200);
+      await frames(4);                                    // 绘制→S._softReset在位（同case28 tap-pill先例）
+      var on57 = x.softResetOn(), r57 = x.S._softReset;
+      ck57('前置：「重新开始」可见（softResetOn∧实绘S._softReset在位）', on57 === true && !!r57, 'on=' + on57 + ' rect=' + JSON.stringify(r57));
+      /* 语音播放中→真实canvas pointerdown命中艺术字中心→不停播不解除会话∧run软重置 */
+      var cvEl = document.getElementById('scene'), crect57 = cvEl.getBoundingClientRect();
+      function pev57(p) { return new PointerEvent('pointerdown', { clientX: crect57.left + p.x, clientY: crect57.top + p.y, pointerId: 57, bubbles: true, cancelable: true }); }
+      g.say('探针测试语音五十七甲', 's1-guide');
+      for (var w57 = 0; w57 < 40; w57++) { if (AS().clipId === 's1-guide') break; await wait(50); }
+      var preA = AS(), gk0 = x.guideKilled(), spPre = x.S.car.sp;
+      cvEl.dispatchEvent(pev57({ x: r57.x + r57.w / 2, y: r57.y + r57.h / 2 }));
+      await frames(2);
+      var postA = AS();
+      ck57('软重置命中→不停播(clipId保留)∧guideKilled不置∧run软重置(held/tRun0/sp回退)',
+        postA.clipId === preA.clipId && x.guideKilled() === gk0 && x.S.held === true && x.S.tRun === 0 && spPre > x.S.car.sp,
+        '前clipId=' + preA.clipId + '/playing=' + preA.isPlaying + ' 后clipId=' + postA.clipId + '/playing=' + postA.isPlaying + ' gk=' + gk0 + '→' + x.guideKilled() + ' held=' + x.S.held + ' tRun=' + x.S.tRun + ' sp ' + spPre.toFixed(1) + '→' + x.S.car.sp.toFixed(1));
+      /* 对照：真实实验滑杆动作（markUser同事件源·非软重置命中）→立即停播＋guideKilled置（打断语义零改） */
+      g.say('探针测试语音五十七乙', 's1-guide');
+      for (var w57b = 0; w57b < 40; w57b++) { if (AS().clipId === 's1-guide') break; await wait(50); }
+      document.getElementById('rng-mu-flat').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 58 }));
+      var postC = AS();
+      ck57('对照：真实实验滑杆动作→立即停播＋guideKilled置（打断语义零改）',
+        postC.isPlaying === false && postC.clipId !== 's1-guide' && x.guideKilled() === true,
+        '后clipId=' + postC.clipId + '/playing=' + postC.isPlaying + ' gk=' + x.guideKilled());
+      /* 读码门禁：markUser softResetPointerHit早退单源（softResetHitTest与onDown共用·命中判据同源） */
+      var src57 = await (await fetch('exp-motion-core.js?v=20261205D56')).text();
+      ck57('读码：markUser软重置豁免单源（softResetPointerHit早退∧softResetHitTest与onDown共用）',
+        src57.indexOf('if (softResetPointerHit(ev)) return;') > 0 &&
+        src57.indexOf('function softResetHitTest(p)') > 0 &&
+        src57.indexOf('ev.target === cv && softResetHitTest(canvasXY(ev))') > 0 &&
+        src57.indexOf('if (softResetHitTest(p)) { softResetClick(); return; }') > 0);
+      document.getElementById('btn-reset').click();
+      await frames(2);
+    } catch (e) { ck57('异常', false, e && e.message); }
+    rec('softreset-no-interrupt', 'D56 case57 重新开始不打断语音（项③：语音中软重置命中→clipId保留+guideKilled不置+run软重置/对照真实动作立即停/softResetPointerHit+softResetHitTest单源读码）', ok57.indexOf(false) < 0 && ok57.length >= 4, det57.join(' '));
+
+    /* 收尾：还原钩＋模式＋页面默认态（同caseD55口径） */
+    window.__gvbClipHook = origHook;
+    try { if (mode0 != null && g) g.setMode(mode0); } catch (e) {}
+    clean(); x.setH(x.degDef(), 'straightAng'); x.setHUi(x.degDef()); x.setMu(0.05, 0.6); x.setWeights(0); x.setV0(1.0); x.reset();
 
     return out;
   }

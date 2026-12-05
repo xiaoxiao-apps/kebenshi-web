@@ -314,6 +314,8 @@
   var zeroFlatConsumed = false, pendingChain3 = false, chain3Timer = 0, chain3Watchdog = 0;
   var runMoved = false, prevStopA = false, prevZeroUni = false;
   var CHAIN3_DELAY_MS = 3000, CHAIN3_FALLBACK_MS = 25000;
+  /* D56轮51项①：chain2 一次性派发闩（clipHook 's1-chain2' 派发即置·chainHardReset 清）——chain2 每硬重置周期至多派发一次（钉死重播边沿·与μ=0 settle互斥双保险） */
+  var chain2Dispatched = false;
   /* ===== D55轮50项④：水平刹车教学链（chain4~7）闭包状态 =====
      step: 0未武装→4（chain3派发后首次坡调0武装·播chain4）→5（首次完整「油门起步→刹车闩→v=0自解」刹停·记d1/w1·播chain5）→6（再刹停∧砝码增多∧d2>d1·播chain6）→7（chain6播完+真实2s·播chain7）；
      d＝刹停距离物理米 (停止sp−刹车sp)/PXM＝markDistPairs 同公式单源（marks清空不影响链比较）；w1＝首次刹停时砝码枚数；
@@ -324,6 +326,10 @@
   var brakeChain = { step: 0, d1: null, d2: null, w1: null };
   var brakeSp = null, brakeUsed = false;
   var chain3Dispatched = false;
+  /* D56轮51项②方案A：chain4 延到 slopeZero 播完再派发——chain4Dispatched＝派发闩（onSlopeZeroAudioEnd 主路/看门狗兜底 两路共用·置位即清看门狗·chainHardReset 清）；
+     chain4Watchdog＝slopeZero end 钩悬挂（音频error/挂起）兜底句柄·CHAIN4_FALLBACK_MS(15s)超时仍武装未派发即补派发（同chain3/chain7看门狗先例） */
+  var chain4Dispatched = false, chain4Watchdog = 0;
+  var CHAIN4_FALLBACK_MS = 15000;
   var pendingChain7 = false, chain7Timer = 0, chain7Watchdog = 0;
   var CHAIN7_DELAY_MS = 2000, CHAIN7_FALLBACK_MS = 25000;
   var markOnSilent = false;
@@ -955,7 +961,7 @@
       chain.step = 1; chain.d1 = fx; chain.mu1 = muF;
       suppressStopClips();
       RS.chain1 = true;
-    } else if (chain.step === 1 && muF < chain.mu1 && fx > chain.d1) {
+    } else if (chain.step === 1 && muF < chain.mu1 && fx > chain.d1 && !chain2Dispatched) {   // D56轮51项①：!chain2Dispatched 闸＝chain2每硬重置周期至多派发一次（钉死重播边沿）
       chain.step = 2; chain.d2 = fx;
       suppressStopClips();
       RS.chain2 = true;
@@ -993,9 +999,11 @@
     clearTimeout(chain3Timer); chain3Timer = 0;
     clearTimeout(chain3Watchdog); chain3Watchdog = 0;
     RS.chain1 = false; RS.chain2 = false; RS.chain3 = false;
+    chain2Dispatched = false;                                    // D56轮51项①：chain2派发闩随硬重置清（新周期可重播一次）
     /* D55轮50项④：硬重置＝刹车链全归零（chain3派发闩/静默勾选闩/chain7计时器同清·引擎 firedSteps 由 GUIDE_RESET.all 重武装） */
     brakeChain.step = 0; brakeChain.d1 = null; brakeChain.d2 = null; brakeChain.w1 = null;
     brakeSp = null; brakeUsed = false; chain3Dispatched = false; markOnSilent = false;
+    chain4Dispatched = false; clearTimeout(chain4Watchdog); chain4Watchdog = 0;   // D56轮51项②：chain4派发闩＋看门狗随硬重置清
     pendingChain7 = false;
     clearTimeout(chain7Timer); chain7Timer = 0;
     clearTimeout(chain7Watchdog); chain7Watchdog = 0;
@@ -1003,7 +1011,8 @@
   }
   /* ===== D55轮50项③④：坡调0自动回起点（单源）＋水平刹车教学链 =====
      项③：坡设置四入口（rng-h滑杆/sel-shape/__exp.setH/__exp.setHUi）共用 slopeZeroAutoReturn——新 hPx==0 ∧ 车不在水平起点（sp≠CART_S0_FLAT ∨ |v|>V_EPS ∨ !held）→ resetRun(true) 软重置（参数/语音/标记/教学链保留）；已在起点＝no-op；坡>0切换零改。
-     项④武装：chain3已派发（chain3Dispatched）后首次坡→0（与项③同事件）→ 自动勾选标记（静默·禁播markOn）＋播chain4（step4）；chain3从未播过＝不武装（刹车链永不跳级）。 */
+     项④武装：chain3已派发（chain3Dispatched）后首次坡→0（与项③同事件）→ 自动勾选标记（静默·禁播markOn）＋武装刹车链（step4）；chain3从未播过＝不武装（刹车链永不跳级）。
+     D56轮51项②方案A：chain4 不在坡→0当tick派发——延到 slopeZero 播完（clipEndHook('s1-slopeZero')→dispatchChain4）再播·15s看门狗兜底（slopeZero end钩悬挂）＝坡0当下只播 slopeZero·chain4 接播不互掐。 */
   function autoCheckMark() {
     if (S.markOn) return;                                        // 已勾选＝no-op
     S.markOn = true;
@@ -1015,7 +1024,19 @@
     if (!chain3Dispatched || chain.step !== 3 || brakeChain.step !== 0) return;
     autoCheckMark();
     brakeChain.step = 4; RS.brakeChainStep = 4;
-    RS.chain4 = true;
+    /* D56轮51项②方案A：坡→0当tick只武装（step4＋autoCheckMark）·不再立即置 RS.chain4——chain4 延到 slopeZero 播完（clipEndHook('s1-slopeZero') 单源）再派发·防 slopeZero 防抖脉冲掐断 chain4；
+       看门狗兜底＝slopeZero end 钩悬挂（音频error/挂起）时 CHAIN4_FALLBACK_MS(15s) 超时仍武装未派发即补派发（同 chain3/chain7 先例） */
+    clearTimeout(chain4Watchdog);
+    chain4Watchdog = setTimeout(function () { chain4Watchdog = 0; dispatchChain4(); }, CHAIN4_FALLBACK_MS);
+  }
+  function dispatchChain4() {                                    // D56轮51项②：chain4 派发单源（slopeZero end 钩主路＋看门狗兜底 共用·chain4Dispatched 闩保至多一次·幂等）
+    if (brakeChain.step !== 4 || chain4Dispatched) return;
+    chain4Dispatched = true;
+    clearTimeout(chain4Watchdog); chain4Watchdog = 0;
+    RS.chain4 = true; dirty = true;
+  }
+  function onSlopeZeroAudioEnd() {                               // D56轮51项②：vB-core __gvbClipEndHook('s1-slopeZero') 单源＝slopeZero 播完后派发 chain4（方案A：坡0当下只播 slopeZero·chain4 在其后接播不互相掐）
+    dispatchChain4();
   }
   function slopeZeroAutoReturn() {
     if (S.hPx !== 0) return;
@@ -1146,9 +1167,15 @@
      ＝12s从「上一次播完」起算（连续挂机每12s一次·契约逐字）；他clip打断＝新clipHook即解冻重计（打断时刻≈播完时刻）；看门狗 GUIDE_FREEZE_MAX 防 vB 启动层拦截（settle blocked 不回调end钩）漏钩永冻 */
   var guideClipFrozen = false, guideFrozenT0 = 0, GUIDE_FREEZE_MAX = 30000;
   var VIEW_CTL_SEL = '#guide-layer, #btn-full, #btn-mute, .back';   // D55轮50项①：视图类控件单源清单（全屏/静音/返回章卡＋语音层自有控件）——命中＝只刷 lastUserT（idle计时），不停播、不解除武装、不置 guideKilled
+  /* D56轮51项③：「重新开始」软重置命中测试单源（纯函数·读 softResetOn()＋命中rect S._softReset·与 onDown 软重置命中同单源 softResetHitTest）——
+     canvas pointerdown 命中软重置＝只刷 lastUserT，不停播/不置 guideKilled/不解除武装（与视图钮同待遇）；其余 canvas 实验操作（开始/踏板/拖器材）停播语义零改 */
+  function softResetPointerHit(ev) {
+    return !!(ev && ev.type === 'pointerdown' && ev.target === cv && softResetHitTest(canvasXY(ev)));
+  }
   function markUser(ev) {
     lastUserT = performance.now();
     if (ev && ev.target && ev.target.closest && ev.target.closest(VIEW_CTL_SEL)) return;
+    if (softResetPointerHit(ev)) return;   // D56轮51项③：软重置命中＝不停播不解除武装（同视图钮待遇）
     guideKilled = true; RS.guideArmed = false;
     if (window.__gvbUserStop) window.__gvbUserStop();   // D53轮48项②：任何用户动作→立即停播当前在播语音（vB-core 单源钩子·与 guideKilled 同事件源同判据：语音层自有控件上方早退＝不打断）
   }
@@ -1160,7 +1187,7 @@
     else if (guideClipFrozen) { guideClipFrozen = false; RS.guideT = 0; }
     /* D51轮45项②：教学链闩消费即清（派发后清→queue重判/下轮沿无残留）＋zeroFlat消费标志（乱序口径：早烧→step2匀速建立后直接3s计·不重播） */
     if (audioId === 's1-chain1') RS.chain1 = false;
-    if (audioId === 's1-chain2') RS.chain2 = false;
+    if (audioId === 's1-chain2') { RS.chain2 = false; chain2Dispatched = true; }   // D56轮51项①：chain2派发闩＝每硬重置周期至多一次（钉死重播边沿·μ=0 settle互斥双保险）
     if (audioId === 's1-chain3') { RS.chain3 = false; chain3Dispatched = true; }   // D55轮50项④：chain3派发闩＝刹车链武装前置（从未播过＝坡调0不武装）
     if (audioId === 's1-chain4') RS.chain4 = false;
     if (audioId === 's1-chain5') RS.chain5 = false;
@@ -1168,7 +1195,7 @@
     if (audioId === 's1-chain7') RS.chain7 = false;
     if (audioId === 's1-zeroFlat') zeroFlatConsumed = true;
   };
-  window.__gvbClipEndHook = function (id) { if (id === 's1-welcome') introSettled = true; if (id === 's1-zeroFlat') onZeroFlatAudioEnd(); if (id === 's1-chain6') onChain6AudioEnd(); if (id === 's1-guide' && guideClipFrozen) { guideClipFrozen = false; RS.guideT = 0; } };   // D51轮45项②：vB-core append-only 钩＝clip音频ended/error/文本模单源→chain3真实3s延迟计时；D55轮50项④：chain6播完→chain7真实2s（同机制镜像）；D52轮46项⑤：s1-guide播完＝解冻＋归零（周期起点＝播完）；D52b红A：s1-welcome落定闩＝武装前置（陈旧释放沿无落定不武装）
+  window.__gvbClipEndHook = function (id) { if (id === 's1-welcome') introSettled = true; if (id === 's1-zeroFlat') onZeroFlatAudioEnd(); if (id === 's1-chain6') onChain6AudioEnd(); if (id === 's1-slopeZero') onSlopeZeroAudioEnd(); if (id === 's1-guide' && guideClipFrozen) { guideClipFrozen = false; RS.guideT = 0; } };   // D51轮45项②：vB-core append-only 钩＝clip音频ended/error/文本模单源→chain3真实3s延迟计时；D55轮50项④：chain6播完→chain7真实2s（同机制镜像）；D56轮51项②方案A：slopeZero播完→dispatchChain4（chain4延后接播不互掐）；D52轮46项⑤：s1-guide播完＝解冻＋归零（周期起点＝播完）；D52b红A：s1-welcome落定闩＝武装前置（陈旧释放沿无落定不武装）
   function tick(now) {
     var dtReal = lastNow ? Math.min(48, now - lastNow) : 16; lastNow = now;
     VIS_DT = dtReal / 1000;                                        // D43轮38项④P7：拖拽视觉 lerp 帧步长（绘制层单源·与物理积分时间零耦合）
@@ -1884,6 +1911,7 @@
     if (S.car.sp >= S_SPLIT && Math.abs(S.car.v) <= V_EPS) return true;   // a 停稳（含踏板刹停·与踏板共存）
     return S.tRun >= SOFT_ZERO_T && Math.abs(S.car.v) > V_EPS;            // b 起跑≥10s仍前进（纯运动态·零读参数）
   }
+  function softResetHitTest(p) { return !!(softResetOn() && S._softReset && inRect(p, S._softReset)); }   // D56轮51项③：软重置命中测试单源（onDown 软重置分支＋markUser 豁免 softResetPointerHit 共用·读 softResetOn()＋命中rect）
   function softResetRect() {
     var bw = 112, bh = 28;                                               // D52轮46项②：命中带＝艺术字包围盒（17px粗体四字＋描边余量）
     var db = L.dockBar || { y: 8, h: 44 };
@@ -2184,7 +2212,7 @@
     /* D45轮40：轻推药丸命中并入同一药丸命中单源（tapPillOn时同rect命中走现tap路径·与开始钮held互斥不叠） */
     if (tapPillOn() && S._tapPill && inRect(p, S._tapPill)) { tapPush(); return; }
     /* D49轮44项③：「重新开始」艺术字命中并入同一 onDown 药丸命中单源（显示条件单源 softResetOn·与开始钮 held 闸/轻推药丸坡停闸互斥不叠） */
-    if (softResetOn() && S._softReset && inRect(p, S._softReset)) { softResetClick(); return; }
+    if (softResetHitTest(p)) { softResetClick(); return; }   // D56轮51项③：软重置命中测试单源 softResetHitTest（与 markUser 豁免同源）
     /* D52轮46项⑥⑦：踏板按住命中（仅水平态 S._pedals 非空）——setPointerCapture 保证滑出canvas仍收 pointerup→onUp 释放；刹车优先由 pedalPress 互斥承载 */
     if (S._pedals) {
       if (inRect(p, S._pedals.throttle)) { pedalPress('throttle'); cv.setPointerCapture(ev.pointerId); ev.preventDefault(); return; }
@@ -2459,7 +2487,7 @@
     }
     /* D48轮43：滑杆调完停1s防抖（任一input重计时）——μ＝muSettle一播·坡＝按 settled 时=0/≠0分支 slopeZero/slopeNonZero＋flatWeights补查；
        D54轮49项⑤b：muZero 与 muSettle 同源同防抖（同一定时器·1s后仍 S.mu.flat==0 →加发 muZero 脉冲＝调零瞬间播「摩擦力调为零…」·与 zeroFlat（下滑匀速＝牛顿第一定律）两clip独立互不替代） */
-    function muSettleArm() { clearTimeout(muSettleT); muSettleT = setTimeout(function () { pulse('muSettle'); if (S.mu.flat === 0) pulse('muZero'); }, 1000); }
+    function muSettleArm() { clearTimeout(muSettleT); muSettleT = setTimeout(function () { pulse('muSettle'); if (S.mu.flat === 0) { RS.chain2 = false; pulse('muZero'); } }, 1000); }   // D56轮51项①：μ=0 settle互斥＝清未消费的 chain2 电平（queue重试重判电平即放弃派发·engine-core R8-1）＝μ=0当下只留 muZero 一条·chain2 永不插话
     function slopeSettleArm() { clearTimeout(slopeSettleT); slopeSettleT = setTimeout(function () { pulse(slopeSettingNow() === 0 ? 'slopeZero' : 'slopeNonZero'); checkFlatWeights(); }, 1000); }
     /* D49轮44项④：坡μ滑杆绑定已删（坡段μ固定 MU_SLOPE_FIX 不可调）＝muSettleArm 现挂点只剩水平μ滑杆（s1-muSettle 语义不变＝水平滑杆调完停1s防抖）；
        D20轮15#2 持住态调μ→s1-grip 照旧（grip clip 已随 D48 改稿删除＝脉冲保留无引用·零副作用） */
@@ -2623,6 +2651,10 @@
       viewCtlSel: function () { return VIEW_CTL_SEL; },
       markOnSilentProbe: function () { return markOnSilent; },
       chain3Dispatched: function () { return chain3Dispatched; },
+      /* D56轮51测试钩（append-only）：chain2一次性派发闩／chain4派发闩＋看门狗兜底常量（项①②读口·case55/56） */
+      chain2Dispatched: function () { return chain2Dispatched; },
+      chain4Dispatched: function () { return chain4Dispatched; },
+      chain4FallbackMs: function () { return CHAIN4_FALLBACK_MS; },
       chain7DelayMs: function () { return CHAIN7_DELAY_MS; },
       pullPreStartLive: pullPreStartLive
     };
