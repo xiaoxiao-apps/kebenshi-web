@@ -22,6 +22,7 @@
    D55轮50（蔡总12-04 16:13#2#4拍板）：项② s1-chain3 文案改稿「接下来我们把坡度调为零，再推小车试试吧。」＋音频主会话重合成4.536s戳→v=20261204D55（trigger时机/chain3「zeroFlat播完+3s」机制零改）；
    项④ 新clip s1-chain4~7＝水平刹车教学链（repeat:false+queue:true·core brakeChain闩电平触发同chain1-3机制：chain4=chain3播完后坡调0武装·chain5=首次完整油门起步→刹车闩→v=0自解刹停（记d1/w1）·chain6=再刹停∧砝码增多∧d2>d1（d2≤d1禁播回落通用词可重试）·chain7=chain6播完+2s（同chain3+3s机制·2s单源））；四条音频主会话已合成（chain4 6.936s/chain5 4.152s/chain6 11.184s/chain7 7.368s）戳v=20261204D55；其余28条 id/文案/戳逐字零改。
    D57轮52（蔡总12-05 14:27#1拍板·μ=0 chain2重播触发级硬闸）：s1-chain2 trigger 由 'R.s1.chain2===true' 改为 'R.s1.chain2===true && R.s1.muFlat>0'（RS.muFlat＝S.mu.flat 逐帧镜像·core syncMRR 单源已存在·禁第二写点）＝μ=0 场景 trigger 恒 false·chain2 物理上不可能派发（不论 D56 chain2Dispatched 闩/queue 重判/边沿如何·与 core 侧双保险叠加）；本行以外 34 条 id/文案/trigger/audios 戳逐字零改。
+   D58轮53（蔡总12-05 22:33#2拍板·chain2过期排队补播根因修·根1）：s1-chain2 `queue:true`→`queue:false`（vB接口契约6：queue:true条目在「当前有语音真在播」时排队持有、待不播时排空补播——chain2停稳置闩派发若恰逢有语音在播→进队列持有，随后μ=0→muZero播完排空→过期chain2补播＝三修未愈根因；改false＝停稳置闩即打断式立即派发·不存在过期排队条目·chain1/chain3及其余条目queue字段零改）；本行以外34条 id/say/trigger/queue/audios戳逐字零改。
    状态源=window.MRR（core 每 tick 原地 mutate）；引擎轮询 R.mode='motion'。 */
 window.C8S1_GUIDE={
   motion:{
@@ -33,7 +34,7 @@ window.C8S1_GUIDE={
       {id:'s1-stopRough',repeat:true,trigger:'R.s1.stopRough===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车没滑多远就停了。路面粗糙，阻力大，小车受阻力影响停得越快。',audio:'s1-stopRough'},
       {id:'s1-stopSmooth',repeat:true,trigger:'R.s1.stopSmooth===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车滑得远多了。路面光滑，阻力小，小车停得越慢。',audio:'s1-stopSmooth'},
       {id:'s1-chain1',repeat:false,queue:true,trigger:'R.s1.chain1===true',say:'小车从坡顶滑落，到水平路面继续往前滑行一段距离停下。接下来我们减小一点摩擦系数再试试吧。',audio:'s1-chain1'},
-      {id:'s1-chain2',repeat:false,queue:true,trigger:'R.s1.chain2===true && R.s1.muFlat>0',say:'你们看这次是不是比第1次滑得更远一点，接下来我们把摩擦系数改为零，再试试吧。',audio:'s1-chain2'},
+      {id:'s1-chain2',repeat:false,queue:false,trigger:'R.s1.chain2===true && R.s1.muFlat>0',say:'你们看这次是不是比第1次滑得更远一点，接下来我们把摩擦系数改为零，再试试吧。',audio:'s1-chain2'},
       {id:'s1-zeroFlat',repeat:false,queue:true,trigger:'R.s1.zeroUniform===true && R.s1.hPx>0',say:'这次，水平路面没有摩擦力了，小车会保持着初速度一直匀速跑下去，直到遇到新作用在它身上的力，迫使它改变现在的运动状态。这就是牛顿第一定律。也叫惯性定律。',audio:'s1-zeroFlat'},
       {id:'s1-chain3',repeat:false,queue:true,trigger:'R.s1.chain3===true',say:'接下来我们把坡度调为零，再推小车试试吧。',audio:'s1-chain3'},
       {id:'s1-chain4',repeat:false,queue:true,trigger:'R.s1.chain4===true',say:'我们来踩下油门，然后再踩下刹车，观察小车从开始刹车到停止的距离。',audio:'s1-chain4'},

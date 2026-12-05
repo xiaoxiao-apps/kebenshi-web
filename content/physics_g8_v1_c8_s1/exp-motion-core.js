@@ -1,6 +1,11 @@
 /* ============================================================
  * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9＋D10＋D11＋D12＋D13＋D14＋D15＋D16＋D17＋D18＋D20＋D21·2026-11-26）
  * 基线＝a7680ce。设计书 v19（11-26 10:24冻结）＋变更单轮16六项权威；样板间＝c7_s1 exp-road/exp-bench。
+ * D58 轮53（蔡总12-05 22:33两条反馈·基线29c6da0）：
+ *   项①chain2过期排队补播·根因修（三重断根）：根因＝vB接口契约6——queue:true条目在「当前有语音真在播」时排队持有、待不播时排空补播；chain2第2轮停稳置闩派发恰逢有语音在播→进队列持有；随后μ=0→muZero播→排空→过期chain2补播；D56/D57的闩闸/触发闸只拦「新派发」拦不住「早已进队列的过期条目」＝三遍未愈。
+ *     断1＝guide-data s1-chain2 queue:true→false（停稳置闩即打断式立即派发·不进队列持有·无过期条目可补播·chain1/chain3 queue零改）；断2＝core syncMRR逐帧硬清 `if (S.mu.flat === 0) RS.chain2 = false;`（μ=0时chain2触发电平恒false·任何边沿置闩当帧即清）；断3＝D57 trigger `&& R.s1.muFlat>0` 硬闸＋D56 chain2Dispatched一次性派发闩＋μ=0 settle互斥清电平 保留不删（叠加保险）。
+ *   项②点空白不应停播（蔡总22:33#1）：markUser早退扩展 blankCanvasPointerHit(ev)＝ev.type==='pointerdown' ∧ ev.target===cv ∧ canvasInteractiveHit(canvasXY(ev))===false →只刷lastUserT·不停播/不置guideKilled/不解除武装；
+ *     canvasInteractiveHit(p)＝纯函数·复用onDown命中链同一判据集（开始钮/轻推药丸/软重置/踏板/探针/挡块/砝码堆/测力计/器材条缩略/轴钮任一命中=true·软重置与D56单源softResetHitTest共用）；命中交互控件＝停播照旧；非canvas目标（滑杆/复选/VIEW_CTL_SEL豁免清单）语义零改；钩__exp.canvasInteractiveHit(px,py)。
  * D57 轮52（蔡总12-05 14:27两条反馈·基线5a500d2）：
  *   项①μ=0 chain2 重播·触发级硬闸＝落在 guide-data（s1-chain2 trigger 加 `&& R.s1.muFlat>0`·RS.muFlat 镜像 core syncMRR 逐帧单源已在＝禁第二写点）；core 侧 D56 双保险（chain2Dispatched 一次性闩＋μ=0 settle 清 RS.chain2）保留不删·物理常量/其余 trigger 零改。
  *   项②提前调坡仍按顺序接链（core 单源）：armBrakeChain 武装闸放宽＝(chain.step>=2 || RS.zeroUniform===true || zeroFlatConsumed) && brakeChain.step===0（旧 !chain3Dispatched||chain.step!==3 早退＝zeroFlat 没播完就调坡则断链·根因治愈）；
@@ -1205,10 +1210,30 @@
   function softResetPointerHit(ev) {
     return !!(ev && ev.type === 'pointerdown' && ev.target === cv && softResetHitTest(canvasXY(ev)));
   }
+  /* D58轮53项②（蔡总22:33#1「点空白不应停播」）：canvas 交互控件命中测试单源（纯函数·复用 onDown 命中链同一判据集·顺序同 onDown）——
+     开始钮/轻推药丸/软重置（D56单源softResetHitTest共用）/踏板/探针/挡块/板上砝码堆/测力计/器材条缩略/图表轴钮 任一命中＝true；
+     canvas pointerdown 空白处（全不命中）＝只刷 lastUserT，不停播/不置 guideKilled/不解除武装；命中交互控件＝停播照旧 */
+  function canvasInteractiveHit(p) {
+    if (S.held && S._startBtn && inRect(p, S._startBtn)) return true;
+    if (tapPillOn() && S._tapPill && inRect(p, S._tapPill)) return true;
+    if (softResetHitTest(p)) return true;
+    if (S._pedals && (inRect(p, S._pedals.throttle) || inRect(p, S._pedals.brake))) return true;
+    if (probeHit(p) >= 0) return true;
+    if (blockHit(p) >= 0) return true;
+    if (weightStackHit(p)) return true;
+    if (meterHit(p)) return true;
+    if (dockCellAt(p) >= 0) return true;
+    if (S._axisTabs) { for (var i = 0; i < S._axisTabs.length; i++) if (inRect(p, S._axisTabs[i])) return true; }
+    return false;
+  }
+  function blankCanvasPointerHit(ev) {
+    return !!(ev && ev.type === 'pointerdown' && ev.target === cv && !canvasInteractiveHit(canvasXY(ev)));
+  }
   function markUser(ev) {
     lastUserT = performance.now();
     if (ev && ev.target && ev.target.closest && ev.target.closest(VIEW_CTL_SEL)) return;
     if (softResetPointerHit(ev)) return;   // D56轮51项③：软重置命中＝不停播不解除武装（同视图钮待遇）
+    if (blankCanvasPointerHit(ev)) return;   // D58轮53项②：canvas空白pointerdown＝只刷lastUserT·不停播不置guideKilled不解除武装（非canvas目标/交互控件命中语义零改）
     guideKilled = true; RS.guideArmed = false;
     if (window.__gvbUserStop) window.__gvbUserStop();   // D53轮48项②：任何用户动作→立即停播当前在播语音（vB-core 单源钩子·与 guideKilled 同事件源同判据：语音层自有控件上方早退＝不打断）
   }
@@ -1359,6 +1384,7 @@
     RS.locked = S.locked; RS.upright = S.upright;
     RS.markOn = markOnSilent ? false : S.markOn;                 // D51轮45项①：标记电平逐帧同步（checkbox单源·wipe后自愈）；D55轮50项④：自动勾选静默闩期恒false＝引擎无上升沿（markOn禁播）
     RS.brakeChainStep = brakeChain.step;                         // D55轮50项④：刹车链步只读镜像
+    if (S.mu.flat === 0) RS.chain2 = false;                      // D58轮53项①断2：μ=0逐帧硬清chain2触发电平（与断1 guide-data queue:false＝无过期排队条目、断3 D57 trigger硬闸/D56派发闩叠加＝任何边沿置闩当帧即清·无残留可排空补播）
   }
 
   /* ===== 力示意图（ForceOverlay 箭体＋core 单源标签布局·D6②全中文标签·禁N=/G=/f=字母主标签） =====
@@ -2642,6 +2668,7 @@
       softZeroT: function () { return SOFT_ZERO_T; },             // D53轮48项④：显钮门槛单源10s（计时起点＝tRun run起跑）
       guideKilled: function () { return guideKilled; },           // D49轮44项②：永久终止闩读口（probe case36）
       markUserProbe: function (inGuideLayer, sel) { var s0 = sel || '#guide-layer'; markUser(inGuideLayer ? { target: { closest: function (s) { return s === s0 ? {} : null; } } } : null); },   // 合成用户动作（inGuideLayer=true＝语音层自身控件→只刷idle不解除武装）；D55轮50项①：可选sel＝视图类控件命中模拟（closest 单源判据同款·如'#btn-full'）
+      canvasInteractiveHit: function (px, py) { return canvasInteractiveHit({ x: px, y: py }); },   // D58轮53项②：canvas交互控件命中谓词读口（纯函数·onDown命中链同源·case61空白点扫描/断言用）
       tapPillRect: function () { return tapPillOn() ? startBtnRect() : null; },   // 药丸rect＝开始药丸同一单源startBtnRect（无第二套坐标）
       tapPillLabel: function () { return TAP_PILL_LABEL; },       // 文案单源「轻推」
       tapPillClick: tapPush,                                      // 合成点击＝onDown命中同路（tap路径复用·禁新物理）
