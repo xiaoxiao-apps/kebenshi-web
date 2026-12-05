@@ -1,6 +1,11 @@
 /* ============================================================
  * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9＋D10＋D11＋D12＋D13＋D14＋D15＋D16＋D17＋D18＋D20＋D21·2026-11-26）
  * 基线＝a7680ce。设计书 v19（11-26 10:24冻结）＋变更单轮16六项权威；样板间＝c7_s1 exp-road/exp-bench。
+ * D57 轮52（蔡总12-05 14:27两条反馈·基线5a500d2）：
+ *   项①μ=0 chain2 重播·触发级硬闸＝落在 guide-data（s1-chain2 trigger 加 `&& R.s1.muFlat>0`·RS.muFlat 镜像 core syncMRR 逐帧单源已在＝禁第二写点）；core 侧 D56 双保险（chain2Dispatched 一次性闩＋μ=0 settle 清 RS.chain2）保留不删·物理常量/其余 trigger 零改。
+ *   项②提前调坡仍按顺序接链（core 单源）：armBrakeChain 武装闸放宽＝(chain.step>=2 || RS.zeroUniform===true || zeroFlatConsumed) && brakeChain.step===0（旧 !chain3Dispatched||chain.step!==3 早退＝zeroFlat 没播完就调坡则断链·根因治愈）；
+ *     chain3 未派发时置 chain3ReplayPending＝①坡=0 禁链电平清除对 chain3 豁免②作废挂起的 pendingChain3/chain3Timer/chain3Watchdog（防 chain3 抢在 slopeZero 前播）③slopeZero 播完→dispatchChain3Replay（chain.step=3·RS.chain3=true）→clipEndHook('s1-chain3')→onChain3AudioEnd→dispatchChain4＝顺序 slopeZero→chain3→chain4 不跳级不丢；
+ *     chain3 已派发（正常路径）＝闩恒 false·slopeZero-end→chain4 零改；CHAIN4_FALLBACK_MS(15s) 看门狗兜底两路共用；chainHardReset 清闩；zeroFlat 被打断语义零改（未播完的牛顿内容不补播）。
  * D54 轮49（蔡总12-04 13:52五条反馈·基线0c06748）：
  *   项①刹车踏板＋标签整体上移单源（pedalRects：brakeY=min(底缘对齐位, zoneTop−PEDAL_ZONE_GAP−标签带)·zoneTop=H−10−zoneH chk-panel钳位同口径·左油门y零改·命中rect随动·PEDAL_LABEL_DY单源化）。
  *   项②F_BRAKE_DEF 3→0.5（唯一物理常量改·蔡总拍板刹车距离约6倍长·公式注释同步 s=m·v0²/(2(F刹+μ_k·mg))）。
@@ -330,6 +335,12 @@
      chain4Watchdog＝slopeZero end 钩悬挂（音频error/挂起）兜底句柄·CHAIN4_FALLBACK_MS(15s)超时仍武装未派发即补派发（同chain3/chain7看门狗先例） */
   var chain4Dispatched = false, chain4Watchdog = 0;
   var CHAIN4_FALLBACK_MS = 15000;
+  /* D57轮52项②（蔡总12-05 14:27#2）：提前调坡仍按顺序接链——chain3ReplayPending＝chain3 顺序补播闩。
+     武装闸放宽后（教学已进到「减μ更远/零匀速」阶段即武装），若坡→0 时 chain3 尚未派发（chain3Dispatched=false ∧ chain.step>=2）＝用户没等 zeroFlat/chain3 播报结束就调坡，
+     此闩置位：①updateChainAndMarks 的「坡=0 禁链」电平清除对 chain3 豁免（电平须持续到派发·queue 重判契约）；②armChain3 侧挂起的 pendingChain3/chain3Timer/chain3Watchdog 就地作废（补播改走 slopeZero 播完单源·防 chain3 抢在 slopeZero 前播＝乱序）；
+     ③onSlopeZeroAudioEnd 先补派 chain3（dispatchChain3Replay）·chain3 播完（clipEndHook('s1-chain3')→onChain3AudioEnd）再 dispatchChain4＝顺序 slopeZero→chain3→chain4 不跳级不丢；
+     chain3 已派发（正常等播报结束路径）＝闩恒 false·slopeZero-end→chain4 现状零改；硬重置清。 */
+  var chain3ReplayPending = false;
   var pendingChain7 = false, chain7Timer = 0, chain7Watchdog = 0;
   var CHAIN7_DELAY_MS = 2000, CHAIN7_FALLBACK_MS = 25000;
   var markOnSilent = false;
@@ -936,7 +947,7 @@
   }
   /* ===== D51轮45：标记＋教学链 逐帧检测（tick simulate后 与 __exp.step simulate后 同口径调用＝无头电池/真rAF行为一致） ===== */
   function updateChainAndMarks() {
-    if (S.hPx === 0) { RS.chain1 = false; RS.chain2 = false; RS.chain3 = false; }   // D52c轮47项⑤：坡=0禁链播报（trigger电平强制false·已武装未派发即清·切回坡>0不重播；stopRough/stopSmooth 已有hPx>0闸零改）
+    if (S.hPx === 0) { RS.chain1 = false; RS.chain2 = false; if (!chain3ReplayPending) RS.chain3 = false; }   // D52c轮47项⑤：坡=0禁链播报（trigger电平强制false·已武装未派发即清·切回坡>0不重播；stopRough/stopSmooth 已有hPx>0闸零改）；D57轮52项②：chain3 顺序补播闩期豁免（电平须持续到派发·补播完/硬重置即恢复清除）
     if (Math.abs(S.car.v) > V_EPS) runMoved = true;
     var zu = RS.zeroUniform === true;
     if (zu && !prevZeroUni && chain.step === 2) armChain3();
@@ -1004,6 +1015,7 @@
     brakeChain.step = 0; brakeChain.d1 = null; brakeChain.d2 = null; brakeChain.w1 = null;
     brakeSp = null; brakeUsed = false; chain3Dispatched = false; markOnSilent = false;
     chain4Dispatched = false; clearTimeout(chain4Watchdog); chain4Watchdog = 0;   // D56轮51项②：chain4派发闩＋看门狗随硬重置清
+    chain3ReplayPending = false;                             // D57轮52项②：chain3顺序补播闩随硬重置清（坡=0禁链清除恢复全额生效）
     pendingChain7 = false;
     clearTimeout(chain7Timer); chain7Timer = 0;
     clearTimeout(chain7Watchdog); chain7Watchdog = 0;
@@ -1011,8 +1023,9 @@
   }
   /* ===== D55轮50项③④：坡调0自动回起点（单源）＋水平刹车教学链 =====
      项③：坡设置四入口（rng-h滑杆/sel-shape/__exp.setH/__exp.setHUi）共用 slopeZeroAutoReturn——新 hPx==0 ∧ 车不在水平起点（sp≠CART_S0_FLAT ∨ |v|>V_EPS ∨ !held）→ resetRun(true) 软重置（参数/语音/标记/教学链保留）；已在起点＝no-op；坡>0切换零改。
-     项④武装：chain3已派发（chain3Dispatched）后首次坡→0（与项③同事件）→ 自动勾选标记（静默·禁播markOn）＋武装刹车链（step4）；chain3从未播过＝不武装（刹车链永不跳级）。
-     D56轮51项②方案A：chain4 不在坡→0当tick派发——延到 slopeZero 播完（clipEndHook('s1-slopeZero')→dispatchChain4）再播·15s看门狗兜底（slopeZero end钩悬挂）＝坡0当下只播 slopeZero·chain4 接播不互掐。 */
+     项④武装：D57轮52项②放宽＝教学已进到「减μ更远（chain.step>=2）／零匀速（RS.zeroUniform∨zeroFlatConsumed）」阶段后首次坡→0（与项③同事件）→ 自动勾选标记（静默·禁播markOn）＋武装刹车链（step4）；教学未进到该阶段（chain.step<2 且无零匀速）＝不武装（旧「chain3从未播过＝不武装」硬依赖已废＝蔡总14:27#2「用户不一定等播报结束才调坡」）。
+     D56轮51项②方案A：chain4 不在坡→0当tick派发——延到 slopeZero 播完（clipEndHook('s1-slopeZero')→dispatchChain4）再播·15s看门狗兜底（slopeZero end钩悬挂）＝坡0当下只播 slopeZero·chain4 接播不互掐。
+     D57轮52项②顺序补播：坡→0 时 chain3 尚未派发（chain3Dispatched=false∧chain.step>=2）＝chain3ReplayPending 置位→slopeZero 播完先补派 chain3→chain3 播完（clipEndHook('s1-chain3')）再派 chain4＝顺序 slopeZero→chain3→chain4 不跳级不丢；chain3 已派发（正常等播报结束路径）＝现状 slopeZero-end→chain4 零改；zeroFlat 被坡→0 打断＝照常（打断语义零改·其未播完的牛顿内容不补播）。 */
   function autoCheckMark() {
     if (S.markOn) return;                                        // 已勾选＝no-op
     S.markOn = true;
@@ -1021,11 +1034,20 @@
     RS.markOn = false;                                           // 静默闩期电平恒false＝引擎不见上升沿（markOn禁播·手动取消勾选即解除闩）
   }
   function armBrakeChain() {
-    if (!chain3Dispatched || chain.step !== 3 || brakeChain.step !== 0) return;
+    /* D57轮52项②武装闸放宽（蔡总14:27#2：用户不一定等播报结束才调坡）——旧闸 !chain3Dispatched||chain.step!==3 早退＝zeroFlat/chain3 没播完就调坡则断链（不勾标记不接chain4）；
+       新闸＝教学已进到「减μ更远（chain.step>=2）／零匀速（RS.zeroUniform 脉冲 ∨ zeroFlatConsumed 闩）」阶段后，任何坡→0 都武装＋autoCheckMark（brakeChain.step===0 保至多武装一次） */
+    if (!(chain.step >= 2 || RS.zeroUniform === true || zeroFlatConsumed) || brakeChain.step !== 0) return;
+    if (!chain3Dispatched && chain.step >= 2) {
+      /* 顺序补播：chain3 尚未派发＝改由 slopeZero 播完单源补派（下方 dispatchChain3Replay）——就地作废 armChain3 侧挂起的等待（zeroFlat 音频完+3s／25s看门狗），防 chain3 抢在 slopeZero 之前播＝乱序 */
+      pendingChain3 = false;
+      clearTimeout(chain3Timer); chain3Timer = 0;
+      clearTimeout(chain3Watchdog); chain3Watchdog = 0;
+      chain3ReplayPending = true;
+    }
     autoCheckMark();
     brakeChain.step = 4; RS.brakeChainStep = 4;
     /* D56轮51项②方案A：坡→0当tick只武装（step4＋autoCheckMark）·不再立即置 RS.chain4——chain4 延到 slopeZero 播完（clipEndHook('s1-slopeZero') 单源）再派发·防 slopeZero 防抖脉冲掐断 chain4；
-       看门狗兜底＝slopeZero end 钩悬挂（音频error/挂起）时 CHAIN4_FALLBACK_MS(15s) 超时仍武装未派发即补派发（同 chain3/chain7 先例） */
+       看门狗兜底＝slopeZero end 钩悬挂（音频error/挂起）时 CHAIN4_FALLBACK_MS(15s) 超时仍武装未派发即补派发（同 chain3/chain7 先例；补播路径下亦为 chain3 end 钩悬挂的兜底） */
     clearTimeout(chain4Watchdog);
     chain4Watchdog = setTimeout(function () { chain4Watchdog = 0; dispatchChain4(); }, CHAIN4_FALLBACK_MS);
   }
@@ -1035,7 +1057,18 @@
     clearTimeout(chain4Watchdog); chain4Watchdog = 0;
     RS.chain4 = true; dirty = true;
   }
-  function onSlopeZeroAudioEnd() {                               // D56轮51项②：vB-core __gvbClipEndHook('s1-slopeZero') 单源＝slopeZero 播完后派发 chain4（方案A：坡0当下只播 slopeZero·chain4 在其后接播不互相掐）
+  function dispatchChain3Replay() {                              // D57轮52项②：chain3 顺序补播派发单源（slopeZero 播完后·chain3Dispatched 已在正常路径派发过＝不补·幂等）
+    if (!chain3ReplayPending || chain3Dispatched) { dispatchChain4(); return; }
+    chain.step = 3;
+    RS.chain3 = true; dirty = true;                              // 电平持续到派发→引擎派发→clipHook 消费即清＋chain3Dispatched 置位（既有单源）
+  }
+  function onChain3AudioEnd() {                                  // D57轮52项②：vB-core __gvbClipEndHook('s1-chain3')——仅补播路径接 chain4（正常路径 chain3 播完时刹车链尚未武装＝dispatchChain4 早退·现状零改）
+    if (!chain3ReplayPending) return;
+    chain3ReplayPending = false;
+    dispatchChain4();
+  }
+  function onSlopeZeroAudioEnd() {                               // D56轮51项②：vB-core __gvbClipEndHook('s1-slopeZero') 单源＝slopeZero 播完后接链（方案A：坡0当下只播 slopeZero·后续 clip 在其后接播不互相掐）；D57轮52项②：补播闩在＝先补 chain3（chain3 播完再 chain4）·否则直派 chain4（现状零改）
+    if (chain3ReplayPending) { dispatchChain3Replay(); return; }
     dispatchChain4();
   }
   function slopeZeroAutoReturn() {
@@ -1195,7 +1228,7 @@
     if (audioId === 's1-chain7') RS.chain7 = false;
     if (audioId === 's1-zeroFlat') zeroFlatConsumed = true;
   };
-  window.__gvbClipEndHook = function (id) { if (id === 's1-welcome') introSettled = true; if (id === 's1-zeroFlat') onZeroFlatAudioEnd(); if (id === 's1-chain6') onChain6AudioEnd(); if (id === 's1-slopeZero') onSlopeZeroAudioEnd(); if (id === 's1-guide' && guideClipFrozen) { guideClipFrozen = false; RS.guideT = 0; } };   // D51轮45项②：vB-core append-only 钩＝clip音频ended/error/文本模单源→chain3真实3s延迟计时；D55轮50项④：chain6播完→chain7真实2s（同机制镜像）；D56轮51项②方案A：slopeZero播完→dispatchChain4（chain4延后接播不互掐）；D52轮46项⑤：s1-guide播完＝解冻＋归零（周期起点＝播完）；D52b红A：s1-welcome落定闩＝武装前置（陈旧释放沿无落定不武装）
+  window.__gvbClipEndHook = function (id) { if (id === 's1-welcome') introSettled = true; if (id === 's1-zeroFlat') onZeroFlatAudioEnd(); if (id === 's1-chain3') onChain3AudioEnd(); if (id === 's1-chain6') onChain6AudioEnd(); if (id === 's1-slopeZero') onSlopeZeroAudioEnd(); if (id === 's1-guide' && guideClipFrozen) { guideClipFrozen = false; RS.guideT = 0; } };   // D51轮45项②：vB-core append-only 钩＝clip音频ended/error/文本模单源→chain3真实3s延迟计时；D55轮50项④：chain6播完→chain7真实2s（同机制镜像）；D56轮51项②方案A：slopeZero播完→dispatchChain4（chain4延后接播不互掐）；D57轮52项②：chain3播完→补播路径接chain4（顺序slopeZero→chain3→chain4）；D52轮46项⑤：s1-guide播完＝解冻＋归零（周期起点＝播完）；D52b红A：s1-welcome落定闩＝武装前置（陈旧释放沿无落定不武装）
   function tick(now) {
     var dtReal = lastNow ? Math.min(48, now - lastNow) : 16; lastNow = now;
     VIS_DT = dtReal / 1000;                                        // D43轮38项④P7：拖拽视觉 lerp 帧步长（绘制层单源·与物理积分时间零耦合）
@@ -2651,6 +2684,7 @@
       viewCtlSel: function () { return VIEW_CTL_SEL; },
       markOnSilentProbe: function () { return markOnSilent; },
       chain3Dispatched: function () { return chain3Dispatched; },
+    chain3ReplayPending: function () { return chain3ReplayPending; },   // D57轮52项②：chain3 顺序补播闩读口（探针 case59）
       /* D56轮51测试钩（append-only）：chain2一次性派发闩／chain4派发闩＋看门狗兜底常量（项①②读口·case55/56） */
       chain2Dispatched: function () { return chain2Dispatched; },
       chain4Dispatched: function () { return chain4Dispatched; },
