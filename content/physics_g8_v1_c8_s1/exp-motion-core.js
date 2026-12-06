@@ -2546,7 +2546,7 @@
     }
     /* D48轮43：滑杆调完停1s防抖（任一input重计时）——μ＝muSettle一播·坡＝按 settled 时=0/≠0分支 slopeZero/slopeNonZero＋flatWeights补查；
        D54轮49项⑤b：muZero 与 muSettle 同源同防抖（同一定时器·1s后仍 S.mu.flat==0 →加发 muZero 脉冲＝调零瞬间播「摩擦力调为零…」·与 zeroFlat（下滑匀速＝牛顿第一定律）两clip独立互不替代） */
-    function muSettleArm() { clearTimeout(muSettleT); muSettleT = setTimeout(function () { pulse('muSettle'); if (S.mu.flat === 0) { RS.chain2 = false; pulse('muZero'); } }, 1000); }   // D56轮51项①：μ=0 settle互斥＝清未消费的 chain2 电平（queue重试重判电平即放弃派发·engine-core R8-1）＝μ=0当下只留 muZero 一条·chain2 永不插话
+    function muSettleArm() { clearTimeout(muSettleT); muSettleT = setTimeout(function () { if (S.mu.flat === 0) { RS.chain2 = false; pulse('muZero'); } else { pulse('muSettle'); } }, 1000); }   // D59轮54项③：μ=0互斥＝只发muZero（旧连发muSettle+muZero相隔16ms＝engine-core假打断双脉冲源·muSettle本来就被muZero顶掉听不见·蔡总原话「只播报摩擦力调为零这一句」）；μ>0照旧只发muSettle；RS.chain2互斥清电平/D56 settle语义/D48 1s防抖同源零改
     function slopeSettleArm() { clearTimeout(slopeSettleT); slopeSettleT = setTimeout(function () { pulse(slopeSettingNow() === 0 ? 'slopeZero' : 'slopeNonZero'); checkFlatWeights(); }, 1000); }
     /* D49轮44项④：坡μ滑杆绑定已删（坡段μ固定 MU_SLOPE_FIX 不可调）＝muSettleArm 现挂点只剩水平μ滑杆（s1-muSettle 语义不变＝水平滑杆调完停1s防抖）；
        D20轮15#2 持住态调μ→s1-grip 照旧（grip clip 已随 D48 改稿删除＝脉冲保留无引用·零副作用） */

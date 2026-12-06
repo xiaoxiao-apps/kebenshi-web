@@ -34,7 +34,7 @@ window.C8S1_GUIDE={
       {id:'s1-stopRough',repeat:true,trigger:'R.s1.stopRough===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车没滑多远就停了。路面粗糙，阻力大，小车受阻力影响停得越快。',audio:'s1-stopRough'},
       {id:'s1-stopSmooth',repeat:true,trigger:'R.s1.stopSmooth===true && R.s1.hPx>0 && R.s1.onFlat===true',say:'小车滑得远多了。路面光滑，阻力小，小车停得越慢。',audio:'s1-stopSmooth'},
       {id:'s1-chain1',repeat:false,queue:true,trigger:'R.s1.chain1===true',say:'小车从坡顶滑落，到水平路面继续往前滑行一段距离停下。接下来我们减小一点摩擦系数再试试吧。',audio:'s1-chain1'},
-      {id:'s1-chain2',repeat:false,queue:false,trigger:'R.s1.chain2===true && R.s1.muFlat>0',say:'你们看这次是不是比第1次滑得更远一点，接下来我们把摩擦系数改为零，再试试吧。',audio:'s1-chain2'},
+      {id:'s1-chain2',repeat:false,queue:true,trigger:'R.s1.chain2===true && R.s1.muFlat>0',say:'你们看这次是不是比第1次滑得更远一点，接下来我们把摩擦系数改为零，再试试吧。',audio:'s1-chain2'},
       {id:'s1-zeroFlat',repeat:false,queue:true,trigger:'R.s1.zeroUniform===true && R.s1.hPx>0',say:'这次，水平路面没有摩擦力了，小车会保持着初速度一直匀速跑下去，直到遇到新作用在它身上的力，迫使它改变现在的运动状态。这就是牛顿第一定律。也叫惯性定律。',audio:'s1-zeroFlat'},
       {id:'s1-chain3',repeat:false,queue:true,trigger:'R.s1.chain3===true',say:'接下来我们把坡度调为零，再推小车试试吧。',audio:'s1-chain3'},
       {id:'s1-chain4',repeat:false,queue:true,trigger:'R.s1.chain4===true',say:'我们来踩下油门，然后再踩下刹车，观察小车从开始刹车到停止的距离。',audio:'s1-chain4'},

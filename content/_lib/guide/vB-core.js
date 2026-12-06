@@ -738,6 +738,8 @@ function start(){
     },
     /* 【接口契约6·R5】queue:true 条目排队判定：当前是否有语音真在播 */
     isAudioPlaying:function(){return !!(curAudio&&!curAudio.paused&&!curAudio.ended);}
+    /* D59轮54：当前在播clip id 读口（append-only·供 engine-core conclSelfPlaying 判"被保护结论自身音频是否在播"＝假打断绝迹） */
+    ,curClipId:function(){return curClipId;}
   });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);

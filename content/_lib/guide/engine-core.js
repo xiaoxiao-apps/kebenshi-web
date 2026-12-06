@@ -63,6 +63,18 @@ var queueTimers={};/* 【R8-1】queue defer 轮询句柄登记（键同 queueTri
 var conclGuard={t:0,id:null,step:null,mode:null};/* 【R9-2保护闸v2】结论保护对象：结论条（repeat:false 或 say 含「结论/发现」语义，覆盖 repeat 型结论如 c6s2-s5a）真发火时置位；tickFree/tickSteps/fireStep 闸读；doReset/GUIDE_SCENE.change/rearmPending 清零 */
 var conclResume=null;/* 【R9-2保护闸v2】被无queue动作条打断的结论：{step,mode,guardId,chain,at}——打断它的音频播完后自动续播一次（chain≤2防连环）；切场景/重置/新结论清零 */
 function conclPlaying(){var a=getApi();return !!(conclGuard.t&&now()-conclGuard.t<60000&&a&&a.isAudioPlaying&&a.isAudioPlaying());}/* 保护生效=闸在且结论音频还在播（60s兜底） */
+/* D59轮54（蔡总12-05 22:43「过期的语音为什么要重新补播」＋12-06 01:30「我没打断它也重播」）：真打断判据——
+   conclResume 只在「被保护结论自身音频正在播」时才记录。旧判据 conclPlaying()＝「结论60s内曾发火 ∧ 任意音频在播」
+   会把背靠背双脉冲（如 c8_s1 μ=0 同回调连发 muSettle+muZero）误判成"打断了结论"→ 结论播完12ms后 fireStep 直调补播
+   （绕过 firedSteps/trigger/queue/RS闩全部闸＝四轮触发层修复无效的根因）。
+   api.curClipId 缺失（旧宿主/未升级章）＝回退 conclPlaying() 旧行为·跨章零回归。
+   注意：queue 闸与 tick replay 闸仍用 conclPlaying()（语义与跨章行为零改），本函数只用于 conclResume 记录点。 */
+function conclSelfPlaying(){
+  if(!conclPlaying())return false;
+  var a=getApi();
+  if(a&&a.curClipId&&conclGuard.step&&conclGuard.step.audio)return a.curClipId()===conclGuard.step.audio;
+  return true;
+}
 /* r4：repeat:true 步骤的边沿重触发状态（引擎私有，非 repeat 步骤不使用） */
 var repPrev={},repLast={},fireCount={},seenCount={},delayFired={},firedReal={};/* R8主会话热修：firedReal=步骤真发火锚点（过queue闸门、音频真起播才置真）；after:非repeat依赖定时器改挂它——旧挂fired（分发时刻）致焦距场景实测结论先于「光斑最小最亮」播（顺序反） */
 var REP_COOLDOWN=3000;
@@ -214,7 +226,7 @@ function fireStep(step,mode){
   }
   firedReal[step.id]=true;/* R8主会话热修：真发火锚点（本行在queue闸门之后，走到这里=音频真起播） */
   if((step.repeat===false||/结论|发现|告诉我们|规律/.test(step.say||''))&&step.audio){conclGuard={t:now(),id:step.id,step:step,mode:mode};conclResume=null;}/* 【R9-2保护闸v2】结论条真发火=保护起点（语义识别含 repeat 型结论，如 c6s2-s5a「数据告诉我们」21.7s）；新结论清旧续播 */
-  else if(conclGuard.t&&conclGuard.id!==step.id&&conclPlaying()){
+  else if(conclGuard.t&&conclGuard.id!==step.id&&conclSelfPlaying()){/* D59轮54：记录闸收紧＝只认"被保护结论自身音频在播"（假打断绝迹·真打断仍补播） */
     if(step.queue){queueDefer(step.id,step.trigger,function(){fireStep(step,mode);});return;}/* 【R9-2v2】结论在播：queue步骤条排队等它播完（不走20s强制播上限） */
     if(!conclResume||conclResume.guardId!==conclGuard.id||conclResume.chain<2)conclResume={step:conclGuard.step,mode:conclGuard.mode,guardId:conclGuard.id,chain:(conclResume&&conclResume.guardId===conclGuard.id?conclResume.chain+1:1),at:now()};/* 【R9-2v2】无queue动作条立即打断结论（用户赢）+记一次自动续播 */
   }
@@ -236,7 +248,7 @@ function fireError(err){
     }else queueTries['err#'+err.id]=0;
   }
   /* 【R9-2保护闸v2】非queue纠错条走到这里=立即发火=打断在播结论（用户刚做错必须立即纠）→ 记一次自动续播（打断它的音频播完后 tick 补播结论） */
-  if(conclPlaying()&&conclGuard.id!==err.id){
+  if(conclSelfPlaying()&&conclGuard.id!==err.id){/* D59轮54：记录闸收紧＝只认"被保护结论自身音频在播"（假打断绝迹·真打断仍补播） */
     if(!conclResume||conclResume.guardId!==conclGuard.id||conclResume.chain<2)conclResume={step:conclGuard.step,mode:conclGuard.mode,guardId:conclGuard.id,chain:(conclResume&&conclResume.guardId===conclGuard.id?conclResume.chain+1:1),at:now()};
   }
   var api=getApi();
