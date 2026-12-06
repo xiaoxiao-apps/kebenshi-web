@@ -23,6 +23,13 @@
    项④ 新clip s1-chain4~7＝水平刹车教学链（repeat:false+queue:true·core brakeChain闩电平触发同chain1-3机制：chain4=chain3播完后坡调0武装·chain5=首次完整油门起步→刹车闩→v=0自解刹停（记d1/w1）·chain6=再刹停∧砝码增多∧d2>d1（d2≤d1禁播回落通用词可重试）·chain7=chain6播完+2s（同chain3+3s机制·2s单源））；四条音频主会话已合成（chain4 6.936s/chain5 4.152s/chain6 11.184s/chain7 7.368s）戳v=20261204D55；其余28条 id/文案/戳逐字零改。
    D57轮52（蔡总12-05 14:27#1拍板·μ=0 chain2重播触发级硬闸）：s1-chain2 trigger 由 'R.s1.chain2===true' 改为 'R.s1.chain2===true && R.s1.muFlat>0'（RS.muFlat＝S.mu.flat 逐帧镜像·core syncMRR 单源已存在·禁第二写点）＝μ=0 场景 trigger 恒 false·chain2 物理上不可能派发（不论 D56 chain2Dispatched 闩/queue 重判/边沿如何·与 core 侧双保险叠加）；本行以外 34 条 id/文案/trigger/audios 戳逐字零改。
    D58轮53（蔡总12-05 22:33#2拍板·chain2过期排队补播根因修·根1）：s1-chain2 `queue:true`→`queue:false`（vB接口契约6：queue:true条目在「当前有语音真在播」时排队持有、待不播时排空补播——chain2停稳置闩派发若恰逢有语音在播→进队列持有，随后μ=0→muZero播完排空→过期chain2补播＝三修未愈根因；改false＝停稳置闩即打断式立即派发·不存在过期排队条目·chain1/chain3及其余条目queue字段零改）；本行以外34条 id/say/trigger/queue/audios戳逐字零改。
+   D59轮54（engine conclResume假打断真根因修·项③回滚）：s1-chain2 `queue:false`→回滚`queue:true`（撤销D58断1误改·真根因在engine-core非queue持有·chain1/chain3 queue:true零改）；其余34条逐字零改。
+   D60轮55（蔡总12-06 21:24逐字2–6＋21:46「就按照我刚才说的语音播报内容来做」拍板）：
+   项① s1-dragWeight 改稿「我们来给小车装上砝码。」＋戳D60（mp3主会话已录2.54s·repeat/trigger零改）；s1-flatWeights clip 删除（steps行＋audios行·「不同推力下…」不再播·core pulse写点保留无listener·mp3孤儿留盘禁删）；
+   项③ 新clip s1-blockGuide＝挡停播报（stopRough/stopSmooth·带砝码撞块被crashFly顶掉时由crashFly）播完接引导句（repeat:false+queue:true·core blockStopPending武装＋blockGuideDispatched一次性闩·硬重置清·mp3已录4.58s戳D60）；
+   项④ s1-dragScale 改稿「我们拿出测力计水平匀速拖动小车，看看测力计指针有什么变化。」＋戳D60（mp3重录6.31s·trigger/repeat零改）；
+   项⑤ s1-uniformFlat 改稿（整句＝最大静摩擦力·mp3重录20.33s戳D60）＋trigger 改 'R.s1.hookPull===true && R.s1.onFlat===true'（RS.hookPull＝core syncMRR单源镜像 勾住＋拉动＝勾住并且拉动就播·不再仅匀速·旧「只有匀速读数稳定」语义被新句涵盖）＋repeat:true→false（core uniformFlatFired一次性闩·每硬重置周期一次·防20s长句反复播）；
+   项② 挡板只下拖播＝core onDown路面抓起点pulse删（数据文件零涉·dragBlock say/trigger/repeat逐字零改）；其余clip id/文案/戳逐字零改·clip总数35零改（steps34＋audios35＝删flatWeights增blockGuide）。
    状态源=window.MRR（core 每 tick 原地 mutate）；引擎轮询 R.mode='motion'。 */
 window.C8S1_GUIDE={
   motion:{
@@ -42,20 +49,20 @@ window.C8S1_GUIDE={
       {id:'s1-chain6',repeat:false,queue:true,trigger:'R.s1.chain6===true',say:'你们看，这次刹车的距离明显比第1次要长。这是因为小车装上砝码，质量变大了，惯性也变大了，就更难刹停了。',audio:'s1-chain6'},
       {id:'s1-chain7',repeat:false,queue:true,trigger:'R.s1.chain7===true',say:'接下来我们在车前进的路上放置挡块，让车直接撞上挡板，看看会发生什么。',audio:'s1-chain7'},
       {id:'s1-slopeHold',repeat:true,trigger:'R.s1.slopeHold===true',say:'摩擦系数太大了，最大静摩擦顶住了重力，车下不去。轻推一下，克服最大静摩擦，车就动了。',audio:'s1-slopeHold'},
-      {id:'s1-dragWeight',repeat:true,trigger:'R.s1.dragWeight===true',say:'给小车上面装上砝码再推车，看看会发生什么。',audio:'s1-dragWeight'},
-      {id:'s1-dragScale',repeat:true,trigger:'R.s1.dragScale===true',say:'我们用测力计水平匀速拉动小车，看看测力计指针有什么变化',audio:'s1-dragScale'},
+      {id:'s1-dragWeight',repeat:true,trigger:'R.s1.dragWeight===true',say:'我们来给小车装上砝码。',audio:'s1-dragWeight'},
+      {id:'s1-dragScale',repeat:true,trigger:'R.s1.dragScale===true',say:'我们拿出测力计水平匀速拖动小车，看看测力计指针有什么变化。',audio:'s1-dragScale'},
       {id:'s1-dragBlock',repeat:true,trigger:'R.s1.dragBlock===true',say:'把挡块放在车的前进方向来阻挡小车的前进',audio:'s1-dragBlock'},
       {id:'s1-dragProbe',repeat:true,trigger:'R.s1.dragProbe===true',say:'拖动测速仪放在任意位置，用来测量小车的瞬时速度',audio:'s1-dragProbe'},
       {id:'s1-detachStay',repeat:true,trigger:'R.s1.detachStay===true',say:'车被快速推走，砝码却留在原地。砝码有惯性，要保持原来的静止状态，所以不跟车走，掉落地面。',audio:'s1-detachStay'},
       {id:'s1-crashFly',repeat:true,trigger:'R.s1.crashFly===true',say:'车突然停住，砝码却停不住，往前滑出小车。砝码具有惯性，保持原来的运动状态，虽然车停了，但它却停不住，滑出小车。',audio:'s1-crashFly'},
-      {id:'s1-flatWeights',repeat:false,trigger:'R.s1.flatWeights===true',say:'我们来试试不同推力下，砝码跟小车的运动状态。',audio:'s1-flatWeights'},
+      {id:'s1-blockGuide',repeat:false,queue:true,trigger:'R.s1.blockGuide===true',say:'接下来，我们再用测力计水平拉动小车试试。',audio:'s1-blockGuide'},
       {id:'s1-muSettle',repeat:true,trigger:'R.s1.muSettle===true',say:'摩擦力系数越大，路面越粗糙。',audio:'s1-muSettle'},
       {id:'s1-muZero',repeat:true,trigger:'R.s1.muZero===true',say:'摩擦力调为零，路面没有摩擦力。',audio:'s1-muZero'},
       {id:'s1-slopeZero',repeat:true,trigger:'R.s1.slopeZero===true',say:'现在我们调成一条水平路面',audio:'s1-slopeZero'},
       {id:'s1-slopeNonZero',repeat:true,trigger:'R.s1.slopeNonZero===true',say:'高度越高，滑得越快越远',audio:'s1-slopeNonZero'},
       {id:'s1-slowOn',repeat:true,trigger:'R.s1.slowOn===true',say:'放慢速度，更好观察',audio:'s1-slowOn'},
       {id:'s1-diagram',repeat:false,trigger:'R.s1.diagram===true',say:'我们来分析一下小车的受力情况吧！',audio:'s1-diagram'},
-      {id:'s1-uniformFlat',repeat:true,trigger:'R.s1.uniformPull===true && R.s1.onFlat===true',say:'只有拉着车在水平路面匀速走，测力计读数才稳定，而且读数等于摩擦力。匀速属于平衡状态，拉力和摩擦二力平衡。',audio:'s1-uniformFlat'},
+      {id:'s1-uniformFlat',repeat:false,trigger:'R.s1.hookPull===true && R.s1.onFlat===true',say:'我们看测力计指针稳定在一个数值，这个数值就是拉力。我们拉动小车的瞬间，仔细观察左上方的数值表，我们会发现拉力在车被拉动的瞬间达到最大，然后又回落到稳定的数值。这个最大的拉力值就等于最大静摩擦力。',audio:'s1-uniformFlat'},
       {id:'s1-full',repeat:true,trigger:'R.s1.limitFull===true',say:'这类器材放满啦，拖回顶部器材条删掉一些再放。',audio:'s1-full'},
       {id:'s1-inertia',repeat:true,trigger:'R.s1.inertiaHold===true',say:'推力小，而砝码越多越难甩出去，因为惯性越大。',audio:'s1-inertia'},
       {id:'s1-flip',repeat:true,trigger:'R.s1.flipGrip===true',say:'翻车以后车顶蹭地，摩擦大增。',audio:'s1-flip'},
@@ -70,19 +77,20 @@ window.C8S1_GUIDE={
     's1-welcome':'guide/audio/s1-welcome.mp3?v=20261204D53','s1-guide':'guide/audio/s1-guide.mp3?v=20261203D52b',
     's1-stopRough':'guide/audio/s1-stopRough.mp3?v=20261202D48','s1-stopSmooth':'guide/audio/s1-stopSmooth.mp3?v=20261202D48',
     's1-zeroFlat':'guide/audio/s1-zeroFlat.mp3?v=20261204D54','s1-slopeHold':'guide/audio/s1-slopeHold.mp3?v=20261202D48',
-    's1-dragWeight':'guide/audio/s1-dragWeight.mp3?v=20261202D48','s1-dragScale':'guide/audio/s1-dragScale.mp3?v=20261202D48',
+    's1-dragWeight':'guide/audio/s1-dragWeight.mp3?v=20261206D60','s1-dragScale':'guide/audio/s1-dragScale.mp3?v=20261206D60',
     's1-dragBlock':'guide/audio/s1-dragBlock.mp3?v=20261202D48','s1-dragProbe':'guide/audio/s1-dragProbe.mp3?v=20261202D48',
     's1-detachStay':'guide/audio/s1-detachStay.mp3?v=20261202D48','s1-crashFly':'guide/audio/s1-crashFly.mp3?v=20261202D48',
-    's1-flatWeights':'guide/audio/s1-flatWeights.mp3?v=20261202D48','s1-muSettle':'guide/audio/s1-muSettle.mp3?v=20261202D48',
+    's1-muSettle':'guide/audio/s1-muSettle.mp3?v=20261202D48',
     's1-slopeZero':'guide/audio/s1-slopeZero.mp3?v=20261202D48','s1-slopeNonZero':'guide/audio/s1-slopeNonZero.mp3?v=20261202D48',
     's1-slowOn':'guide/audio/s1-slowOn.mp3?v=20261202D48','s1-diagram':'guide/audio/s1-diagram.mp3?v=20261202D48',
-    's1-uniformFlat':'guide/audio/s1-uniformFlat.mp3?v=20261202D48','s1-full':'guide/audio/s1-full.mp3?v=20261202D48',
+    's1-uniformFlat':'guide/audio/s1-uniformFlat.mp3?v=20261206D60','s1-full':'guide/audio/s1-full.mp3?v=20261202D48',
     's1-inertia':'guide/audio/s1-inertia.mp3?v=20261202D48','s1-flip':'guide/audio/s1-flip.mp3?v=20261202D48',
     's1-v0':'guide/audio/s1-v0.mp3?v=20261202D48','s1-end':'guide/audio/s1-end.mp3?v=20261202D48',
     's1-breakStatic':'guide/audio/s1-breakStatic.mp3?v=20261202D48',
     's1-markOn':'guide/audio/s1-markOn.mp3?v=20261203D51',
     's1-markOff':'guide/audio/s1-markOff.mp3?v=20261204D54','s1-muZero':'guide/audio/s1-muZero.mp3?v=20261204D54',
     's1-chain1':'guide/audio/s1-chain1.mp3?v=20261203D51','s1-chain2':'guide/audio/s1-chain2.mp3?v=20261203D51','s1-chain3':'guide/audio/s1-chain3.mp3?v=20261204D55',
-    's1-chain4':'guide/audio/s1-chain4.mp3?v=20261204D55','s1-chain5':'guide/audio/s1-chain5.mp3?v=20261204D55','s1-chain6':'guide/audio/s1-chain6.mp3?v=20261204D55','s1-chain7':'guide/audio/s1-chain7.mp3?v=20261204D55'
+    's1-chain4':'guide/audio/s1-chain4.mp3?v=20261204D55','s1-chain5':'guide/audio/s1-chain5.mp3?v=20261204D55','s1-chain6':'guide/audio/s1-chain6.mp3?v=20261204D55','s1-chain7':'guide/audio/s1-chain7.mp3?v=20261204D55',
+    's1-blockGuide':'guide/audio/s1-blockGuide.mp3?v=20261206D60'
   }
 };
