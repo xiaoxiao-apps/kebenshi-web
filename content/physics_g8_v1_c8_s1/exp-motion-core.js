@@ -1,6 +1,11 @@
 /* ============================================================
  * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9＋D10＋D11＋D12＋D13＋D14＋D15＋D16＋D17＋D18＋D20＋D21·2026-11-26）
  * 基线＝a7680ce。设计书 v19（11-26 10:24冻结）＋变更单轮16六项权威；样板间＝c7_s1 exp-road/exp-bench。
+ * D61 轮56（蔡总12-06 23:59逐字三条＋12-07 00:14「开工」·基线bf9ef79）：
+ *   项①补播场景跳过 chain3 语音（core 单源）：dispatchChain3Replay 由「补播 chain3 音频」改静默补进——chain3「接下来我们把坡度调为零，再推小车试试吧」与 slopeZero「现在我们调成一条水平路面」语义重复（补播场景＝用户已提前把坡调零）→slopeZero 播完不再置 RS.chain3=true（音频不派发），直接 chain.step=3＋chain3Dispatched 置位（状态机与「已消费」等价）＋chain3ReplayPending 消费即清＋dispatchChain4（单源共用·禁第二套实现）＝顺序 slopeZero→chain4（油门刹车句照旧）；
+ *     chain3ReplayPending 闩机制保留（坡=0 禁链豁免/作废 pendingChain3·chain3Timer·chain3Watchdog 既有职责零改）·chain4Watchdog 15s 兜底两路共用零改·chainHardReset 清闩零改；正常路径（chain3 自然派发＝在 slopeZero 之前播·引导句不重复）照旧播语音零改；onChain3AudioEnd 接线保留（静默补进后闩已清＝早退·行为不可达）。
+ *   项②③面板力值 2 位小数（显示层单源·物理常量/公式零改）：dispReadout pullText/valueText/fmaxText＋gripReadout valueText 四处 toFixed(1)→toFixed(2)——坡=0 锁μ=0.03 时空车 fmax=0.294/滑动=0.267→旧同显'0.3'、1砝码 fmax=0.441/滑动=0.401→旧同显'0.4'（蔡总23:59#2#3「全相等」症状同根因·物理已对：fmax=μN 每帧定值·滑动=fmax/K_STATIC·表针峰值回落已在）→2位小数 '0.29'/'0.27'、'0.44'/'0.40' 可区分；
+ *     待命'--'/barFrac/ratio/滚值τ=DISP_TAU/速度行 toFixed(2)/控制区值盒（v0/jImp toFixed(1)）/力示意图箭标（fTxt toFixed(1)）/μ显示 toFixed(2) 全部零改。
  * D60 轮55（蔡总12-06 21:24逐字2–6＋21:46「就按照我刚才说的语音播报内容来做」·基线80a0722）：
  *   项①装砝码单句：guide-data s1-dragWeight 改稿（数据文件·core零涉）；s1-flatWeights clip 删除（steps＋audios）——core pulse('flatWeights')/RS.flatWeights/checkFlatWeights 写点保留＝无listener孤儿脉冲（行为零差·报告注明）。
  *   项②挡板只下拖播：onDown blockHit 路面抓起分支 dragBlock 脉冲写点删除（含往托盘拖回不播）·dock拖出点保留＝仅托盘→路面播（say/trigger/repeat零改·guide-data零涉）。
@@ -355,7 +360,8 @@
      武装闸放宽后（教学已进到「减μ更远/零匀速」阶段即武装），若坡→0 时 chain3 尚未派发（chain3Dispatched=false ∧ chain.step>=2）＝用户没等 zeroFlat/chain3 播报结束就调坡，
      此闩置位：①updateChainAndMarks 的「坡=0 禁链」电平清除对 chain3 豁免（电平须持续到派发·queue 重判契约）；②armChain3 侧挂起的 pendingChain3/chain3Timer/chain3Watchdog 就地作废（补播改走 slopeZero 播完单源·防 chain3 抢在 slopeZero 前播＝乱序）；
      ③onSlopeZeroAudioEnd 先补派 chain3（dispatchChain3Replay）·chain3 播完（clipEndHook('s1-chain3')→onChain3AudioEnd）再 dispatchChain4＝顺序 slopeZero→chain3→chain4 不跳级不丢；
-     chain3 已派发（正常等播报结束路径）＝闩恒 false·slopeZero-end→chain4 现状零改；硬重置清。 */
+     chain3 已派发（正常等播报结束路径）＝闩恒 false·slopeZero-end→chain4 现状零改；硬重置清。
+     D61轮56项①（蔡总12-06 23:59#1）：补播改静默补进——chain3 语音与 slopeZero 语义重复（补播场景＝用户已提前调坡零）→dispatchChain3Replay 不再派发 chain3 音频，chain.step=3＋chain3Dispatched 置位＋闩消费即清＋直 dispatchChain4＝顺序 slopeZero→chain4；本闩既有职责（豁免/作废挂起计时）保留·正常路径 chain3 自然播零改。 */
   var chain3ReplayPending = false;
   var pendingChain7 = false, chain7Timer = 0, chain7Watchdog = 0;
   var CHAIN7_DELAY_MS = 2000, CHAIN7_FALLBACK_MS = 25000;
@@ -1052,7 +1058,8 @@
      项③：坡设置四入口（rng-h滑杆/sel-shape/__exp.setH/__exp.setHUi）共用 slopeZeroAutoReturn——新 hPx==0 ∧ 车不在水平起点（sp≠CART_S0_FLAT ∨ |v|>V_EPS ∨ !held）→ resetRun(true) 软重置（参数/语音/标记/教学链保留）；已在起点＝no-op；坡>0切换零改。
      项④武装：D57轮52项②放宽＝教学已进到「减μ更远（chain.step>=2）／零匀速（RS.zeroUniform∨zeroFlatConsumed）」阶段后首次坡→0（与项③同事件）→ 自动勾选标记（静默·禁播markOn）＋武装刹车链（step4）；教学未进到该阶段（chain.step<2 且无零匀速）＝不武装（旧「chain3从未播过＝不武装」硬依赖已废＝蔡总14:27#2「用户不一定等播报结束才调坡」）。
      D56轮51项②方案A：chain4 不在坡→0当tick派发——延到 slopeZero 播完（clipEndHook('s1-slopeZero')→dispatchChain4）再播·15s看门狗兜底（slopeZero end钩悬挂）＝坡0当下只播 slopeZero·chain4 接播不互掐。
-     D57轮52项②顺序补播：坡→0 时 chain3 尚未派发（chain3Dispatched=false∧chain.step>=2）＝chain3ReplayPending 置位→slopeZero 播完先补派 chain3→chain3 播完（clipEndHook('s1-chain3')）再派 chain4＝顺序 slopeZero→chain3→chain4 不跳级不丢；chain3 已派发（正常等播报结束路径）＝现状 slopeZero-end→chain4 零改；zeroFlat 被坡→0 打断＝照常（打断语义零改·其未播完的牛顿内容不补播）。 */
+     D57轮52项②顺序补播：坡→0 时 chain3 尚未派发（chain3Dispatched=false∧chain.step>=2）＝chain3ReplayPending 置位→slopeZero 播完先补派 chain3→chain3 播完（clipEndHook('s1-chain3')）再派 chain4＝顺序 slopeZero→chain3→chain4 不跳级不丢；chain3 已派发（正常等播报结束路径）＝现状 slopeZero-end→chain4 零改；zeroFlat 被坡→0 打断＝照常（打断语义零改·其未播完的牛顿内容不补播）。
+     D61轮56项①（蔡总12-06 23:59#1）：上段「补派 chain3」改静默补进——chain3 语音与 slopeZero 语义重复（补播场景＝用户已提前调坡零·slopeZero 播完再播「接下来我们把坡度调为零」多余）→slopeZero 播完直接 chain.step=3＋chain3Dispatched 置位＋dispatchChain4＝顺序 slopeZero→chain4（chain3 音频不派发）；正常路径 chain3 在 slopeZero 之前自然播＝引导句不重复·照旧零改。 */
   function autoCheckMark() {
     if (S.markOn) return;                                        // 已勾选＝no-op
     S.markOn = true;
@@ -1084,12 +1091,14 @@
     clearTimeout(chain4Watchdog); chain4Watchdog = 0;
     RS.chain4 = true; dirty = true;
   }
-  function dispatchChain3Replay() {                              // D57轮52项②：chain3 顺序补播派发单源（slopeZero 播完后·chain3Dispatched 已在正常路径派发过＝不补·幂等）
+  function dispatchChain3Replay() {                              // D57轮52项②→D61轮56项①：chain3 顺序补播改静默补进（蔡总12-06 23:59#1：chain3「接下来我们把坡度调为零，再推小车试试吧」与 slopeZero「现在我们调成一条水平路面」语义重复——补播场景＝用户已提前把坡调零）：不再置 RS.chain3=true（音频不派发），直接 chain.step=3＋chain3Dispatched 置位（状态机与「已消费」等价）＋chain3ReplayPending 消费即清＋dispatchChain4（与 onChain3AudioEnd 共用单源·禁第二套 chain4 派发实现）＝顺序 slopeZero→chain4；正常路径（chain3Dispatched 已派发）＝直派 chain4 零改·幂等
     if (!chain3ReplayPending || chain3Dispatched) { dispatchChain4(); return; }
     chain.step = 3;
-    RS.chain3 = true; dirty = true;                              // 电平持续到派发→引擎派发→clipHook 消费即清＋chain3Dispatched 置位（既有单源）
+    chain3Dispatched = true;
+    chain3ReplayPending = false;
+    dispatchChain4();
   }
-  function onChain3AudioEnd() {                                  // D57轮52项②：vB-core __gvbClipEndHook('s1-chain3')——仅补播路径接 chain4（正常路径 chain3 播完时刹车链尚未武装＝dispatchChain4 早退·现状零改）
+  function onChain3AudioEnd() {                                  // D57轮52项②：vB-core __gvbClipEndHook('s1-chain3')——仅补播路径接 chain4（正常路径 chain3 播完时刹车链尚未武装＝dispatchChain4 早退·现状零改）；D61轮56项①后补播改静默补进（chain3ReplayPending 在 dispatchChain3Replay 内消费即清）＝本钩早退·接线保留零改
     if (!chain3ReplayPending) return;
     chain3ReplayPending = false;
     dispatchChain4();
@@ -1853,7 +1862,7 @@
     return {
       f: f, fmax: fmax, held: held,
       stateLabel: held ? '实时静摩擦' : '滑动摩擦', maxLabel: '最大静摩擦',
-      valueText: f.toFixed(1) + ' 牛', barFrac: ratio, ratio: ratio
+      valueText: f.toFixed(2) + ' 牛', barFrac: ratio, ratio: ratio   // D61轮56项②：2位小数（坡0锁μ0.03时 fmax0.294/滑动0.267 一位小数同显'0.3'吃掉差异·蔡总23:59#2#3）
     };
   }
   /* 摩擦条：底轨浅灰＋填充段(ratio·col)＋描边；条宽/排版自面板r单源（D21轮16#4：轮15绿色段已删） */
@@ -1884,9 +1893,9 @@
     return {
       pull: D.disp.pull, f: D.disp.f, fmax: D.disp.fmax,
       vRow: Math.abs(S.car.v),
-      pullText: D.disp.pull.toFixed(1),
-      valueText: RS.hasStarted ? D.disp.f.toFixed(1) + ' 牛' : g.valueText,
-      fmaxText: D.disp.fmax.toFixed(1),
+      pullText: D.disp.pull.toFixed(2),
+      valueText: RS.hasStarted ? D.disp.f.toFixed(2) + ' 牛' : g.valueText,
+      fmaxText: D.disp.fmax.toFixed(2),
       barFrac: D.disp.fmax > 1e-6 ? clamp(D.disp.f / D.disp.fmax, 0, 1) : 0,
       maxBarFrac: g.fmax > 1e-6 ? clamp(D.disp.fmax / g.fmax, 0, 1) : 1,
       stateLabel: g.stateLabel, maxLabel: g.maxLabel, held: g.held
