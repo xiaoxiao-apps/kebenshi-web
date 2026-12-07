@@ -55,7 +55,7 @@ window.C8S1_GUIDE={
       {id:'s1-dragProbe',repeat:true,trigger:'R.s1.dragProbe===true',say:'拖动测速仪放在任意位置，用来测量小车的瞬时速度',audio:'s1-dragProbe'},
       {id:'s1-detachStay',repeat:true,trigger:'R.s1.detachStay===true',say:'车被快速推走，砝码却留在原地。砝码有惯性，要保持原来的静止状态，所以不跟车走，掉落地面。',audio:'s1-detachStay'},
       {id:'s1-crashFly',repeat:true,trigger:'R.s1.crashFly===true',say:'车突然停住，砝码却停不住，往前滑出小车。砝码具有惯性，保持原来的运动状态，虽然车停了，但它却停不住，滑出小车。',audio:'s1-crashFly'},
-      {id:'s1-blockGuide',repeat:false,queue:true,trigger:'R.s1.blockGuide===true',say:'接下来，我们再用测力计水平拉动小车试试。',audio:'s1-blockGuide'},
+      {id:'s1-blockGuide',repeat:false,queue:true,trigger:'R.s1.blockGuide===true',say:'接下来我们用测力计水平匀速拖动小车再试试。',audio:'s1-blockGuide'},
       {id:'s1-muSettle',repeat:true,trigger:'R.s1.muSettle===true',say:'摩擦力系数越大，路面越粗糙。',audio:'s1-muSettle'},
       {id:'s1-muZero',repeat:true,trigger:'R.s1.muZero===true',say:'摩擦力调为零，路面没有摩擦力。',audio:'s1-muZero'},
       {id:'s1-slopeZero',repeat:true,trigger:'R.s1.slopeZero===true',say:'现在我们调成一条水平路面',audio:'s1-slopeZero'},
@@ -91,6 +91,6 @@ window.C8S1_GUIDE={
     's1-markOff':'guide/audio/s1-markOff.mp3?v=20261204D54','s1-muZero':'guide/audio/s1-muZero.mp3?v=20261204D54',
     's1-chain1':'guide/audio/s1-chain1.mp3?v=20261203D51','s1-chain2':'guide/audio/s1-chain2.mp3?v=20261203D51','s1-chain3':'guide/audio/s1-chain3.mp3?v=20261204D55',
     's1-chain4':'guide/audio/s1-chain4.mp3?v=20261204D55','s1-chain5':'guide/audio/s1-chain5.mp3?v=20261204D55','s1-chain6':'guide/audio/s1-chain6.mp3?v=20261204D55','s1-chain7':'guide/audio/s1-chain7.mp3?v=20261204D55',
-    's1-blockGuide':'guide/audio/s1-blockGuide.mp3?v=20261206D60'
+    's1-blockGuide':'guide/audio/s1-blockGuide.mp3?v=20261207D62'
   }
 };

@@ -1,6 +1,25 @@
 /* ============================================================
  * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9＋D10＋D11＋D12＋D13＋D14＋D15＋D16＋D17＋D18＋D20＋D21·2026-11-26）
  * 基线＝a7680ce。设计书 v19（11-26 10:24冻结）＋变更单轮16六项权威；样板间＝c7_s1 exp-road/exp-bench。
+ * D62 轮57（蔡总12-07 07:20三条＋07:51两条反驳＋08:26两裁决·基线ba6cdc9）：
+ *   项①引导句从未派发·真修＋2s延时（主会话 voice 模实测钉死根因·禁再改判）：timeline=["D:s1-crashFly"]／atCrash blockStopPending=false／after9s blockGuideDispatched=false∧RS.blockGuide=false∧curClip='s1-crashFly'——
+ *     根因A＝撞块急停点置 blockStopPending=true 后紧接调用 onRunStop(vPre,true)，其首行守卫 `if(!S.run||!S.car.moved||vOld<0.3){blockStopPending=false;return;}` 把武装清掉（撞块语境 S.car.moved 已 false）→crashFly 播完 end 钩进 onBlockStopAudioEnd 时 !blockStopPending 直接 return＝引导句永不接；
+ *       修＝新增 crashStopCtx 撞块致停语境单源旗（physicsSub 撞块急停点包裹 onRunStop 调用·恰1处置位/恰1处复位），守卫改为 `if(!crashStopCtx) blockStopPending=false`＝撞块致停不清武装、自然滑行停/早退照旧作废清；μ=0撞停分支（无停播报）与 suppressStopClips（教学链抑制停词）两处 D60 作废清语义逐字零改；
+ *     根因B＝坡段撞块时 stopRough/stopSmooth 的 guide-data trigger 均带 `&& R.s1.onFlat===true`（实测 onFlat=false）→两条停播报都不派发、只有 crashFly 播＝end 钩实际承接者只有 crashFly（已在 clipEndHook 注册表内·无需新增id·guide-data trigger 零改）；
+ *     2s延时＝新常量 BLOCK_GUIDE_DELAY_MS=2000（蔡总07:20「隔个两秒」）＋blockGuideTimer：onBlockStopAudioEnd 不再直接置电平，改 startBlockGuideTimer()（clearTimeout＋2s后 RS.blockGuide=true·chain7 startChain7Timer 同款写法）；chainHardReset 清计时器＋两闩（每硬重置周期恰一次）；
+ *     guide-data s1-blockGuide say 改「接下来我们用测力计水平匀速拖动小车再试试。」（mp3 主会话已重录4.776s·戳D62·repeat:false/queue:true/trigger 零改）；其余34条 clip 逐字零改。
+ *   项②踩油门/刹车自动脱钩＋飞回托盘动画（蔡总07:20#2＋08:26裁决「要有一个从下面进入托盘的动画过程」·禁突然消失）：pedalPress（油门/刹车两按下共用的踏板闩锁单源·pointerdown 与探针 throttleDown/brakeDown 同路）首行守卫后调 meterAutoUnhookDock()——hooked 即刻 false＋pull 归 idle（S.pull.F=0）＋S.meterDock={x0,y0,tx,ty,t,e} 起飞（x0/y0＝脱钩瞬间表位 S.meter.x/S.meter.hy·tx/ty＝meterDockTarget()＝顶部器材托盘测力计格 METER_DOCK_CELL(=2·依据 drawDockBar cells[2] 渲染 meter_side 缩略) 竖放缩略体中心）；
+ *     tick 内 dtReal 帧步长推进（wSnap 同款·与仿真时间/慢放解耦）：k=min(1,t/METER_DOCK_T=0.5s)·e=easeOut(k)（既有 easeOut 复用·禁第二套缓动）·x/hy 线性插值；动画期 S.meter.on 保持 true∧hooked=false∧绳不画∧横放朝向不变（drawMeter 早退分支·bodyH 随 e 由 L.meterH 收至托盘缩略长 c.h−6＝到位与 dock 竖放缩略几何衔接·禁透明度渐隐）；k>=1→S.meter.on=false（归托盘待命）＋S.meterDock=null；
+ *     动画期用户抓起（meterHit 横带命中·onDown）＝取消动画（meterDock=null·表位转竖放自由拖语义）恢复自由拖；软/硬重置（resetRun 单源）清 meterDock；既有 unhook 两路径零改不走飞回动画＝上移0.2s滞回 meterUnhookFree（竖放原地自由拖）／手动拖回 dock（onUp toDock·已在托盘位即时归位）。
+ *   项③拉力 0.30 ≠ 滑动摩擦 0.27·真bug＝物理层量化（蔡总07:51反驳成立：三个值都在滚·主会话「数值太小」归因错误已认）——physicsSub 三处 `Math.round(...*10)/10` 把 S.pull.F 量化成1位小数（面板1位小数时代残留）：坡=0空车μ=0.03 匀速真实拉力 μ_k·N=0.2673→量化0.3→面板2位显示'0.30'，与滑动摩擦'0.27'对不上；
+ *     修＝三处量化删除（静持支/破静支 S.pull.F=Fapp·匀速支 S.pull.F=Math.max(0,(mu/K_STATIC)*N−dir*m*G*sin(th))）＋RS.pullF 镜像改2位（Math.round(*100)/100·与D61面板2位小数同口径）＋力示意图拉力箭标 fTxt(nm,val,dp) 增可选位数参（拉力传2·其余六箭标 toFixed(1) 逐字零改）；显示层 D.disp/dispReadout/gripReadout 零改（D61 已2位）；
+ *     改后契约（坡=0空车μ=0.03）：匀速 S.pull.F＝μ_k·N＝0.2673→面板'0.27'＝滑动摩擦'0.27'✓；破静峰值≈fmax＝μ_s·N＝0.294→'0.29'＝最大静摩擦'0.29'✓（蔡总教学叙事自洽）；「看不见涨落」＝μ=0.03 时破静仅需 fmax/K_PULL=0.294/0.05≈5.88px 几帧跑完（非显示bug）→由项④ B方案解。
+ *   项④挂钩教学μ·B方案（蔡总08:26裁决·仅坡=0）：新常量 MU_PULL_TEACH=0.30＋muTeachHook 托管旗——S.hPx===0 时测力计 engage 挂钩成功（onMove 单源边沿 hooked=false→true）→hookTeachArm()＝setMuFlat(null,'teach') 直写 S.mu.flat=MU_PULL_TEACH（force='teach' 绕坡=0锁·不记忆 muFlatAdj＝零污染）＋水平μ滑杆 disabled＋读数显 0.30＋title「测力计挂钩教学μ0.3（挂钩期间托管·脱钩恢复）」；
+ *     坡>0 挂钩零改（μ 由用户滑杆控制·默认0.6·破静距离≈117px 已足够可见＝不托管·case14 坡道读数差零影响）；托管期 UI 写入口（bindRange/syncHSlot）在 setMuFlat 首行早退失效、探针 __exp.setMu(fl,true) force 路径仍可写（探针优先）；坡切换时 syncHSlot 依 hooked∧hPx 重判 arm/release（挂钩期调坡>0＝release 回用户值·回坡=0＝re-arm＝幂等）；
+ *     脱钩恢复单源 hookTeachRelease()＝setMuFlat(muFlatAdj)（坡=0→MU_H0_LOCK·坡>0→记忆值）＋滑杆 disabled 态恢复既有逻辑，接在全部脱钩路径：自动飞回（meterAutoUnhookDock）/上移滞回（meterUnhookFree）/手动拖回dock（onUp toDock）/软重置（resetRun）/全量重置（resetAll·须在 setMuFlat(默认) 之前＝否则被托管闸挡住）；挂钩→脱钩→再挂钩 幂等；
+ *     交互约束＝挂钩期 μ 恒0.30≠0→D56 μ=0 互斥链（muZero/zeroUniform/zeroFlat/chain3）不触发·μ=0 教学须先脱钩。
+ *   项⑤探针：case62 由 sleep 模改 **voice 模真实音频时序**（D60 假绿教训＝sleep 派发路径同步调 end 钩∧夹具场景未走到清除分支）：坡12°＋1砝码＋挡块→start→撞停（step 循环内采样 blockStopPending 曾为 true＝武装存活）→等 crashFly 真实音频 END（__gvbClipEndHook 外包·禁 sleep 模）→END 后 +2s±0.4s 内 blockGuide 恰1派发∧闩置位电平清／对照自然滑行停（无挡块）blockGuide=0；
+ *     新增 case66（throttle-unhook-dockfly：油门/刹车两路 hooked 立即 false∧meterDock 启动∧≥8帧单调向托盘格插值 easeOut 禁瞬跳∧总时长≈0.5±0.15s∧动画期 meter.on=true∧到位 on=false∧车 v 持续增长而表位不随车∧动画中抓起取消）／case67（pull-no-quantize：缓步加力→破静前 disp.f 单调增峰值≈fmax±0.02∧破静后回落 μ_k·N±0.005∧匀速稳态 S.pull.F 与 gripReadout().f 差≤0.005（旧码差0.033）∧面板 pullText 与条A valueText 数值部分同为'0.27'）／case68（hook-mu-teach：坡=0真 engage→μ=0.30∧RS.muFlat=0.30∧滑杆disabled∧fmax≈2.94∧破静 stretch≈58.8px 可见性契约／脱钩→0.03＋disabled 恢复／坡>0挂钩 μ 不变）＝86 记录目标（83+3）。
  * D61 轮56（蔡总12-06 23:59逐字三条＋12-07 00:14「开工」·基线bf9ef79）：
  *   项①补播场景跳过 chain3 语音（core 单源）：dispatchChain3Replay 由「补播 chain3 音频」改静默补进——chain3「接下来我们把坡度调为零，再推小车试试吧」与 slopeZero「现在我们调成一条水平路面」语义重复（补播场景＝用户已提前把坡调零）→slopeZero 播完不再置 RS.chain3=true（音频不派发），直接 chain.step=3＋chain3Dispatched 置位（状态机与「已消费」等价）＋chain3ReplayPending 消费即清＋dispatchChain4（单源共用·禁第二套实现）＝顺序 slopeZero→chain4（油门刹车句照旧）；
  *     chain3ReplayPending 闩机制保留（坡=0 禁链豁免/作废 pendingChain3·chain3Timer·chain3Watchdog 既有职责零改）·chain4Watchdog 15s 兜底两路共用零改·chainHardReset 清闩零改；正常路径（chain3 自然派发＝在 slopeZero 之前播·引导句不重复）照旧播语音零改；onChain3AudioEnd 接线保留（静默补进后闩已清＝早退·行为不可达）。
@@ -200,6 +219,7 @@
   var MU_FLAT_DEF = 0.6, H_DEF = 150, SHAPE_DEF = 'straightAng', WN_DEF = 0;   // 滑杆默认＋初始砝码0枚（轮4#9）；D47轮42项①：默认形状＝变角直坡 straightAng（坡度角滑杆·D46 straight45 被其θ=45特例覆盖）；D49轮44项④：坡段μ滑杆已删（旧坡段μ默认常量随之废）；D52轮46项④：默认水平μ 0.35→0.6（蔡总拍板·单源＝本常量·resetAll/html初值/读数同源）
   var ANG_RUN_FRAC = 0.62, DEG_DEF = 10, DEG_MAX = 45;   // D47轮42项①：straightAng 两阶段单源常量——run0=0.62×trackLen（与库SF同值）；θc＝两阶段分界（tanθc=H_max/run0·θ≤θc 高度随角度增长/run恒run0·θ>θc 高度封顶/run收缩·θc数值随视口≈14°与默认角解耦）；D52轮46项④：默认坡度角 14→10（蔡总拍板·10°<θc 落高度增长段·tan10°≈0.176＞坡μ0.05→必滑）；滑杆上限45°（tan45°=1＞μ上限0.8→θ>38.7°全μ必滑）
   var MU_SLOPE_FIX = 0.05;     // D49轮44项④单源（蔡总12-03 11:05#5＋12:43#2#3裁决）：坡段μ固定0.05不可调（任何场景含hPx=0）·旧轮6#6「坡=0两段μ锁定」机制整体废＝只剩水平段一条μ滑杆全场景可调；物理后果＝tanθ>0.05（θ>约2.9°）坡道必滑·坡上停驻只由抱死(+0.35→0.40)/倒置(+0.6→0.65)附加μ造成
+  var MU_PULL_TEACH = 0.30;    // D62轮57项④单源（蔡总12-07 08:26 B方案裁决）：坡=0（hPx=0）测力计挂钩成功→水平μ托管此教学值（滑杆disabled＋读数显0.30·脱钩恢复 MU_H0_LOCK/muFlatAdj）——μ=0.03 时破静仅需 fmax/K_PULL≈5.88px 几帧跑完「看不见拉力涨落」，0.30 时 stretch≈58.8px 可见；坡>0 挂钩不托管（用户滑杆值照旧）
   var MU_H0_LOCK = 0.03;       // D52c轮47项④单源（蔡总12-04 00:04#④逐字锁定值0.03·旧0.05废）：坡=0（hPx=0 纯水平/踏板巡航模）水平μ锁定此值不可调——滑杆 disabled＋指示显锁值＋S.mu.flat 单源写入；坡>0 滑杆照旧可调（含μ=0 zeroUniform 教学场景）；resetAll 按最终坡度分派（坡=0→MU_H0_LOCK·坡>0→MU_FLAT_DEF）
   var CART_H_SC = 2 * 17 + 8 + 44 + 44 * 0.42;   // 车高sc单位单源（cart_bed契约：轮径34＋底8＋车身44＋驾驶室顶 rise 44×0.42≈104.5·轮4#2⑤倒置/挡块共用）
   var CART_LEN_SC = 150;       // sc 车长（cart_bed W=150sc契约单源·轮6#9短绳自然长=车长×METER_ROPE_FRAC用）
@@ -220,6 +240,8 @@
   var METER_BAND_X = 60;       // px D15轮10#4：engage侧带＝车bbox水平外扩60px＋垂直车高带；出带（鼠标x越界）/上挪=unhook回竖放自由拖
   var METER_GUARD_R = 200;     // px D16轮11#1：鼠标入带engage守卫＝表体中心距车bbox最近点≤200px才认鼠标条件（防横穿误触·钩重叠/钩点侧带两旧条件不受守卫）
   var METER_ENG_T = 0.15;      // s D16轮11#2：engage瞬间吸附动画时长（easeOut拖拽位→稳态位·禁瞬跳·旧snap直达已废）
+  var METER_DOCK_T = 0.5;      // s D62轮57项②单源：踏板按下自动脱钩→测力计飞回顶部器材托盘动画时长（easeOut·禁瞬跳/禁渐隐·wSnap 帧步长同款）
+  var METER_DOCK_CELL = 2;     // D62轮57项②单源：托盘测力计格下标——依据 drawDockBar（cells[2] 渲染 PROPS.meter_side 缩略·cells[0]测速/1挡块/3砝码）＝飞回目标格与缩略绘制共用同一下标（禁硬编码猜测）
   var UNHOOK_HOLD_T = 0.2;     // s D16轮11#3→D17轮12#2：unhook滞回＝上移（y<bbox顶−30px）持续≥0.2s才unhook（回位即清计时·D16 x出带滞回已废＝左右拉保持挂钩）
   var A_UNI = 0.15, T_UNI = 0.5;   // 匀速判定 |a|<阈值 持续0.5s
   var V_EPS = 0.02;            // m/s 静止判据
@@ -274,6 +296,7 @@
     axis: 't',                              // 曲线横轴 t/s
     wDrag: null,                            // D14轮9#1：砝码拖拽幽灵位 {x,y}（weightAdd=dock缩略拖向车／weightTake=板上砝码拖离车·onUp判定+1/−1）
     wSnap: null,                            // D15轮10#2：砝码吸附动画 {x0,y0,tx,ty,t}（松手接收区内→幽灵动画飞板中叠放位→addWeight(1)）
+    meterDock: null,                        // D62轮57项②：踏板按下自动脱钩→测力计飞回托盘动画 {x0,y0,tx,ty,t,e}（tick dtReal 帧步长推进·easeOut·到位 meter.on=false＋归 null）
     ps: { mode: 'idle', idx: -1 },
     trans: { t: 0, dir: 'in', active: true, cb: null }   // 飞入飞出600ms锁输入
   };
@@ -369,6 +392,10 @@
   /* D60轮55项③：挡停接引导句——blockStopPending＝撞块急停武装（stopRough/stopSmooth/crashFly 播完 end 钩消费→RS.blockGuide；μ=0/onRunStop早退/suppress抑制＝作废清；chainHardReset 清）；
      blockGuideDispatched＝s1-blockGuide 派发闩（clipHook 消费即置·每硬重置周期恰一次·chainHardReset 清）；项⑤：uniformFlatFired＝s1-uniformFlat 一次性闩（同款·防20.33s长句反复播） */
   var blockStopPending = false, blockGuideDispatched = false;
+  /* D62轮57项①：crashStopCtx＝撞块致停语境单源旗（physicsSub 撞块急停点包裹 onRunStop 调用·置位/复位各恰1处）——onRunStop 首行守卫据此不清 blockStopPending（真根因A：撞块语境 S.car.moved 已 false→旧无条件清＝引导句永不接）；
+     BLOCK_GUIDE_DELAY_MS/blockGuideTimer＝挡停播报真播完后隔 2s 再接引导句（蔡总07:20「隔个两秒」·chain7 CHAIN7_DELAY_MS 同款 setTimeout 写法·chainHardReset 清） */
+  var crashStopCtx = false;
+  var BLOCK_GUIDE_DELAY_MS = 2000, blockGuideTimer = 0;
   var uniformFlatFired = false;
   /* D48轮43项②破静力模型单源三件套：短绳自然长（弹簧rest·旧ropeWith内联算式收编）／坡设置（直坡=坡度角deg·其余=坡高px·tapPillOn/防抖分支/slopeHold共用）／
      轻推武装 tapArm＝F_tap 0→Fpeak线性ramp(PUSH_T)再0——算术依据：净冲量≈原运动学冲量 (F_peak−fmax)·PUSH_T/2 ≈ m·TAP_V0 → F_peak = fmax + 2m·TAP_V0/PUSH_T */
@@ -530,13 +557,29 @@
   function setMuFlat(fl, force) {
     /* D52c轮47项④：坡=0（hPx=0）水平μ锁定 MU_H0_LOCK 单源——UI写入口（滑杆bindRange/syncHSlot/resetAll）在此收口（滑杆disabled·bindRange不触发）；
        force=true（__exp.setMu 探针专用）＝绕锁直写 fl（测物理μ参数化·case30/31/33 既有 hPx0 设μ断言零改）；坡>0 照旧可调（fl 数值记忆 muFlatAdj·回坡>0恢复） */
-    if (typeof fl === 'number') muFlatAdj = fl;
-    if (S.hPx === 0 && !force) S.mu.flat = MU_H0_LOCK;
-    else S.mu.flat = muFlatAdj;
+    if (force === 'teach') S.mu.flat = MU_PULL_TEACH;              // D62轮57项④：挂钩教学μ托管直写（不记忆 muFlatAdj＝零污染·绕坡=0锁）
+    else {
+      if (muTeachHook && force !== true) return;                   // D62轮57项④：托管期 UI 写入口（bindRange/syncHSlot/resetAll）失效＝滑杆 disabled 不响应；探针 __exp.setMu force=true 仍可写（探针优先·case55~60 μ=0 系列零影响）
+      if (typeof fl === 'number') muFlatAdj = fl;
+      if (S.hPx === 0 && !force) S.mu.flat = MU_H0_LOCK;
+      else S.mu.flat = muFlatAdj;
+    }
     if (MU_SEGS[1]) MU_SEGS[1].mu = S.mu.flat;
     RS.muFlat = S.mu.flat;
-    var el = document.getElementById('rng-mu-flat'); if (el) { el.value = String(S.mu.flat); el.disabled = (S.hPx === 0); }
-    var ro = document.getElementById('ro-mu-flat'); if (ro) { ro.textContent = S.mu.flat.toFixed(2); ro.title = (S.hPx === 0) ? '坡=0水平μ锁定' + MU_H0_LOCK + '（蔡总拍板·不可调）' : '水平段摩擦系数'; }
+    var el = document.getElementById('rng-mu-flat'); if (el) { el.value = String(S.mu.flat); el.disabled = (S.hPx === 0) || muTeachHook; }
+    var ro = document.getElementById('ro-mu-flat'); if (ro) { ro.textContent = S.mu.flat.toFixed(2); ro.title = muTeachHook ? '测力计挂钩教学μ' + MU_PULL_TEACH + '（挂钩期间托管·脱钩恢复）' : (S.hPx === 0) ? '坡=0水平μ锁定' + MU_H0_LOCK + '（蔡总拍板·不可调）' : '水平段摩擦系数'; }
+  }
+  /* D62轮57项④：挂钩教学μ托管（B方案·蔡总12-07 08:26裁决）——仅 S.hPx===0 生效；engage 挂钩边沿（onMove 单源写点）arm／全部脱钩路径 release（自动飞回·上移滞回·手动拖回dock·软重置·全量重置）＝幂等（重复 arm 只重写同值·未托管时 release 早退不碰μ不碰 muFlatAdj） */
+  var muTeachHook = false;
+  function hookTeachArm() {
+    if (S.hPx !== 0) return;                                       // 坡>0 挂钩零改（μ 由用户滑杆控制·默认0.6·破静距离≈117px 已足够可见＝不托管）
+    muTeachHook = true;
+    setMuFlat(null, 'teach');
+  }
+  function hookTeachRelease() {
+    if (!muTeachHook) return;
+    muTeachHook = false;
+    setMuFlat(muFlatAdj);                                          // 坡=0→锁分支 MU_H0_LOCK／坡>0→记忆值 muFlatAdj（未被托管污染）＋滑杆 disabled 态恢复既有逻辑
   }
   function syncHSlot() {
     var h0 = (S.hPx === 0);
@@ -544,6 +587,7 @@
        D49轮44项④：摩擦段（grp-mu）不再随坡=0隐藏＝常驻（μ锁分支已删·zoneOverflow 的 display:none 不计宽分支对本页恒不触发＝两态 need 一致锚不破） */
     var ws = document.getElementById('wrap-shape'); if (ws) ws.style.display = h0 ? 'none' : 'flex';
     var js = document.getElementById('wrap-jset'); if (js) js.style.display = h0 ? 'flex' : 'none';   // inline CSS默认none→显式flex（禁''回退踩默认隐藏）
+    if (S.meter.hooked) { if (S.hPx === 0) hookTeachArm(); else hookTeachRelease(); }   // D62轮57项④：挂钩态坡切换→教学μ托管重判（坡=0 arm／坡>0 release 回用户值·幂等·下行 setMuFlat 在托管期早退＝μ 不被踩回锁值）
     setMuFlat();                                                 // D52c轮47项④：坡=0⇄坡>0 切换→水平μ锁定/恢复单源重同步（hPx=0锁MU_H0_LOCK＋滑杆disabled·hPx>0恢复muFlatAdj）
     applyJUi();                                                // D52轮46项⑥：水平态＝「初始速度」单语义滑杆（sel-jmode隐藏）／坡态＝双模照旧
     fitZone();                                                   // 段显隐互换后重评梯队（右簇定宽锚源不受左簇伸缩影响·坡高锚x不破）
@@ -631,7 +675,9 @@
     S.pull.active = false; S.pull.dragging = false; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.peakT = 0; S.pull.lastDist = 0;   // 轮6#10意向状态机随重置归idle
     S.pull.cand = ''; S.pull.candT = 0; S.pull.candD0 = 0;       // D15轮10#5①：dwell候选随重置清空
     S.wSnap = null; S.wDrag = null;                              // D15轮10#2：吸附动画/幽灵随重置清空
+    S.meterDock = null;                                          // D62轮57项②：飞回托盘动画随软/硬重置清（照 wSnap 清零同点位）
     S.meter.hooked = false; S.meter.dragging = false; S.meter.engT0 = 0; S.meter.outT = 0;   // D16轮11：engage吸附动画/出带滞回计时随重置清空
+    hookTeachRelease();                                          // D62轮57项④：重置即脱钩→教学μ托管解除（坡=0 回 MU_H0_LOCK／坡>0 回 muFlatAdj·未托管时早退）
     S.probes.forEach(function (p) { p.v = 0; p.hold = false; p.passed = false; });
     probeHits = 0; weightUniformFired = false; muUniformFired = false;
     clearPulses();
@@ -702,6 +748,7 @@
     S.locked = false; S.lockSoft = false; S.upright = false; S.markOn = false;
     S.probes.length = 0; S.blocks.length = 0;
     S.meter.on = false; S.meter.hooked = false; S.meter.dragging = false;
+    S.meterDock = null; hookTeachRelease();                      // D62轮57项②④：飞回动画清＋教学μ托管解除（须在本函数下方 setMuFlat(默认值) 之前＝否则被托管闸挡住）
     S.pull.active = false; S.pull.dragging = false; S.pull.mode = 'idle'; S.pull.F = 0;
     el = document.getElementById('sel-shape'); if (el) el.value = SHAPE_DEF;
     el = document.getElementById('sel-jmode'); if (el) el.value = 'j';
@@ -839,7 +886,7 @@
       var driveP = Fg + S.pull.dir * Fapp;
       if (Math.abs(car.v) < V_EPS && Math.abs(driveP) <= fmaxP) {
         car.v = 0; car.a = 0;
-        S.pull.F = Math.round(Fapp * 10) / 10;                     // 实时静摩擦＝施加拉力（gripReadout held支同口径 min(外力,fmax)）
+        S.pull.F = Fapp;                                           // D62轮57项③：量化删除（旧 Math.round(Fapp*10)/10＝面板1位小数时代残留）——实时静摩擦＝施加拉力（gripReadout held支同口径 min(外力,fmax)）
         bsLatch = false;
         if (!shLatch && RS.hasStarted && !S.held && slopeSettingNow() > 0 && car.sp < S_SPLIT) { pulse('slopeHold'); shLatch = true; }
       } else if (Math.abs(car.v) < V_EPS) {
@@ -848,10 +895,10 @@
         f = (mu / K_STATIC) * N * sgP;
         car.a = (driveP - f) / m;
         car.v += car.a * dt;
-        S.pull.F = Math.round(Fapp * 10) / 10;
+        S.pull.F = Fapp;                                           // D62轮57项③：量化删除（破静支·峰值≈fmax＝μ_s·N 不被1位小数吃掉）
         shLatch = false;
       } else {
-        S.pull.F = Math.round(Math.max(0, (mu / K_STATIC) * N - S.pull.dir * m * G * Math.sin(th)) * 10) / 10;
+        S.pull.F = Math.max(0, (mu / K_STATIC) * N - S.pull.dir * m * G * Math.sin(th));   // D62轮57项③：量化删除——匀速表针＝μ_k·N−dir·mg·sinθ（公式逐字零改·仅去1位小数量化＝匀速拉力与滑动摩擦面板同显'0.27'）
         var vTgt = S.pull.dir * V_PULL, dvR = vTgt - car.v, vStep = (V_PULL / V_RAMP) * dt;
         if (Math.abs(dvR) <= vStep) { car.v = vTgt; car.a = 0; }
         else { car.a = dvR > 0 ? V_PULL / V_RAMP : -V_PULL / V_RAMP; car.v += car.a * dt; }
@@ -921,8 +968,8 @@
         car.v = 0; car.a = -(vPre / dt);
         pulse('crash'); RS.hasCrashed = true;
         pulse('brakeStop'); RS.hasBraked = true;               // 急停语音链（s1-c2/s1-end·刹车删除后由挡块急停承载）
-        blockStopPending = true;                               // D60轮55项③：撞块挡停→blockGuide 武装（停播报播完 end 钩消费·下行 onRunStop μ=0/早退＝作废清）
-        onRunStop(vPre, true);
+        blockStopPending = true;                               // D60轮55项③：撞块挡停→blockGuide 武装（停播报播完 end 钩消费·μ=0撞停/教学链suppress＝作废清）
+        crashStopCtx = true; onRunStop(vPre, true); crashStopCtx = false;   // D62轮57项①真根因A修：撞块致停语境包裹（置位/复位各恰1处）＝onRunStop 首行守卫不清武装（旧直调→守卫 blockStopPending=false＝引导句永不接）
         break;
       }
     }
@@ -968,7 +1015,7 @@
   }
   function blockFaceX(b) { var bd = blockDims(); return world(b.sp).x + PROPS.stop_block.faceXAt(WHEEL_R_SC * L.cartScale, bd); }   // D13轮8#2单源：挡块迎车斜面在轮心高度处的世界x（faceXAt斜face几何＝件层append-only单源·旧顶缘-0.05w已废）
   function onRunStop(vOld, onFlat) {                           // 行进中停稳边沿→分段条语音（s1-a1/a2）
-    if (!S.run || !S.car.moved || vOld < 0.3) { blockStopPending = false; return; }   // D60轮55项③：无停播报→blockGuide 武装作废（自然停路径 pending 本就 false＝零影响）
+    if (!S.run || !S.car.moved || vOld < 0.3) { if (!crashStopCtx) blockStopPending = false; return; }   // D60轮55项③：无停播报→blockGuide 武装作废（自然停路径 pending 本就 false＝零影响）；D62轮57项①：撞块致停语境（crashStopCtx 单源判据）＝武装保活到挡停播报真播完（坡段撞块场景承接者＝crashFly·end 钩单源）
     S.car.moved = false;
     RS.stopped = true;
     var mu = muEffAt(S.car.sp);                                // 轮7#6：分段条判据用有效μ（倒置摩擦大增→粗糙段语义）
@@ -1048,6 +1095,7 @@
     chain4Dispatched = false; clearTimeout(chain4Watchdog); chain4Watchdog = 0;   // D56轮51项②：chain4派发闩＋看门狗随硬重置清
     chain3ReplayPending = false;                             // D57轮52项②：chain3顺序补播闩随硬重置清（坡=0禁链清除恢复全额生效）
     blockStopPending = false; blockGuideDispatched = false; RS.blockGuide = false;   // D60轮55项③：挡停接引导句武装/派发闩随硬重置清（新周期可再播一次）
+    clearTimeout(blockGuideTimer); blockGuideTimer = 0;          // D62轮57项①：2s 引导句延时计时器随硬重置清（挂起延时作废＝每硬重置周期恰一次）
     uniformFlatFired = false;                                  // D60轮55项⑤：勾拉整句一次性闩随硬重置清（新周期可再播一次）
     pendingChain7 = false;
     clearTimeout(chain7Timer); chain7Timer = 0;
@@ -1150,7 +1198,11 @@
     if (blockGuideDispatched) { blockStopPending = false; return; }   // 已播过＝武装吞掉（每硬重置周期恰一次）
     if (!blockStopPending) return;                             // 自然滑行停/抱死甩码 crashFly 等非挡停语境＝不接
     blockStopPending = false;
-    RS.blockGuide = true; dirty = true;                        // 电平持续到派发→引擎派发→clipHook 消费即清＋置 blockGuideDispatched 闩（queue:true 重判契约同 chain 闩）
+    startBlockGuideTimer();                                    // D62轮57项①：不再直接置电平——挡停播报真播完后隔 2s 再接引导句（蔡总07:20「隔个两秒」）
+  }
+  function startBlockGuideTimer() {                            // D62轮57项①：chain7 startChain7Timer 同款写法（clearTimeout＋BLOCK_GUIDE_DELAY_MS 到点置电平·重复调用只保留最后一次）——电平持续到派发→引擎派发→clipHook 消费即清＋置 blockGuideDispatched 闩（queue:true 重判契约同 chain 闩）
+    clearTimeout(blockGuideTimer);
+    blockGuideTimer = setTimeout(function () { blockGuideTimer = 0; if (blockGuideDispatched) return; RS.blockGuide = true; dirty = true; }, BLOCK_GUIDE_DELAY_MS);
   }
 
   /* 仿真推进（tick 与 __exp.step 共用；慢放只缩每帧推进仿真时间） */
@@ -1326,6 +1378,15 @@
       S.wDrag = { x: S.wSnap.x0 + (S.wSnap.tx - S.wSnap.x0) * eS, y: S.wSnap.y0 + (S.wSnap.ty - S.wSnap.y0) * eS };
       if (kS >= 1) { S.wSnap = null; S.wDrag = null; addWeight(1); }
     }
+    /* D62轮57项②：测力计飞回托盘动画推进（dtReal 真实帧步长＝与仿真时间/慢放解耦·wSnap 同款·easeOut 复用禁第二套缓动）——起点在路面（下方）终点在顶部托盘格＝「从下面进入托盘」；动画期 meter.on 保持 true∧hooked=false（updateHook 早退＝表不随车）；到位归托盘待命 */
+    if (S.meterDock) {
+      S.meterDock.t += dtReal / 1000;
+      var kM = Math.min(1, S.meterDock.t / METER_DOCK_T), eM = easeOut(kM);
+      S.meterDock.e = eM;
+      S.meter.x = S.meterDock.x0 + (S.meterDock.tx - S.meterDock.x0) * eM;
+      S.meter.hy = S.meterDock.y0 + (S.meterDock.ty - S.meterDock.y0) * eM;
+      if (kM >= 1) { S.meter.on = false; S.meterDock = null; }
+    }
     syncProbes(); updateHook(); syncOverlay(); syncMRR(); updateDisp();   // D44轮39项②：力值滚值显示层逐帧逼近（单源真实帧步长VIS_DT·物理零碰）
     dirty = true;                                              // 全canvas常驻重绘（动画期间禁逐帧DOM写）
     draw(now);
@@ -1378,10 +1439,23 @@
     S.meter.x += (tx - S.meter.x) * METER_SMOOTH;
     S.meter.hy += (ty - S.meter.hy) * METER_SMOOTH;
   }
-  function meterUnhookFree() {                                 // D16轮11→D17轮12#2：unhook回竖放自由拖（位跟最近鼠标·pull归idle）——上移持续0.2s到时（updateHook单点判定·onMove即时脱已废）
+  function meterDockTarget() {                                 // D62轮57项②单源：飞回目标＝顶部器材托盘测力计格（METER_DOCK_CELL·drawDockBar 同下标）竖放缩略体中心（顶锚 c.y+2 ＋ bodyH=c.h−6 半高）
+    var c = L.dockCells[METER_DOCK_CELL];
+    return { x: c.x + c.w / 2, y: c.y + 2 + (c.h - 6) / 2 };
+  }
+  function meterAutoUnhookDock() {                             // D62轮57项②：踏板按下→自动脱钩＋飞回托盘动画（蔡总08:26裁决「要有一个从下面进入托盘的动画过程」＝禁瞬跳/禁突然消失/禁渐隐）；未挂钩或无实例＝no-op（既有 unhook 两路径不走本动画）
+    if (!S.meter.on || !S.meter.hooked) return;
+    var tg = meterDockTarget();
+    S.meter.hooked = false; S.meter.outT = 0; S.meter.engT0 = 0; S.meter.dragging = false;
+    S.pull.dragging = false; S.pull.active = false; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.cand = '';   // 撤拉意向（表针0·绳松·车自行加速）
+    S.meterDock = { x0: S.meter.x, y0: S.meter.hy, tx: tg.x, ty: tg.y, t: 0, e: 0 };
+    hookTeachRelease();                                        // D62轮57项④：自动脱钩＝教学μ托管解除
+  }
+  function meterUnhookFree() {                                 // D16轮11→D17轮12#2：unhook回竖放自由拖（位跟最近鼠标·pull归idle）——上移持续0.2s到时（updateHook单点判定·onMove即时脱已废）；D62轮57项②：本路径不走飞回动画（竖放原地自由拖·既有语义零改）
     S.meter.hooked = false; S.meter.outT = 0; S.meter.engT0 = 0;
     S.meter.x = S.meter.ptrX; S.meter.y = S.meter.ptrY - L.meterH / 2;
     S.pull.dragging = false; S.pull.active = false; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.cand = '';
+    hookTeachRelease();                                        // D62轮57项④：上移滞回脱钩＝托管解除
   }
   /* D16轮11#1：engage并集谓词单源（onMove拖拽中＋__exp.engageTest探针共用）＝①钩点与车bbox重叠 OR ②钩点在车侧带（水平外扩METER_BAND_X＋垂直车高带） OR ③鼠标位置进车侧带；
      ③守卫＝表体中心(S.meter.x, S.meter.y+meterH/2)距车bbox最近点≤METER_GUARD_R=200px（防横穿误触·①②不受守卫）；返回触发源'bbox'/'band'/'mouse'/''（空=不engage） */
@@ -1415,7 +1489,7 @@
     RS.v = Math.round(car.v * 100) / 100; RS.a = Math.round(car.a * 100) / 100;
     RS.spFrac = GEOM ? car.sp / GEOM.length : 0;
     RS.onFlat = car.sp >= S_SPLIT; RS.running = S.run;
-    RS.uniform = S.uniform; RS.pull = S.pull.active; RS.pullF = Math.round(S.pull.F * 10) / 10;
+    RS.uniform = S.uniform; RS.pull = S.pull.active; RS.pullF = Math.round(S.pull.F * 100) / 100;   // D62轮57项③：镜像同步去1位量化→2位（与 D61 面板2位小数同口径·禁保留1位量化＝否则 trigger/探针读到与面板不一致值）
     RS.probeCount = S.probes.length;
     RS.muSlope = S.mu.slope; RS.muFlat = S.mu.flat; RS.muBed = S.muBed;
     RS.hPx = S.hPx; RS.shape = S.shape; RS.weights = S.wN;
@@ -1453,7 +1527,7 @@
     if (!S.diagram) { FO.unregister('grav'); FO.unregister('norm'); FO.unregister('fric'); FO.unregister('pullF'); FO.unregister('drive'); FO.unregister('brakeF'); FO.unregister('blockF'); return; }
     var car = S.car, m = carMass();
     var lbl = S.diagram;   // D53轮48红1：箭标显隐单源恢复（D46契约：箭标跟箭走＝示意图开→标签带值·与 S.values 数值勾选解耦·drawReadout 仍 S.values 门零改）——标签文本经 fTxt 统一带值（D52c 沿箭向标位布局保留）
-    function fTxt(nm, val) { return lbl ? nm + ' ' + val.toFixed(1) + 'N' : nm; }
+    function fTxt(nm, val, dp) { return lbl ? nm + ' ' + val.toFixed(dp || 1) + 'N' : nm; }   // D62轮57项③：可选位数参（仅拉力箭标传2＝与面板2位小数对齐·其余六箭标缺省 val.toFixed(1) 逐字零改）
     var p = GEOM.at(car.sp), th = p.theta;
     var w = world(car.sp);
     var hh = 60 * L.cartScale;
@@ -1471,7 +1545,7 @@
     if (fdir && fmag > 0.05) regForce(FO, 'fric', com, fdir, fmag, COL.fric, fTxt('摩擦力', fmag));
     else FO.unregister('fric');
     if (S.pull.active && S.pull.F > 0.05) {
-      regForce(FO, 'pullF', com, { x: fwd.x * S.pull.dir, y: fwd.y * S.pull.dir }, S.pull.F, COL.pull, fTxt('拉力', S.pull.F));   // 轮6#9：箭头随拉向dir±1
+      regForce(FO, 'pullF', com, { x: fwd.x * S.pull.dir, y: fwd.y * S.pull.dir }, S.pull.F, COL.pull, fTxt('拉力', S.pull.F, 2));   // 轮6#9：箭头随拉向dir±1；D62轮57项③：拉力箭标2位小数（去量化后与面板/滑动摩擦同口径'0.27'）
     } else FO.unregister('pullF');
     /* D52c轮47项⑥：踏板驱动力箭（水平模式 hPx=0 专属·油门前向驱动／刹车后向制动·旧「只画摩擦」bug 修复）——
        油门 ramp＝m·a+摩擦（净力=驱动−摩擦=m·a）／巡航 a=0＝摩擦平衡值（case45：巡航驱动≈摩擦±5%）；刹车＝恒力 F_BRAKE_DEF 后向（与摩擦同向·标签法向弹开防叠） */
@@ -1666,6 +1740,11 @@
   function drawMeter() {
     if (!S.meter.on) return;
     var r = D.disp.pull;                                             // D48轮43项③：指针滚值＝面板同单源 D.disp.pull（τ=0.14s逐帧逼近·禁直读S.pull.F瞬跳）
+    if (S.meterDock) {                                               // D62轮57项②：飞回托盘动画期＝横放表体照画（朝向不变·绳不画·无提示文字·bodyH 随 e 由 L.meterH 收至托盘缩略长 c.h−6＝到位与 dock 竖放缩略几何衔接·禁透明度渐隐）
+      var cD = L.dockCells[METER_DOCK_CELL], eD = S.meterDock.e || 0;
+      PROPS.meter_side(ctx, S.meter.x, S.meter.hy, { r: r, range: 5, bodyH: L.meterH + ((cD.h - 6) - L.meterH) * eD, orient: 'h', dir: S.meter.side, flash: r >= 5 ? 1 : 0 });
+      return;
+    }
     S._meterR = r;                                                   // case31锚：指针逐帧实用读数留痕
     if (S.meter.hooked) {
       var dir = meterDir();
@@ -1769,7 +1848,8 @@
     var cells = L.dockCells;
     PROPS.speedo_probe(ctx, cells[0].x + cells[0].w / 2, cells[0].y + cells[0].h - 4, { thumb: true });
     PROPS.stop_block(ctx, cells[1].x + cells[1].w / 2, cells[1].y + cells[1].h - 2, { w: Math.min(52, cells[1].w - 10), h: Math.min(38, cells[1].h - 8) });
-    PROPS.meter_side(ctx, cells[2].x + cells[2].w / 2, cells[2].y + 2, { r: 0, range: 5, bodyH: cells[2].h - 6 });
+    var cm = cells[METER_DOCK_CELL];                                 // D62轮57项②：测力计格下标单源（飞回目标 meterDockTarget 同下标·禁硬编码猜测）
+    PROPS.meter_side(ctx, cm.x + cm.w / 2, cm.y + 2, { r: 0, range: 5, bodyH: cm.h - 6 });
     var c3 = cells[3];
     PROPS.weight_cyl(ctx, c3.x + c3.w / 2, c3.y + 12, { mass: 500, thumb: true, w: Math.min(36, c3.w - 16), h: Math.min(28, c3.h - 18) });
     txt(S.wN + '/' + W_MAX, c3.x + c3.w - 5, c3.y + 9, 11, COL.v, 'right', '700');   // 角标n/6（在板枚数/dock上限）
@@ -2055,6 +2135,7 @@
   }
   function pedalPress(w) {
     if (!pedalsOn()) return false;
+    meterAutoUnhookDock();                                       // D62轮57项②：踩油门（w==='throttle'）/踩刹车（w==='brake'）两按下共用本踏板闩锁单源（pointerdown 命中与探针 throttleDown/brakeDown 同路）→挂钩中即自动脱钩＋飞回托盘动画（车此后自行加速·测力计不随动）
     /* D52c轮47项③：踏板闩锁语义——点击一次闩锁（松手不解除·持续生效）；油门闩锁＝巡航锁v0（直到刹车点击）·刹车闩锁＝恒力减速（v=0自动解除）；互斥（点刹车＝松油门闩＋合刹车闩·点油门＝松刹车闩）；停后再点油门＝重新起步巡航 */
     if (w === 'throttle') {
       if (!S.run || S.held) pedalStartFlat();
@@ -2273,6 +2354,7 @@
   }
   function meterHit(p) {
     if (!S.meter.on) return false;
+    if (S.meterDock) return Math.abs(p.x - S.meter.x) < L.meterH / 2 + 14 && Math.abs(p.y - S.meter.hy) < L.meterH * 0.14 + 14;   // D62轮57项②：飞回动画期＝横放带命中（onDown 抓起即取消动画恢复自由拖·既有挂钩/竖放两态命中判据逐字零改）
     if (S.meter.hooked) {                                       // 轮5#8横放态命中：钩轮心高中轴横带（本体长=L.meterH横放语义·轮7#7钩点wheelAnchor）
       var a2 = wheelAnchor(meterDir());
       return Math.abs(p.x - S.meter.x) < L.meterH / 2 + 14 && Math.abs(p.y - a2.y) < L.meterH * 0.14 + 14;
@@ -2336,6 +2418,7 @@
       dirty = true; return;
     }
     if (meterHit(p)) {
+      if (S.meterDock) { S.meterDock = null; S.meter.y = S.meter.hy - L.meterH / 2; }   // D62轮57项②：动画期抓起＝取消飞回（meterDock=null）恢复竖放自由拖（y 转自由拖语义原点·onMove 即跟指针）
       S.ps = { mode: 'meter', idx: -1 }; S.meter.dragging = true; pulse('dragScale');   // D48轮43：测力计抓起每次一播
       if (S.meter.hooked) {                                      // 轮6#10→D13轮8#5：挂钩态按下＝进入拉/停意向跟踪（intent参考＝鼠标x与钩轮心距·表位另为派生量）
         S.pull.dragging = true; S.pull.active = true; S.pull.cand = '';   // D15轮10#5①：dwell候选随新拖起清空
@@ -2433,6 +2516,7 @@
            侧贴时钩自动朝车（meter_side orient:'h' dir随side真旋转）·绳连前/后轮随dir（wheelAnchor）照旧；engage瞬间0.15s吸附动画到稳态位（engT0/engX0/engY0·updateHook/drawMeter插值·禁瞬跳） */
         if (meterEngageAt(p, bbM)) {
           S.meter.hooked = true; S.meter.outT = 0;
+          hookTeachArm();                                          // D62轮57项④：engage 挂钩成功边沿（hooked false→true 唯一交互写点）→坡=0 教学μ托管 MU_PULL_TEACH（坡>0 早退＝零改）
           S.meter.engT0 = performance.now(); S.meter.engX0 = S.meter.x; S.meter.engY0 = S.meter.y;
           S.meter.hy = S.meter.y;                                // D22轮17#9：切向表位y吸附动画起点＝拖拽位
           S.meter.side = p.x < world(S.car.sp).x ? 1 : -1;
@@ -2490,7 +2574,7 @@
       }
     }
     if (S.ps.mode === 'meter') {
-      if (toDock) { S.meter.on = false; S.meter.hooked = false; S.meter.dragging = false; S.pull.active = false; S.pull.dragging = false; S.pull.mode = 'idle'; S.pull.F = 0; }
+      if (toDock) { S.meter.on = false; S.meter.hooked = false; S.meter.dragging = false; S.pull.active = false; S.pull.dragging = false; S.pull.mode = 'idle'; S.pull.F = 0; S.meterDock = null; hookTeachRelease(); }   // D62轮57项②④：手动拖回 dock＝已在托盘位即时归位（不走飞回动画·既有语义零改）＋教学μ托管解除
       else { S.meter.dragging = false; if (S.pull.active) { S.pull.dragging = false; S.pull.mode = 'coasting'; S.pull.F = 0; } }   // 轮6#10松手＝停意向：F=0摩擦滑行停＋表针0绳松（停稳归idle在physicsSub）·D17轮12#2：松手保持挂钩（再抓再拉·只有上移0.2s/拖回dock才脱）
     }
     S.ps = { mode: 'idle', idx: -1 };
@@ -2762,7 +2846,19 @@
       /* D60轮55测试钩（append-only）：挡停接引导句武装/派发闩读口＋勾拉整句一次性闩读口（case62） */
       blockStopPending: function () { return blockStopPending; },
       blockGuideDispatched: function () { return blockGuideDispatched; },
-      uniformFlatFired: function () { return uniformFlatFired; }
+      uniformFlatFired: function () { return uniformFlatFired; },
+      /* D62轮57测试钩（append-only）：引导句2s延时常量/计时器态＋撞块致停语境旗＋飞回托盘动画态/常量/目标格＋挂钩教学μ托管（case62/66/67/68） */
+      blockGuideDelayMs: function () { return BLOCK_GUIDE_DELAY_MS; },
+      blockGuideTimerPending: function () { return !!blockGuideTimer; },
+      crashStopCtx: function () { return crashStopCtx; },
+      meterDockT: function () { return METER_DOCK_T; },
+      meterDockCell: function () { return METER_DOCK_CELL; },
+      meterDockTarget: meterDockTarget,
+      meterDockState: function () { return S.meterDock ? { x: S.meter.x, y: S.meter.hy, t: S.meterDock.t, e: S.meterDock.e, x0: S.meterDock.x0, y0: S.meterDock.y0, tx: S.meterDock.tx, ty: S.meterDock.ty, on: S.meter.on, hooked: S.meter.hooked } : null; },
+      muPullTeach: function () { return MU_PULL_TEACH; },
+      muTeachHooked: function () { return muTeachHook; },
+      muFlatAdj: function () { return muFlatAdj; },
+      kPull: function () { return K_PULL; }
     };
     window.__exp2 = {                                          // D44轮39项②：力值滚值显示层探针钩子
       dispForces: dispReadout,                                 // 滚值快照（pull/f/fmax/vRow/pullText/valueText/fmaxText/barFrac/maxBarFrac/标签）＝drawReadout同单源
