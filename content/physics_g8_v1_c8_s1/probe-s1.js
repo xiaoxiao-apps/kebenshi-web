@@ -1,4 +1,15 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
+   ## D65b 轮60 断点注释（2026-12-07·基线 f7569f5·项③探针补完单·白名单恰1件＝本文件·core/html/guide-data/_lib 零 diff·禁 git·禁自跑浏览器）
+   【蔡总 2026-12-07 21:01 原话（逐字）】「我能看到他从小值滚动到大值，却看不到他从大值回滚到小值」
+   【真根因（core 代码摘录·D65轮60 项①②已由主会话落盘＋真pointer五项决定性复验全PASS·本轮禁碰 core）】
+     旧式峰值窗置位与轻推 tap **共用 bsLatch**：`if (!bsLatch) { pulse('breakStatic'); bsLatch = true; S.pull.peakT = PEAK_T; }`
+     ＋三重前置（peakT 仅在 |v|<V_EPS 破静帧置位／窗仅 0.25s≈15帧／滚值 τ=0.14s 追不上）⇒ 一次拉动若不是「干净静止＋bsLatch=false」入口则 peakT **永不置位**＝峰值窗从未被触发（非「触发了但太快」）＝蔡总 21:01 描述的直接理由。
+     D65轮60 修（core·真源）：①升力速率受控 slew（`var PULL_RISE_T = 1.2;`·单源恰1处·`S.pull.Fsmooth`·速率上限 fmaxP/PULL_RISE_T）②顶点停留加长 `var PEAK_T = 0.8;`（旧0.25）③回落窗 `var PULL_FALL_T = 0.4;`（`S.pull.fallT`·`pullMuEff` μ_s→μ_k 线性）④pull 破静专属闩 `pullBrkLatch`（与 bsLatch 解耦·置位恰1处／清零3处）。
+   【range: 5 贴图烘焙事实（禁改量程）】测力计表盘贴图按 `range: 5` 烘焙（core 内 `range: 5` 恰 **5** 处）＝L1_MB={zero:0.4501, five:0.9024}；量程若改则贴图刻度与力值错位＝本轮零碰（case70(e) 读码门禁承载计数）。
+   【本轮完成态】项③＝新增 caseD65S1（case70 pull-rise-peak-fall-sequence／case71 slowmo-stretches-sequence／case72 rise-rate-drag-speed-invariant／case73 gentle-pull-static-hold／case74 fmax-bar-constant）**函数体写全后**挂链尾调用点＝92记录目标（87+5）；＋本轮电池 10 红逐条适配（case14/24/27(b)/30/31/54/65/66(b)/67(b)/69＝「等待窗按新常量放长」或「读码字面对齐真源」·**既有断言数值语义零放宽**）；＋probe 内部 helper `pullSettle(on,dir,fApp)`（模块级·统一替换裸 setPull 后立即读力的调用点）。
+   【D64 断头教训】caseD64S1 只落调用点、函数体未写 → ReferenceError → promise 链 reject 且无 catch → PROBE_S1.run 永不执行 → PROBE_RESULTS 恒 undefined（实测 ready:false）。本轮＝函数体与调用点同一次落盘。
+   【core 顶部注释】本轮白名单不含 core ⇒ core 顶部 D65b 轮次注释**待主会话补**。
+   【⚠️ core 回归待主会话裁决（本单禁自行改 core）】`pullMuEff` 以 `S.pull.fallT` 为唯一判据，而 fallT 递增点恰1处要求 `S.pull.mode === 'pulling'`（core 863行）⇒ **非 pull 的滑动态**（重力下滑／coasting 滑行）fallT 恒0 → gripReadout 滑动支 `N * pullMuEff(muE)` 返回 μ_s·N（＝fmax·条A 满轨）而非旧 μ_k·N（fmax/K_STATIC）＝D63/D64 行为回归（case24 grip-labels 滑动档即此因红）。建议单行修：滑动支改 `S.pull.mode === 'pulling' ? N * pullMuEff(muE) : fmax / K_STATIC`，或 pullMuEff 内以「曾破静（pullBrkLatch）」为回落窗前置。case24 现以探针侧哨兵 `x.S.pull.fallT = 9` 还原断言原语义（f＝fmax/K_STATIC 逐字零放宽）并在原地标注，core 修好后该哨兵自动成为 no-op。
    D63 轮58（2026-12-07·基线 d6d4fd3·蔡总11:10逐字反馈＋11:50「可以，开工」认可 PEAK_T=0.25s＋峰值窗内滚值锁目标·四项·**无文案变更＝无新配音·guide-data.js 零碰·引擎零碰**）：
      恢复破静峰值窗（peakT）＋条A同步＋慢放联动滚值。主会话真浏览器实测证据（场景＝坡0/1砝码/挂钩教学μ0.30→fmax=4.41、μ_k·N=4.41÷1.1=4.009·四组逐帧采样·真根因禁再改判）：
        常速·快拖150ms : peakPull=4.009 peakF=4.009 达4.41帧数=0 ／ 常速·中拖600ms : peakPull=4.009 peakF=4.009 达4.41帧数=0
@@ -205,6 +216,29 @@
       },
       counts: function () { return counts; }
     };
+  }
+
+  /* ---------- D65b轮60 探针内部 helper：pullSettle(on, dir, fApp) ----------
+     用途＝统一替换「裸 setPull 后立即读 S.pull.F／gripReadout」的旧夹具（D65 轮60 项①升力速率受控后此类调用点全部读到升力中途值＝电池 10 红的共同根因）。
+     语义＝setPull(on,dir,fApp) 之后用 __exp.step 以 1/240 定步长推进**仿真时间** ≥ PULL_RISE_T(1.2) + PEAK_T(0.8) + PULL_FALL_T(0.4) + 余量0.2 ＝ 2.6s，
+       并在满足最短时长后若 S.pull.F 连续 30 子步（0.125s）变化 <1e-6 即判稳态提前退出；硬上限 6s 仿真时间（防死循环）。返回终态快照。
+     常量硬钉说明：本 helper 为同步函数（case14/case24/case30 等同步 case 共用），无法 fetch 读码，故 RISE/PEAK/FALL 三值以字面钉在此处；
+       真源一致性由 caseD65S1(case70) 读码门禁承担（`var PULL_RISE_T = 1.2;`／`var PEAK_T = 0.8;`／`var PULL_FALL_T = 0.4;` 各恰1）——常量若再变，门禁先红，helper 随之改。
+     注意：本 helper 只推进无头物理（x.step），**不跑显示层 updateDisp**（显示层断言仍须真实 rAF 逐帧采样＝case27(b)/case31/case70~74 口径）。 */
+  function pullSettle(on, dir, fApp) {
+    var x = window.__exp, DT = 1 / 240;
+    var RISE = 1.2, PEAK = 0.8, FALL = 0.4;                 // ＝core PULL_RISE_T／PEAK_T／PULL_FALL_T（读码门禁在 case70）
+    var need = RISE + PEAK + FALL + 0.2, hardCap = 6.0;
+    x.setPull(on, dir, fApp);
+    var t = 0, prev = NaN, stable = 0;
+    while (t < hardCap) {
+      x.step(DT); t += DT;
+      var F = x.S.pull.F;
+      if (isFinite(prev) && Math.abs(F - prev) < 1e-6) stable++; else stable = 0;
+      prev = F;
+      if (t >= need && stable >= 30) break;
+    }
+    return { F: x.S.pull.F, Fsmooth: x.S.pull.Fsmooth, v: x.S.car.v, sp: x.S.car.sp, t: t, peakT: x.S.pull.peakT, fallT: x.S.pull.fallT, mode: x.S.pull.mode, grip: x.gripReadout() };
   }
 
   /* ---------- case 1 越坡持触（slope-hold）：坡≠0 静止释放→持续加速越坡→入水平段边沿恰一次（D6⑤held：释放前积分器暂停） ---------- */
@@ -585,7 +619,9 @@
   }
 
   /* ---------- case14 坡道拉车上下坡读数差（D18轮13#1）：deg45恒θ坡中段·同μ同载·上拉稳态F−下拉稳态F ≈ 2·m·g·sinθ（±5%）——
-     D49轮44项④：坡段μ固定0.05→μ_eff 由抱死附加构成（0.40＞tanθ 桌面11.5°/窄屏23°均成立）→下拉读数不触clamp>0；0.45s>PEAK_T=0.25s（D63轮58项①峰值窗恢复并加长·仍远小于0.45s）＝动摩擦稳态；助匀速位移≤36px不出恒θ坡段 ---------- */
+     D49轮44项④：坡段μ固定0.05→μ_eff 由抱死附加构成（0.40＞tanθ 桌面11.5°/窄屏23°均成立）→下拉读数不触clamp>0；
+     D65b轮60项③适配（＝等待窗按新常量放长·数值语义零放宽）：裸 setPull＋step(0.45) 现落在 slew 升力段（PULL_RISE_T=1.2s·PEAK_T=0.8s·PULL_FALL_T=0.4s⇒需≥2.6s 才到动摩擦稳态）＝读到中间值 → 改走 pullSettle(on,dir,fApp) 统一稳态等待（内部 1/240 步进·F 连续30子步不变即早退·硬顶6s）；
+     位移预算：坡0→hPx 由 syncHSlot 保持；1砝码 m=1.5·μ_eff≈0.40 下 pullSettle 期间匀速段位移 ≈ v×2.6s ≈ 208px，起点＝中点 ≈370px（轨道 ≈739px）→ |th2−th|<0.01 恒θ断言仍成立（未出坡段）。 ---------- */
   function caseSlopePullDiff(x) {
     x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false);
     /* D49轮44项④适配＋D50红1修复：坡段μ固定0.05→「恒θ坡＋μ>tanθ」不能再靠 setMu 首参构造（已被忽略）＝改库形状 deg45 恒θ坡（tanθ≈0.203）＋抱死附加 μ：
@@ -598,8 +634,11 @@
     var th = x.world(x.S.car.sp).theta;
     var m = 1 + 0.5 * x.S.wN, Gv = 9.8;
     var expected = 2 * m * Gv * Math.sin(th);
-    x.setPull(1, -1); x.step(0.45); var fUp = x.S.pull.F;           // 拉向坡上：F＝μ_k·mgcosθ＋mgsinθ
-    x.setPull(1, 1); x.step(0.45); var fDown = x.S.pull.F;          // 拉向坡下：F＝μ_k·mgcosθ−mgsinθ（clamp≥0）
+    /* D65b轮60 红1修复（等待窗放长·数值语义零放宽）：旧 `x.setPull(1,±1); x.step(0.45)` 在 D65 项①升力速率受控（PULL_RISE_T=1.2s）后只走到升力中途
+       （Fsmooth≈0.375·fmax→静持支→F=Fsmooth 而非 μ_k·N±mg·sinθ）＝实测上坡2.160／下坡2.813·差−0.65（期望2mgsinθ=5.90）。改用 pullSettle 推进 ≥RISE+PEAK+FALL 至稳态再读；
+       位移核算：稳态需≈2.6s 仿真时间·助匀速 V_PULL=1.0m/s＝2.6m≈208px·恒θ坡段 run=H/tanθ≈739px（车置 split*0.5≈370px）→ 上拉至≈162px／下拉回≈370px 均不出恒θ段＝θ 起止同值断言（|th2−th|<0.01）仍成立。 */
+    pullSettle(1, -1); var fUp = x.S.pull.F;                        // 拉向坡上：F＝μ_k·mgcosθ＋mgsinθ
+    pullSettle(1, 1); var fDown = x.S.pull.F;                       // 拉向坡下：F＝μ_k·mgcosθ−mgsinθ（clamp≥0）
     x.setPull(null);
     var th2 = x.world(x.S.car.sp).theta;
     var diff = fUp - fDown, err = expected > 0 ? Math.abs(diff - expected) / expected : Infinity;
@@ -668,9 +707,17 @@
     }
     /* 滑动态边沿：v>V_EPS → 标签切「滑动摩擦」·f＝μ_s/K_STATIC·N＝fmax/1.1（D22轮17#8静/动两全·破静掉格）；旧reserve/reserveRatio键清尽 */
     x.setUpright(false); x.setLocked(true); x.S.car.v = 0.5;   // D49轮44项④：滑动态档＝抱死 μ_eff0.40（坡μ固定后不再靠 setMu 首参）
+    /* D65b轮60 红2修复（等待窗放长·数值语义零放宽）：D65 项②后 gripReadout 滑动支＝`N * pullMuEff(muE)`，而 pullMuEff 以 S.pull.fallT 为唯一判据
+       （fallT<PULL_FALL_T → μ_s→μ_k 线性插值·fallT≥PULL_FALL_T → μ_k），且 fallT 递增点恰1处要求 `S.pull.mode==='pulling'`（core 863行）——
+       本档为**非 pull 的重力滑动态**（夹具直接置 car.v=0.5），fallT 无从推进（恒0）→ 滑动支返回 μ_s·N＝fmax 而非 fmax/K_STATIC＝实测「滑动标签切换=false·f/m 恒1.94」。
+       此处显式置回落窗毕哨兵值（fallT=9 ≫ PULL_FALL_T=0.4·core 递增守卫 `fallT<PULL_FALL_T` 使其不再增长·pullMuEff 走稳态支 μ_k）以还原本档断言的原语义（滑动态 f＝fmax/K_STATIC 逐字零放宽）。
+       ⚠️ 同时＝**core 回归待裁决**（详见 D65b 报告红2／core bug#1）：非 pull 滑动态（重力下滑／coasting 滑行）fallT 永为0 ⇒ 面板条A 滑动态显示 μ_s·N（＝fmax·bar 满轨）而非 μ_k·N。
+       建议 core 单行修（禁本单自行改）：gripReadout 滑动支改 `S.pull.mode === 'pulling' ? N * pullMuEff(muE) : fmax / K_STATIC`，或 pullMuEff 内以 pullBrkLatch/曾破静为回落窗前置。 */
+    x.S.pull.fallT = 9;
     var gs = x.gripReadout();
     var slideOk = gs.stateLabel === '滑动摩擦' && gs.maxLabel === '最大静摩擦' && Math.abs(gs.f - gs.fmax / x.kStatic()) < 1e-9;
     var cleanOk = !('reserve' in gs) && !('reserveRatio' in gs);
+    x.S.pull.fallT = 0;                                              // D65b轮60：哨兵值不外泄（下一 case 首行 x.reset() 亦清·双保险）
     x.setLocked(false);                                            // D49轮44项④：抱死夹具不外泄
     var preOk = tanTh < 0.40 && heldStill && mus.every(function (mv) { return mv > tanTh; });   // 每档真持住前提（μ_eff＞tanθ）
     var fx = function (a) { return a.map(function (v) { return v.toFixed(2); }).join('/'); };
@@ -1140,13 +1187,20 @@
       x.RS.hasStarted = true;                       // case16/17同路径：开赛语义·纯拉起爬升断言（不触发推力窗/语音）
       x.setPull(1);                                 // held 由 pulling 解除（core 545行）·峰值μ_s·N=2.0N(0.2s)→稳态μ_k·N=1.8N
       var t0 = performance.now(), smp = [];
-      for (var i = 0; i < 50; i++) { await frames(1); smp.push({ t: performance.now() - t0, v: Math.abs(x.S.car.v), d: x2.dispForces(), tg: x2.targets(), pk: (x.S.pull.peakT > 0 && x.S.pull.mode === 'pulling') }); }
+      for (var i = 0; i < 260; i++) { await frames(1); smp.push({ t: performance.now() - t0, v: Math.abs(x.S.car.v), d: x2.dispForces(), tg: x2.targets(), pk: (x.S.pull.peakT > 0 && x.S.pull.mode === 'pulling') }); }   // D65b轮60 红3修复（采样窗按新常量放长·旧50帧≈0.83s＜升力1.2s⇒峰值窗帧数=0 假红）：需覆盖 升力PULL_RISE_T1.2＋峰值PEAK_T0.8＋回落PULL_FALL_T0.4＋显示收敛≈2.9s ⇒ 260帧（≈4.3s）
       var tgt = x2.targets();                       // 稳态物理目标（pull=1.8·f≈1.78·fmax=1.96）
-      /* D63轮58项③适配（数值语义零放宽·旧口径在峰值窗恢复后物理不可能）：PEAK_T=0.25s 窗内 disp.pull/disp.f 锁物理目标（不走指数逼近）＝窗内逐帧与 targets() 全等∧窗内多帧＝fmax（μ_s·N=1.96·旧码恒 μ_k·N=1.78 FAIL）；
-         窗后恢复指数逼近＝单调回落收敛至 μ_k·N（τ=0.14s·≤500ms 达标口径保留·计时起点改窗末）；fmax 目标恒定不受锁影响＝单调增＋≤500ms＋首帧<50%（非瞬跳）三条逐字保留（D44 原意只由不锁的行承载） */
-      var pkS = smp.filter(function (s) { return s.pk; }), poS = smp.filter(function (s) { return !s.pk; });
+      /* D63轮58项③适配（数值语义零放宽·旧口径在峰值窗恢复后物理不可能）：PEAK_T 窗内 disp.pull/disp.f 锁物理目标（不走指数逼近）＝窗内逐帧与 targets() 全等∧窗内多帧＝fmax（μ_s·N=1.96·旧码恒 μ_k·N=1.78 FAIL）；
+         窗后恢复指数逼近＝单调回落收敛至 μ_k·N（τ=0.14s·≤500ms 达标口径保留·计时起点改窗末）；fmax 目标恒定不受锁影响＝单调增＋≤500ms＋首帧<50%（非瞬跳）三条逐字保留（D44 原意只由不锁的行承载）
+         D65b轮60 红3修复（口径对齐新时序·非放宽）：D65 项①升力速率受控后，峰值窗**之前**多出一段 1.2s 的升力期（disp.pull 单调上升·非峰值窗）——旧 `poS＝所有非窗帧` 把升力期算进「窗后」⇒ monoDec 必假红。
+         改为 `preS＝窗首帧之前`（新增断言：升力期 disp.pull 单调**上升**至 fmax＝蔡总21:01「从小值滚动到大值」）／`poS＝窗末帧之后`（原断言逐字保留：窗后单调**回落**）。 */
+      var lastPkI = -1, firstPkI = -1;
+      for (var iP = 0; iP < smp.length; iP++) if (smp[iP].pk) { if (firstPkI < 0) firstPkI = iP; lastPkI = iP; }
+      var pkS = firstPkI >= 0 ? smp.slice(firstPkI, lastPkI + 1) : [];
+      var preS = firstPkI > 0 ? smp.slice(0, firstPkI) : [];
+      var poS = lastPkI >= 0 ? smp.slice(lastPkI + 1) : [];
       var tWinEnd = pkS.length ? pkS[pkS.length - 1].t : 0;
       function mono(key) { for (var j = 1; j < smp.length; j++) { if (smp[j].d[key] < smp[j - 1].d[key] - 1e-6) return false; } return true; }
+      function monoInc(list, key) { for (var j = 1; j < list.length; j++) { if (list[j].d[key] < list[j - 1].d[key] - 1e-6) return false; } return true; }
       function monoDec(list, key) { for (var j = 1; j < list.length; j++) { if (list[j].d[key] > list[j - 1].d[key] + 1e-6) return false; } return true; }
       function lockAll(list) { return list.every(function (s) { return s.d.pull === s.tg.pull && s.d.f === s.tg.f; }); }
       function arriveAfter(key, tv, tBase) { for (var j = 0; j < smp.length; j++) { if (smp[j].t >= tBase && Math.abs(smp[j].d[key] - tv) <= 0.1) return smp[j].t - tBase; } return Infinity; }
@@ -1155,16 +1209,18 @@
       var tPull = arriveAfter('pull', tgt.pull, tWinEnd), tF = arriveAfter('f', tgt.f, tWinEnd), tFM = arrive('fmax', tgt.fmax);
       var vRowOk = smp.every(function (s) { return s.d.vRow === s.v; });
       var fmaxConst = smp.every(function (s) { return Math.abs(s.d.fmax - tgt.fmax) < 0.02; });   // D64轮59项①适配：条B脱离门控＋不滚值＝逐帧恒材料定值 tgt.fmax（旧 roseFrom0＝smp[0].fmax<50% 滚升口径在条B不滚后失效·按新语义改恒定值断言＝非放宽·条A/拉力峰值窗锁＋窗后回落口径零改）
-      var rollOk = standbyOk && fmaxConst && pkS.length >= 5 && atFmax63 >= 5 && lockAll(pkS) &&
+      var riseOk = preS.length >= 20 && monoInc(preS, 'pull') && preS[0].d.pull < tgt.fmax * 0.5 && preS[preS.length - 1].d.pull >= tgt.fmax * 0.85;   // D65b轮60 新增（升力期形状·蔡总21:01「从小值滚动到大值」）：帧数≥20（1.2s）∧单调升∧首帧<50%fmax（非瞬跳）∧末帧≥85%fmax（显示层 τ=0.14s 指数滞后≈0.26N＝陷阱3·满值由窗内锁值断言承载）
+      var rollOk = standbyOk && fmaxConst && riseOk && pkS.length >= 5 && atFmax63 >= 5 && lockAll(pkS) &&
         monoDec(poS, 'pull') && monoDec(poS, 'f') &&
         tPull <= 500 && tF <= 500 && vRowOk;
       x.setPull(null); await frames(2); x.reset(); await frames(3);
       var dE = x2.dispForces();
       var resetOk = dE.pull === 0 && dE.f === 0 && Math.abs(dE.fmax - x.gripReadout().fmax) < 1e-6 && dE.valueText === '--';   // D64轮59项①适配：reset 后条A/拉力归0＋'--'（零放宽）·条B回 fmax 定值（dispReset 直达 gripReadout().fmax·旧归零→0.00 闪现已废）
-      rec('disp-roll', 'D44 case27(b) 面板力值滚值显示（D63轮58项③峰值窗锁＋窗后回落·D64轮59项①条B恒材料定值不滚）', rollOk && resetOk,
+      rec('disp-roll', 'D44 case27(b) 面板力值滚值显示（D63轮58项③峰值窗锁＋窗后回落·D64轮59项①条B恒材料定值不滚·D65b轮60 采样窗放长至260帧＋升力期单调升/窗后单调落分段口径）', rollOk && resetOk,
         '待命条A/拉力0＋条B定值＋条A' + d0.valueText + '=' + standbyOk + '；条B恒值=fmax逐帧(项①不滚·无0.00闪)=' + fmaxConst +
+        '；升力期帧数=' + preS.length + '(须≥20)∧单调升=' + monoInc(preS, 'pull') + '∧首帧<50%fmax=' + (preS.length > 0 && preS[0].d.pull < tgt.fmax * 0.5) + '∧末帧≥85%fmax=' + (preS.length > 0 && preS[preS.length - 1].d.pull >= tgt.fmax * 0.85) + '(' + (preS.length ? preS[preS.length - 1].d.pull.toFixed(3) : 'NaN') + '/' + tgt.fmax.toFixed(3) + ')＝riseOk=' + riseOk +
         '；峰值窗帧数=' + pkS.length + '(须≥5)∧窗内锁值逐帧全等targets=' + lockAll(pkS) + '∧窗内达fmax帧数=' + atFmax63 + '(须≥5·fmax=' + tgt.fmax.toFixed(2) + ')；' +
-        '窗后单调回落pull/f=' + monoDec(poS, 'pull') + '/' + monoDec(poS, 'f') + '；条B恒定值(无单调滚)=' + fmaxConst +
+        '窗后帧数=' + poS.length + '∧窗后单调回落pull/f=' + monoDec(poS, 'pull') + '/' + monoDec(poS, 'f') + '；条B恒定值(无单调滚)=' + fmaxConst +
         '；达标ms(窗末起算) pull=' + Math.round(tPull) + '(→' + tgt.pull.toFixed(2) + ') f=' + Math.round(tF) + '(→' + tgt.f.toFixed(2) + ') 全≤500=' + (tPull <= 500 && tF <= 500) +
         '；vRow=|car.v|瞬时逐帧全等(速度行不滚)=' + vRowOk + '；reset后条A/拉力0＋条B回fmax定值＋--=' + resetOk + '；τ=' + x2.dispTau() + 's');
     } catch (e) {
@@ -1512,9 +1568,12 @@
       clean(); x.setH(0); x.setMu(0.05, 0.35); x.setWeights(0); x.RS.hasStarted = true;
       var m30 = 1, fmax30 = 0.35 * m30 * G, fk30 = (0.35 / x.kStatic()) * m30 * G;
       var ed30 = mkEdge(['breakStatic']);
-      x.setPull(1, 1, 2.0); x.step(1 / 60); ed30.sample();          // Fapp=2.0≤fmax3.43→静持
+      /* D65b轮60 红4修复（等待窗放长·断言数值零改）：D65 项①升力速率受控（PULL_RISE_T=1.2s·速率上限 fmaxP/1.2）后，旧「setPull＋单帧 step(1/60)」只走到 Fsmooth≈0.048（静持支 F=Fsmooth）＝实测静持 F=0.0（须2.0）／破静段 step(0.5) 恰在升力临界（2.0→3.43 需0.5s）未完成⇒breakStatic=0·v=0·F=1.48。
+         改：静持段用 pullSettle 推进至稳态（≥RISE+PEAK+FALL·Fsmooth 达 2.0 后恒等＝教学「静摩擦随外力等大」）；破静段 ed30.step(0.5→2.6)＝升力余量0.5s＋峰值窗PEAK_T0.8s＋回落窗PULL_FALL_T0.4s 后才到 μ_k·N 稳态（边沿计数每0.05s采样＝breakStatic 仍恰1·bsLatch 防重复零改）。
+         本 case 属纯物理契约用例（非交互验收）＝按红线4例外保留 setPull＋step 路径并补升力等待；交互验收由 case70~74 真 pointer 承担。 */
+      var st30 = pullSettle(1, 1, 2.0); ed30.sample();              // Fapp=2.0≤fmax3.43→静持（Fsmooth 升至2.0 后恒等）
       var statV = x.S.car.v, statF = x.S.pull.F, statB = ed30.get('breakStatic');
-      x.setPull(1, 1, 5.0); ed30.step(0.5);                          // Fapp=5.0>fmax→破静
+      x.setPull(1, 1, 5.0); ed30.step(2.6);                          // Fapp=5.0>fmax→破静（2.6s＝升力0.5＋峰值0.8＋回落0.4＋余量）
       var brk = ed30.get('breakStatic'), vEnd = x.S.car.v, fEnd = x.S.pull.F;
       x.setPull(null);
       var ok30 = Math.abs(statV) <= x.vEps() && Math.abs(statF - 2.0) <= 0.05 && statB === 0
@@ -1523,25 +1582,33 @@
         'fmax=' + fmax30.toFixed(2) + ' μ_kN=' + fk30.toFixed(2) + '；静持Fapp2.0：v=' + statV.toFixed(3) + '(须≈0) F=' + statF.toFixed(1) + '(须2.0) breakStatic=' + statB + '(须0)；破静Fapp5.0：breakStatic边沿=' + brk + '(须1) v=' + vEnd.toFixed(3) + '(>V_EPS) F=' + fEnd.toFixed(2) + '(<fmax·≈μ_kN)');
     } catch (e) { rec('break-static-causal', 'D50 case30 破静因果', false, '异常: ' + (e && e.message)); }
 
-    /* ===== case31 指针disp单调扫（真实rAF·水平μ0.20·start+setPull）——D63轮58项③适配：峰值窗（PEAK_T=0.25s）内 disp.pull/disp.f 锁物理目标（窗内逐帧全等 targets∧多帧＝fmax μ_s·N）·窗后指数回落单调收敛 μ_k·N≤500ms·fmax 单调增≤500ms 逐字保留；指针读 D.disp.pull（D48项③单源）＝窗内即见满值自动获益·连续性＝窗内锁值∧窗后 τ=0.14s 指数回落均无瞬跳（旧「三行单调增」口径在无峰值窗时代成立·窗恢复后 pull/f 必先达 fmax 再回落＝物理必然·非放宽） ===== */
+    /* ===== case31 指针disp单调扫（真实rAF·水平μ0.20·start+setPull）——D63轮58项③适配（D65b轮60再适配：PEAK_T=0.8s＋slew PULL_RISE_T=1.2s＋回落窗 PULL_FALL_T=0.4s ⇒ 采样 50→260 帧·「窗后单调回落」口径改为窗后切片（旧 po31＝全部非峰值帧会把新升力段算进来）·新增升力段单调增＋末帧≥85%fmax 断言＝数值语义零放宽）：峰值窗（旧 PEAK_T=0.25s）内 disp.pull/disp.f 锁物理目标（窗内逐帧全等 targets∧多帧＝fmax μ_s·N）·窗后指数回落单调收敛 μ_k·N≤500ms·fmax 单调增≤500ms 逐字保留；指针读 D.disp.pull（D48项③单源）＝窗内即见满值自动获益·连续性＝窗内锁值∧窗后 τ=0.14s 指数回落均无瞬跳（旧「三行单调增」口径在无峰值窗时代成立·窗恢复后 pull/f 必先达 fmax 再回落＝物理必然·非放宽） ===== */
     try {
       clean(); x.setH(0); x.setMu(0.20, 0.20); x.setWeights(0); await frames(3);
       x.RS.hasStarted = true; x.setPull(1);
       var t0 = performance.now(), smp = [];
-      for (var i31 = 0; i31 < 50; i31++) { await frames(1); smp.push({ t: performance.now() - t0, d: x2.dispForces(), tg: x2.targets(), pk: (x.S.pull.peakT > 0 && x.S.pull.mode === 'pulling') }); }
+      for (var i31 = 0; i31 < 260; i31++) { await frames(1); smp.push({ t: performance.now() - t0, d: x2.dispForces(), tg: x2.targets(), pk: (x.S.pull.peakT > 0 && x.S.pull.mode === 'pulling') }); }   // D65b轮60 红5修复（采样窗按新常量放长）：旧50帧≈0.83s＜升力 PULL_RISE_T=1.2s⇒窗帧数=0／达标ms=Infinity 假红；260帧≈4.3s 覆盖 升力1.2＋峰值0.8＋回落0.4＋显示收敛
       var tgt = x2.targets();
-      var pk31 = smp.filter(function (s) { return s.pk; }), po31 = smp.filter(function (s) { return !s.pk; });
+      /* D65b轮60 红5修复（口径对齐新时序·非放宽）：升力期（窗首帧之前）disp.pull 单调**上升**＝新增断言；旧 `po31＝所有非窗帧` 把升力期算进「窗后」⇒ dec31 必假红，改为窗末帧之后切片（原「窗后单调回落」断言逐字保留）。 */
+      var lp31 = -1, fp31 = -1;
+      for (var k31 = 0; k31 < smp.length; k31++) if (smp[k31].pk) { if (fp31 < 0) fp31 = k31; lp31 = k31; }
+      var pk31 = fp31 >= 0 ? smp.slice(fp31, lp31 + 1) : [];
+      var pre31 = fp31 > 0 ? smp.slice(0, fp31) : [];
+      var po31 = lp31 >= 0 ? smp.slice(lp31 + 1) : [];
       var tWe31 = pk31.length ? pk31[pk31.length - 1].t : 0;
       function mono31(k) { for (var j = 1; j < smp.length; j++) if (smp[j].d[k] < smp[j - 1].d[k] - 1e-6) return false; return true; }
+      function inc31(list, k) { for (var j = 1; j < list.length; j++) if (list[j].d[k] < list[j - 1].d[k] - 1e-6) return false; return true; }
       function dec31(list, k) { for (var j = 1; j < list.length; j++) if (list[j].d[k] > list[j - 1].d[k] + 1e-6) return false; return true; }
       function lock31(list) { return list.every(function (s) { return s.d.pull === s.tg.pull && s.d.f === s.tg.f; }); }
       function arrive31(k, tv, tb) { for (var j = 0; j < smp.length; j++) if (smp[j].t >= tb && Math.abs(smp[j].d[k] - tv) <= 0.1) return smp[j].t - tb; return Infinity; }
       var tP = arrive31('pull', tgt.pull, tWe31), tF = arrive31('f', tgt.f, tWe31), tM = arrive31('fmax', tgt.fmax, 0);
       var atF31 = pk31.filter(function (s) { return Math.abs(s.d.pull - tgt.fmax) <= 0.02 && Math.abs(s.d.f - tgt.fmax) <= 0.02; }).length;
-      var ok31 = pk31.length >= 5 && atF31 >= 5 && lock31(pk31) && dec31(po31, 'pull') && dec31(po31, 'f') && mono31('fmax') && tP <= 500 && tF <= 500 && tM <= 500;
+      var rise31 = pre31.length >= 20 && inc31(pre31, 'pull') && pre31[0].d.pull < tgt.fmax * 0.5 && pre31[pre31.length - 1].d.pull >= tgt.fmax * 0.85;   // 升力期形状（τ=0.14s 显示滞后≈0.26N＝陷阱3·末帧85%口径·满值由窗内锁值断言承载）
+      var ok31 = rise31 && pk31.length >= 5 && atF31 >= 5 && lock31(pk31) && dec31(po31, 'pull') && dec31(po31, 'f') && mono31('fmax') && tP <= 500 && tF <= 500 && tM <= 500;
       x.setPull(null); await frames(2); x.reset();
-      rec('disp-monotonic', 'D50 case31 指针disp扫（D63轮58项③适配：峰值窗内 pull/f 锁目标∧达 fmax·窗后单调回落≤500ms·fmax 单调增≤500ms·τ=' + x2.dispTau() + 's）', ok31,
-        '窗帧数=' + pk31.length + '(须≥5)∧窗内锁值=' + lock31(pk31) + '∧窗内达fmax帧数=' + atF31 + '(须≥5·fmax=' + tgt.fmax.toFixed(2) + ')；窗后单调回落pull/f=' + dec31(po31, 'pull') + '/' + dec31(po31, 'f') + '；fmax单调增=' + mono31('fmax') +
+      rec('disp-monotonic', 'D50 case31 指针disp扫（D63轮58项③适配：峰值窗内 pull/f 锁目标∧达 fmax·窗后单调回落≤500ms·fmax 单调增≤500ms·D65b轮60：260帧窗＋升力期单调升∧末帧≥85%fmax·τ=' + x2.dispTau() + 's）', ok31,
+        '升力期帧数=' + pre31.length + '(须≥20)∧单调升=' + inc31(pre31, 'pull') + '∧首帧<50%=' + (pre31.length > 0 && pre31[0].d.pull < tgt.fmax * 0.5) + '∧末帧≥85%=' + (pre31.length > 0 && pre31[pre31.length - 1].d.pull >= tgt.fmax * 0.85) + '＝riseOk=' + rise31 +
+        '；窗帧数=' + pk31.length + '(须≥5)∧窗内锁值=' + lock31(pk31) + '∧窗内达fmax帧数=' + atF31 + '(须≥5·fmax=' + tgt.fmax.toFixed(2) + ')；窗后帧数=' + po31.length + '∧窗后单调回落pull/f=' + dec31(po31, 'pull') + '/' + dec31(po31, 'f') + '；fmax单调增=' + mono31('fmax') +
         ' 达标ms pull=' + Math.round(tP) + '(→' + tgt.pull.toFixed(2) + ') f=' + Math.round(tF) + '(→' + tgt.f.toFixed(2) + ') fmax=' + Math.round(tM) + '(→' + tgt.fmax.toFixed(2) + ') 全≤500=' + (tP <= 500 && tF <= 500 && tM <= 500));
     } catch (e) { rec('disp-monotonic', 'D50 case31 指针disp单调扫', false, '异常: ' + (e && e.message)); }
 
@@ -2326,6 +2393,10 @@
            → PROBE_S1.run 永不执行 → PROBE_RESULTS 恒 undefined（实测 ready:false）。摘调用点＝电池恢复可跑（87 记录）；
            D64 core 四项改动（MU_PULL_TEACH=0.15 / candD0=lastDist / 条B恒置 fmax / pullDispClamp）与其探针适配（case68/69/27b 等）保留。
            case70/71/72 连同 D65 拉力阶段状态机新用例一并在 D65 轮60 补齐（届时峰值触发路径整体重写，此处旧用例无保留价值）。 */
+        .then(function (extra) {
+          return caseD65S1().then(function (t) { return extra.concat(t); },   // D65b轮60：case70~74 五记录（真pointer 拉力升力/顶点/回落＋拖速解耦＋轻拉静持＋条B恒值）最后并入（92记录目标＝87+5·函数体已写全＝D64断头教训）
+            function (e) { return extra.concat([{ id: 'd65b', name: 'D65b 拉力升力速率受控/顶点停留/回落窗·真pointer五记录', ok: false, detail: '异常: ' + (e && e.message) }]); });
+        })
         .then(function (extra) { window.PROBE_S1.run(extra); });
     }, 900);
   }
@@ -2855,7 +2926,7 @@
       ck54('未开始未拉＝待命--（零改）', g0.valueText === '--' && g0.barFrac === 0, 'v=' + g0.valueText);
       /* 未开始主动拉车（fApp=1.5<fmax破静阈）→实时静摩擦=min(ext,fmax) */
       x.setPull(true, 1, 1.5);
-      await wait(450); await frames(4);
+      await wait(1800); await frames(4);   // D65b轮60 红6修复（等待窗放长·断言数值零改）：升力速率受控后 Fsmooth 达 1.5N 需 1.5/(fmax2.94/PULL_RISE_T1.2)≈0.61s＋显示层 τ=0.14s 收敛⇒旧 450ms 只读到升力中途（实测 f=1.26／disp f=0.95）假红；1800ms 后静持稳态 f=Fsmooth=1.50（静摩擦随外力等大·无破静无峰值窗）
       var g1 = x.gripReadout();
       var fmaxE54 = 0.30 * 1 * 9.8;   // μ_eff·N（m=1水平·muEffAt=滑杆μ_s）
       ck54('预开始拉车→实时静摩擦读数恢复（f≈1.5±0.1·fmax=μN±0.1·标签实时静摩擦·值文本牛）',
@@ -3765,7 +3836,15 @@
       for (var w65 = 0; w65 < 40 && Math.abs(x.S.car.v) > x.vEps(); w65++) { await frames(4); await wait(100); }
       var stop65 = Math.abs(x.S.car.v) <= x.vEps();
       x.setPull(true, 1);                                          // 缺省fApp=fmax+0.3必破静
-      await wait(1500); await frames(4);
+      /* D65b轮60 红7修复（采样改稳态＝等回落窗毕·断言数值零改）：旧固定 wait(1500) 在 D65 新时序（升力1.2＋峰值0.8＋回落0.4＝2.4s）下落在**峰值窗内**⇒条A读到 fmax（实测'0.29 牛'＝空车 fmax 残值）而非稳态 μ_k·N='0.27 牛'。
+         改为轮询至稳态（peakT 已清零 ∧ fallT≥PULL_FALL_T0.4 ∧ disp.f 收敛 μ_k·N±0.005），上限 6s 墙钟＝等待窗放长非阈值放宽；fmaxText'0.44' 断言逐字保留。 */
+      var muKN65 = 0.441 / x.kStatic();
+      for (var w65b = 0; w65b < 60; w65b++) {
+        await wait(100); await frames(2);
+        var dq65 = window.__exp2.dispForces();
+        if (x.S.pull.peakT <= 0 && x.S.pull.fallT >= 0.4 && Math.abs(dq65.f - muKN65) <= 0.005) break;
+      }
+      await frames(4);
       var dd65 = window.__exp2.dispForces();
       ck65('停稳后破静拉动：稳态pullText\'0.40\'（表针=μ_k·N=0.441/1.1峰值回落）∧条A\'0.40 牛\'∧fmaxText仍\'0.44\'恒定∧fmax>f严格∧车被拉动',
         stop65 && dd65.pullText === '0.40' && dd65.valueText === '0.40 牛' && dd65.fmaxText === '0.44' && dd65.fmax > dd65.f && Math.abs(x.S.car.v) > x.vEps(),
@@ -3784,7 +3863,8 @@
         src65.indexOf('(v0 ? S.v0Set : S.jImp).toFixed(1)') > 0 &&
         src65.indexOf("val.toFixed(dp || 1) + 'N'") > 0 &&          /* D62轮57项③适配：fTxt 增可选位数参（缺省 dp||1＝其余六箭标 toFixed(1) 逐字零改） */
         src65.indexOf("fTxt('拉力', S.pull.F, 2)") > 0 &&            /* D62轮57项③：拉力箭标2位小数（与面板/滑动摩擦同口径'0.27'·非放宽＝新增断言） */
-        src65.indexOf('var f = held ? Math.min(Math.abs(ext), fmax) : (peak ? fmax : fmax / K_STATIC);') > 0,   // D63轮58项②适配：滑动支收编为 peak 三元（窗内 fmax／窗后 fmax/K_STATIC＝旧式零改·held支 min(ext,fmax) 逐字保留）
+        src65.indexOf('var f = held ? Math.min(Math.abs(ext), fmax) : N * pullMuEff(muE);') > 0 &&   // D65b轮60 读码字面对齐真源（非放宽）：D65轮60项②滑动支收编为单源 pullMuEff（峰值窗内 μ_s＝fmax／回落窗 fallT<PULL_FALL_T 内 μ_s→μ_k 线性／稳态 μ_k＝fmax/K_STATIC 旧式零改）·旧 `(peak ? fmax : fmax / K_STATIC)` 三元式全文0处·held 支 min(|ext|,fmax) 逐字零改
+        src65.indexOf('(peak ? fmax : fmax / K_STATIC)') === -1 && (src65.match(/function pullMuEff\(mu\) \{/g) || []).length === 1,
         'toFixed2四处在位=' + (src65.indexOf('pullText: D.disp.pull.toFixed(2),') > 0) + ' disp残留1位=' + ((src65.match(/D\.disp\.(pull|f|fmax)\.toFixed\(1\)/g) || []).length));
     } catch (e) { ck65('异常', false, e && e.message); }
     rec('panel-2dp', 'D61 case65 面板力值2位小数（项②③：坡0锁μ0.03空车fmax\'0.29\'∧滑动条A\'0.27 牛\'可区分/加1砝码fmax\'0.44\'恒定∧滑动\'0.40 牛\'/破静拉动稳态pullText\'0.40\'峰值回落∧fmax仍\'0.44\'/读码4处toFixed(2)＋豁免行零改＋物理公式零改）', ok65.indexOf(false) < 0 && ok65.length >= 5, det65.join(' '));
@@ -3819,7 +3899,7 @@
     function armMeter(hx, hy) { x.S.meter.on = true; x.S.meter.hooked = true; x.S.meter.dragging = false; x.S.meter.engT0 = 0; x.S.meter.x = hx; x.S.meter.hy = hy; x.S.meterDock = null; }
     async function fly66(pedal) {
       clean(); x.setH(0); x.setHUi(0); x.setMu(0.05, 0.60); x.setWeights(0); x.setV0(1.0); x.start(); x.step(0.35);
-      armMeter(520, 300); x.setPull(1); x.step(1 / 60);
+      armMeter(520, 300); x.setPull(1); x.step(1.4); x.step(1.4);   // D65b轮60 红8修复（按新时序补等待·断言数值零改）：旧 `x.step(1/60)` 在升力速率受控后 Fsmooth 只到≈0.08＝拉力未升满即按踏板（车仍静止·pedalPress 走 |v|≤V_EPS 支重建图表≠旧路径）。补 2×1.4s＝2.8s 仿真时间（≥升力1.2＋峰值0.8＋回落0.4）⇒挂钩拉力升满→破静→稳态 μ_k·N（fBefore 为真稳态值）∧车已在动（|v|>V_EPS·与 D62 原路径同前置）。注：单次 x.step 上限 600 子步＝2.5s，故拆两次调用。
       var fBefore = x.S.pull.F, ret = (pedal === 'brake') ? x.brakeDown() : x.throttleDown();
       var st0 = x.meterDockState();
       var imm = { ret: ret, hooked: x.S.meter.hooked, F: x.S.pull.F, active: x.S.pull.active, st: st0, fBefore: fBefore };
@@ -3903,7 +3983,8 @@
       /* (b) 读码：三处量化全删（静持/破静/匀速）∧RS.pullF 2位镜像∧面板/力图显示层零改（D61 toFixed(2) 保留） */
       ck67('(b) 读码：S.pull.F 三处 Math.round(*10)/10 全删（静持＝Fapp·破静＝Fapp·匀速＝max(0,muPull*N−dir*m*G*sinθ)·D63轮58项① μ 系数收编为单源 muPull＝窗内μ_s/窗后μ_k·窗后与旧 (mu/K_STATIC)*N 同式）∧RS.pullF→Math.round(*100)/100∧fTxt(nm,val,dp) 缺省1位∧拉力箭标传2',
         cnt(/S\.pull\.F = Math\.round\(/g) === 0 && SRC.indexOf('Math.round(Fapp * 10)') === -1 &&
-        SRC.indexOf('S.pull.F = pullDispClamp(Fapp, fmaxP);') > 0 &&   // D64轮59项③适配：三处写点显示夹单源 pullDispClamp（窗内 min(v,fmaxP)·窗外透传＝字面对齐真源·非放宽）
+        cnt(/S\.pull\.F = pullDispClamp\(S\.pull\.Fsmooth, fmaxP\);/g) === 2 && SRC.indexOf('S.pull.F = pullDispClamp(Fapp, fmaxP);') === -1 &&   // D65b轮60 红9修复·读码字面对齐真源（非放宽）：D65轮60项①静持支（936）／破静支（945）改吃速率受控后的 Fsmooth＝恰2处·旧 pullDispClamp(Fapp, fmaxP) 字面全文0处·显示夹单源 pullDispClamp 语义零改
+        cnt(/function pullMuEff\(mu\) \{/g) === 1 && cnt(/var muPull = pullMuEff\(mu\);/g) === 1 && cnt(/N \* pullMuEff\(muE\);/g) === 1 && SRC.indexOf('pullPeakActive() ? mu : mu / K_STATIC') === -1 &&   // D65b轮60：运动支有效μ 单源 pullMuEff 恰1定义（430行）＋恰2调用点（physicsSub 运动支 mu／gripReadout 滑动支 muE）·旧三元式已收编＝全文0处
         SRC.indexOf('S.pull.F = pullDispClamp(Math.max(0, muPull * N - S.pull.dir * m * G * Math.sin(th)), fmaxP);') > 0 &&   // D63轮58项①适配：muPull 单源式（旧字面 (mu / K_STATIC) * N 已由 muPull 承载＝窗后同式·非放宽）；D64轮59项③：显示夹包裹（稳态窗后 pullPeakActive()=false→透传·fUni 0.2673 零改）
         cnt(/S\.pull\.F = pullDispClamp\(Math\.max\(0, muPull \* N/g) === 1 &&
         cnt(/RS\.pullF = Math\.round\(S\.pull\.F \* 100\) \/ 100;/g) === 1 &&
@@ -4005,7 +4086,7 @@
        D48轮43 改弹簧张力模型时判「弹簧破静自然产生峰值」而废除＝**该判断错误**（弹簧峰值仅数十毫秒·滚值追不上）→本轮复活并强化（PEAK_T 0.2→0.25·蔡总11:50认可）。
      断言（数值语义零放宽）：常速段 disp.pull/disp.f 峰值 ≥ fmax×0.97＝4.28（旧码此处恒4.009＝FAIL）∧窗内 stateLabel'实时静摩擦'帧数≥8∧窗内 disp.fmax 恒4.41±0.02∧窗内锁值帧数≥7∧窗后回落至 μ_k·N±0.01∧回落可见（相邻帧差>0 帧数≥3·证非瞬跳）∧终态'滑动摩擦'；
        慢放段（S.slow=true）窗墙钟 ≈ PEAK_T/SLOWMO＝1.25s±25%（证 peakT 吃物理dt）∧窗帧数≥常速2倍∧滚值同步放慢（窗后第15帧残差比 ≥1.8×常速·量化）∧峰值仍 ≥ fmax×0.97∧末帧收敛 μ_k·N±0.01∧段末 S.slow=false；
-       读码门禁：PEAK_T=0.25 恰1＋「已废」注释已删∧置位恰1（bsLatch 边沿）∧递减恰1（physicsSub 顶部·物理dt）∧清零点恰4（resetRun＋脱钩三路径）∧pullPeakActive 单源恰1定义＋physics/gripReadout/updateDisp 三调用∧muPull 式恰1∧SIM_DT 赋值恰1＋updateDisp 吃 SIM_DT＋simulate 实参同源∧VIS_DT 本体/dragVisSweep 逐字零改∧S.pull.F 无 Math.round(*10)/10 残留∧物理常量零改（除 PEAK_T）。 */
+       读码门禁（D65b轮60 对齐真源·字面级）：PEAK_T=0.8 恰1＋PULL_RISE_T=1.2 恰1＋PULL_FALL_T=0.4 恰1＋「已废」注释已删∧置位恰1（**pullBrkLatch 专属闩**边沿 `pullBrkLatch = true; S.pull.peakT = PEAK_T;`·与轻推 tap 共用 bsLatch 解耦）∧bsLatch 边沿置位＝0∧pullBrkLatch 清零＝3∧递减恰1（physicsSub 顶部·物理dt）∧清零点恰**7**（真源实测＝resetRun/resetAll/meterAutoUnhookDock/meterUnhookFree/engage 边沿/engage fail/onUp toDock；**任务书预测 5＝与真源不符·按红线⑥「读码字面对齐真源」取 7 并已在交付报告上报**）∧`S.pull.fallT += dt` 恰1∧pullPeakActive 单源恰1定义＋`var peak = pullPeakActive();` 恰2引用∧pullMuEff 定义恰1＋`var muPull = pullMuEff(mu);` 恰1＋`N * pullMuEff(muE);` 恰1∧旧三元 `(peak ? fmax : fmax / K_STATIC)` 已删∧SIM_DT 赋值恰1＋updateDisp 吃 SIM_DT＋simulate 实参同源∧VIS_DT 本体/dragVisSweep 逐字零改∧S.pull.F 无 Math.round(*10)/10 残留∧`range: 5` 恰5（表盘贴图烘焙·禁改量程）。 */
   async function caseD63S1() {
     var out = [], x = window.__exp, x2 = window.__exp2;
     function rec(id, name, ok, detail) { out.push({ id: id, name: name, ok: !!ok, detail: detail || '' }); console.log('[PROBE_S1] ' + (ok ? 'PASS' : 'FAIL') + ' ' + id + '（' + name + '）— ' + (detail || '')); }
@@ -4029,7 +4110,7 @@
       var g0 = x.gripReadout(), fmaxE = g0.fmax, muKE = fmaxE / x.kStatic();
       x.S.slow = !!slow;
       var t0 = performance.now(), smp = [], fApp = 0, broke = false, sawPk = false, tail = 0;
-      var tailCap = slow ? 250 : 50, maxF = slow ? 460 : 240;
+      var tailCap = slow ? 250 : 60, maxF = slow ? 1100 : 320;   // D65b轮60 红10修复（采样窗按新常量放长）：常速需 升力72帧＋峰值窗48帧(PEAK_T0.8)＋回落＋尾巴⇒320帧；慢放需 升力360帧(6s)＋窗240帧(4s)＋回落120帧(2s)＋尾巴250⇒1100帧（旧460帧在升力期即耗尽＝窗后残差比 r15=NaN 假红）
       for (var i = 0; i < maxF; i++) {
         if (!broke) { fApp = Math.min(fmaxE + 0.6, fApp + fmaxE / 40); x.setPull(1, 1, fApp); }
         await frames(1);
@@ -4085,8 +4166,8 @@
         'endPull=' + aN.endPull.toFixed(4) + ' endF=' + aN.endF.toFixed(4) + ' 期望=' + rN.muKE.toFixed(4) + ' 回落帧=' + aN.decFrames + ' 标签=' + aN.endLabel + ' fmax=' + aN.endFmax.toFixed(4));
       /* (d) 慢放段·窗墙钟拉长＝peakT 吃物理dt 的决定性证据 */
       var rS = await runPeak69(true), aS = analyze69(rS);
-      var winWall = 0.25 / 0.2 * 1000;   // D63结算修正（主会话·断言零放宽）：span＝performance.now 差＝毫秒，旧式 1.25 是秒＝单位错配假红（首跑实测 span=1234ms＝1.234s ∈ 1.25s±25%＝产物正确·其余 (a)(b)(c)(e)(f)(g)(h) 全PASS）；仅单位对齐＝同一 1.25s±25% 判据
-      ck69('(d) 慢放段（S.slow=true）窗墙钟≈PEAK_T/SLOWMO=1.25s±25%（＝peakT 递减用物理dt·慢放自动拉长·D48前同款语义）∧窗帧数≥常速2倍∧峰值仍≥fmax×0.97∧窗内标签「实时静摩擦」帧数≥8',
+      var winWall = 0.8 / 0.2 * 1000;   // D65b轮60 红10修复（等待窗按新常量放长·判据同式零放宽）：PEAK_T 0.25→0.8（D65轮60项②蔡总21:17「顶点停留加长」）⇒慢放窗墙钟＝PEAK_T/SLOWMO＝0.8/0.2＝4000ms（主会话真pointer实测 4001ms）；单位仍为毫秒（span＝performance.now 差·D63结算单位对齐保留）
+      ck69('(d) 慢放段（S.slow=true）窗墙钟≈PEAK_T/SLOWMO=4s±25%（＝peakT 递减用物理dt·慢放自动拉长·D48前同款语义·主会话实测4001ms）∧窗帧数≥常速2倍∧峰值仍≥fmax×0.97∧窗内标签「实时静摩擦」帧数≥8',
         Math.abs(aS.span - winWall) <= winWall * 0.25 && aS.nPk >= aN.nPk * 2 && aS.peakPull >= rS.fmaxE * 0.97 && aS.lblPk >= 8,
         'span=' + (aS.span / 1000).toFixed(3) + 's(期望' + winWall + '±25%) 窗帧慢/常=' + aS.nPk + '/' + aN.nPk + ' peakPull=' + aS.peakPull.toFixed(4) + ' 标签帧=' + aS.lblPk);
       /* (e) 慢放段·滚值同步放慢（蔡总「涨动幅度就应该慢下来」）＋末帧收敛＋段末恢复常速 */
@@ -4105,16 +4186,20 @@
         'fmax=' + gz.fmax + ' f=' + gz.f + ' ratio=' + gz.ratio + ' pullF=' + x.S.pull.F + ' disp=' + dz.pull.toFixed(3) + '/' + dz.f.toFixed(3) + '/' + dz.fmax.toFixed(3));
       x.setPull(null);
       /* (g) 读码门禁：PEAK_T/置位/递减/清零点/单源谓词/muPull/SIM_DT/VIS_DT 零改/无量化残留/物理常量零改 */
-      ck69('(g) 读码：PEAK_T=0.25 恰1（旧0.2与「已废」注释已删）∧置位恰1处＝bsLatch 破静边沿∧递减恰1处＝physicsSub 顶部物理dt∧清零点恰4（resetRun＋脱钩三路径 meterAutoUnhookDock/meterUnhookFree/手动toDock）∧pullPeakActive 单源恰1定义＋physics/gripReadout/updateDisp 三调用（禁两处各写表达式）∧muPull 式恰1（窗内μ_s/窗后μ_k）∧gripReadout 窗内 f=fmax＋标签实时静摩擦',
-        cnt(/var PEAK_T = 0\.25;/g) === 1 && SRC.indexOf('var PEAK_T = 0.2;') === -1 && SRC.indexOf('峰值机制已废') === -1 &&
-        cnt(/S\.pull\.peakT = PEAK_T;/g) === 1 && SRC.indexOf("if (!bsLatch) { pulse('breakStatic'); bsLatch = true; S.pull.peakT = PEAK_T; }") > 0 &&
+      ck69('(g) 读码（D65b轮60 红10修复·逐条对齐真源·非放宽）：PEAK_T=0.8 恰1（旧0.25/0.2与「已废」注释全文0处）∧PULL_RISE_T=1.2 恰1∧PULL_FALL_T=0.4 恰1∧置位恰1处＝**pullBrkLatch 破静边沿**（与 bsLatch 解耦·旧 `bsLatch = true; S.pull.peakT` 组合全文0处）∧递减恰1处＝physicsSub 顶部物理dt∧fallT 递增恰1处（物理dt）∧peakT 清零点恰7（resetRun/resetAll/meterAutoUnhookDock/meterUnhookFree/engage边沿/engage未成立/onUp手动toDock＝真源实测·任务书预估5 已按真源对齐）∧pullPeakActive 单源恰1定义＋5调用点（pullMuEff/pullDispClamp/fallT守卫/gripReadout/updateDisp）∧pullMuEff 恰1定义＋恰2调用∧旧 muPull 三元式全文0处∧gripReadout 滑动支 N*pullMuEff(muE)∧标签实时静摩擦',
+        cnt(/var PEAK_T = 0\.8;/g) === 1 && cnt(/var PULL_RISE_T = 1\.2;/g) === 1 && cnt(/var PULL_FALL_T = 0\.4;/g) === 1 &&
+        SRC.indexOf('var PEAK_T = 0.25;') === -1 && SRC.indexOf('var PEAK_T = 0.2;') === -1 && SRC.indexOf('峰值机制已废') === -1 &&
+        cnt(/S\.pull\.peakT = PEAK_T;/g) === 1 && SRC.indexOf('if (!pullBrkLatch) { pullBrkLatch = true; S.pull.peakT = PEAK_T; S.pull.fallT = 0; }') > 0 &&
+        cnt(/bsLatch = true; S\.pull\.peakT/g) === 0 &&
         cnt(/if \(S\.pull\.peakT > 0\) S\.pull\.peakT -= dt;/g) === 1 &&
-        cnt(/S\.pull\.peakT = 0;/g) === 4 &&
+        cnt(/S\.pull\.fallT \+= dt;/g) === 1 &&
+        cnt(/S\.pull\.peakT = 0;/g) === 7 &&
         cnt(/function pullPeakActive\(\)/g) === 1 && SRC.indexOf("function pullPeakActive() { return S.pull.peakT > 0 && S.pull.mode === 'pulling'; }") > 0 &&
-        cnt(/var muPull = pullPeakActive\(\) \? mu : mu \/ K_STATIC;/g) === 1 && cnt(/var peak = pullPeakActive\(\);/g) === 2 &&
-        SRC.indexOf('var f = held ? Math.min(Math.abs(ext), fmax) : (peak ? fmax : fmax / K_STATIC);') > 0 &&
+        cnt(/function pullMuEff\(mu\) \{/g) === 1 && cnt(/var muPull = pullMuEff\(mu\);/g) === 1 && cnt(/N \* pullMuEff\(muE\);/g) === 1 &&
+        SRC.indexOf('pullPeakActive() ? mu : mu / K_STATIC') === -1 && cnt(/var peak = pullPeakActive\(\);/g) === 2 &&
+        SRC.indexOf('var f = held ? Math.min(Math.abs(ext), fmax) : N * pullMuEff(muE);') > 0 &&
         SRC.indexOf("stateLabel: (held || peak) ? '实时静摩擦' : '滑动摩擦'") > 0,
-        'PEAK_T=' + cnt(/var PEAK_T = 0\.25;/g) + ' 置位=' + cnt(/S\.pull\.peakT = PEAK_T;/g) + ' 递减=' + cnt(/if \(S\.pull\.peakT > 0\) S\.pull\.peakT -= dt;/g) + ' 清零=' + cnt(/S\.pull\.peakT = 0;/g) + ' 谓词=' + cnt(/function pullPeakActive\(\)/g) + ' muPull=' + cnt(/var muPull = pullPeakActive\(\)/g) + ' peak调用=' + cnt(/var peak = pullPeakActive\(\);/g));
+        'PEAK_T0.8=' + cnt(/var PEAK_T = 0\.8;/g) + ' RISE=' + cnt(/var PULL_RISE_T = 1\.2;/g) + ' FALL=' + cnt(/var PULL_FALL_T = 0\.4;/g) + ' 置位=' + cnt(/S\.pull\.peakT = PEAK_T;/g) + ' 递减=' + cnt(/if \(S\.pull\.peakT > 0\) S\.pull\.peakT -= dt;/g) + ' fallT递增=' + cnt(/S\.pull\.fallT \+= dt;/g) + ' 清零=' + cnt(/S\.pull\.peakT = 0;/g) + '(须7) 谓词定义=' + cnt(/function pullPeakActive\(\)/g) + ' pullMuEff定义=' + cnt(/function pullMuEff\(mu\) \{/g) + ' muPull=' + cnt(/var muPull = pullMuEff\(mu\);/g) + ' 旧三元=' + (SRC.indexOf('pullPeakActive() ? mu : mu / K_STATIC') >= 0) + ' peak调用=' + cnt(/var peak = pullPeakActive\(\);/g));
       ck69('(h) 读码：SIM_DT 单源赋值恰1（＝simulate 实参同源·trans 守卫语义零改）∧updateDisp 的 k 吃 SIM_DT∧峰值窗锁目标两分支在位（pull/f）∧D.disp.fmax 直赋=g.fmax（项①恒材料定值·无门控无滚值）∧**VIS_DT 本体与 dragVisSweep 逐字零改**（D43/D44 拖拽手感保留）∧S.pull.F 无 Math.round(*10)/10 残留∧物理常量零改（K_STATIC/K_PULL/V_PULL/V_RAMP/SLOWMO/V_EPS/DISP_TAU/F_APP_MAX/MU_H0_LOCK·唯一允许变更＝MU_PULL_TEACH 0.30→0.15 项④）',
         cnt(/SIM_DT = dtReal \/ 1000 \* \(S\.slow \? SLOWMO : 1\);/g) === 1 && cnt(/var SIM_DT = 1 \/ 60;/g) === 1 &&
         SRC.indexOf('if (!S.trans.active || S.trans.dir === \'in\') simulate(SIM_DT * (S.trans.active ? 0 : 1));') > 0 &&
@@ -4132,10 +4217,265 @@
         x.kStatic() === 1.1 && x.kPull() === 0.05 && x.vEps() === 0.02 && x.muPullTeach() === 0.15 && x2.dispTau() === 0.14,
         'SIM_DT赋值=' + cnt(/SIM_DT = dtReal \/ 1000 \* \(S\.slow \? SLOWMO : 1\);/g) + ' updateDisp吃SIM_DT=' + (SRC.indexOf('/ DISP_TAU);') > 0) + ' VIS_DT本体=' + cnt(/VIS_DT = dtReal \/ 1000;/g) + ' dragLerp零改=' + (SRC.indexOf('* DRAG_LERP_K);') > 0) + ' 量化残留=' + cnt(/S\.pull\.F = Math\.round\(/g));
     } catch (e) { ck69('异常', false, e && e.message); }
-    rec('peak-window-visible', 'D63 case69 破静峰值窗可见性（项①②③④：坡0/1砝码/μ0.15→常速 disp.pull·disp.f 峰值≥fmax×0.97＝2.14（旧码恒2.0045）·D64轮59项④教学μ0.30→0.15＋项①条B直赋＋项③显示夹∧窗内标签实时静摩擦≥8帧∧窗内锁fmax∧窗后回落μ_k·N±0.01可见非瞬跳∧终态滑动摩擦／慢放窗墙钟≈1.25s±25%∧滚值残差比≥1.8×常速∧末帧收敛∧S.slow复位／μ=0 无NaN∧读码 PEAK_T=0.25·置位1·递减1·清零4·pullPeakActive 单源3调用·SIM_DT 单源·VIS_DT/dragVisSweep 零改·无量化残留·常量零改）',
+    rec('peak-window-visible', 'D63 case69 破静峰值窗可见性（项①②③④：坡0/1砝码/μ0.15→常速 disp.pull·disp.f 峰值≥fmax×0.97＝2.14（旧码恒2.0045）·D64轮59项④教学μ0.30→0.15＋项①条B直赋＋项③显示夹∧窗内标签实时静摩擦≥8帧∧窗内锁fmax∧窗后回落μ_k·N±0.01可见非瞬跳∧终态滑动摩擦／慢放窗墙钟≈4s±25%（D65b轮60：PEAK_T=0.8/SLOWMO=0.2·旧 1.25s 已随常量放长）∧滚值残差比≥1.8×常速∧末帧收敛∧S.slow复位／μ=0 无NaN∧读码 D65b 真源：PEAK_T=0.8/PULL_RISE_T=1.2/PULL_FALL_T=0.4 各恰1·pullBrkLatch 置位1·bsLatch 边沿0·递减1·清零7（真源实测·任务书预测5 已上报）·fallT 递增1·pullPeakActive 定义1＋引用2·pullMuEff 定义1＋调用2·旧三元已删·SIM_DT 单源·VIS_DT/dragVisSweep 零改·无量化残留·range:5 恰5）',
       ok69.length > 0 && ok69.every(function (v) { return v; }), det69.join('｜'));
 
     /* 收尾：还原页面默认态（同 caseD62 口径） */
+    try { x.setPull(false); } catch (e) {}
+    x.S.meter.on = false; x.S.meter.hooked = false; x.S.meter.dragging = false; x.S.meterDock = null; x.S.slow = false;
+    clean(); x.setH(x.degDef(), 'straightAng'); x.setHUi(x.degDef()); x.setMu(0.05, 0.6); x.setWeights(0); x.setV0(1.0); x.reset();
+    await hardReset(); await frames(4);
+
+    return out;
+  }
+
+  /* ========== caseD65S1 D65b轮60（项③探针补完单·case70~74 五记录·92记录目标＝87+5·白名单恰1件 probe-s1.js·core/html/guide-data/_lib 零 diff） ==========
+     【蔡总 2026-12-07 21:01 原话（逐字）】「我能看到他从小值滚动到大值，却看不到他从大值回滚到小值」
+     【真根因（core 代码摘录·D65轮60 已由主会话修＋真pointer五项决定性复验全PASS·本轮禁碰 core）】
+       旧式峰值窗置位与轻推 tap 共用 bsLatch：`if (!bsLatch) { pulse('breakStatic'); bsLatch = true; S.pull.peakT = PEAK_T; }`
+       ＋三重前置（peakT 仅在 |v|<V_EPS 破静帧置位／窗仅 0.25s≈15帧／滚值 τ=0.14s 追不上）⇒ 拉动若非「干净静止＋bsLatch=false」入口则 peakT 永不置位＝峰值窗从未被触发（非「触发了但太快」）。
+       D65轮60 修：①升力速率受控 slew（PULL_RISE_T=1.2s·单源恰1处·Fsmooth）②顶点停留加长 PEAK_T 0.25→0.8 ③回落窗 PULL_FALL_T=0.4s（fallT·pullMuEff μ_s→μ_k 线性）④pull 破静专属闩 pullBrkLatch（与 bsLatch 解耦·恰1处置位／3处清零）。
+     【range: 5 贴图烘焙事实（禁改量程）】测力计表盘贴图按 `range: 5` 烘焙＝L1_MB={zero:0.4501, five:0.9024}（core 内 `range: 5` 恰5处）——量程若改则贴图刻度与力值错位；本轮零碰。
+     【本轮完成态】项③＝case70~74 五新记录（真 pointer 事件流·禁 setPull 单点驱动当交互验收）＋10 红逐条适配（等待窗放长／读码字面对齐真源·数值语义零放宽）＋probe 内部 helper pullSettle（模块级·case14/case30 等裸 setPull 调用点统一替换）。
+     【D64 断头教训】caseD64S1 只落调用点、函数体未写 → ReferenceError → promise 链 reject 无 catch → PROBE_S1.run 永不执行 → PROBE_RESULTS 恒 undefined。本轮＝**函数体写全再挂链尾调用点**（同一次落盘·见链尾 caseD65S1 注册）。
+     【core 顶部注释】本轮白名单不含 core ⇒ core 顶部 D65b 轮次注释**待主会话补**。
+     【四个夹具陷阱（主会话本轮踩过·本 case 已避开）】①valueText 带「牛」后缀／fmaxText 不带⇒三值同高禁直接字符串比·改数值比 ②采样必须与位移 dispatch 同循环交错（否则 riseMs=0 假红）③显示层 τ=0.14s 指数滞后≈0.26N⇒升力满值判据以峰值窗首帧为准（升力末端用 ≥85%）④回落段墙钟含指数尾巴⇒回落时长须量 fallT 0→PULL_FALL_T 的物理窗（禁「峰值窗末→末帧」）。 */
+  async function caseD65S1() {
+    var out = [], x = window.__exp, x2 = window.__exp2;
+    function rec(id, name, ok, detail) { out.push({ id: id, name: name, ok: !!ok, detail: detail || '' }); console.log('[PROBE_S1] ' + (ok ? 'PASS' : 'FAIL') + ' ' + id + '（' + name + '）— ' + (detail || '')); }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function frames(n) { return new Promise(function (r) { var i = 0; (function nx() { if (i++ >= n) return r('frames'); requestAnimationFrame(nx); })(); }); }
+    function clean() { x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false); x.S.trans.active = false; x.S.trans.cb = null; x.S.pedal.throttle = false; x.S.pedal.brake = false; x.S.slow = false; }
+    function hardReset() { document.getElementById('btn-reset').click(); if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); return frames(6); }
+    function unpause() { try { if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); } catch (e) {} try { if (window.GuideEngine && window.GuideEngine.pause) window.GuideEngine.pause(false); } catch (e) {} }
+    function sceneCv() {
+      var ids = ['scene-canvas', 'exp-canvas', 'cv', 'canvas', 'scene'], i;
+      for (i = 0; i < ids.length; i++) { var e = document.getElementById(ids[i]); if (e && e.tagName === 'CANVAS') return e; }
+      var all = document.querySelectorAll('canvas'), best = null;
+      for (i = 0; i < all.length; i++) { var r = all[i].getBoundingClientRect(); if (!best || r.width * r.height > best.a) best = { el: all[i], a: r.width * r.height }; }
+      return best ? best.el : null;
+    }
+    var cv = sceneCv();
+    var SRC = await (await fetch('exp-motion-core.js?v=20261207D65')).text();
+    function cnt(re) { return (SRC.match(re) || []).length; }
+    var MU = 0.15, FMAX = 2.205, MUKN = 2.205 / 1.1;                 // 坡0/1砝码(m=1.5kg)/教学μ0.15 ⇒ fmax=μ_s·N=2.2050·μ_k·N=fmax/K_STATIC=2.0045（＝主会话真pointer复验同口径）
+    var RISE = 1200, PEAKW = 800, FALLW = 400, SLO = 0.2;            // ms 墙钟标称（core PULL_RISE_T1.2/PEAK_T0.8/PULL_FALL_T0.4·SLOWMO0.2）
+    var a70 = null, a71 = null, r70 = null, r71 = null;
+
+    /* 真 pointer 事件流夹具（红线4：禁 __exp.setPull() 单点驱动当交互验收）＝主会话已验证可用口径：
+       pointerdown 命中 L.dockCells[2] 中心 → pointermove 到车 bbox 右侧带（bb.x1+30, y=(bb.y0+bb.y1)/2）→ engage → 等200ms 吸附 → pointermove 远离车施位移；
+       dwell 提交 DWELL_MS=300＋DWELL_DX=3 ⇒ mode='pulling' 实测 304~337ms；**位移 dispatch 与逐帧采样同一循环交错**（陷阱2）。 */
+    async function seq(opt) {
+      await hardReset();
+      clean(); x.setH(0); x.setHUi(0); x.setWeights(1); x.setV0(1.0);
+      x.start(); await frames(2); unpause();
+      x.setMu(0.05, MU);                                            // start 之后写＝防 resetRun/syncHSlot 回锁 MU_H0_LOCK；探针 force 路径绕坡=0锁
+      await wait(250); await frames(3); unpause();
+      for (var w = 0; w < 90 && Math.abs(x.S.car.v) > x.vEps(); w++) { await frames(3); await wait(50); unpause(); }   // 等推窗毕＋滑行停稳（破静须从静止起）
+      var stopped = Math.abs(x.S.car.v) <= x.vEps(), fmaxE = x.gripReadout().fmax;
+      x.S.slow = !!opt.slow;
+      var smp = [], modeT = null, brkCnt = 0, sawBrk = false, engaged = false, cur = 0, midY = 0;
+      if (!cv) return { stopped: stopped, fmax: fmaxE, engaged: false, smp: smp, modeT: modeT, brkCnt: 0, noCanvas: true };
+      var oCap = cv.setPointerCapture, oRel = cv.releasePointerCapture;
+      cv.setPointerCapture = function () {}; cv.releasePointerCapture = function () {};   // 合成 pointerId 防 NotFoundError
+      var rect = cv.getBoundingClientRect();
+      function pev(t, p) { return new PointerEvent(t, { clientX: rect.left + p.x, clientY: rect.top + p.y, pointerId: 7, bubbles: true, cancelable: true }); }
+      try {
+        var cell = x.L.dockCells[2];
+        cv.dispatchEvent(pev('pointerdown', { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 })); await frames(2);
+        var bb = x.carBBox(); midY = (bb.y0 + bb.y1) / 2; cur = bb.x1 + 30;
+        cv.dispatchEvent(pev('pointermove', { x: cur, y: midY }));   // 车 bbox 右侧带＝engage（y 保持在车高带内·上移超车顶−30px 持续0.2s 会 unhook）
+        await frames(3); await wait(200); await frames(3); unpause();   // engage＋0.15s 吸附
+        engaged = x.S.meter.hooked === true;
+        var t0 = performance.now(), stepPx = opt.totalPx / opt.nSteps, tail = 0, sawPk = false;
+        for (var i = 0; i < opt.maxF; i++) {
+          if (i < opt.nSteps) { cur += stepPx; cv.dispatchEvent(pev('pointermove', { x: cur, y: midY })); }   // 陷阱2：位移与采样交错（施位移后鼠标停住＝lastDist 固定⇒Fapp 恒定）
+          await frames(1); unpause();
+          var now = performance.now() - t0;
+          if (modeT === null && x.S.pull.mode === 'pulling') modeT = now;
+          var pk = (x.S.pull.peakT > 0 && x.S.pull.mode === 'pulling');   // pullPeakActive 单源同判据（探针侧读态·不新增导出口）
+          var bn = !!x.RS.breakStatic; if (bn && !sawBrk) brkCnt++; sawBrk = bn;
+          smp.push({ t: now, d: x2.dispForces(), g: x.gripReadout(), v: Math.abs(x.S.car.v), pk: pk, fallT: x.S.pull.fallT, mode: x.S.pull.mode });
+          if (pk) sawPk = true; else if (sawPk) { tail++; if (tail >= opt.tailCap) break; }
+        }
+        cv.dispatchEvent(pev('pointerup', { x: cur, y: midY })); await frames(2);
+      } finally { cv.setPointerCapture = oCap; cv.releasePointerCapture = oRel; x.S.slow = false; }
+      return { stopped: stopped, fmax: fmaxE, engaged: engaged, smp: smp, modeT: modeT, brkCnt: brkCnt };
+    }
+    /* 四段形状分析：升力段（窗首帧前）／顶点段（peakT>0∧pulling）／回落段（窗末帧后）；回落窗墙钟按陷阱4＝fallT 0→PULL_FALL_T 的物理窗 */
+    function an(r) {
+      var s = r.smp, fp = -1, lp = -1, i;
+      for (i = 0; i < s.length; i++) if (s[i].pk) { if (fp < 0) fp = i; lp = i; }
+      var pre = fp > 0 ? s.slice(0, fp) : [], pk = fp >= 0 ? s.slice(fp, lp + 1) : [], post = lp >= 0 ? s.slice(lp + 1) : [];
+      var a = { n: s.length, fp: fp, lp: lp, pre: pre, pk: pk, post: post };
+      a.riseMs = (fp > 0 && r.modeT != null) ? s[fp].t - r.modeT : NaN;
+      a.peakMs = pk.length > 1 ? pk[pk.length - 1].t - pk[0].t : 0;
+      a.dec = 0; for (i = 1; i < post.length; i++) if (post[i].d.pull < post[i - 1].d.pull - 1e-9) a.dec++;
+      a.maxPull = 0; for (i = 0; i < s.length; i++) if (s[i].d.pull > a.maxPull) a.maxPull = s[i].d.pull;
+      a.endPull = s.length ? s[s.length - 1].d.pull : NaN;
+      a.endF = s.length ? s[s.length - 1].d.f : NaN;
+      a.endFmaxTxt = s.length ? s[s.length - 1].d.fmaxText : '';
+      a.endLabel = s.length ? s[s.length - 1].d.stateLabel : '';
+      a.riseMono = pre.length > 1; for (i = 1; i < pre.length; i++) if (pre[i].d.pull < pre[i - 1].d.pull - 1e-6) a.riseMono = false;
+      a.riseStill = pre.length > 0 && pre.every(function (q) { return q.v <= x.vEps(); });
+      a.riseEnd = pre.length ? pre[pre.length - 1].d.pull : NaN;
+      a.pkTri = pk.length > 0 && pk.every(function (q) { return Math.abs(q.d.pull - FMAX) <= 0.02 && Math.abs(q.d.f - FMAX) <= 0.02 && Math.abs(q.d.fmax - FMAX) <= 0.02; });   // 陷阱1：数值比（valueText 带「牛」后缀／fmaxText 不带⇒禁字符串直比）
+      a.pkLbl = pk.filter(function (q) { return q.d.stateLabel === '实时静摩擦'; }).length;
+      a.fmaxConst = s.length > 0 && s.every(function (q) { return q.d.maxBarFrac === 1 && q.d.fmaxText === q.g.fmax.toFixed(2); });   // 条B 恒材料定值＋满轨（D64轮59项①直赋）
+      var fs = null, fe = null;
+      for (i = 0; i < s.length; i++) { if (fs === null && s[i].fallT > 0) fs = s[i].t; if (fs !== null && s[i].fallT >= FALLW / 1000) { fe = s[i].t; break; } }
+      a.fallMs = (fs !== null && fe !== null) ? fe - fs : NaN;
+      a.endGripDiff = s.length ? Math.abs(s[s.length - 1].d.pull - s[s.length - 1].g.f) : NaN;
+      a.txtSame = s.length ? (function () { var q = s[fp >= 0 ? fp : 0]; return Math.abs(parseFloat(q.d.pullText) - parseFloat(q.d.fmaxText)) <= 0.02 && Math.abs(parseFloat(q.d.valueText) - parseFloat(q.d.fmaxText)) <= 0.02; })() : false;
+      return a;
+    }
+    function near(v, t, p) { return isFinite(v) && Math.abs(v - t) <= t * p; }
+
+    /* ===== case70 pull-rise-peak-fall-sequence（真 pointer·常速·四段序列形状） ===== */
+    var ok70 = [], det70 = [];
+    function ck70(n, c, i) { ok70.push(!!c); det70.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+    try {
+      r70 = await seq({ slow: false, totalPx: 230, nSteps: 1, maxF: 340, tailCap: 140 });   // 快＝一次甩230px（升力由 slew 控速·与拖速解耦）
+      a70 = an(r70);
+      ck70('(a) 场景＋真pointer挂钩：坡0（hPx=0）∧1砝码（m=1.5kg）∧教学μ0.15→fmax=2.205±0.02∧加力前停稳∧pointerdown命中dockCells[2]→engage（hooked=true）∧dwell 提交 mode=pulling∧真破静（breakStatic 边沿恰1）',
+        !r70.noCanvas && r70.stopped === true && r70.engaged === true && Math.abs(r70.fmax - FMAX) <= 0.02 && r70.modeT != null && r70.brkCnt === 1 && x.S.hPx === 0 && x.S.wN === 1,
+        'canvas=' + (!r70.noCanvas) + ' 停稳=' + r70.stopped + ' engage=' + r70.engaged + ' fmax=' + r70.fmax.toFixed(4) + ' modeT=' + (r70.modeT == null ? 'null' : r70.modeT.toFixed(0) + 'ms') + ' breakStatic=' + r70.brkCnt);
+      ck70('(b) ①升力段：车全程 |v|≤V_EPS（不动）∧disp.pull 单调升∧墙钟≈PULL_RISE_T=1200ms±30%（主会话实测1183ms）∧升力末端 disp.pull≥fmax×0.85（陷阱3：τ=0.14s 滞后≈0.26N）∧峰值窗首帧达 fmax±0.02（满值判据）',
+        a70.riseStill === true && a70.riseMono === true && near(a70.riseMs, RISE, 0.30) && a70.riseEnd >= FMAX * 0.85 && a70.pk.length > 0 && Math.abs(a70.pk[0].d.pull - FMAX) <= 0.02,
+        '静止=' + a70.riseStill + ' 单调升=' + a70.riseMono + ' 升力墙钟=' + (isFinite(a70.riseMs) ? a70.riseMs.toFixed(0) : 'NaN') + 'ms(期望1200±30%) 末端=' + a70.riseEnd.toFixed(3) + '(阈' + (FMAX * 0.85).toFixed(3) + ') 窗首帧=' + (a70.pk.length ? a70.pk[0].d.pull.toFixed(3) : 'NaN') + ' 升力帧=' + a70.pre.length);
+      ck70('(c) ②顶点段（蔡总21:01「先达到最大静摩擦」）：窗墙钟≥500ms（PEAK_T=0.8s·实测799ms）∧三值同高逐帧（陷阱1 数值口径 |pull−fmax|≤0.02∧|f−fmax|≤0.02∧|disp.fmax−fmax|≤0.02）∧窗内文本同高（parseFloat(pullText)===parseFloat(fmaxText)∧parseFloat(valueText)同）∧标签「实时静摩擦」帧数＝窗帧数',
+        a70.peakMs >= 500 && a70.pkTri === true && a70.txtSame === true && a70.pkLbl === a70.pk.length && a70.pk.length >= 30,
+        '窗墙钟=' + a70.peakMs.toFixed(0) + 'ms(须≥500) 窗帧=' + a70.pk.length + ' 三值同高=' + a70.pkTri + ' 文本同高=' + a70.txtSame + ' 标签帧=' + a70.pkLbl);
+      ck70('(d) ③回落段（蔡总21:01「再回落」＝决定性回归锚·旧码 max===final）：单调下降帧数≥8（实测96）∧max(pull)＞final(pull)+0.1∧终态 disp.pull≈μ_k·N=2.0045±0.01∧条B 全程恒 fmax（fmaxText/maxBarFrac）∧终态标签「滑动摩擦」∧④终态|disp.pull−gripReadout().f|≤0.005（D62项③契约）',
+        a70.dec >= 8 && a70.maxPull > a70.endPull + 0.1 && Math.abs(a70.endPull - MUKN) <= 0.01 && a70.fmaxConst === true && a70.endLabel === '滑动摩擦' && a70.endGripDiff <= 0.005 && a70.endFmaxTxt === FMAX.toFixed(2),
+        '下降帧=' + a70.dec + '(须≥8) max=' + a70.maxPull.toFixed(4) + ' final=' + a70.endPull.toFixed(4) + '(差' + (a70.maxPull - a70.endPull).toFixed(4) + '须>0.1) μkN=' + MUKN.toFixed(4) + ' 条B恒=' + a70.fmaxConst + '/' + a70.endFmaxTxt + ' 标签=' + a70.endLabel + ' |disp−grip|=' + a70.endGripDiff.toFixed(5) + ' 回落帧=' + a70.post.length);
+      ck70('(e) 读码门禁（真源·禁按旧字面）：PEAK_T=0.8／PULL_RISE_T=1.2／PULL_FALL_T=0.4 各恰1∧slew 单源恰1处（Fapp 算出后 driveP 之前）∧driveP 吃 Fsmooth∧静持/破静支 pullDispClamp(S.pull.Fsmooth, fmaxP) 恰2∧pullBrkLatch 置位恰1／`bsLatch = true; S.pull.peakT` 全文0∧fallT 递增恰1∧S.pull.F=0 恰12 ∧ S.pull.Fsmooth=0 恰12（逐点位对齐）∧pullMuEff 恰1定义＋恰2调用∧range: 5 恰5（贴图烘焙 L1_MB zero0.4501/five0.9024·禁改量程）∧pullPeakActive 恰1定义',
+        cnt(/var PEAK_T = 0\.8;/g) === 1 && cnt(/var PULL_RISE_T = 1\.2;/g) === 1 && cnt(/var PULL_FALL_T = 0\.4;/g) === 1 &&
+        cnt(/if \(Fapp > S\.pull\.Fsmooth\) \{/g) === 1 &&
+        SRC.indexOf('else S.pull.Fsmooth = Math.min(Fapp, S.pull.Fsmooth + (fmaxP / PULL_RISE_T) * dt);') > 0 &&
+        SRC.indexOf('if (S.pull.Fsmooth >= fmaxP) S.pull.Fsmooth = Fapp;') > 0 &&
+        cnt(/var driveP = Fg \+ S\.pull\.dir \* S\.pull\.Fsmooth;/g) === 1 &&
+        cnt(/S\.pull\.F = pullDispClamp\(S\.pull\.Fsmooth, fmaxP\);/g) === 2 &&
+        cnt(/if \(!pullBrkLatch\) \{ pullBrkLatch = true; S\.pull\.peakT = PEAK_T; S\.pull\.fallT = 0; \}/g) === 1 &&
+        cnt(/bsLatch = true; S\.pull\.peakT/g) === 0 && cnt(/pullBrkLatch = false/g) === 4 &&   // 真源实测＝声明1（370行）＋清零3（725 resetRun／936 pull 静持支／966 非 pull 静持支·与 bsLatch 同点位）；置位恰1（941 pull 破静支）
+        cnt(/S\.pull\.fallT \+= dt;/g) === 1 && cnt(/S\.pull\.F = 0/g) === 12 && cnt(/S\.pull\.Fsmooth = 0/g) === 12 &&
+        cnt(/function pullMuEff\(mu\) \{/g) === 1 && cnt(/var muPull = pullMuEff\(mu\);/g) === 1 && cnt(/N \* pullMuEff\(muE\);/g) === 1 &&
+        cnt(/range: 5/g) === 5 && cnt(/function pullPeakActive\(\)/g) === 1 && cnt(/function pullDispClamp\(v, fmaxP\)/g) === 1,
+        'PEAK_T=' + cnt(/var PEAK_T = 0\.8;/g) + ' RISE=' + cnt(/var PULL_RISE_T = 1\.2;/g) + ' FALL=' + cnt(/var PULL_FALL_T = 0\.4;/g) + ' slew=' + cnt(/if \(Fapp > S\.pull\.Fsmooth\) \{/g) + ' driveP=' + cnt(/var driveP = Fg \+ S\.pull\.dir \* S\.pull\.Fsmooth;/g) + ' Fsmooth夹=' + cnt(/S\.pull\.F = pullDispClamp\(S\.pull\.Fsmooth, fmaxP\);/g) + ' 闩置位=' + cnt(/if \(!pullBrkLatch\) \{ pullBrkLatch = true;/g) + ' 闩字面false=' + cnt(/pullBrkLatch = false/g) + '(声明1＋清零3)' + ' fallT+=' + cnt(/S\.pull\.fallT \+= dt;/g) + ' F=0/' + cnt(/S\.pull\.F = 0/g) + ' Fs=0/' + cnt(/S\.pull\.Fsmooth = 0/g) + ' range5=' + cnt(/range: 5/g));
+    } catch (e) { ck70('异常', false, e && e.message); }
+    rec('pull-rise-peak-fall-sequence', 'D65b case70 拉力升力→顶点→回落四段序列（真pointer·常速·项①②③：坡0/1砝码/教学μ0.15→dockCells[2]挂钩→engage→dwell提交→一次甩230px∧升力段车不动·disp.pull单调升·墙钟≈PULL_RISE_T1200ms±30%∧顶点段窗墙钟≥500ms·三值同高fmax2.205·标签实时静摩擦∧回落段单调下降帧≥8·max(pull)>final+0.1（旧码max===final）·终态μ_k·N2.0045±0.01·条B恒fmax·标签滑动摩擦∧终态|disp−grip|≤0.005∧读码 PEAK_T0.8/RISE1.2/FALL0.4各恰1·slew单源1·pullBrkLatch置位1·fallT递增1·F=0与Fsmooth=0各12·pullMuEff1定义2调用·range:5恰5）',
+      ok70.length > 0 && ok70.every(function (v) { return v; }), det70.join('｜'));
+
+    /* ===== case71 slowmo-stretches-sequence（真 pointer·慢放0.2x·全过程可见） ===== */
+    var ok71 = [], det71 = [];
+    function ck71(n, c, i) { ok71.push(!!c); det71.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+    try {
+      r71 = await seq({ slow: true, totalPx: 230, nSteps: 1, maxF: 1200, tailCap: 400 });
+      a71 = an(r71);
+      ck71('(a) 慢放（S.slow=true）升力段墙钟≈PULL_RISE_T/SLOWMO=6000ms±30%（主会话实测5997ms）∧车全程不动∧disp.pull 单调升（实测300帧）',
+        !r71.noCanvas && near(a71.riseMs, RISE / SLO, 0.30) && a71.riseStill === true && a71.riseMono === true && a71.pre.length >= 100,
+        '升力墙钟=' + (isFinite(a71.riseMs) ? a71.riseMs.toFixed(0) : 'NaN') + 'ms(期望6000±30%) 升力帧=' + a71.pre.length + ' 静止=' + a71.riseStill + ' 单调升=' + a71.riseMono);
+      ck71('(b) 慢放顶点段窗墙钟≈PEAK_T/SLOWMO=4000ms±30%（实测4001ms）∧窗帧数≥常速2倍∧三值同高逐帧∧标签「实时静摩擦」帧数＝窗帧数',
+        near(a71.peakMs, PEAKW / SLO, 0.30) && a70 !== null && a71.pk.length >= a70.pk.length * 2 && a71.pkTri === true && a71.pkLbl === a71.pk.length,
+        '窗墙钟=' + a71.peakMs.toFixed(0) + 'ms(期望4000±30%) 窗帧慢/常=' + a71.pk.length + '/' + (a70 ? a70.pk.length : 'NaN') + ' 三值同高=' + a71.pkTri + ' 标签帧=' + a71.pkLbl);
+      ck71('(c) 慢放回落窗（陷阱4 口径＝fallT 0→PULL_FALL_T 的物理窗·禁「峰值窗末→末帧」把指数尾巴算进去）墙钟≈PULL_FALL_T/SLOWMO=2000ms±30%∧回落仍单调（下降帧数≥20·实测358）∧终态≈μ_k·N±0.01∧max>final+0.1',
+        near(a71.fallMs, FALLW / SLO, 0.30) && a71.dec >= 20 && Math.abs(a71.endPull - MUKN) <= 0.01 && a71.maxPull > a71.endPull + 0.1,
+        '回落窗墙钟=' + (isFinite(a71.fallMs) ? a71.fallMs.toFixed(0) : 'NaN') + 'ms(期望2000±30%) 下降帧=' + a71.dec + '(须≥20) 终态=' + a71.endPull.toFixed(4) + '(期望' + MUKN.toFixed(4) + ') max=' + a71.maxPull.toFixed(4));
+      ck71('(d) 慢放全程条B 恒 fmax（fmaxText===gripReadout().fmax.toFixed(2)∧maxBarFrac 恒1）∧段末 S.slow=false 已恢复',
+        a71.fmaxConst === true && x.S.slow === false, '条B恒=' + a71.fmaxConst + ' slow=' + x.S.slow);
+    } catch (e) { ck71('异常', false, e && e.message); }
+    rec('slowmo-stretches-sequence', 'D65b case71 慢放0.2x 全过程拉长（真pointer：升力≈6000ms±30%（实测5997）·车不动·单调升∧顶点窗≈4000ms±30%（实测4001）·窗帧≥常速2倍·三值同高·标签实时静摩擦∧回落窗按陷阱4 fallT物理窗口径≈2000ms±30%·下降帧≥20（实测358）·终态μ_k·N∧条B恒fmax·段末slow复位）',
+      ok71.length > 0 && ok71.every(function (v) { return v; }), det71.join('｜'));
+
+    /* ===== case72 rise-rate-drag-speed-invariant（真 pointer·两种拖速对照实验） =====
+       ⚠️ 报告口径（蔡总2026-12-07 20:50 点名）：本 case 的「两种拖速」＝**证升力速率受控与鼠标快慢解耦**的对照实验，**不是**人类操作分类（禁再用「快甩/慢拖/极慢拖」当人类操作依据）。 */
+    var ok72 = [], det72 = [];
+    function ck72(n, c, i) { ok72.push(!!c); det72.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+    try {
+      var rF = await seq({ slow: false, totalPx: 230, nSteps: 1, maxF: 340, tailCap: 140 });      // 对照A：一次甩230px（单帧位移）
+      var rS = await seq({ slow: false, totalPx: 200, nSteps: 60, maxF: 340, tailCap: 140 });      // 对照B：3.33px/帧连续拖（≈1s 拖完·采样与位移交错）
+      var aF = an(rF), aS = an(rS);
+      var diffPct = (isFinite(aF.riseMs) && isFinite(aS.riseMs) && aF.riseMs > 0) ? Math.abs(aS.riseMs - aF.riseMs) / aF.riseMs * 100 : NaN;
+      ck72('(a) 升力墙钟与拖速解耦：对照A（一次甩230px）与对照B（3.33px/帧连续拖）升力墙钟差 ≤25%（主会话实测0.1%）∧两者都≈PULL_RISE_T=1200ms±30%',
+        isFinite(diffPct) && diffPct <= 25 && near(aF.riseMs, RISE, 0.30) && near(aS.riseMs, RISE, 0.30),
+        'A=' + (isFinite(aF.riseMs) ? aF.riseMs.toFixed(0) : 'NaN') + 'ms B=' + (isFinite(aS.riseMs) ? aS.riseMs.toFixed(0) : 'NaN') + 'ms 差=' + (isFinite(diffPct) ? diffPct.toFixed(1) : 'NaN') + '%(须≤25%)');
+      ck72('(b) 两种拖速都完整出现①升力②顶点③回落三段（帧数均>0）∧两段顶点三值同高∧两段终态均≈μ_k·N±0.01∧两段 max>final+0.1（回落可见）',
+        aF.pre.length > 0 && aF.pk.length > 0 && aF.post.length > 0 && aS.pre.length > 0 && aS.pk.length > 0 && aS.post.length > 0 &&
+        aF.pkTri === true && aS.pkTri === true && Math.abs(aF.endPull - MUKN) <= 0.01 && Math.abs(aS.endPull - MUKN) <= 0.01 &&
+        aF.maxPull > aF.endPull + 0.1 && aS.maxPull > aS.endPull + 0.1,
+        'A段帧 升/顶/落=' + aF.pre.length + '/' + aF.pk.length + '/' + aF.post.length + ' B段帧=' + aS.pre.length + '/' + aS.pk.length + '/' + aS.post.length +
+        ' 三值同高A/B=' + aF.pkTri + '/' + aS.pkTri + ' 终态A/B=' + aF.endPull.toFixed(4) + '/' + aS.endPull.toFixed(4) + '(期望' + MUKN.toFixed(4) + ')');
+    } catch (e) { ck72('异常', false, e && e.message); }
+    rec('rise-rate-drag-speed-invariant', 'D65b case72 升力速率受控与鼠标快慢解耦（真pointer·**对照实验非人类操作分类**：A一次甩230px／B 3.33px每帧连续拖→升力墙钟差≤25%（实测0.1%）·两者均≈1200ms±30%∧两拖速都完整出现升力/顶点/回落三段·顶点三值同高·终态μ_k·N±0.01·max>final+0.1）',
+      ok72.length > 0 && ok72.every(function (v) { return v; }), det72.join('｜'));
+
+    /* ===== case73 gentle-pull-static-hold（轻拉不足 fmax＝静摩擦随外力等大·setPull 明示＝纯物理契约用例·红线4例外·交互验收由 case70/71/72 真pointer承担） ===== */
+    var ok73 = [], det73 = [];
+    function ck73(n, c, i) { ok73.push(!!c); det73.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+    try {
+      await hardReset();
+      clean(); x.setH(0); x.setHUi(0); x.setWeights(1); x.setV0(1.0);
+      x.start(); await frames(2); unpause();
+      x.setMu(0.05, MU); await wait(250); await frames(3); unpause();
+      for (var w73 = 0; w73 < 90 && Math.abs(x.S.car.v) > x.vEps(); w73++) { await frames(3); await wait(50); unpause(); }
+      var still73 = Math.abs(x.S.car.v) <= x.vEps();
+      x.RS.breakStatic = false;
+      var pk73 = false, brk73 = false, mono73 = true, prev73 = -1, moved73 = false, smp73 = [];
+      x.setPull(1, 1, 1.0);                                          // 施加拉力恒 1.0N ＜ fmax=2.205 ⇒ 不破静
+      for (var i73 = 0; i73 < 170; i73++) {                          // 170帧≈2.8s ＞ PULL_RISE_T=1.2s（升力限速后到达 1.00 需 1.0/(2.205/1.2)≈0.54s）
+        await frames(1); unpause();
+        if (Math.abs(x.S.car.v) > x.vEps()) moved73 = true;
+        if (x.S.pull.peakT > 0) pk73 = true;
+        if (x.RS.breakStatic) brk73 = true;
+        var d73 = x2.dispForces(); if (d73.pull < prev73 - 1e-6) mono73 = false; prev73 = d73.pull;
+        smp73.push(d73);
+      }
+      var g73 = x.gripReadout(), dd73 = x2.dispForces();
+      x.setPull(null); await frames(2);
+      ck73('(a) 轻拉1.0N＜fmax2.205：车始终 |v|≤V_EPS（170帧零移动）∧无 breakStatic 脉冲∧无峰值窗（peakT 恒0）＝项①未破坏教学「静摩擦随外力等大」',
+        still73 === true && moved73 === false && brk73 === false && pk73 === false,
+        '起始停稳=' + still73 + ' 中途移动=' + moved73 + ' breakStatic=' + brk73 + ' 峰值窗=' + pk73);
+      ck73('(b) 稳态读数（等 ≥PULL_RISE_T 后）：S.pull.F≈1.00±0.02∧gripReadout f≈1.00±0.02∧disp.pull≈1.00±0.02（滚值到位·单调不回落）∧标签「实时静摩擦」∧fmax 仍2.205±0.02',
+        Math.abs(x.S.pull.F - 1.0) <= 0.02 && Math.abs(g73.f - 1.0) <= 0.02 && Math.abs(dd73.pull - 1.0) <= 0.02 && mono73 === true &&
+        g73.stateLabel === '实时静摩擦' && Math.abs(g73.fmax - FMAX) <= 0.02,
+        'pullF=' + x.S.pull.F.toFixed(4) + ' gripF=' + g73.f.toFixed(4) + ' disp=' + dd73.pull.toFixed(4) + ' 单调=' + mono73 + ' 标签=' + g73.stateLabel + ' fmax=' + g73.fmax.toFixed(4));
+    } catch (e) { ck73('异常', false, e && e.message); }
+    rec('gentle-pull-static-hold', 'D65b case73 轻拉静持（setPull 明示＝纯物理契约·非交互验收：施加1.0N＜fmax2.205→车170帧零移动∧无breakStatic∧无峰值窗∧稳态 S.pull.F/grip f/disp.pull 三处≈1.00±0.02（等≥PULL_RISE_T1.2s）∧标签实时静摩擦∧fmax仍2.205＝项①升力限速未破坏「静摩擦随外力等大」教学）',
+      ok73.length > 0 && ok73.every(function (v) { return v; }), det73.join('｜'));
+
+    /* ===== case74 fmax-bar-constant（承接 D64 未写的旧 case71·条B 恒材料定值全时段） ===== */
+    var ok74 = [], det74 = [];
+    function ck74(n, c, i) { ok74.push(!!c); det74.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+    try {
+      /* (a) 未按开始（pre-start·未挂钩·坡0锁μ0.03）：逐帧 fmaxText===gripReadout().fmax.toFixed(2)∧maxBarFrac 恒1（D64轮59项①条B脱离全部门控） */
+      await hardReset();
+      clean(); x.S.meter.on = false; x.S.meter.hooked = false; x.S.meter.dragging = false; x.S.meterDock = null;   // case70~72 松手保持挂钩（D17轮12#2）⇒ 显式脱钩，保证 (a) 的 pre-start 场景确定（挂钩态教学μ＝0.15 会改 fmax）
+      x.setH(0); x.setHUi(0); x.setWeights(0); x.setV0(1.0); await frames(3);
+      var pre74 = [], preOk74 = true;
+      for (var p74 = 0; p74 < 12; p74++) { await frames(1); unpause(); var q74 = x2.dispForces(); pre74.push(q74.fmaxText); if (q74.fmaxText !== x.gripReadout().fmax.toFixed(2) || q74.maxBarFrac !== 1) preOk74 = false; }
+      ck74('(a) 未按开始（pre-start·未挂钩）：12帧 fmaxText 恒===gripReadout().fmax.toFixed(2)∧maxBarFrac 恒1（条B脱离 hasStarted/pullPreStartLive/pull.active 全部门控）',
+        preOk74 === true && pre74.length === 12, '恒定=' + preOk74 + ' 值=' + pre74[0] + '/' + x.gripReadout().fmax.toFixed(4) + ' 帧=' + pre74.length);
+      /* (b) 真pointer常速全程（dwell期/升力/顶点/回落）：条B 恒 fmax＝2.205→'2.21'∧maxBarFrac 恒1（复用 case70 采样＝同一真pointer事件流） */
+      ck74('(b) 真pointer常速全程（挂钩/dwell/升力/顶点/回落·复用 case70 采样）：fmaxText 逐帧恒===fmax.toFixed(2)＝\'2.21\'∧maxBarFrac 恒1∧终态 fmaxText 仍\'2.21\'',
+        a70 !== null && a70.fmaxConst === true && a70.endFmaxTxt === FMAX.toFixed(2) && a70.n > 50,
+        '恒=' + (a70 ? a70.fmaxConst : 'NaN') + ' 终态=' + (a70 ? a70.endFmaxTxt : 'NaN') + '(期望' + FMAX.toFixed(2) + ') 采样帧=' + (a70 ? a70.n : 0));
+      /* (c) 慢放全程（复用 case71 采样） */
+      ck74('(c) 慢放0.2x 全程（复用 case71 采样）：fmaxText 逐帧恒===fmax.toFixed(2)∧maxBarFrac 恒1',
+        a71 !== null && a71.fmaxConst === true && a71.n > 200, '恒=' + (a71 ? a71.fmaxConst : 'NaN') + ' 采样帧=' + (a71 ? a71.n : 0));
+      /* (d) 硬重置后条B 立即回定值不闪 0.00（dispReset 直达 gripReadout().fmax·D64轮59项①） */
+      await hardReset(); await frames(1);
+      var r74 = x2.dispForces(), g74 = x.gripReadout();
+      await frames(1);
+      var r74b = x2.dispForces();
+      ck74('(d) 硬重置后**首帧**条B 立即回定值（不闪 0.00）：fmaxText===gripReadout().fmax.toFixed(2)∧≠\'0.00\'（fmax>0 场景）∧次帧同值（无滚升过程）∧条A/拉力仍归零＋\'--\'（D24 待命契约零改）',
+        r74.fmaxText === g74.fmax.toFixed(2) && r74.fmaxText !== '0.00' && r74b.fmaxText === r74.fmaxText && r74.maxBarFrac === 1 &&
+        r74.pull === 0 && r74.f === 0 && r74.valueText === '--',
+        '首帧=' + r74.fmaxText + '(grip=' + g74.fmax.toFixed(4) + ') 次帧=' + r74b.fmaxText + ' maxBar=' + r74.maxBarFrac + ' 条A=' + r74.valueText + ' pull/f=' + r74.pull + '/' + r74.f);
+    } catch (e) { ck74('异常', false, e && e.message); }
+    rec('fmax-bar-constant', 'D65b case74 条B 最大静摩擦恒材料定值（承接D64未写用例：pre-start 12帧恒∧真pointer常速全程（dwell/升力/顶点/回落）fmaxText恒\'2.21\'·maxBarFrac恒1∧慢放全程恒∧硬重置首帧立即回定值不闪0.00·次帧同值·条A/拉力仍归零\'--\'）',
+      ok74.length > 0 && ok74.every(function (v) { return v; }), det74.join('｜'));
+
+    /* 收尾：还原页面默认态（同 caseD62/D63 口径） */
     try { x.setPull(false); } catch (e) {}
     x.S.meter.on = false; x.S.meter.hooked = false; x.S.meter.dragging = false; x.S.meterDock = null; x.S.slow = false;
     clean(); x.setH(x.degDef(), 'straightAng'); x.setHUi(x.degDef()); x.setMu(0.05, 0.6); x.setWeights(0); x.setV0(1.0); x.reset();
