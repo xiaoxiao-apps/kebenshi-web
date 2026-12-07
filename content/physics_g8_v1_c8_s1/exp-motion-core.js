@@ -1,6 +1,24 @@
 /* ============================================================
  * exp-motion-core.js — C8 场景1「运动与惯性实验室」核心（D1＋D2＋D6＋D7＋D8＋D9＋D10＋D11＋D12＋D13＋D14＋D15＋D16＋D17＋D18＋D20＋D21·2026-11-26）
  * 基线＝a7680ce。设计书 v19（11-26 10:24冻结）＋变更单轮16六项权威；样板间＝c7_s1 exp-road/exp-bench。
+ * D63 轮58（蔡总12-07 11:10逐字反馈＋11:50「可以，开工」认可主会话方案 PEAK_T=0.25s＋峰值窗内滚值锁目标·基线d6d4fd3）：恢复破静峰值窗（peakT）＋条A同步＋慢放联动滚值。**无文案变更＝无新配音·guide-data.js 零碰·引擎零碰。**
+ *   主会话真浏览器实测证据（场景＝坡0/1砝码/挂钩教学μ0.30→fmax=4.41、μ_k·N=4.41÷1.1=4.009；四组逐帧采样·真根因禁再改判）：
+ *     常速·快拖150ms : peakPull=4.009 peakF=4.009 达4.41帧数=0 ／ 常速·中拖600ms : peakPull=4.009 peakF=4.009 达4.41帧数=0
+ *     慢放·快拖150ms : peakPull=4.038 peakF=4.009 达4.41帧数=0 ／ 慢放·中拖600ms : peakPull=4.549 peakF=4.174 达4.41帧数=11（且过冲）
+ *     ⇒ 常速下无论拖多慢，拉力峰值恒＝4.009（滑动值）·从未到过4.41＝蔡总描述完全成立。三层根因：
+ *       ①物理层峰值窗仅3~5帧：破静帧 car.v += a·dt 后 V_EPS=0.02 两三帧即越过→下一帧进运动分支，拉力直接改写为 μ_k·N；
+ *       ②显示层滚值追不上：τ=DISP_TAU=0.14s 每帧只追11%，对50~80ms的目标最多爬到30%即被拉回（fmax 能稳显是因目标恒定）；
+ *       ③慢放只缩物理不缩滚值：simulate 吃 dtReal·SLOWMO，updateDisp 吃 VIS_DT＝真实帧步长（D43/D44 为拖拽手感特意与慢放解耦）→蔡总「慢放应看到全过程」不成立。
+ *     决定性历史证据 `git show e03ef11^:content/physics_g8_v1_c8_s1/exp-motion-core.js`：D48 前本机制在位（muPull = peakT>0 ? mu : mu/K_STATIC；peakT -= dt 用物理dt；|v|<V_EPS 破静瞬间置 PEAK_T）；
+ *       D48轮43 改弹簧张力模型时判「弹簧破静自然产生峰值」而废除＝**该判断错误**（弹簧峰值仅数十毫秒·滚值追不上）→本轮复活并强化。
+ *   项①物理层：PEAK_T 0.2→0.25（唯一允许变更的常量·其余物理常量/公式零改）；置位点恰1处＝pull 破静 bsLatch 边沿（onMove/mode切换/setPull 禁置）；递减恰1处＝physicsSub 顶部用物理 dt（含 SLOWMO→慢放0.2x窗自动拉长至1.25s墙钟）；
+ *     运动分支 muPull = pullPeakActive() ? mu : mu/K_STATIC（e03ef11^ 原式复活）→表针/拉力＝max(0, muPull·N − dir·m·g·sinθ)，窗后与旧稳态同式逐字零改；S.pull.F 仍禁任何量化（D62项③保留）；静持/破静支 Fapp 实时零改；coasting 支 F=0 零改；
+ *     单源谓词 pullPeakActive()＝peakT>0 ∧ mode==='pulling'（physics/gripReadout/updateDisp 三处同读·禁两处各写表达式；mode 守卫＝松手coasting/脱钩idle后窗立即失效·防「滑行中仍标实时静摩擦」）；清零点＝resetRun（既有）＋meterAutoUnhookDock/meterUnhookFree/手动toDock（D62脱钩三路径·挂钩脱钩幂等）。
+ *   项②条A同步：gripReadout 滑动支窗内 f=fmax（＝μ_s·N）∧标签「实时静摩擦」，窗后 f=fmax/K_STATIC∧「滑动摩擦」（既有）；held支 f=min(外力,fmax) 逐字零改；barFrac/ratio 由 f/fmax 派生自动满轨；待命'--'（D24）/未开始拉车中豁免（D55项⑥）零改。
+ *     契约算式（坡0/1砝码/挂钩教学μ0.30）：窗内 拉力＝条A＝4.41＝条B最大静摩擦（三者同高·标签实时静摩擦）；窗后 拉力＝条A＝4.01、条B仍4.41恒定、标签滑动摩擦＝蔡总教学叙事自洽。
+ *   项③慢放联动滚值＋峰值窗锁目标：新增 SIM_DT = dtReal/1000·(S.slow?SLOWMO:1) 单源（tick 内赋值·simulate 实参与 updateDisp 两处共用·trans 守卫语义零改）；updateDisp 的 k 由 VIS_DT 改吃 SIM_DT（面板力值滚值随慢放同步减速5倍）；
+ *     **VIS_DT 变量本体与 dragVisSweep() 逐字零改**＝D43/D44「慢放不减速拖拽手感」保留（本轮只让面板力值滚值改吃仿真步长）；峰值窗内 D.disp.pull/D.disp.f 直接赋物理目标（不走指数逼近→常速也能看到满值4.41），窗后恢复指数逼近（回落过程看得见）；D.disp.fmax 照旧逼近；dispReset/待命归零/'--'契约零改；drawMeter 指针读 D.disp.pull 零改自动获益；__exp2.dispForces()/targets()/dispTau() 导出零改。
+ *   项④探针：新增 case69（peak-window-visible·常速＋慢放双段·常速断言 disp 峰值≥fmax×0.97＝旧码此处恒4.009 FAIL）＋适配 case27b/31/67/14/54/65/66/68/55~60（常速既有断言零放宽·仅格式/倍率/峰值连带）＝87 case（86+1）allOk 零 console 错。
  * D62 轮57（蔡总12-07 07:20三条＋07:51两条反驳＋08:26两裁决·基线ba6cdc9）：
  *   项①引导句从未派发·真修＋2s延时（主会话 voice 模实测钉死根因·禁再改判）：timeline=["D:s1-crashFly"]／atCrash blockStopPending=false／after9s blockGuideDispatched=false∧RS.blockGuide=false∧curClip='s1-crashFly'——
  *     根因A＝撞块急停点置 blockStopPending=true 后紧接调用 onRunStop(vPre,true)，其首行守卫 `if(!S.run||!S.car.moved||vOld<0.3){blockStopPending=false;return;}` 把武装清掉（撞块语境 S.car.moved 已 false）→crashFly 播完 end 钩进 onBlockStopAudioEnd 时 !blockStopPending 直接 return＝引导句永不接；
@@ -169,7 +187,7 @@
  *   项④P7 拖拽视觉 lerp（dragVisPos 单源·k=12≈100ms 追上）——拖拽中实体的「绘制位」追随逻辑位；逻辑位/槽判定/hit/物理一律读 logic 零改；松手后继续追随至 <0.5px 收敛并自删条目（禁瞬跳）；dragVisSweep 每帧清 30 帧未触碰残影；抓起 grabbing 光标（仅变化时写 DOM）＋微提影 dragLift（shadowBlur+2/offsetY-1·绘制层 save/restore 内）。
  * D44轮39（蔡总 12-01 09:42 两症状·基线 428e751·物理终态冻结零改动：停距/甩阈/探针读数/触发键/语音全冻结）：
  *   项①缓坡慢滑卡帧取证＝A/B皆非（禁猜改→物理零改·probe case27(a) 转平滑度门禁防回归）：根因A几何取整不成立——GEOM.at 本已段内线性插值（props-mech.js at() 三分量 lerp·只读核实零碰·props-mech 不改），无头恒步(1/60×150帧)六场景（ease/deg45/concave×默认μ/低μ·含钦定 setHUi(40)+ease+默认μ）sp 增量连续浮点无固定量子；根因B静动切换抖振不成立——破静与滑动同为 μ_k=μ_s/K_STATIC 力跨 V_EPS 连续，六场景 v 零交叉=0、v=0→重启=0、慢滑段无整帧停顿；缓滑本身为亚像素运动（0.003~0.4px/帧）＋宿主 rAF 帧间隔抖动（无头实测 dt 3~30ms→帧间增量 max/med 3.3·vsync 恒帧率下无此抖动）＝卡帧观感来源，非物理/代码缺陷；钦定场景（H40 ease 默认μ）tanθmax=0.081<μ_s=0.10 轻推后驻停＝物理正确持住态。
- *   项②面板力值迅速上涨滚值＝显示层单源 D.disp{pull,f,fmax}（τ=DISP_TAU=0.14s 指数逼近·tick 内 k=1−exp(−VIS_DT/τ) 真实帧步长与仿真时间解耦＝P7 同口径·慢放不减速滚值）：drawReadout 拉力行/条A值/条B值/两bar宽全读 D.disp（barFrac=disp.f/disp.fmax·条B宽=disp.fmax/fmax 天花板同滚·μ=0 时条B恒满轨照旧）；速度行读 car.v 瞬时零改（蔡总只点「力」）；状态标签（实时静摩擦/滑动摩擦/最大静摩擦）gripReadout 逐帧即时派生不滚；reset/未开始待命态 disp 立即归零＋'--'照旧（禁滚'--'·D24 契约保留；未开始而拉车中仅拉力行跟随）；gripReadout/S.pull.F 等物理与读数语义零改；导出 __exp2.dispForces()/targets()；probe case27(b)：start 后 disp.pull/f/fmax 单调增且 ≤0.5s 达目标±0.1＋vRow=car.v 瞬时逐帧全等＋reset 后全 0 回 '--'。
+ *   项②面板力值迅速上涨滚值＝显示层单源 D.disp{pull,f,fmax}（τ=DISP_TAU=0.14s 指数逼近·tick 内 k=1−exp(−VIS_DT/τ) 真实帧步长与仿真时间解耦＝P7 同口径·慢放不减速滚值【D63轮58项③已改：k 改吃 SIM_DT＝慢放同步减速滚值·拖拽 lerp 的 VIS_DT 语义仍零改】）：drawReadout 拉力行/条A值/条B值/两bar宽全读 D.disp（barFrac=disp.f/disp.fmax·条B宽=disp.fmax/fmax 天花板同滚·μ=0 时条B恒满轨照旧）；速度行读 car.v 瞬时零改（蔡总只点「力」）；状态标签（实时静摩擦/滑动摩擦/最大静摩擦）gripReadout 逐帧即时派生不滚；reset/未开始待命态 disp 立即归零＋'--'照旧（禁滚'--'·D24 契约保留；未开始而拉车中仅拉力行跟随）；gripReadout/S.pull.F 等物理与读数语义零改；导出 __exp2.dispForces()/targets()；probe case27(b)：start 后 disp.pull/f/fmax 单调增且 ≤0.5s 达目标±0.1＋vRow=car.v 瞬时逐帧全等＋reset 后全 0 回 '--'。
  * D45轮40（蔡总 12-01 10:56·基线 dfe2ea3·物理/触发键/语音文案/面板/其他形状与阶段行为全冻结）：
  *   项①「轻推」药丸＝缓坡坡顶停驻态专属（显示条件单源 tapPillOn()：shape==='ease' ∧ RS.hasStarted ∧ !S.held ∧ car.sp<S_SPLIT ∧ |theta(car.sp)|≤TH_TOP(=0.06rad·坡顶近平台段「坡顶阶段」口径) ∧ |car.v|≤V_EPS——车一动即隐·离坡顶/换形状/重置即隐；deg45/concave/水平态/坡中停驻一律不显）；
  *   位置＝开始药丸同一单源 startBtnRect()（禁第二套坐标）·文案「轻推」·样式照开始药丸 token（基蓝#2563eb rrect8＋影＋白14px700）；开始药丸 held 才显/轻推药丸 !held 才显＝两者互斥不叠；
@@ -229,7 +247,7 @@
   var V_PULL = 1.0;            // m/s 轮6#10助匀速拉车速单源（拉意向＝匀速±V_PULL·鼠标快慢不决定速度）
   var V_RAMP = 0.2;            // s D15轮10#5②：助匀速v目标坡道渐变时长（禁瞬跳·速率=V_PULL/V_RAMP线性逼近目标）
   var K_STATIC = 1.1;          // D22轮17#8静/动比单源常量：滑杆＝μ_s材质单源·滑动摩擦＝μ_s/K_STATIC·N·天花板/hold阈值＝μ_s（破静掉格1−1/1.1可见·旧MU_S_ADD峰值附加废）
-  var PEAK_T = 0.2;            // s 破静峰值时长（D48轮43：pull peakT峰值机制已废＝弹簧破静接管·常量留存旧参照）
+  var PEAK_T = 0.25;           // s D63轮58项①：破静峰值窗时长（蔡总2026-12-07 11:10反馈＋11:50拍板恢复·旧0.2；D48轮43误判「弹簧破静自然产生峰值」而废＝实测弹簧峰值仅数十ms、面板滚值τ=0.14s每帧只追11%最多爬到30%即被拉回→常速下拉力峰值恒＝μ_k·N＝从未到过 fmax；git show e03ef11^ 证 D48 前本机制在位＝本轮复活并强化）
   var K_PULL = 0.05;           // N/px D48轮43项②：弹簧张力刚度单源 F_app=K_PULL·stretch（stretch=手距−自然长 clamp≥0）
   var F_APP_MAX = 15;          // N D48轮43项②：施加力上限（须≥15：case14上坡破静阈 fmax+mg·sinθ+0.3≈11.87N）
   var METER_ROPE_FRAC = 0.5;   // D15轮10#3：短绳自然长＝车长×0.5（单源·旧0.25已废）
@@ -400,6 +418,9 @@
   /* D48轮43项②破静力模型单源三件套：短绳自然长（弹簧rest·旧ropeWith内联算式收编）／坡设置（直坡=坡度角deg·其余=坡高px·tapPillOn/防抖分支/slopeHold共用）／
      轻推武装 tapArm＝F_tap 0→Fpeak线性ramp(PUSH_T)再0——算术依据：净冲量≈原运动学冲量 (F_peak−fmax)·PUSH_T/2 ≈ m·TAP_V0 → F_peak = fmax + 2m·TAP_V0/PUSH_T */
   function pullRestLen() { return CART_LEN_SC * L.cartScale * METER_ROPE_FRAC; }
+  /* D63轮58项①②单源谓词：破静峰值窗在位＝peakT>0 ∧ 仍在拉意向（pulling）——physicsSub 运动分支（muPull）与 gripReadout 滑动支（条A值/标签）同读此函数（禁两处各写一份表达式）；
+     mode 守卫＝松手 coasting/脱钩归 idle 后窗立即失效（摩擦回 μ_k 语义·与 D48 前行为一致·防「车滑行中仍标实时静摩擦」）；置位点恰1处＝pull 破静 bsLatch 边沿 */
+  function pullPeakActive() { return S.pull.peakT > 0 && S.pull.mode === 'pulling'; }
   function slopeSettingNow() { return S.shape === 'straightAng' ? S.slopeDeg : S.hPx; }
   function tapArm(m0, fmax0) {
     S.push.active = true; S.push.mode = 'tap'; S.push.t = 0;
@@ -823,6 +844,7 @@
   function physicsSub(dt) {
     var car = S.car, m = carMass();
     stepWeights(dt);                                           // D7⑦脱离堆世界竖直积分与车解耦（held待命也照常下落落地——翻车掉砝码即触发于未开始态）
+    if (S.pull.peakT > 0) S.pull.peakT -= dt;                   // D63轮58项①：峰值窗递减用物理dt（physicsSub 的 dt＝已含 SLOWMO 系数·恰1处）→慢放0.2x时窗自动拉长至 PEAK_T/SLOWMO＝1.25s 墙钟（e03ef11^ D48前同款语义＝蔡总「慢放应看到全过程」成立）
     /* D6⑤→D18轮13#1：held＝坡顶待命积分器暂停（v=0 a=0）；「点开始释放」或「拉意向pulling」解除（轮6#10仅水平段→D18坡道段开放） */
     if (S.held && !(S.pull.mode === 'pulling')) { car.v = 0; car.a = 0; return true; }
     var p = GEOM.at(car.sp), th = p.theta;
@@ -875,7 +897,7 @@
     var Fg = m * G * Math.sin(th);                             // 重力沿坡分量（+s向下坡）
     var N = m * G * Math.cos(th);
     var f = 0;
-    /* D48轮43项②拉停意向＝弹簧张力力模型复活（旧peakT破静峰值已废）：F_app=K_PULL·stretch（stretch=手距−pullRestLen·clamp≥0·上限F_APP_MAX）——
+    /* D48轮43项②拉停意向＝弹簧张力力模型（D63轮58项①：破静峰值窗 peakT 复活·见下方 muPull）：F_app=K_PULL·stretch（stretch=手距−pullRestLen·clamp≥0·上限F_APP_MAX）——
        ①静持：|v|<V_EPS且|Fg+dir·F_app|≤fmax＝静摩擦顶住（S.pull.F=F_app实时·v=0·坡道段停驻发slopeHold边沿）；
        ②破静瞬间：F_app超阈→正常力积分（μ_k摩擦）＋breakStatic脉冲边沿一次（bsLatch·与tap共用闩语义）；
        ③动起来后：助匀速控制器把v收向dir·V_PULL（V_RAMP坡道渐变禁瞬跳）·表针=μ_k·N−dir·mg·sinθ clamp≥0＝维持匀速所需拉力补偿（动完拉力降下来·与旧稳态同式零回归·
@@ -891,14 +913,15 @@
         if (!shLatch && RS.hasStarted && !S.held && slopeSettingNow() > 0 && car.sp < S_SPLIT) { pulse('slopeHold'); shLatch = true; }
       } else if (Math.abs(car.v) < V_EPS) {
         var sgP = driveP > 0 ? 1 : -1;
-        if (!bsLatch) { pulse('breakStatic'); bsLatch = true; }     // 破静边沿一次（tap或pull共用）
+        if (!bsLatch) { pulse('breakStatic'); bsLatch = true; S.pull.peakT = PEAK_T; }   // 破静边沿一次（tap或pull共用）；D63轮58项①：峰值窗唯一置位点＝本物理层破静边沿（onMove/mode切换/探针 setPull 一律禁置·报告列全写点）
         f = (mu / K_STATIC) * N * sgP;
         car.a = (driveP - f) / m;
         car.v += car.a * dt;
         S.pull.F = Fapp;                                           // D62轮57项③：量化删除（破静支·峰值≈fmax＝μ_s·N 不被1位小数吃掉）
         shLatch = false;
       } else {
-        S.pull.F = Math.max(0, (mu / K_STATIC) * N - S.pull.dir * m * G * Math.sin(th));   // D62轮57项③：量化删除——匀速表针＝μ_k·N−dir·mg·sinθ（公式逐字零改·仅去1位小数量化＝匀速拉力与滑动摩擦面板同显'0.27'）
+        var muPull = pullPeakActive() ? mu : mu / K_STATIC;        // D63轮58项①：破静峰值窗内 μPull＝μ_s（e03ef11^ 原式复活·窗内拉力＝μ_s·N−dir·mg·sinθ＝恰 fmax）·窗后＝μ_k＝μ_s/K_STATIC 与旧稳态同式逐字零改
+        S.pull.F = Math.max(0, muPull * N - S.pull.dir * m * G * Math.sin(th));   // D62轮57项③：量化删除（禁任何 Math.round(*10)/10 残留）——匀速表针＝μPull·N−dir·mg·sinθ（水平θ=0退化μPull·N·D63轮58项①仅 μ 系数改单源 muPull）
         var vTgt = S.pull.dir * V_PULL, dvR = vTgt - car.v, vStep = (V_PULL / V_RAMP) * dt;
         if (Math.abs(dvR) <= vStep) { car.v = vTgt; car.a = 0; }
         else { car.a = dvR > 0 ? V_PULL / V_RAMP : -V_PULL / V_RAMP; car.v += car.a * dt; }
@@ -1239,6 +1262,7 @@
      松手后（dragging=false）继续追随至 <DRAG_VIS_EPS 收敛并删条目（禁瞬跳）；dragVisSweep 每帧清 TTL 帧未被触碰的残影
      （实体被删/拖回 dock/转激活吸附＝绘制路径不再经过它，防条目滞留常驻续绘）。 */
   var DRAG_LERP_K = 12, DRAG_VIS_EPS = 0.5, DRAG_VIS_TTL = 30, DRAG_VIS_REL = 24, VIS_DT = 1 / 60, dragVis = {}, dragVisFrame = 0;
+  var SIM_DT = 1 / 60;           // D63轮58项③单源：仿真步长＝dtReal/1000·(S.slow?SLOWMO:1)——与 tick 内 simulate(...) 实参同源（禁重复表达式）；面板力值滚值 updateDisp 改吃本量＝慢放时滚值同步减速5倍（蔡总11:10「慢放0.2倍…所有过程包括涨动幅度就应该慢下来」）。VIS_DT 本体语义与 dragVisSweep 逐字零改＝D43/D44「慢放不减速拖拽手感」设计保留
   function dragVisPos(key, lx, ly, dragging) {
     var e = dragVis[key];
     if (!e) { if (!dragging) return null; e = dragVis[key] = { k: key, x: lx, y: ly, lx: lx, ly: ly, f: dragVisFrame, dg: true, rel: 0 }; return e; }
@@ -1367,7 +1391,8 @@
       }
       dirty = true;
     }
-    if (!S.trans.active || S.trans.dir === 'in') simulate(dtReal / 1000 * (S.slow ? SLOWMO : 1) * (S.trans.active ? 0 : 1));
+    SIM_DT = dtReal / 1000 * (S.slow ? SLOWMO : 1);                // D63轮58项③：仿真步长单源（下行 simulate 实参 ＋ updateDisp 面板滚值 两处共用·禁重复表达式；trans 守卫语义逐字零改）
+    if (!S.trans.active || S.trans.dir === 'in') simulate(SIM_DT * (S.trans.active ? 0 : 1));
     /* D13轮8#5：旧「拖拽中鼠标停≥STILL_MS＝coasting」超时分支已删——intent滞回＝仅松手/明显回拖向车/脱钩才coast（onMove/onUp）·鼠标停住/微抖不断拉 */
     syncPullIntent();
     updateChainAndMarks();                                       // D51轮45：标记计数＋教学链停稳/匀速边沿检测（simulate后·绘制前）
@@ -1387,7 +1412,7 @@
       S.meter.hy = S.meterDock.y0 + (S.meterDock.ty - S.meterDock.y0) * eM;
       if (kM >= 1) { S.meter.on = false; S.meterDock = null; }
     }
-    syncProbes(); updateHook(); syncOverlay(); syncMRR(); updateDisp();   // D44轮39项②：力值滚值显示层逐帧逼近（单源真实帧步长VIS_DT·物理零碰）
+    syncProbes(); updateHook(); syncOverlay(); syncMRR(); updateDisp();   // D44轮39项②：力值滚值显示层逐帧逼近（D63轮58项③：单源改吃仿真步长 SIM_DT＝与 simulate 同源·慢放同步减速；物理零碰）
     dirty = true;                                              // 全canvas常驻重绘（动画期间禁逐帧DOM写）
     draw(now);
     bootFrameDone();                                             // D43轮38项①P1：首个成功全绘制帧＝遮罩就绪源之一（幂等）
@@ -1447,14 +1472,14 @@
     if (!S.meter.on || !S.meter.hooked) return;
     var tg = meterDockTarget();
     S.meter.hooked = false; S.meter.outT = 0; S.meter.engT0 = 0; S.meter.dragging = false;
-    S.pull.dragging = false; S.pull.active = false; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.cand = '';   // 撤拉意向（表针0·绳松·车自行加速）
+    S.pull.dragging = false; S.pull.active = false; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.cand = ''; S.pull.peakT = 0;   // 撤拉意向（表针0·绳松·车自行加速）；D63轮58项①：峰值窗随脱钩清零（挂钩/脱钩幂等·与 pullPeakActive 的 mode 守卫双保险）
     S.meterDock = { x0: S.meter.x, y0: S.meter.hy, tx: tg.x, ty: tg.y, t: 0, e: 0 };
     hookTeachRelease();                                        // D62轮57项④：自动脱钩＝教学μ托管解除
   }
   function meterUnhookFree() {                                 // D16轮11→D17轮12#2：unhook回竖放自由拖（位跟最近鼠标·pull归idle）——上移持续0.2s到时（updateHook单点判定·onMove即时脱已废）；D62轮57项②：本路径不走飞回动画（竖放原地自由拖·既有语义零改）
     S.meter.hooked = false; S.meter.outT = 0; S.meter.engT0 = 0;
     S.meter.x = S.meter.ptrX; S.meter.y = S.meter.ptrY - L.meterH / 2;
-    S.pull.dragging = false; S.pull.active = false; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.cand = '';
+    S.pull.dragging = false; S.pull.active = false; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.cand = ''; S.pull.peakT = 0;   // D63轮58项①：上移滞回脱钩＝峰值窗清零（同 meterAutoUnhookDock 幂等口径）
     hookTeachRelease();                                        // D62轮57项④：上移滞回脱钩＝托管解除
   }
   /* D16轮11#1：engage并集谓词单源（onMove拖拽中＋__exp.engageTest探针共用）＝①钩点与车bbox重叠 OR ②钩点在车侧带（水平外扩METER_BAND_X＋垂直车高带） OR ③鼠标位置进车侧带；
@@ -1478,7 +1503,7 @@
     if (performance.now() - S.pull.candT < DWELL_MS) return;
     if (Math.abs(S.pull.lastDist - S.pull.candD0) < DWELL_DX) return;
     if (S.pull.cand === 'pulling') {
-      S.pull.mode = 'pulling';                                      // D48轮43：旧peakT破静峰值已废＝弹簧张力F_app>fmax力积分破静（breakStatic脉冲接管演出）
+      S.pull.mode = 'pulling';                                      // D48轮43：弹簧张力F_app>fmax力积分破静（breakStatic脉冲接管演出）；D63轮58项①：破静边沿（physicsSub bsLatch）置 peakT 峰值窗＝窗内 μ_s·N（本行禁置位·置位点恰1处）
     } else if (S.pull.cand === 'coasting') {
       S.pull.mode = 'coasting'; S.pull.F = 0;
     }
@@ -1930,7 +1955,8 @@
     var ext = m * G * Math.sin(th);
     if (S.push.active && S.push.t < PUSH_T && (S.push.mode === 'tap' || S.push.mode === 'impulse')) ext += S.push.F;
     if (S.pull.mode === 'pulling' && S.pull.active && !(S.push.active && S.push.t < PUSH_T)) ext += S.pull.dir * S.pull.F;
-    var f = held ? Math.min(Math.abs(ext), fmax) : fmax / K_STATIC;
+    var peak = pullPeakActive();                                 // D63轮58项②：破静峰值窗单源谓词（physicsSub muPull 同读·禁两处各写表达式）
+    var f = held ? Math.min(Math.abs(ext), fmax) : (peak ? fmax : fmax / K_STATIC);   // 滑动支窗内 f＝fmax＝μ_s·N（蔡总11:10「无论是拉力还是实时静摩擦力应该要先达到最大静摩擦再回落」）·窗后 f＝fmax/K_STATIC＝μ_k·N（既有式零改）；held 支语义逐字零改；μ=0 时 fmax=0→窗内窗后均0（无除零/NaN/负值）
     var ratio = fmax > 1e-6 ? clamp(f / fmax, 0, 1) : 0;
     if (!RS.hasStarted && !pullPreStartLive()) {                // D24轮19R3：未开始＝「实时静摩擦」待命读数'--'（空bar·条B最大静摩擦照常）；D55轮50项⑥：未开始但拉车中＝豁免（下方实时支＝min(ext,fmax)实时静摩擦）
       return {
@@ -1941,7 +1967,7 @@
     }
     return {
       f: f, fmax: fmax, held: held,
-      stateLabel: held ? '实时静摩擦' : '滑动摩擦', maxLabel: '最大静摩擦',
+      stateLabel: (held || peak) ? '实时静摩擦' : '滑动摩擦', maxLabel: '最大静摩擦',   // D63轮58项②：峰值窗内标签保持「实时静摩擦」（与 f=fmax 满轨同步）·窗后切「滑动摩擦」（既有）
       valueText: f.toFixed(2) + ' 牛', barFrac: ratio, ratio: ratio   // D61轮56项②：2位小数（坡0锁μ0.03时 fmax0.294/滑动0.267 一位小数同显'0.3'吃掉差异·蔡总23:59#2#3）
     };
   }
@@ -1953,7 +1979,8 @@
     ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   }
   /* ===== D44轮39项②：面板力值滚值显示层（单源 D.disp·仅 drawReadout/__exp2 消费·物理/gripReadout/S.pull.F 零耦合零改动）=====
-     τ=DISP_TAU=0.14s 指数逼近「迅速上涨」：k=1−exp(−VIS_DT/τ) 用 tick 真实帧步长（P7 同口径·与仿真时间/慢放解耦）；
+     τ=DISP_TAU=0.14s 指数逼近「迅速上涨」：D63轮58项③ k=1−exp(−SIM_DT/τ) 改吃仿真步长（与 simulate 同源→慢放0.2x滚值同步减速5倍·蔡总11:10「慢放…涨动幅度就应该慢下来」）；旧 k 吃 VIS_DT 真实帧步长（D44原设计「与仿真时间/慢放解耦」·VIS_DT 本体与 dragVisSweep 仍逐字零改＝拖拽手感保留）；
+     D63轮58项③：峰值窗内（pullPeakActive）D.disp.pull/D.disp.f 直接锁物理目标（不走指数逼近）＝常速也能看到满值 fmax；窗后恢复指数逼近（回落看得见）；D.disp.fmax 恒目标照旧逼近；
      reset/未开始待命＝立即归零（禁滚'--'·D24 待命契约保留：条A值'--'/条A空轨）；未开始而拉车中仅拉力行跟随（拉力物理即时存在）；
      速度行不滚（读 car.v 瞬时·蔡总只点「力」）；状态标签不滚（gripReadout 逐帧即时派生）。 */
   var DISP_TAU = 0.14;
@@ -1961,12 +1988,14 @@
   function dispReset() { D.disp.pull = 0; D.disp.f = 0; D.disp.fmax = 0; }
   function updateDisp() {
     if (!RS.hasStarted && !S.pull.active) { dispReset(); return; }
-    var k = 1 - Math.exp(-(VIS_DT > 0 ? VIS_DT : 1 / 60) / DISP_TAU);
-    D.disp.pull += ((S.pull.active ? S.pull.F : 0) - D.disp.pull) * k;
+    var k = 1 - Math.exp(-(SIM_DT > 0 ? SIM_DT : 1 / 60) / DISP_TAU);   // D63轮58项③：滚值改吃仿真步长 SIM_DT（＝simulate 同源·慢放0.2x时滚值同步减速5倍）；旧吃 VIS_DT 真实帧步长＝D43/D44「慢放不减速滚值」＝蔡总「慢放应看到全过程」预期不成立（VIS_DT 本体/dragVisSweep 零改＝拖拽手感保留）
+    var peak = pullPeakActive();                                   // D63轮58项③：峰值窗内锁目标——D.disp.pull/D.disp.f 直接赋当前物理目标（不走指数逼近）＝常速下滚值不再只爬到30%（旧码τ=0.14s追50~80ms目标最多30%即被拉回＝拉力峰值恒4.009从未显示4.41的第二层根因）；窗结束后恢复指数逼近＝回落过程看得见（τ=DISP_TAU）
+    var pullTgt = S.pull.active ? S.pull.F : 0;
+    if (peak) D.disp.pull = pullTgt; else D.disp.pull += (pullTgt - D.disp.pull) * k;
     if (!RS.hasStarted && !pullPreStartLive()) { D.disp.f = 0; D.disp.fmax = 0; return; }   // D55轮50项⑥：未开始拉车中＝摩擦两行滚值逼近实时grip（松手/开始语义零改）
     var g = gripReadout();
-    D.disp.f += (g.f - D.disp.f) * k;
-    D.disp.fmax += (g.fmax - D.disp.fmax) * k;
+    if (peak) D.disp.f = g.f; else D.disp.f += (g.f - D.disp.f) * k;
+    D.disp.fmax += (g.fmax - D.disp.fmax) * k;                     // D63轮58项③：条B最大静摩擦照旧指数逼近（目标恒定·窗内窗后均满轨·不锁）
   }
   function dispReadout() {
     var g = gripReadout();
@@ -2574,7 +2603,7 @@
       }
     }
     if (S.ps.mode === 'meter') {
-      if (toDock) { S.meter.on = false; S.meter.hooked = false; S.meter.dragging = false; S.pull.active = false; S.pull.dragging = false; S.pull.mode = 'idle'; S.pull.F = 0; S.meterDock = null; hookTeachRelease(); }   // D62轮57项②④：手动拖回 dock＝已在托盘位即时归位（不走飞回动画·既有语义零改）＋教学μ托管解除
+      if (toDock) { S.meter.on = false; S.meter.hooked = false; S.meter.dragging = false; S.pull.active = false; S.pull.dragging = false; S.pull.mode = 'idle'; S.pull.F = 0; S.pull.peakT = 0; S.meterDock = null; hookTeachRelease(); }   // D62轮57项②④：手动拖回 dock＝已在托盘位即时归位（不走飞回动画·既有语义零改）＋教学μ托管解除；D63轮58项①：峰值窗随脱钩清零
       else { S.meter.dragging = false; if (S.pull.active) { S.pull.dragging = false; S.pull.mode = 'coasting'; S.pull.F = 0; } }   // 轮6#10松手＝停意向：F=0摩擦滑行停＋表针0绳松（停稳归idle在physicsSub）·D17轮12#2：松手保持挂钩（再抓再拉·只有上移0.2s/拖回dock才脱）
     }
     S.ps = { mode: 'idle', idx: -1 };
@@ -2740,7 +2769,7 @@
       setJ: function (j) { S.jMode = 'j'; S.jImp = j; },   // D52b红B：临时切回推力模（impulse 内部路径兼容旧探针夹具·水平态下一次 applyJUi 由绑定点还原'v0'＝「测后还原」）
       blockAdd: function (sp) { S.blocks.push({ active: true, sp: clamp(sp, 60, GEOM.length - 20), x: 0, y: 0 }); return S.blocks.length - 1; },   // D6④⑨：挡块实例（探针电池＝直接激活吸附路面·轮4#5）
       blockClear: function () { S.blocks.length = 0; },
-      setPull: function (on, dir, fApp) {                             // 轮6#10→D48轮43：无头拉停意向＝弹簧模型——truthy＝拉意向pulling；可选fApp＝合成施加力N（缺省＝破静阈+0.3必破静·给≤fmax值合成静持）·合成手距＝pullRestLen()+F/K_PULL·旧peakT峰值已废；null|false＝松手→coasting摩擦滑行停
+      setPull: function (on, dir, fApp) {                             // 轮6#10→D48轮43：无头拉停意向＝弹簧模型——truthy＝拉意向pulling；可选fApp＝合成施加力N（缺省＝破静阈+0.3必破静·给≤fmax值合成静持）·合成手距＝pullRestLen()+F/K_PULL；D63轮58项①：破静峰值窗由 physicsSub 破静边沿置位（本探针禁置）；null|false＝松手→coasting摩擦滑行停
         S.pull.cand = '';
         if (on == null || on === false || on === 0) { S.pull.dragging = false; S.pull.mode = 'coasting'; S.pull.F = 0; return; }
         S.pull.active = true; S.pull.dragging = true; S.pull.mode = 'pulling'; S.pull.dir = dir === -1 ? -1 : 1;
