@@ -1094,7 +1094,7 @@
     wc = wc || world(S.car.sp);
     return wc.x + (FRONT_AXLE_SC * Math.cos(wc.theta) + WHEEL_R_SC * Math.sin(wc.theta)) * L.cartScale + WHEEL_R_SC * L.cartScale;
   }
-  function blockFaceX(b) { var bd = blockDims(); return world(b.sp).x + PROPS.stop_block.faceXAt(WHEEL_R_SC * L.cartScale, bd); }   // D13轮8#2单源：挡块迎车斜面在轮心高度处的世界x（faceXAt斜face几何＝件层append-only单源·旧顶缘-0.05w已废）
+  function blockFaceX(b) { var bd = blockDims(), w = world(b.sp), yH = WHEEL_R_SC * L.cartScale, fx = PROPS.stop_block.faceXAt(yH, bd), c = Math.cos(w.theta), s = Math.sin(w.theta); return w.x + fx * c + yH * s; }   // D13轮8#2单源：挡块迎车斜面在轮心高度处的世界x（faceXAt斜face几何＝件层append-only单源·旧顶缘-0.05w已废）；D69轮64项②同角旋转＝局部接触点(fx,−yH)经R(θ)入世界：w.x＋fx·cosθ＋yH·sinθ（与 drawBlocks 包旋转/blockHit 逆旋转同角单源 world(sp).theta）——**θ=0 退化 c=1,s=0 ⇒ w.x＋fx＝旧式逐字等价＝水平零回归证明**；停止条件1043/touchingBlock1671/__exp.blockFaceX2885 调用点零改（单源自动一致）
   function onRunStop(vOld, onFlat) {                           // 行进中停稳边沿→分段条语音（s1-a1/a2）
     if (!S.run || !S.car.moved || vOld < 0.3) { if (!crashStopCtx) blockStopPending = false; return; }   // D60轮55项③：无停播报→blockGuide 武装作废（自然停路径 pending 本就 false＝零影响）；D62轮57项①：撞块致停语境（crashStopCtx 单源判据）＝武装保活到挡停播报真播完（坡段撞块场景承接者＝crashFly·end 钩单源）
     S.car.moved = false;
@@ -1624,7 +1624,7 @@
     if (!S.diagram) { S._fricMagN = null; unregForce(FO, 'grav'); unregForce(FO, 'norm'); unregForce(FO, 'fric'); unregForce(FO, 'pullF'); unregForce(FO, 'drive'); unregForce(FO, 'brakeF'); unregForce(FO, 'blockF'); return; }   // D66轮61项⑤：示意图关＝无摩擦箭可核对，镜像置 null（探针据此跳过断言而非误读 0）
     var car = S.car, m = carMass();
     var lbl = S.diagram;   // D53轮48红1：箭标显隐单源恢复（D46契约：箭标跟箭走＝示意图开→标签带值·与 S.values 数值勾选解耦·drawReadout 仍 S.values 门零改）——标签文本经 fTxt 统一带值（D52c 沿箭向标位布局保留）
-    function fTxt(nm, val, dp) { return lbl ? nm + ' ' + val.toFixed(dp || 1) + 'N' : nm; }   // D62轮57项③：可选位数参（仅拉力箭标传2＝与面板2位小数对齐·其余六箭标缺省 val.toFixed(1) 逐字零改）
+    function fTxt(nm, val, dp) { return lbl ? nm + ' ' + val.toFixed(dp || 2) + 'N' : nm; }   // D62轮57项③：可选位数参；D69轮64项①：缺省 dp=2＝全部力箭标统一2位小数（蔡总12:11#1「匀速直线运动下，拉力值怎么跟摩擦力值大小不相等？」——物理实测相等 pullF.magN===fric.magN===1.3364，旧口径半截＝箭标'拉力 1.34N'(传2) vs '摩擦力 1.3N'(缺省1) 同屏假不等；改后摩擦/重力/支持力/驱动/刹车/挡块力全2位＝与面板 D61 2位同口径；拉力调用显式传2保留＝与缺省等价）
     var p = GEOM.at(car.sp), th = p.theta;
     var w = world(car.sp);
     var hh = 60 * L.cartScale;
@@ -1638,7 +1638,12 @@
     regForce(FO, 'norm', com, { x: -Math.sin(th), y: -Math.cos(th) }, N, COL.norm, fTxt('支持力', N));
     var fmag = 0, fdir = null;
     if (Math.abs(car.v) > V_EPS) { fmag = fkin; fdir = { x: back.x * (car.v > 0 ? 1 : -1), y: back.y * (car.v > 0 ? 1 : -1) }; }   // D22轮17#8滑动摩擦μ_k·N
-    else if (Math.abs(Math.sin(th)) > 1e-4 || S.pull.active) { fmag = Math.min(Math.abs(m * G * Math.sin(th)) + (S.pull.active ? S.pull.F : 0), muEffAt(car.sp) * N); fdir = { x: back.x * (Math.sin(th) > 0 ? 1 : -1), y: back.y * (Math.sin(th) > 0 ? 1 : -1) }; }
+    /* D69轮64项③（D68上报真bug·蔡总14:57「开工，一起修」）：静止支＝静摩擦与**净切向驱动**等大反向（heldExtT 与面板 gripReadout held支同源单源·禁两处各写ext）·上限 μ_s·N——
+       旧码双错：①大小 min(|m·G·sinθ|＋(pull.active?S.pull.F:0), μ_s·N)＝绝对值相加≠净驱动（坡上拉上坡时反向力被加成·与面板 min(|ext|,fmax) 同屏矛盾）②方向 back·sign(sinθ)：水平 sinθ=0→−1→fdir=fwd＝与右拉力**同向**（蔡总12:11现象字面复现）·坡上亦忽略 pull/push 贡献；
+       新式：extT＝净切向驱动（重力分量＋轻推窗＋拉力带号）⇒ fmag=min(|extT|,fmaxS) ∧ fdir=−fwd·sign(extT)；|extT|≈0→无箭（fmag≤0.05 走下方 unregister 照旧）；
+       同屏一致硬契约：静止时箭 magN===gripReadout().f（held支 min(|ext|,fmax) 同式）±1e-6·方向===−sign(ext)·fwd（case84）；滑动支（上一行 |v|>V_EPS）逐字零改（D68已验方向正确） */
+    else { var extT = heldExtT(); var fmaxS = muEffAt(car.sp) * N;
+      if (Math.abs(extT) > 1e-4) { fmag = Math.min(Math.abs(extT), fmaxS); var sg = extT > 0 ? 1 : -1; fdir = { x: -fwd.x * sg, y: -fwd.y * sg }; } }
     if (fdir && fmag > 0.05) regForce(FO, 'fric', com, fdir, fmag, COL.fric, fTxt('摩擦力', fmag));
     else unregForce(FO, 'fric');
     S._fricMagN = (fdir && fmag > 0.05) ? fmag : null;   // D66轮61项⑤探针钩子（append-only·不参与任何计算/渲染）：摩擦箭 magN 单源镜像同一 fmag 变量——forceLabels 文本经 fTxt 仅1位小数、ForceOverlay 无 magN getter，case75 需以 ≤0.01 精度核对「力图箭头 μ_k·N」与「面板 μ_s·N」的同屏矛盾（旧码 8.02 vs 8.82＝真因3 铁证）
@@ -1798,10 +1803,13 @@
   }
   function drawBlocks() {                                      // D6⑨挡块实例（上限2）·轮4#5：激活=吸附路面／惰性=停置自由位
     var bd = blockDims();
+    S._blockDrawTheta = S._blockDrawTheta || [];               // D69轮64项②探针镜像（append-only·不参与渲染/物理）：每实例本帧绘制角（激活=w.theta 切线角／惰性=0）——case83 断言绘制角=world(b.sp).theta 单源±1e-6
     for (var i = 0; i < S.blocks.length; i++) {
       var b = S.blocks[i];
-      if (b.active) { var w = world(b.sp); PROPS.stop_block(ctx, w.x, w.y, { w: bd.w, h: bd.h }); }
+      /* D69轮64项②（蔡总12:11#2「挡块如果放在坡上，挡块底部应该平行于坡面，而不是一直保持水平；如果是弧形的，那就应该平行于切线位置」）：激活支＝页面包旋转 translate(底面中心锚点)→rotate(w.theta)→件层原点绘制（stop_block 本体无 opt.angle·_lib 零碰＝页面级真旋转·先例＝engaged 测力计横放 compose/meterDigitsUpright 同支）；w.theta=world(b.sp).theta 单源＝弧形自动局部切线；θ=0 退化＝旧直调 (w.x,w.y) 逐字等价；惰性支（拖拽空中/停置自由位）保持水平零改（红线5·托盘缩略 drawDockBar 零改） */
+      if (b.active) { var w = world(b.sp); S._blockDrawTheta[i] = w.theta; ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.theta); PROPS.stop_block(ctx, 0, 0, { w: bd.w, h: bd.h }); ctx.restore(); }
       else {
+        S._blockDrawTheta[i] = 0;                              // D69轮64项②镜像：惰性＝水平0（case83(f) 断言）
         /* D43轮38项④P7：拖拽中＝绘制位走 lerp（逻辑位 b.x/b.y 零改＝松手 nearestSpPx 落带判定同读逻辑位）＋抓起微提影 */
         var dgB = S.ps.mode === 'block' && S.ps.idx === i;
         var vpB = dragVisPos('blk' + i, b.x, b.y, dgB);
@@ -1811,6 +1819,7 @@
         ctx.restore();
       }
     }
+    S._blockDrawTheta.length = S.blocks.length;                // D69轮64项②：镜像与实例数同步（blockClear/splice 后陈旧位不残·仍 append-only 不参与渲染/物理）
   }
   /* D6⑧：测力计实例＝dock拖出才在场（手持自由位·近车自动钩线·水平拖它拉车）；轮6#9→轮7#7：横放variant＝件层竖放同一绘制函数rotate±90°真旋转（数字随体转·废胶囊/程序体）·
      双向dir±1随拖向·钩点＝随dir切前/后轮中心wheelAnchor＋短绳（自然长=车长×METER_ROPE_FRAC单源·张紧直线/松弛垂弧·轮6#10停意向绳松）；未挂钩=竖放提携态（默认竖放件零改）；
@@ -2025,6 +2034,13 @@
      hold阈值μ_s=tanθ零改（physicsSub驻停判据）；破静边沿 f 自 mgsinθ(=μ_s·N阈) 掉格到 μ_s/1.1·N 可见；
      valueText/barFrac＝条A值文本/填充单源（drawReadout valueText优先于数值格式化）；状态标签逐帧自held派生＝破静/停滑边沿即时切换 */
   function pullPreStartLive() { return !RS.hasStarted && S.pull.active && S.pull.mode === 'pulling'; }   // D55轮50项⑥单源：未开始但测力计主动拉车中＝待命'--'闸豁免（实时静摩擦读数恢复）；松手/非pulling＝回待命'--'
+  /* D69轮64项③单源：静止态净切向驱动 ext＝重力沿坡分量＋轻推F_tap/impulse（推力窗内）＋拉力dir·F_app（pulling且非推窗）——gripReadout held支（D48轮43项②三行**原样搬入**·语义逐字零改）与力图静止支（旧绝对值相加≠净驱动＝蔡总12:11#1同屏矛盾根因）同读此函数·禁两处各写表达式 */
+  function heldExtT() {
+    var car = S.car, th = GEOM.at(car.sp).theta, ext = carMass() * G * Math.sin(th);
+    if (S.push.active && S.push.t < PUSH_T && (S.push.mode === 'tap' || S.push.mode === 'impulse')) ext += S.push.F;
+    if (S.pull.mode === 'pulling' && S.pull.active && !(S.push.active && S.push.t < PUSH_T)) ext += S.pull.dir * S.pull.F;
+    return ext;
+  }
   function gripReadout() {
     var car = S.car, m = carMass(), th = GEOM.at(car.sp).theta;
     var muE = muEffAt(car.sp);
@@ -2032,9 +2048,7 @@
     var held = Math.abs(car.v) <= V_EPS;
     /* D48轮43项②：held支＝f=min(外力, fmax)实时静摩擦顶住（外力＝重力沿坡分量＋轻推F_tap（推力窗内tap/impulse）＋拉力F_app（pulling·dir带号）·与physicsSub静持分支同口径）·
        滑动态＝μ_s/K_STATIC·N天花板演出照旧；水平无外推sinθ=0→0零回归 */
-    var ext = m * G * Math.sin(th);
-    if (S.push.active && S.push.t < PUSH_T && (S.push.mode === 'tap' || S.push.mode === 'impulse')) ext += S.push.F;
-    if (S.pull.mode === 'pulling' && S.pull.active && !(S.push.active && S.push.t < PUSH_T)) ext += S.pull.dir * S.pull.F;
+    var ext = heldExtT();                                      // D69轮64项③：上方三行原样搬入单源 heldExtT（本支语义逐字零改·力图静止支同读＝同屏一致硬契约 case84 magN===f ±1e-6）
     var peak = pullPeakActive();                                 // D63轮58项②：破静峰值窗单源谓词（physicsSub muPull 同读·禁两处各写表达式）
     var f = held ? Math.min(Math.abs(ext), fmax) : N * pullMuEff(muE);   // D65轮60项②：滑动支改吃单源 pullMuEff（与 physicsSub 运动支同一函数·禁两处各写表达式）＝峰值窗内 N·μ_s=fmax（蔡总11:10「无论是拉力还是实时静摩擦力应该要先达到最大静摩擦再回落」）／回落窗 fallT<PULL_FALL_T 内 fmax→fmax/K_STATIC 线性单调降（标签已切「滑动摩擦」）／稳态 N·μ_k=fmax/K_STATIC（既有式零改）；held 支语义逐字零改；μ=0 时 muE=0→pullMuEff(0)=0→f=0（无除零/NaN/负值）   // 滑动支窗内 f＝fmax＝μ_s·N（蔡总11:10「无论是拉力还是实时静摩擦力应该要先达到最大静摩擦再回落」）·窗后 f＝fmax/K_STATIC＝μ_k·N（既有式零改）；held 支语义逐字零改；μ=0 时 fmax=0→窗内窗后均0（无除零/NaN/负值）
     var ratio = fmax > 1e-6 ? clamp(f / fmax, 0, 1) : 0;
@@ -2455,10 +2469,17 @@
   function blockHit(p) {
     var bd = blockDims();
     for (var i = 0; i < S.blocks.length; i++) {
-      var b = S.blocks[i], bx, by;
-      if (b.active) { var w = world(b.sp); bx = w.x; by = w.y; }
-      else { bx = b.x; by = b.y; }
-      if (Math.abs(p.x - bx) < bd.w * 0.6 && p.y > by - bd.h - 12 && p.y < by + 12) return i;
+      var b = S.blocks[i];
+      /* D69轮64项②：激活支逆旋转命中＝世界偏移(dx,dy)经R(−θ)入挡块局部系(lx,ly)再走原判据（与 drawBlocks 包旋转/blockFaceX 同角单源 world(sp).theta·跟坡/切线抓取一致）；θ=0 退化 lx=dx∧ly=dy＝旧轴对齐判据逐字等价（水平零回归）；惰性支判据逐字零改（红线5） */
+      if (b.active) {
+        var w = world(b.sp), c = Math.cos(w.theta), s = Math.sin(w.theta);
+        var dx = p.x - w.x, dy = p.y - w.y;
+        var lx = dx * c + dy * s, ly = -dx * s + dy * c;
+        if (Math.abs(lx) < bd.w * 0.6 && ly > -bd.h - 12 && ly < 12) return i;
+      }
+      else {
+        if (Math.abs(p.x - b.x) < bd.w * 0.6 && p.y > b.y - bd.h - 12 && p.y < b.y + 12) return i;
+      }
     }
     return -1;
   }
@@ -2884,6 +2905,7 @@
       },
       blockFaceX: function (i) { return blockFaceX(S.blocks[i]); },   // D13轮8#2：挡块迎车斜面在轮心高度处世界x（faceXAt件层单源）
       blockDims: blockDims,                                       // D13轮8#2：挡块w/h单源（probe渲染face独立核算用）
+      blockDrawTheta: function (i) { return (S._blockDrawTheta && S._blockDrawTheta[i] != null) ? S._blockDrawTheta[i] : null; },   // D69轮64项②探针钩子（append-only·不参与渲染/物理）：drawBlocks 本帧绘制角镜像（激活=w.theta 切线角／惰性=0）——case83 断言绘制角=world(b.sp).theta 单源±1e-6
       wheelRpx: function () { return WHEEL_R_SC * L.cartScale; }, // D13轮8#2：轮心高（=轮半径px·碰撞face取样高度）
       setHUi: function (v) {   // D13轮8#1：滑杆同路setH（probe h-anchor DOM两态断言用）；D18轮13#2值盒纯数值；D47轮42项①：straightAng下入参＝deg·DOM同步收口applyHSliderMode单点（旧手写el.value/ro.text同语义并入）
         if (S.shape === 'straightAng') S.slopeDeg = clamp(Math.round(v), 0, DEG_MAX);
