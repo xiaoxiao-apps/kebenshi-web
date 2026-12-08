@@ -1,4 +1,14 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
+ * ============================ D67 轮62 断点（2026-12-08·基线 6e4310e·白名单恰3件 core/probe/html·无文案变更＝无新配音·guide-data.js/_lib/物理层零碰） ============================
+ * 【蔡总 2026-12-08 07:22 原话①（现象·逐字）】「当小车装上砝码，撞上挡块的时候，会播报那条语音，但是当语音没有播报完的时候，比如说把挡块再收回托盘，此时它就会中断这条语音的播报。但是我想要的是啥呢就是把挡块收回托盘的时候，或者是点击挡块挪动的时候，它不终止播报，它继续播报完，但是如果按其他按钮的话，它就会终止播报。而且这条语音播报完之后，他应该播报引导性的语音，就是接下来我们拿出测力计，水平匀速拖动小车。现在这句话没有」
+ * 【蔡总 2026-12-08 07:59 原话②（澄清·推翻主会话所提两个连带坑）】「所有拖动器材仅仅是把器材从托盘里拖出的那一刻才播报，其余任何情况下拖动器材它都不播报语音。所以挡块在路面上的时候，把挡块拖回托盘或者是拖到其他地方，都不播报语音，也就不存在打断前一条语音的这种情况。」
+ * 【蔡总 2026-12-08 08:30 裁决（本轮唯一范围）】「按照后者，也就是说**所有的器材只有从托盘托出的那一刻才播报语音，其余时刻都不播报，也不打断其他播报。**」
+ * 【打断链取证（主会话08:0x真pointer按在挡块位置·机制坐实·禁再改判）】guideKilled false→true、在播clip clipId变null/isPlaying false、end钩未触发 ⇒ markUser(core window pointerdown capture)→__gvbUserStop()→vB-core stopAudio()只做a.pause()+清curAudio/curClipId·**不触发settle()**⇒不发'ended'⇒__gvbClipEndHook不发⇒onBlockStopAudioEnd(core)不执行⇒startBlockGuideTimer(**唯一调用点**·case62读码门禁锁死恰1处)永不启动⇒引导句s1-blockGuide永不派发。**蔡总两条现象＝同一根因链。**
+ * 【主会话两条撤回的误判（已撤回·禁再引用）】①「坑B:12s提醒会插嘴」＝**不存在**（实测点开始即guideKilled=true∧RS.guideArmed=false·撞挡块必先点开始·s1-guide(trigger=guideArmed===true&&guideT>=12)在该场景永无派发资格·lastUserT仅供RS.idle显示与guideT无关）；②「坑A:拖砝码/测力计自身播报顶掉carrier」＝**对本bug无影响**（撞挡块时砝码已飞出S.wN=0⇒weightStackHit首行return false·蔡总报的操作是拖挡块本就不播）·08:30裁决统一「仅托盘拖出播报」后该路径自然消失＝无需任何窗口限定/压制机制/提醒冻结。
+ * 【引导句本体健在（零改）】s1-blockGuide＝「接下来我们用测力计水平匀速拖动小车再试试。」mp3 4.776s·戳?v=20261207D62·repeat:false+queue:true·撞停词自然播完→end钩→BLOCK_GUIDE_DELAY_MS=2000→派发（D66电池95全绿含case62(b)）⇒项①②落地后本链自动恢复·**禁改guide-data/vB-core/引导句计时器**。
+ * 【三项变更】项①删三处「场内既有实例抓起即播」pulse('dragProbe'/'dragWeight'/'dragScale')＝**只删该调用·同行其余逐字保留**（红线4）·dock拖出四处pulse(2527/2535/2544/2552)逐字零改（红线5）·挡块场内分支(D60轮55项②既有合规)零改；项②markUser增第四类豁免单源谓词equipDragPointerHit(ev)＝canvas上按下且命中四类器材场内既有实例(probeHit/blockHit/weightStackHit/meterHit)→只刷lastUserT·不停播不置guideKilled不解除武装（⚠️**不含dockCellAt**＝托盘拖出照旧停播属既有D52c打断语义·红线6；⚠️不含踏板/开始/药丸/软重置/轴Tab）＋插在softResetPointerHit与blankCanvasPointerHit两既有豁免之后、guideKilled=true之前＋__exp.equipDragHit(px,py)读口（合成pointerdown经canvasXY还原px,py·markUserProbe(ev=null)经!ev早退返回false＝case36/43/47/50零适配）；项③探针case78/79/80三新记录（voice模真音频·真pointer·附录A4读码门禁容空白正则/计数判据·case62 helper函数内作用域不可跨函数复用⇒自写同款）。
+ * 【物理层与运动学零改（红线3）】physicsSub/simulate/Fsmooth速率受控/pullMuEff/pullDispClamp/fkin/gripReadout/updateDisp/PEAK_T=0/PULL_RISE_T=1.2/PULL_FALL_T=0.4/全部物理常量逐字零改（D65/D66刚落定·禁连带触碰）。
+ * 【本轮完成态】项①②已落core（exp-motion-core.js）；项③＝probe新增case78(equip-voice-dock-only)/case79(equip-drag-no-interrupt)/case80(blockguide-survives-equip-drag)三记录挂链尾（caseD66S1之后·函数体已写全＝D64断头教训）＝**98记录目标＝95+3**；既有case63/33/36/43/47/50/57/61/62零适配（项①仅删场内pulse·case63路面抓起不播零改仍绿／项②新豁免对ev=null早退返回false·markUserProbe合成路径零伤）；html两戳(core/probe)＋probe内全部core fetch读码戳升?v=20261208D67（guide-data戳留D62·引擎/vB戳留D59零改）。
  * ============================ D66 轮61 断点（2026-12-08·基线 1a6202d·白名单恰3件 core/probe/html） ============================
  * 【蔡总 2026-12-07 23:08 原话①（逐字）】「这次确实有回落的效果了，但是回落的有一点点慢。应该是到达最大静摩擦的时候，立刻就开始回落了，而不是到达最大静摩擦的时候，等了大概一秒才开始回落。」
  * 【蔡总 2026-12-07 23:08 原话②（逐字）】「抛开这个水平测力计拉小车的这种情况，其他的无论踩油门还是车从坡顶往下滑的时候，滑动摩擦力怎么跟最大静摩擦力相等呢，这是不对的吧。应该要略小于最大静摩擦力才对呀。」
@@ -12,7 +22,7 @@
  * 【⚠️项④偏差（须显著上报）】任务书给的 `pullDispClamp(v,fmaxP){return Math.min(v,fmaxP);}` 只在 θ=0 成立。坡道逆重力拉动时静持支与运动支**合法**超过 fmaxP——case14（deg45·θ≈11.47°·μ_eff0.40·m1.5）：N=14.407、fmaxP=5.763、μ_k·N=5.239、mg·sinθ=2.921、fUp=8.160 ⇒ 裸 min 把表针永久钉在 5.763，坡道读数差 2mg·sinθ 恒等式被吃掉（diff 3.445 vs 期望 5.842·误差41%）＝D18轮13#1 已验收行为回归（红线7）。**实现＝「无条件 min（不再依赖 peakT·满足任务书『改无条件』与 grep 门禁）＋坡道感知天花板 fmaxP+|m·g·sinθ|」**：θ=0 ⇒ 天花板精确退化为 fmaxP（蔡总15:21 与快甩过冲夹持零改），三处调用点逐字零改。
  * 【⚠️行为变更（PEAK_T=0 的必然推论·须上报）】`pullPeakActive()` 恒 false ⇒ gripReadout 的 `(held || peak) ? '实时静摩擦' : '滑动摩擦'` 中 peak 支成为 append-only no-op ⇒ 拉动破静序列全程标签为「滑动摩擦」（「实时静摩擦」仅在 held 静持支出现）。物理上正确（车已在动＝滑动）；case70/71/72 的标签断言据此改判（旧「窗内标签＝实时静摩擦」在无顶点窗后物理不可能）。同理「三值同高 fmax」只在破静帧成立（该帧 fallT=0⇒pullMuEff 返回 μ_s），次帧起 4 子步已使 fallT≈0.0125⇒kf≈0.031⇒低于 fmax 约 0.0063N ⇒ 满值判据由「窗内多帧±0.02」改为「≥1帧±0.02 ∧ maxPull≥fmax×0.995」（case27b/case31/case70~72·**非放宽＝物理必然**）。
  * 【附录A4 探针纪律（本轮固化·跨轮有效）】①读码门禁一律用**容空白正则或计数判据**，禁用定长空白 indexOf 精确串（缩进/对齐空格一变即假红）；②夹具取样与断言读取**必须同点位**，禁在释放/复位之后再读被释放的量（case73(b) 旧在 setPull(null) 之后读 S.pull.F 恒 0.0000＝假红）；③禁用未标定经验阈值（case69(e) 旧「残差比≥1.8」实测1.49＝假红），改**可直接由常量算出的墙钟判据**（升力≈PULL_RISE_T/SLOWMO、回落≈PULL_FALL_T/SLOWMO、慢/常≈1/SLOWMO）；④相位分界统一改「回落窗 0<fallT<PULL_FALL_T」（探针侧 pullFallActive 同判据·peakT 恒0 后旧判据窗帧数恒0）。
- * 【本轮完成态】项①②③④ 已落 core；项⑤＝probe 适配（pullSettle PEAK 0.8→0·need 2.6→1.8／case24 哨兵删／case27(b)·case31 相位分界＋满值判据／case66(g) 容空白正则／case69 (b)~(h) 重写为可算墙钟／case70(c)(e)·case71(b)·case72(b)·case73(a)(b) 改判）＋caseD66S1（case75/76/77）三新记录挂链尾；html 两戳＋probe 内 fetch 读码戳（24处）全升 ?v=20261207D66（guide-data 戳留 D62·引擎戳留 D59 零改）。
+ * 【本轮完成态】项①②③④ 已落 core；项⑤＝probe 适配（pullSettle PEAK 0.8→0·need 2.6→1.8／case24 哨兵删／case27(b)·case31 相位分界＋满值判据／case66(g) 容空白正则／case69 (b)~(h) 重写为可算墙钟／case70(c)(e)·case71(b)·case72(b)·case73(a)(b) 改判）＋caseD66S1（case75/76/77）三新记录挂链尾；html 两戳＋probe 内 fetch 读码戳（24处）全升 D66 戳（?v=20261207 之 D66 版；本轮 D67 已再升 core/probe 两戳＋全部 core fetch 读码戳至 ?v=20261208D67·guide-data 戳留 D62·引擎戳留 D59 零改）。
    ## D65b 轮60 断点注释（2026-12-07·基线 f7569f5·项③探针补完单·白名单恰1件＝本文件·core/html/guide-data/_lib 零 diff·禁 git·禁自跑浏览器）
    【蔡总 2026-12-07 21:01 原话（逐字）】「我能看到他从小值滚动到大值，却看不到他从大值回滚到小值」
    【真根因（core 代码摘录·D65轮60 项①②已由主会话落盘＋真pointer五项决定性复验全PASS·本轮禁碰 core）】
@@ -930,7 +940,7 @@
     clearToast();
     /* (c) 读码双证：catch＋webkit分支＋fullscreenerror 监听＋toast CSS .show 规则＋textContent 写入（禁innerHTML） */
     var src = '', htm = '';
-    try { src = await (await fetch('exp-motion-core.js?v=20261207D66')).text(); } catch (e) { src = ''; }
+    try { src = await (await fetch('exp-motion-core.js?v=20261208D67')).text(); } catch (e) { src = ''; }
     try { htm = await (await fetch('exp-motion.html')).text(); } catch (e) { htm = ''; }
     var cOk = /p\.catch\(showFsToast\)/.test(src) && /q\.catch\(showFsToast\)/.test(src) &&
       /webkitRequestFullscreen/.test(src) && /webkitExitFullscreen/.test(src) &&
@@ -1479,7 +1489,7 @@
       var offOk = uncaps.indexOf('grav') >= 0 && x.forceLabels() === null;
       FO.unregister = oU;
       chkNum.checked = true; chkNum.dispatchEvent(new Event('change')); x.S.values = true;     // 还原
-      var src = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       var srcOk = /var lbl = S\.diagram;/.test(src) && !/var lbl = S\.values;/.test(src) && /if \(!S\.values\) return;/.test(src);
       rec('arrow-label-decouple', 'D46 case29(b) 箭标与数值勾选解耦（lbl=S.diagram单源·D53红1 forceLabels读口）', lblOk && offOk && srcOk,
         'values关箭标「' + gravL + '」/「' + normL + '」带值=' + lblOk + ' diagram关注销+无标签=' + offOk + ' 读码(lbl=S.diagram·drawReadout仍S.values闸)=' + srcOk);
@@ -1781,7 +1791,7 @@
       var ed35 = mkEdge(['zeroUniform']);
       for (var z5 = 0; z5 < 600 && ed35.get('zeroUniform') === 0; z5++) { x.step(1 / 60); ed35.sample(); }
       var zeroHi = ed35.get('zeroUniform') >= 1;
-      var src = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       var srcOk = /MU_SLOPE_FIX\s*=\s*0\.05/.test(src) && /MU_H0_LOCK\s*=\s*0\.03/.test(src) && /setMu:\s*function\s*\(sl,\s*fl\)\s*\{\s*S\.mu\.slope\s*=\s*MU_SLOPE_FIX/.test(src);
       /* D52轮46项①断言翻面：坡段μ标签文字整体删除＝core 源码（含注释）零残留「坡段摩擦系数」字符串·drawMuIndicator 只绘水平段一条 */
       var noSlopeLabel = src.indexOf('坡段摩擦系数') < 0;
@@ -2230,7 +2240,7 @@
       ck41('rect=托盘底缘下带·水平居中', !!r41 && !!db && r41.y >= db.y + db.h && r41.y <= db.y + db.h + 20 && Math.abs(r41.x + r41.w / 2 - cw41 / 2) <= 2,
         'r.y=' + (r41 && r41.y.toFixed(1)) + ' dock底=' + (db && db.y + db.h) + ' 中心x=' + (r41 && (r41.x + r41.w / 2).toFixed(1)) + ' 画布中线=' + (cw41 / 2).toFixed(1));
       /* (b) 无胶囊＝drawSoftReset 纯文字绘制路径（函数体源码零rrect·strokeText+fillText在） */
-      var src41 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src41 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       var m41 = src41.match(/function drawSoftReset\(\)[\s\S]*?\n  \}/);
       var body41 = m41 ? m41[0] : '';
       ck41('无背景胶囊（纯艺术字路径）', body41.length > 0 && body41.indexOf('rrect') < 0 && body41.indexOf('strokeText') > 0 && body41.indexOf('fillText') > 0,
@@ -2296,7 +2306,7 @@
       clean(); x.setHUi(x.degDef()); await frames(3);
       ck42('坡态踏板隐（_pedals/_pedalDraw null）', x.pedalsOn() === false && x.S._pedals === null && x.S._pedalDraw === null);
       /* (e) 源码grep：踏板段纯canvas矢量（禁Image(/base64/png/jpg·arc点阵+lineTo/moveTo横肋在） */
-      var src42 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src42 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       /* D52b结算修正（主会话·glob边界四忌）：旧切片止于 drawPedalLabel 闭括号，漏掉其后 drawBrakePedal(lineTo横肋)/drawThrottlePedal(arc点阵)→arc/lineTo假阴（产物纯canvas矢量本净）。
          修正：切片延至 drawThrottlePedal 闭括号，覆盖全部踏板矢量绘制函数。断言零放宽（仍禁Image/base64/png/jpg·仍要求arc+lineTo在）。 */
       var p0 = src42.indexOf('function pedalRects'), pT = src42.indexOf('function drawThrottlePedal');
@@ -2417,6 +2427,10 @@
           return caseD66S1().then(function (t) { return extra.concat(t); },   // D66轮61：case75~77 三记录（非拉动场景 μ_k＜μ_s／顶点零空等连续回落／升力锁目标零滞后）最后并入（**95记录目标＝92+3**·函数体已写全＝D64断头教训）
             function (e) { return extra.concat([{ id: 'd66', name: 'D66 删顶点空等连续回落/非拉动滑动摩擦<最大静摩擦/升力锁目标', ok: false, detail: '异常: ' + (e && e.message) }]); });
         })
+        .then(function (extra) {
+          return caseD67S1().then(function (t) { return extra.concat(t); },   // D67轮62：case78~80 三记录（器材仅托盘拖出播报／器材拖动不打断在播语音／撞停播报中拖挡块引导句链存活·端到端决定性）最后并入（**98记录目标＝95+3**·函数体已写全＝D64断头教训）
+            function (e) { return extra.concat([{ id: 'd67', name: 'D67 器材仅dock拖出播报/拖动不打断语音/撞停播报中拖挡块引导句存活', ok: false, detail: '异常: ' + (e && e.message) }]); });
+        })
         .then(function (extra) { window.PROBE_S1.run(extra); });
     }, 900);
   }
@@ -2444,9 +2458,10 @@
       var st = window.__gvbAudioState ? window.__gvbAudioState() : null;
       ck43('__gvbAudioState 返回 {clipId,isPlaying}', !!st && ('clipId' in st) && ('isPlaying' in st), JSON.stringify(st));
       /* D53轮48项②扩展：任何用户动作立即停播——vB __gvbUserStop 钩定义＋core markUser 单点调用（与 lastUserT/guideKilled 同事件源·语音层控件早退在前＝不打断） */
-      var csrc43 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var csrc43 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       ck43('D53项②：vB __gvbUserStop 钩定义', /window\.__gvbUserStop\s*=\s*function/.test(vsrc) && typeof window.__gvbUserStop === 'function');
-      ck43('D53项②：core markUser 单点调用（guideKilled 同事件源）', /function markUser[\s\S]{0,420}?__gvbUserStop/.test(csrc43) && /guideKilled = true; RS\.guideArmed = false;\s*\n\s*if \(window\.__gvbUserStop\) window\.__gvbUserStop\(\);/.test(csrc43));
+      /* D67轮62适配（断言零放宽·同 D58轮53 对 case47 {0,220}→{0,600} 的处置先例）：项② markUser 新增第四类豁免 equipDragPointerHit 早退行落在 blankCanvasPointerHit 与 guideKilled=true 之间，把旧 {0,420} 读码窗口挤爆＝夹具假红（产物单源结构未变：四豁免仍在前、guideKilled=true;RS.guideArmed=false;＋__gvbUserStop 仍在尾·gate2 邻接正则逐字零改仍证同一接线）→窗口放宽 {0,640} 仅容纳新增早退行（实测 function markUser→__gvbUserStop span 基线421→现560·即便去注释裸行≥461 仍超420＝必放宽·非可选） */
+      ck43('D53项②：core markUser 单点调用（guideKilled 同事件源）', /function markUser[\s\S]{0,640}?__gvbUserStop/.test(csrc43) && /guideKilled = true; RS\.guideArmed = false;\s*\n\s*if \(window\.__gvbUserStop\) window\.__gvbUserStop\(\);/.test(csrc43));
     } catch (e) { ck43('异常', false, e && e.message); }
     rec('voice-interrupt', 'D52c case43 语音打断（项①：__gvbAudioState钩返回{clipId,isPlaying}·curClipId跟踪·stopAudio打断单源在·D53项②：__gvbUserStop钩＋markUser单点调用）', ok43.indexOf(false) < 0 && ok43.length >= 6, det43.join(' '));
 
@@ -2509,7 +2524,7 @@
       var brake = findL(L2, /刹车力/);
       ck45('刹车态刹车箭在', !!brake, 'brake=' + (brake && brake.text));
       /* D55轮50项⑤：minLen/gap 单源读码门禁（core MIN_ARROW_PX=14 单源＋regForce spec.minPx 透传＋force-overlay drawOne append-only 可选参＋FORCE_LABEL_GAP 单源·magN注册值不变） */
-      var csrc45 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var csrc45 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       var fsrc45 = await (await fetch('../_lib/v1/force-overlay.js?v=20261204D55')).text();
       ck45('D55项⑤ MIN_ARROW_PX/minPx透传/库append-only/GAP单源',
         csrc45.indexOf('var MIN_ARROW_PX = 14;') > 0 && csrc45.indexOf('minPx: MIN_ARROW_PX') > 0 && csrc45.indexOf('var FORCE_LABEL_GAP = 12;') > 0 && csrc45.indexOf('var gap = FORCE_LABEL_GAP') > 0 &&
@@ -2621,7 +2636,7 @@
       ck47('滑杆动作→立即停', stC.isPlaying === false && stC.clipId !== 's1-guide',
         '动作前clipId=' + stB2.clipId + '/playing=' + stB2.isPlaying + ' 动作后clipId=' + stC.clipId + '/playing=' + stC.isPlaying);
       /* (c) D55轮50项①适配：视图类控件早退＝不打断（单源清单 VIEW_CTL_SEL＝语音层+全屏+静音+返回章卡·closest 早退在 __gvbUserStop 调用之前） */
-      var csrc47 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var csrc47 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       /* D58轮53结算修正（断言零放宽）：markUser 新增 softResetPointerHit/blankCanvasPointerHit 两行早退（D56/D58）落在 VIEW_CTL_SEL return 与 __gvbUserStop 之间，把旧 {0,220} 读码窗口挤爆＝夹具假红（产物单源结构未变：VIEW_CTL_SEL 早退仍在前、__gvbUserStop 仍在尾）→窗口放宽 {0,600} 仅容纳新增早退行，仍断言同一单源链 */
       ck47('视图类控件早退不打断（读码·VIEW_CTL_SEL单源四选择器）', /closest\(VIEW_CTL_SEL\)\) return;[\s\S]{0,600}?__gvbUserStop/.test(csrc47) && csrc47.indexOf("var VIEW_CTL_SEL = '#guide-layer, #btn-full, #btn-mute, .back';") > 0);
       /* 收尾：硬重置还原（清 guideKilled＋参数回默认＋intro 重播·与前案收尾同口径） */
@@ -2729,7 +2744,7 @@
       await wait(1150); await frames(6); await wait(200);
       ck49('再调零→muZero再播（repeat:true每次调零）∧μ>0中间步muSettle照发恰1（D59互斥翻面更严：μ=0不加muSettle）', cnt('s1-muZero') === 2 && cnt('s1-muSettle') === 1, 'muZero=' + cnt('s1-muZero') + ' muSettle=' + cnt('s1-muSettle'));
       /* (d) 读码/数据门禁：core单源（muZero同防抖定时器∧markOff取消边沿）∧guide-data两新clip逐字∧三戳D54 */
-      var src49 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src49 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       ck49('core单源（D59项③muSettleArm μ=0互斥只发muZero∧RS.chain2清电平∧markOff取消边沿）',
         src49.indexOf("muSettleT = setTimeout(function () { if (S.mu.flat === 0) { RS.chain2 = false; pulse('muZero'); } else { pulse('muSettle'); } }, 1000);") > 0 &&
         src49.indexOf("if (!S.markOn) { marks.length = 0; brakeStopN = 0; brakeSp = null; brakeUsed = false; pulse('markOff'); }") > 0);   // D55轮50项④适配：同边沿加清刹车周期旗（清空语义零改）；D59轮54项③适配：muSettleArm μ=0分支互斥＝只发muZero（旧连发muSettle+muZero相隔16ms＝engine-core假打断双脉冲源）
@@ -2889,7 +2904,7 @@
         cnt('s1-chain7') === 1 && x.brakeChainState().step === 7 && x.RS.brakeChainStep === 7 && Date.now() - t7 >= 2300,
         'chain7=' + cnt('s1-chain7') + ' step=' + x.brakeChainState().step + ' Δt=' + (Date.now() - t7));
       /* (d) 读码门禁＋硬重置归零 */
-      var src52 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src52 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       ck52('读码：d2>d1+砝码闸单源∧CHAIN7_DELAY_MS=2000单源∧clipEndHook(chain6)接线',
         src52.indexOf('S.wN > brakeChain.w1 && d !== null && brakeChain.d1 !== null && d > brakeChain.d1') > 0 &&
         src52.indexOf('var CHAIN7_DELAY_MS = 2000') > 0 &&
@@ -2962,7 +2977,7 @@
       var dr2 = window.__exp2.dispForces();
       ck54('松手→回待命--＋disp f归0', g2.valueText === '--' && dr2.valueText === '--' && dr2.f <= 0.1, 'grip=' + g2.valueText + ' disp=' + dr2.valueText + ' f=' + dr2.f.toFixed(2));
       /* 读码：pullPreStartLive单源＋双闸豁免 */
-      var src54 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src54 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       ck54('读码：pullPreStartLive单源＋gripReadout/updateDisp双闸豁免',
         src54.indexOf("function pullPreStartLive() { return !RS.hasStarted && S.pull.active && S.pull.mode === 'pulling'; }") > 0 &&
         src54.indexOf('if (!RS.hasStarted && !pullPreStartLive()) { D.disp.f = 0; return; }') > 0 &&   // D64轮59项①适配：条B脱离门控→updateDisp 第二闸只归零条A（fmax 已在函数首行恒置 g.fmax·不再随闸归零）＝字面对齐真源
@@ -3028,7 +3043,7 @@
       ck55('再减μ重停→chain2仍不重播（闩＋step2）', cnt('s1-chain2') === 1 && x.chainState().step === 2,
         'chain2累计=' + cnt('s1-chain2') + ' step=' + x.chainState().step);
       /* (d) 读码门禁：μ=0 settle互斥＋chain2Dispatched一次性闩 单源 */
-      var src55 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src55 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       ck55('读码：μ=0 settle互斥＋chain2Dispatched一次性闩 单源',
         src55.indexOf("if (S.mu.flat === 0) { RS.chain2 = false; pulse('muZero'); }") > 0 &&
         src55.indexOf('fx > chain.d1 && !chain2Dispatched') > 0 &&
@@ -3070,7 +3085,7 @@
         cnt('s1-slopeZero') >= 1 && cnt('s1-chain4') === 1 && x.brakeChainState().step === 4 && x.chain4Dispatched() === true,
         'slopeZero=' + cnt('s1-slopeZero') + ' chain4=' + cnt('s1-chain4') + ' brakeStep=' + x.brakeChainState().step + ' 派发闩=' + x.chain4Dispatched());
       /* 读码门禁：方案A单源（armBrakeChain武装看门狗不即派发∧dispatchChain4/onSlopeZeroAudioEnd∧clipEndHook接线∧CHAIN4_FALLBACK=15000） */
-      var src56 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src56 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       ck56('读码：方案A单源（armBrakeChain看门狗∧dispatchChain4/onSlopeZeroAudioEnd∧clipEndHook(s1-slopeZero)接线∧CHAIN4_FALLBACK_MS=15000）',
         src56.indexOf('chain4Watchdog = setTimeout(function () { chain4Watchdog = 0; dispatchChain4(); }, CHAIN4_FALLBACK_MS);') > 0 &&
         src56.indexOf('function dispatchChain4()') > 0 &&
@@ -3116,7 +3131,7 @@
         postC.isPlaying === false && postC.clipId !== 's1-guide' && x.guideKilled() === true,
         '后clipId=' + postC.clipId + '/playing=' + postC.isPlaying + ' gk=' + x.guideKilled());
       /* 读码门禁：markUser softResetPointerHit早退单源（softResetHitTest与onDown共用·命中判据同源） */
-      var src57 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src57 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       ck57('读码：markUser软重置豁免单源（softResetPointerHit早退∧softResetHitTest与onDown共用）',
         src57.indexOf('if (softResetPointerHit(ev)) return;') > 0 &&
         src57.indexOf('function softResetHitTest(p)') > 0 &&
@@ -3218,7 +3233,7 @@
         'eval=' + ev58c + ' chain2累计=' + cnt('s1-chain2') + ' muZero=' + cnt('s1-muZero') + ' RS.muFlat=' + x.RS.muFlat);
       x.RS.chain2 = false;
       /* (e) RS.muFlat 镜像单源（读码：所有写点右值恒 S.mu.flat·禁第二写点／运行时：三 μ 值逐帧全等） */
-      var src58 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src58 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       var src58code = src58.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');   // D62结算修正：剥离注释再扫写点（头部断点注释含「RS.muFlat=0.30」字样＝非代码·旧扫含注释假红·代码写点右值恒S.mu.flat零放宽）
       var mir58 = src58code.match(/RS\.muFlat\s*=\s*[^;]+;/g) || [];
       var single58 = mir58.length >= 1 && mir58.every(function (s) { return /^RS\.muFlat\s*=\s*S\.mu\.flat;$/.test(s); });
@@ -3282,7 +3297,7 @@
         x.markOn() === false && cntFrom('s1-chain3', base59b) === 0 && cntFrom('s1-chain4', base59b) === 0,
         'chainStep=' + x.chainState().step + ' zeroUniform=' + x.RS.zeroUniform + ' brakeStep=' + x.brakeChainState().step + ' 补播闩=' + x.chain3ReplayPending() + ' markOn=' + x.markOn());
       /* 读码门禁：武装闸放宽＋补播闩置位＋坡0禁链豁免＋D61静默补进（dispatchChain3Replay 体内无 RS.chain3=true）＋chain4 派发单源 */
-      var src59 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src59 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       var body59 = (src59.match(/function dispatchChain3Replay\(\)[\s\S]*?\n  \}/) || [''])[0];
       ck59('读码：武装闸放宽单源∧补播闩置位（作废挂起chain3计时）∧坡0禁链chain3豁免∧D61静默补进（体内无RS.chain3=true·chain3Dispatched置位·直dispatchChain4）∧chain4定义恰1∧clipEndHook(s1-chain3)接线保留∧硬重置清闩',
         src59.indexOf('if (!(chain.step >= 2 || RS.zeroUniform === true || zeroFlatConsumed) || brakeChain.step !== 0) return;') > 0 &&
@@ -3437,7 +3452,7 @@
       ck61('对照：非canvas目标（真滑杆）pointerdown→立即停播（isPlaying=false）∧ guideKilled 置（打断语义零改）',
         postC61.isPlaying === false && x.guideKilled() === true, '后=' + postC61.clipId + '/' + postC61.isPlaying + ' gk=' + x.guideKilled());
       /* 读码门禁：markUser blankCanvasPointerHit 早退单源＋canvasInteractiveHit 纯函数＋__exp 读口 */
-      var src61 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src61 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       ck61('读码：markUser blankCanvasPointerHit 早退（canvas空白只刷lastUserT）∧ canvasInteractiveHit 纯函数单源 ∧ __exp.canvasInteractiveHit(px,py) 读口',
         src61.indexOf('if (blankCanvasPointerHit(ev)) return;') > 0 &&
         src61.indexOf("return !!(ev && ev.type === 'pointerdown' && ev.target === cv && !canvasInteractiveHit(canvasXY(ev)));") > 0 &&
@@ -3634,7 +3649,7 @@
         (cntFrom('s1-crashFly', base62d) + cntFrom('s1-stopRough', base62d) + cntFrom('s1-stopSmooth', base62d)) === 1,
         'blockGuide=' + cntFrom('s1-blockGuide', base62d) + ' carrier=' + car62d + ' crashFly=' + cntFrom('s1-crashFly', base62d) + ' stopRough=' + cntFrom('s1-stopRough', base62d) + ' endVia=' + endBd.via + ' endMs=' + endBd.ms);
       /* (e) 读码门禁：武装点/end钩接线/闩闸/clipHook消费/硬重置清/三处无效清/__exp读口 */
-      var src62 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src62 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       ck62('读码：武装点恰1（撞块急停）∧end钩接线单源（stopRough/stopSmooth/crashFly）∧onBlockStopAudioEnd闩闸∧clipHook消费＋uniformFlat闩∧硬重置清∧无效清blockStopPending=false恰6处∧__exp三读口',
         (src62.match(/blockStopPending = true;/g) || []).length === 1 &&
         src62.indexOf("if (id === 's1-stopRough' || id === 's1-stopSmooth' || id === 's1-crashFly') onBlockStopAudioEnd();") > 0 &&
@@ -3715,7 +3730,7 @@
       ck63('dock拖出（托盘→路面）pointerdown→dragBlock脉冲恰1', dock63, 'RS.dragBlock=' + dock63);
       ck63('路面抓起pointerdown（block bbox命中·S.ps.mode=block抓起真执行）→dragBlock不播（恰0·含往托盘拖回语境同分支）', road63, 'grabbed=' + (!!x.S.ps && x.S.ps.mode) + ' RS.dragBlock=' + x.RS.dragBlock);
       /* (c) 读码：pulse('dragBlock')恰1处（dock拖出）∧路面抓起分支D60行在∧旧合并写法不存在 */
-      var src63 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src63 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       ck63("读码：pulse('dragBlock')恰1处（dock拖出保留）∧路面抓起分支无pulse（D60项②行在）∧旧「抓起即播」合并写法不存在",
         (src63.match(/pulse\('dragBlock'\)/g) || []).length === 1 &&
         src63.indexOf("S.ps = { mode: 'block', idx: bi }; cv.setPointerCapture(ev.pointerId); ev.preventDefault();") > 0 &&
@@ -3810,7 +3825,7 @@
         x.chain3ReplayPending() === false && x.brakeChainState().step === 4 && x.chainState().step === 3,
         'uni=' + uni64b + ' pump=' + pump64b + ' chain3总=' + cnt('s1-chain3') + '(须1) 段后chain3=' + cntFrom('s1-chain3', base64b) + '(须0) chain4=' + cntFrom('s1-chain4', base64b) + ' slopeZero=' + cntFrom('s1-slopeZero', base64b) + ' 补播闩=' + x.chain3ReplayPending() + ' brakeStep=' + x.brakeChainState().step);
       /* (c) 读码：静默补进单源＋chain4派发单源＋guide-data chain3条目/音频保留零改（正常路径照播） */
-      var src64 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src64 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       var body64 = (src64.match(/function dispatchChain3Replay\(\)[\s\S]*?\n  \}/) || [''])[0];
       var c3s64 = null;
       window.C8S1_GUIDE.motion.steps.forEach(function (s) { if (s.id === 's1-chain3') c3s64 = s; });
@@ -3871,7 +3886,7 @@
         '停稳=' + stop65 + ' pull=' + dd65.pullText + ' 条A=' + dd65.valueText + ' fmax=' + dd65.fmaxText + ' v=' + x.S.car.v.toFixed(3));
       x.setPull(false);
       /* (e) 读码：4处toFixed(2)在位∧D.disp.*无残留toFixed(1)∧豁免行（速度行/控制区值盒/力图箭标fTxt）零改∧gripReadout物理公式逐字零改 */
-      var src65 = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+      var src65 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
       ck65('读码：dispReadout三处＋gripReadout一处恰toFixed(2)∧D.disp.*/grip无残留力值toFixed(1)∧速度行toFixed(2)/值盒(v0?S.v0Set:S.jImp).toFixed(1)/箭标val.toFixed(1)+\'N\'豁免零改∧物理公式（held支min(ext,fmax)·滑动fmax/K_STATIC）逐字零改',
         src65.indexOf('pullText: D.disp.pull.toFixed(2),') > 0 &&
         src65.indexOf("valueText: RS.hasStarted ? D.disp.f.toFixed(2) + ' 牛' : g.valueText,") > 0 &&
@@ -3910,7 +3925,7 @@
     function clean() { x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false); x.S.trans.active = false; x.S.trans.cb = null; x.S.pedal.throttle = false; x.S.pedal.brake = false; }
     function hardReset() { document.getElementById('btn-reset').click(); if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); return frames(6); }
     function unpause() { try { if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); } catch (e) {} try { if (window.GuideEngine && window.GuideEngine.pause) window.GuideEngine.pause(false); } catch (e) {} }
-    var SRC = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+    var SRC = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
     function cnt(re) { return (SRC.match(re) || []).length; }
 
     /* ===== case66 踏板自动脱钩＋飞回托盘动画（项②） ===== */
@@ -4116,7 +4131,7 @@
     function clean() { x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false); x.S.trans.active = false; x.S.trans.cb = null; x.S.pedal.throttle = false; x.S.pedal.brake = false; x.S.slow = false; }
     function hardReset() { document.getElementById('btn-reset').click(); if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); return frames(6); }
     function unpause() { try { if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); } catch (e) {} try { if (window.GuideEngine && window.GuideEngine.pause) window.GuideEngine.pause(false); } catch (e) {} }
-    var SRC = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+    var SRC = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
     function cnt(re) { return (SRC.match(re) || []).length; }
     var MU69 = 0.15;   // D64轮59项④：教学μ 0.30→0.15（蔡总12-07 16:10裁决）→本场景 fmax=μ_s·N=0.15·1.5·9.8=2.205·μ_k·N=2.205/1.1=2.0045（与主会话决定性复验同口径）
 
@@ -4306,7 +4321,7 @@
       return best ? best.el : null;
     }
     var cv = sceneCv();
-    var SRC = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+    var SRC = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
     function cnt(re) { return (SRC.match(re) || []).length; }
     var MU = 0.15, FMAX = 2.205, MUKN = 2.205 / 1.1;                 // 坡0/1砝码(m=1.5kg)/教学μ0.15 ⇒ fmax=μ_s·N=2.2050·μ_k·N=fmax/K_STATIC=2.0045（＝主会话真pointer复验同口径）
     var RISE = 1200, PEAKW = 0, FALLW = 400, SLO = 0.2;              // ms 墙钟标称（core PULL_RISE_T1.2/**PEAK_T0＝D66轮61项①顶点零空等**/PULL_FALL_T0.4·SLOWMO0.2）
@@ -4569,7 +4584,7 @@
     var cv = sceneCv();
     var DIAG0 = x.S.diagram;   // 收尾还原（case75/76 需力图开＝读 fricArrowMagN）
     function diagOn() { var b = document.getElementById('btn-force'); if (b && !x.S.diagram) b.click(); return x.S.diagram === true; }   // D66轮61：**真实按钮路径**开力图——直接赋值 x.S.diagram=true 不够（core resetRun 会归 false·ForceOverlay.setOn 只由 btn-force 点击路径调用＝register 才存箭·syncOverlay 才不早退）
-    var SRC = await (await fetch('exp-motion-core.js?v=20261207D66')).text();
+    var SRC = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
     function cnt(re) { return (SRC.match(re) || []).length; }
     function near(v, t, pr) { return isFinite(v) && Math.abs(v - t) <= t * pr; }
     var MU = 0.15, FMAX = 2.205, MUKN = 2.205 / 1.1;      // 坡0/1砝码(m=1.5kg)/教学μ0.15 ⇒ fmax=μ_s·N=2.2050·μ_k·N=2.0045（＝case70~74 同口径）
@@ -4774,6 +4789,324 @@
     try { x.setPull(false); } catch (e) {}
     x.S.meter.on = false; x.S.meter.hooked = false; x.S.meter.dragging = false; x.S.meterDock = null; x.S.slow = false; x.S.diagram = DIAG0;
     clean(); x.setH(x.degDef(), 'straightAng'); x.setHUi(x.degDef()); x.setMu(0.05, 0.6); x.setWeights(0); x.setV0(1.0); x.reset();
+    await hardReset(); await frames(4);
+
+    return out;
+  }
+
+  /* ---------- caseD67S1 D67轮62（蔡总2026-12-08 07:22现象＋07:59澄清＋08:30裁决·白名单恰3件·无文案变更＝无新配音·guide-data/_lib/物理层零碰） ----------
+     【蔡总07:22原话（逐字）】「当小车装上砝码，撞上挡块的时候，会播报那条语音，但是当语音没有播报完的时候，比如说把挡块再收回托盘，此时它就会中断这条语音的播报。但是我想要的是啥呢就是把挡块收回托盘的时候，或者是点击挡块挪动的时候，它不终止播报，它继续播报完，但是如果按其他按钮的话，它就会终止播报。而且这条语音播报完之后，他应该播报引导性的语音，就是接下来我们拿出测力计，水平匀速拖动小车。现在这句话没有」
+     【蔡总07:59澄清（推翻主会话两个连带坑）】「所有拖动器材仅仅是把器材从托盘里拖出的那一刻才播报，其余任何情况下拖动器材它都不播报语音。所以挡块在路面上的时候，把挡块拖回托盘或者是拖到其他地方，都不播报语音，也就不存在打断前一条语音的这种情况。」
+     【蔡总08:30裁决（本轮唯一范围）】「按照后者，也就是说所有的器材只有从托盘托出的那一刻才播报语音，其余时刻都不播报，也不打断其他播报。」
+     【打断链取证（主会话08:0x真pointer·机制坐实）】markUser(core window pointerdown capture)→__gvbUserStop()→vB-core stopAudio()只做a.pause()+清curAudio/curClipId·不触发settle()⇒不发'ended'⇒__gvbClipEndHook不发⇒onBlockStopAudioEnd不执行⇒startBlockGuideTimer(唯一调用点)永不启动⇒引导句s1-blockGuide永不派发。蔡总两条现象＝同一根因链。
+     【主会话两条撤回的误判（禁再引用）】①「坑B:12s提醒会插嘴」＝不存在（点开始即guideKilled=true∧guideArmed=false·撞挡块必先点开始·s1-guide在该场景永无派发资格）；②「坑A:拖砝码/测力计自身播报顶掉carrier」＝对本bug无影响（撞挡块时砝码已飞出S.wN=0⇒weightStackHit首行return false·蔡总报的操作是拖挡块本就不播）·08:30裁决统一为「仅托盘拖出播报」后该路径自然消失。
+     【项①】删三处「场内既有实例抓起即播」pulse('dragProbe'/'dragWeight'/'dragScale')＝仅dock拖出四处pulse逐字保留（挡块场内分支D60轮55项②既有合规零改）；【项②】markUser增第四类豁免equipDragPointerHit(ev)＝canvas上按下且命中四类器材场内既有实例(探针/挡块/板上砝码堆/测力计)→只刷lastUserT·不停播不置guideKilled不解除武装（⚠️不含dockCellAt＝托盘拖出照旧停播·⚠️不含踏板/开始/药丸/软重置/轴Tab）＋__exp.equipDragHit读口；引导句链本体健在零改⇒项①②落地后本链自动恢复。
+     case78 equip-voice-dock-only（项①·电平＋读码）：四器材场内抓起→S.ps.mode正确∧RS.drag*恒false(立即+200ms)／dock拖出四格→RS.drag*恰true／读码四pulse各恰1(全dock分支)+三处旧合并写法0(容空白正则)+limitFull=3。
+     case79 equip-drag-no-interrupt（项②·voice模真音频·照case61模板）：播报中拖场内挡块/车上砝码堆/场内测力计→clipId保留∧isPlaying true∧guideKilled不变∧guideArmed不变∧equipDragHit true／对照真滑杆pointerdown→立即停+guideKilled置／对照dock格pointerdown→equipDragHit false+guideKilled置(红线6)／读码equipDragPointerHit恰1定义+markUser恰1调用(blankCanvasPointerHit后·guideKilled前)+谓词含四判据不含dockCellAt+既有三豁免与三行零改+__exp.equipDragHit读口。
+     case80 blockguide-survives-equip-drag（蔡总07:22原场景端到端·voice真音频·决定性）：hardReset→pre(链step3)→quiet→坡12°/1砝码/μ(0.05,0.40)/blockAdd车前方→start→step至hasCrashed→等carrier(s1-crashFly)真在播→**播报中途真pointerdown命中挡块+pointermove拖向托盘格+pointerup**→①carrier未被掐(拖动瞬间clipId仍crashFly∧isPlaying true∧guideKilled不置)∧真播完(endHook命中·禁sleep假end)②blockStopPending true→false∧blockGuideTimerPending曾true③2000±400ms内s1-blockGuide恰1派发∧闩置位∧RS消费即清④guideKilled全程false(报告实测值)⑤硬重置后新周期(不拖)可再播恰1(case62(d)口径)。 */
+  async function caseD67S1() {
+    var out = [], x = window.__exp;
+    function rec(id, name, ok, detail) { out.push({ id: id, name: name, ok: !!ok, detail: detail || '' }); console.log('[PROBE_S1] ' + (ok ? 'PASS' : 'FAIL') + ' ' + id + '（' + name + '）— ' + (detail || '')); }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function frames(n) { return new Promise(function (r) { var i = 0; (function nx() { if (i++ >= n) return r('frames'); requestAnimationFrame(nx); })(); }); }
+    function clean() { x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false); x.S.trans.active = false; x.S.trans.cb = null; x.S.pedal.throttle = false; x.S.pedal.brake = false; }
+    /* fieldReset：清场（含探针/测力计/砝码/四drag电平手动清）＝各子测试独立取样·防1s自动清窗与残留实例污染（case63手动清电平同款·附录A4②取样同点位） */
+    function fieldReset() { clean(); x.S.probes.length = 0; x.S.meter.on = false; x.S.meter.hooked = false; x.S.meter.dragging = false; x.S.meterDock = null; x.setWeights(0); x.S.held = true; x.RS.dragProbe = false; x.RS.dragBlock = false; x.RS.dragScale = false; x.RS.dragWeight = false; }
+    function hardReset() { document.getElementById('btn-reset').click(); if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); return frames(6); }
+    function unpause() { try { if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); } catch (e) {} }
+    var clipLog = [], origHook = window.__gvbClipHook;
+    function cntFrom(id, base) { var n = 0; for (var i = (base || 0); i < clipLog.length; i++) if (clipLog[i] === id) n++; return n; }
+    window.__gvbClipHook = function (kind, audioId) { clipLog.push(audioId); return origHook ? origHook.apply(this, arguments) : undefined; };/* 外包＝保留core侧消费闩（blockGuideDispatched·RS电平清） */
+    var endLog = [], origEnd = window.__gvbClipEndHook;              /* 真音频播完取证（voice模·外包＝保留core侧onBlockStopAudioEnd接线） */
+    window.__gvbClipEndHook = function (id, ok) { endLog.push({ id: id, ok: ok !== false, t: Date.now() }); return origEnd ? origEnd.apply(this, arguments) : undefined; };
+    function endFrom(id, base) { var n = 0; for (var i = (base || 0); i < endLog.length; i++) if (endLog[i].id === id) n++; return n; }
+    var g = window.__gvbLyric, mode0 = g ? g.getMode() : null;
+    function as() { try { return window.__gvbAudioState() || {}; } catch (e) { return {}; } }
+    var cvEl = document.getElementById('scene'), crect = cvEl.getBoundingClientRect();
+    var oCap = cvEl.setPointerCapture, oRel = cvEl.releasePointerCapture;
+    cvEl.setPointerCapture = function () {}; cvEl.releasePointerCapture = function () {};   /* 合成pointerId防NotFoundError（case63同款桩） */
+    function pev(t, p, id) { return new PointerEvent(t, { clientX: crect.left + p.x, clientY: crect.top + p.y, pointerId: id || 67, bubbles: true, cancelable: true }); }
+    var SRC = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+    function cnt(re) { return (SRC.match(re) || []).length; }
+    /* pre：教学链step3前导（case62 pre62同款）——硬重置后chain.step===0时合格停稳会被chain1＋suppressStopClips顶掉停词（blockGuide无承接者）；step≥3抑制不再发生 */
+    async function pre() {
+      x.blockClear();
+      x.setH(10, 'straightAng'); x.setHUi(10); x.setMu(0.05, 0.40); x.setWeights(0); x.setV0(1.0); x.start();
+      for (var pc = 0; pc < 900; pc++) { x.step(1 / 60); if (x.chainState().step >= 1) break; }
+      x.setMu(0.05, 0.20); x.start();
+      for (pc = 0; pc < 900; pc++) { x.step(1 / 60); if (x.chainState().step >= 2) break; }
+      x.setMu(0.05, 0); x.start();
+      for (pc = 0; pc < 600; pc++) { x.step(1 / 60); if (x.RS.zeroUniform === true) break; }
+      if (window.__gvbClipEndHook) window.__gvbClipEndHook('s1-zeroFlat', true);
+      await wait(3300);
+      x.RS.chain1 = false; x.RS.chain2 = false; x.RS.chain3 = false;
+      await frames(4);
+      return x.chainState().step >= 3;
+    }
+    /* crash：坡12°＋1砝码＋挡块→撞块急停（case62 crash62同款＋hasCrashed判据）＝逐帧采blockStopPending武装电平 */
+    function crash() {
+      clean(); x.setH(12, 'straightAng'); x.setHUi(12); x.setMu(0.05, 0.40); x.setWeights(1); x.setV0(1.0);
+      x.RS.guideArmed = false; x.RS.guideT = 0;   /* 隔离闲置引导s1-guide（guideT>=12会打断crashFly致end钩不火＝非本链测试对象） */
+      x.blockAdd(x.split() * 0.6); x.start();     /* 挡块置坡段（0.6×split＜split＝onFlat false）→stopRough/stopSmooth带onFlat闸不派发→crashFly唯一承接 */
+      var pend = false;
+      for (var sr = 0; sr < 900; sr++) {
+        x.step(1 / 60);
+        if (x.blockStopPending() === true) pend = true;
+        if (pend && (x.RS.hasCrashed === true || x.RS.stopRough === true || x.RS.stopSmooth === true || Math.abs(x.S.car.v) < 0.02)) break;
+      }
+      return { crashed: x.RS.hasCrashed === true, pend: pend, armed: x.blockStopPending() === true, rsRough: x.RS.stopRough === true, rsSmooth: x.RS.stopSmooth === true };
+    }
+    /* pump：交还主线程让引擎rAF轮询派发（voice真播·每轮解暂停＋压制闲置引导防打断carrier） */
+    async function pump(id, base, capN) { for (var w = 0; w < (capN || 90); w++) { if (cntFrom(id, base) >= 1) return true; unpause(); x.RS.guideArmed = false; x.RS.guideT = 0; await frames(2); await wait(60); } return cntFrom(id, base) >= 1; }
+    function carrier(base) { var ids = ['s1-crashFly', 's1-stopRough', 's1-stopSmooth']; for (var i = 0; i < ids.length; i++) if (cntFrom(ids[i], base) >= 1) return ids[i]; return null; }
+    /* waitEnd：等真音频播完（voice模·判据①endLog自endBase起出现该id②自clipBase起已派发∧真起播过∧连续420ms不在播）＝禁sleep假end（case62 waitEnd62同款） */
+    async function waitEnd(id, capMs, endBase, clipBase) {
+      var t0 = Date.now(), quietMs = 0, started = false;
+      endBase = endBase || 0; clipBase = clipBase || 0;
+      function endSince() { var n = 0; for (var i = endBase; i < endLog.length; i++) if (endLog[i].id === id) n++; return n; }
+      while (Date.now() - t0 < (capMs || 25000)) {
+        unpause(); x.RS.guideArmed = false; x.RS.guideT = 0;
+        if (id && endSince() >= 1) return { ended: true, ms: Date.now() - t0, via: 'endHook' };
+        var a = as();
+        if (a.clipId === id && a.isPlaying === true) started = true;
+        if (id && cntFrom(id, clipBase) >= 1 && started && (a.isPlaying === false || a.clipId !== id)) { quietMs += 60; if (quietMs >= 420) return { ended: true, ms: Date.now() - t0, via: 'silent' }; } else quietMs = 0;
+        await frames(2); await wait(60);
+      }
+      return { ended: id ? endSince() >= 1 : false, ms: Date.now() - t0, via: 'timeout' };
+    }
+    /* quiet：撞块前掐残留链语音＋等静默600ms＝复刻真实用户时序（撞块发生在设置解说播完之后·case62 quiet62同款） */
+    async function quiet() {
+      try { window.__gvbUserStop(); } catch (e) {}
+      var t0 = Date.now(), q = 0;
+      while (Date.now() - t0 < 4000) {
+        if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release();
+        var a = as();
+        if (a.isPlaying === false) { q += 60; if (q >= 600) return true; } else q = 0;
+        await frames(2); await wait(60);
+      }
+      return as().isPlaying === false;
+    }
+    /* say：起播测试文本并等AS().isPlaying===true（case61/60 g.say同款·先掐再播保证fresh） */
+    async function say(txt) {
+      try { window.__gvbUserStop(); } catch (e) {}
+      await frames(2);
+      g.say(txt, 's1-guide');
+      for (var w = 0; w < 80; w++) { var a = as(); if (a.clipId === 's1-guide' && a.isPlaying === true) return true; unpause(); await frames(2); await wait(40); }
+      return as().isPlaying === true;
+    }
+
+    /* ===== case78 equip-voice-dock-only（项①·电平＋读码） ===== */
+    var ok78 = [], det78 = [];
+    function ck78(n, c, i) { ok78.push(!!c); det78.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+    try {
+      await hardReset();
+      /* ---- (a) 场内既有实例抓起→S.ps.mode正确∧RS.drag*恒false（立即+200ms各一次·避1s自动清窗歧义） ---- */
+      /* (a1) 探针：probeAdd(半程)→world(sp)命中 */
+      fieldReset(); x.setH(0, 'straightAng'); x.setHUi(0); await frames(2);
+      var pi78 = x.probeAdd(x.geom().length * 0.5); x.step(1 / 60);
+      var wp78 = x.world(x.S.probes[pi78].sp);
+      x.RS.dragProbe = false;
+      cvEl.dispatchEvent(pev('pointerdown', { x: wp78.x, y: wp78.y }, 78));
+      var pImm = x.RS.dragProbe === true, pMode = x.S.ps && x.S.ps.mode;
+      await wait(200); var p200 = x.RS.dragProbe === true;
+      ck78('(a1) 场内探针抓起：S.ps.mode=probe（抓起真执行）∧RS.dragProbe立即+200ms恒false（不播＝蔡总08:30裁决）',
+        pMode === 'probe' && pImm === false && p200 === false, 'mode=' + pMode + ' imm=' + pImm + ' 200ms=' + p200);
+      /* (a2) 挡块：blockAdd(0.6程)→world(sp)命中（D60轮55项②既有合规·本轮零改） */
+      fieldReset(); x.setH(0, 'straightAng'); x.setHUi(0); await frames(2);
+      x.blockAdd(x.geom().length * 0.6);
+      var blk78 = x.S.blocks[x.S.blocks.length - 1], wb78 = x.world(blk78.sp);
+      x.RS.dragBlock = false;
+      cvEl.dispatchEvent(pev('pointerdown', { x: wb78.x, y: wb78.y - 6 }, 78));
+      var bImm = x.RS.dragBlock === true, bMode = x.S.ps && x.S.ps.mode;
+      await wait(200); var b200 = x.RS.dragBlock === true;
+      ck78('(a2) 场内挡块抓起：S.ps.mode=block∧RS.dragBlock恒false（不播·D60轮55项②既有合规零改）',
+        bMode === 'block' && bImm === false && b200 === false, 'mode=' + bMode + ' imm=' + bImm + ' 200ms=' + b200);
+      /* (a3) 砝码（车板拖离）：setWeights(1)+held=false（隐开始钮避叠）+step填bedMount→bedMount命中 */
+      fieldReset(); x.setH(0, 'straightAng'); x.setHUi(0); x.setWeights(1); x.S.held = false; x.step(1 / 60); x.step(1 / 60);
+      var m78 = x.S.bedMount, wOk78 = !!m78 && x.S.wN >= 1;
+      x.RS.dragWeight = false;
+      cvEl.dispatchEvent(pev('pointerdown', { x: m78.x, y: m78.y }, 78));
+      var wImm = x.RS.dragWeight === true, wMode = x.S.ps && x.S.ps.mode;
+      await wait(200); var w200 = x.RS.dragWeight === true;
+      ck78('(a3) 场内砝码堆拖离：S.ps.mode=weightTake∧RS.dragWeight恒false（不播）',
+        wOk78 && wMode === 'weightTake' && wImm === false && w200 === false, 'bedMount=' + wOk78 + ' wN=' + x.S.wN + ' mode=' + wMode + ' imm=' + wImm + ' 200ms=' + w200);
+      /* (a4) 测力计（场内）：meter.on=true置于天空中区(无开始钮/踏板/dock叠)→S.meter.x,y命中 */
+      fieldReset(); x.setH(0, 'straightAng'); x.setHUi(0); x.S.held = false; await frames(2);
+      var mx78 = Math.round(crect.width * 0.5), my78 = Math.round(crect.height * 0.45);
+      x.S.meter.on = true; x.S.meter.hooked = false; x.S.meterDock = null; x.S.meter.dragging = false; x.S.meter.x = mx78; x.S.meter.y = my78 - x.L.meterH / 2;
+      var mHit78 = x.equipDragHit(mx78, my78);   /* 前置：豁免谓词确认该点命中测力计（四类之一）＝meterHit为最前命中（无probe/block/weight/踏板/开始钮） */
+      x.RS.dragScale = false;
+      cvEl.dispatchEvent(pev('pointerdown', { x: mx78, y: my78 }, 78));
+      var sImm = x.RS.dragScale === true, sMode = x.S.ps && x.S.ps.mode;
+      await wait(200); var s200 = x.RS.dragScale === true;
+      ck78('(a4) 场内测力计抓起：equipDragHit前置true∧S.ps.mode=meter∧RS.dragScale恒false（不播）',
+        mHit78 === true && sMode === 'meter' && sImm === false && s200 === false, 'equipDragHit=' + mHit78 + ' mode=' + sMode + ' imm=' + sImm + ' 200ms=' + s200);
+      /* ---- (b) dock拖出四格（di0探针/1挡块/2测力计/3砝码）→对应RS.drag*恰true ---- */
+      var dockKeys = ['dragProbe', 'dragBlock', 'dragScale', 'dragWeight'], dockRes = [];
+      for (var di78 = 0; di78 < 4; di78++) {
+        fieldReset(); await frames(2);
+        var cell78 = x.L.dockCells[di78];
+        x.RS[dockKeys[di78]] = false;
+        cvEl.dispatchEvent(pev('pointerdown', { x: cell78.x + cell78.w / 2, y: cell78.y + cell78.h / 2 }, 78));
+        dockRes.push(x.RS[dockKeys[di78]] === true);
+      }
+      ck78('(b) dock拖出四格（di0探针/1挡块/2测力计/3砝码）→对应RS.drag*恰true（蔡总08:30「只有从托盘拖出的那一刻才播报」）',
+        dockRes[0] === true && dockRes[1] === true && dockRes[2] === true && dockRes[3] === true, 'dock=' + JSON.stringify(dockRes));
+      /* ---- (c) 读码门禁（容空白正则/计数·附录A4①） ---- */
+      /* D67轮62夹具修正（断言零放宽·同 case43/D58 处置先例）：旧「场内探针抓起即播」否定正则原用 mode:'probe'[^}]* 宽匹配，但 dock 拖出分支（di===0）同为 S.ps={mode:'probe',idx:S.probes.length-1};＋换行 pulse('dragProbe')，容空白 \s* 吞换行 ⇒ 宽正则误匹配合法 dock 分支（cur=1 假红）。场内旧写法判据＝idx:hi（probeHit 场内索引），dock＝idx:S.probes.length-1 ⇒ 收紧 idx:\s*hi 精确锚定场内旧合并写法。node 实证：宽 cur=1/base=2（误匹配 dock）；紧 cur=0/base=1（正确回归锚·core 场内 pulse 已删＝功能断言 a1~a4/b 全绿佐证）。 */
+      ck78("(c) 读码：四个pulse('dragXxx')各恰1处（全在dock分支）∧三处旧「场内抓起即播」合并写法不存在（容空白正则否定匹配）∧pulse('limitFull')计数与基线一致(3)",
+        cnt(/pulse\('dragProbe'\)/g) === 1 && cnt(/pulse\('dragBlock'\)/g) === 1 && cnt(/pulse\('dragScale'\)/g) === 1 && cnt(/pulse\('dragWeight'\)/g) === 1 &&
+        cnt(/S\.ps\s*=\s*\{\s*mode:\s*'probe',\s*idx:\s*hi\s*\}\s*;\s*pulse\('dragProbe'\)/g) === 0 &&
+        cnt(/S\.ps\s*=\s*\{\s*mode:\s*'weightTake'[^}]*\}\s*;\s*pulse\('dragWeight'\)/g) === 0 &&
+        cnt(/S\.meter\.dragging\s*=\s*true\s*;\s*pulse\('dragScale'\)/g) === 0 &&
+        cnt(/pulse\('limitFull'\)/g) === 3,
+        'dragProbe=' + cnt(/pulse\('dragProbe'\)/g) + ' dragBlock=' + cnt(/pulse\('dragBlock'\)/g) + ' dragScale=' + cnt(/pulse\('dragScale'\)/g) + ' dragWeight=' + cnt(/pulse\('dragWeight'\)/g) + ' limitFull=' + cnt(/pulse\('limitFull'\)/g) + ' 旧probe=' + cnt(/S\.ps\s*=\s*\{\s*mode:\s*'probe',\s*idx:\s*hi\s*\}\s*;\s*pulse\('dragProbe'\)/g) + ' 旧weight=' + cnt(/S\.ps\s*=\s*\{\s*mode:\s*'weightTake'[^}]*\}\s*;\s*pulse\('dragWeight'\)/g) + ' 旧meter=' + cnt(/S\.meter\.dragging\s*=\s*true\s*;\s*pulse\('dragScale'\)/g));
+    } catch (e) { ck78('异常', false, e && e.message); }
+    rec('equip-voice-dock-only', 'D67 case78 器材仅托盘拖出播报（项①：四器材场内既有实例抓起→S.ps.mode正确(block/weightTake/meter/probe)∧RS.drag*恒false(立即+200ms)／dock拖出四格→RS.drag*恰true／读码四pulse各恰1(全dock分支)+三处旧合并写法0(容空白正则)+limitFull=3）', ok78.indexOf(false) < 0 && ok78.length >= 6, det78.join(' '));
+
+    /* ===== case79 equip-drag-no-interrupt（项②·voice模真音频·照case61模板） ===== */
+    var ok79 = [], det79 = [];
+    function ck79(n, c, i) { ok79.push(!!c); det79.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+    try {
+      await hardReset();
+      try { g.setMode('voice'); } catch (e) {}
+      await wait(600); try { window.__gvbUserStop(); } catch (e) {} await frames(3); unpause();
+      /* (a) 播报中拖场内挡块→不打断 */
+      fieldReset(); x.setH(0, 'straightAng'); x.setHUi(0); await frames(2);
+      var playA = await say('探针测试语音七十九甲');
+      x.blockAdd(x.geom().length * 0.6);
+      var blk79 = x.S.blocks[x.S.blocks.length - 1], wb79 = x.world(blk79.sp), hpA = { x: wb79.x, y: wb79.y - 6 };
+      var preA = as(), gkA = x.guideKilled(), arA = x.RS.guideArmed, ehA = x.equipDragHit(hpA.x, hpA.y);
+      cvEl.dispatchEvent(pev('pointerdown', hpA, 79));
+      var immA = as(), gkImmA = x.guideKilled(), arImmA = x.RS.guideArmed;   /* 同步读＝markUser早退证据（tick不在同步段跑·guideArmed不被重武装） */
+      await frames(3); var postA = as();
+      ck79('(a) 播报中拖场内挡块→不打断：equipDragHit===true∧clipId保留s1-guide∧isPlaying立即+3帧后true∧guideKilled不变∧guideArmed不变（蔡总08:30「也不打断其他播报」）',
+        playA === true && ehA === true && immA.clipId === 's1-guide' && immA.isPlaying === true && postA.isPlaying === true && gkImmA === gkA && x.guideKilled() === gkA && arImmA === arA,
+        'play=' + playA + ' eh=' + ehA + ' pre=' + preA.clipId + '/' + preA.isPlaying + ' imm=' + immA.clipId + '/' + immA.isPlaying + ' post=' + postA.clipId + '/' + postA.isPlaying + ' gk=' + gkA + '→' + x.guideKilled() + ' armed=' + arA + '→' + arImmA);
+      /* (b1) 播报中拖车上砝码堆（S.wN≥1前置）→不打断 */
+      fieldReset(); x.setH(0, 'straightAng'); x.setHUi(0);
+      var playB1 = await say('探针测试语音七十九乙');
+      x.setWeights(1); x.S.held = false; x.step(1 / 60); x.step(1 / 60);
+      var mB1 = x.S.bedMount, hpB1 = { x: mB1.x, y: mB1.y }, wOkB1 = x.S.wN >= 1;
+      var gkB1 = x.guideKilled(), ehB1 = x.equipDragHit(hpB1.x, hpB1.y);
+      cvEl.dispatchEvent(pev('pointerdown', hpB1, 79));
+      var immB1 = as(), gkImmB1 = x.guideKilled(); await frames(3); var postB1 = as();
+      ck79('(b1) 播报中拖车上砝码堆（wN≥1）→不打断：equipDragHit true∧isPlaying立即+3帧true∧guideKilled不变',
+        playB1 === true && wOkB1 && ehB1 === true && immB1.isPlaying === true && postB1.isPlaying === true && gkImmB1 === gkB1 && x.guideKilled() === gkB1,
+        'play=' + playB1 + ' wN=' + x.S.wN + ' eh=' + ehB1 + ' imm=' + immB1.clipId + '/' + immB1.isPlaying + ' post=' + postB1.isPlaying + ' gk=' + gkB1 + '→' + x.guideKilled());
+      /* (b2) 播报中拖场内测力计（S.meter.on=true）→不打断 */
+      fieldReset(); x.setH(0, 'straightAng'); x.setHUi(0); x.S.held = false; await frames(2);
+      var playB2 = await say('探针测试语音七十九丙');
+      var mxB2 = Math.round(crect.width * 0.5), myB2 = Math.round(crect.height * 0.45);
+      x.S.meter.on = true; x.S.meter.hooked = false; x.S.meterDock = null; x.S.meter.dragging = false; x.S.meter.x = mxB2; x.S.meter.y = myB2 - x.L.meterH / 2;
+      var hpB2 = { x: mxB2, y: myB2 }, ehB2 = x.equipDragHit(hpB2.x, hpB2.y), gkB2 = x.guideKilled();
+      cvEl.dispatchEvent(pev('pointerdown', hpB2, 79));
+      var immB2 = as(), gkImmB2 = x.guideKilled(); await frames(3); var postB2 = as();
+      ck79('(b2) 播报中拖场内测力计（meter.on）→不打断：equipDragHit true∧isPlaying立即+3帧true∧guideKilled不变',
+        playB2 === true && ehB2 === true && immB2.isPlaying === true && postB2.isPlaying === true && gkImmB2 === gkB2 && x.guideKilled() === gkB2,
+        'play=' + playB2 + ' eh=' + ehB2 + ' imm=' + immB2.clipId + '/' + immB2.isPlaying + ' post=' + postB2.isPlaying + ' gk=' + gkB2 + '→' + x.guideKilled());
+      /* (c) 对照（打断语义零改）：真滑杆pointerdown→立即停+guideKilled置（照case50/57/61口径） */
+      var playC = await say('探针测试语音七十九丁');
+      document.getElementById('rng-mu-flat').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 79 }));
+      await frames(2); var postC = as();
+      ck79('(c) 对照真实滑杆pointerdown→立即停播（isPlaying false）∧guideKilled置true（打断语义零改·非canvas目标不豁免）',
+        playC === true && postC.isPlaying === false && x.guideKilled() === true, 'play=' + playC + ' post=' + postC.clipId + '/' + postC.isPlaying + ' gk=' + x.guideKilled());
+      /* (d) 对照（红线6·托盘不豁免）：dock格pointerdown→equipDragHit false∧guideKilled置 */
+      await hardReset(); try { g.setMode('voice'); } catch (e) {}
+      var playD = await say('探针测试语音七十九戊');
+      var gkD0 = x.guideKilled(), cellD = x.L.dockCells[1];
+      var ehD = x.equipDragHit(cellD.x + cellD.w / 2, cellD.y + cellD.h / 2);
+      cvEl.dispatchEvent(pev('pointerdown', { x: cellD.x + cellD.w / 2, y: cellD.y + cellD.h / 2 }, 79));
+      await frames(2);
+      ck79('(d) 对照dock格pointerdown→不豁免：equipDragHit===false（托盘不在四类场内实例·红线6）∧guideKilled置true（托盘拖出照旧停播）',
+        playD === true && ehD === false && x.guideKilled() === true, 'play=' + playD + ' ehDock=' + ehD + ' gk=' + gkD0 + '→' + x.guideKilled());
+      /* (e) 读码门禁：equipDragPointerHit单源+markUser第四类豁免(位置)+谓词含四判据不含dockCellAt+既有三豁免与三行零改+__exp读口 */
+      var segMU = SRC.slice(SRC.indexOf('function markUser(ev) {'), SRC.indexOf('function markUser(ev) {') + 700);
+      var segED = SRC.slice(SRC.indexOf('function equipDragPointerHit(ev) {'), SRC.indexOf('function equipDragPointerHit(ev) {') + 300);
+      ck79('(e) 读码：equipDragPointerHit恰1定义∧markUser内if(equipDragPointerHit(ev))return恰1（blankCanvasPointerHit后·guideKilled=true前）∧谓词含probe/block/weightStack/meter四判据且**不含dockCellAt**（红线6）∧既有三豁免(VIEW_CTL_SEL/softReset/blankCanvas)各恰1∧guideKilled=true;RS.guideArmed=false;+__gvbUserStop()两行逐字零改∧__exp.equipDragHit读口',
+        cnt(/function equipDragPointerHit\(ev\) \{/g) === 1 &&
+        cnt(/if \(equipDragPointerHit\(ev\)\) return;/g) === 1 &&
+        /if \(blankCanvasPointerHit\(ev\)\) return;[\s\S]{0,240}?if \(equipDragPointerHit\(ev\)\) return;[\s\S]{0,160}?guideKilled = true; RS\.guideArmed = false;/.test(SRC) &&
+        /return probeHit\(p\) >= 0 \|\| blockHit\(p\) >= 0 \|\| weightStackHit\(p\) \|\| meterHit\(p\);/.test(SRC) &&
+        segED.indexOf('dockCellAt') === -1 && segED.length > 0 &&
+        segMU.indexOf("ev.target.closest(VIEW_CTL_SEL)") > 0 && cnt(/if \(softResetPointerHit\(ev\)\) return;/g) === 1 && cnt(/if \(blankCanvasPointerHit\(ev\)\) return;/g) === 1 &&
+        cnt(/guideKilled = true; RS\.guideArmed = false;/g) === 1 && cnt(/if \(window\.__gvbUserStop\) window\.__gvbUserStop\(\);/g) === 1 &&
+        SRC.indexOf('equipDragHit: function (px, py) { return equipDragPointerHit(') > 0,
+        'def=' + cnt(/function equipDragPointerHit\(ev\) \{/g) + ' markUserCall=' + cnt(/if \(equipDragPointerHit\(ev\)\) return;/g) + ' dockCellAtInPred=' + (segED.indexOf('dockCellAt') >= 0) + ' softReset=' + cnt(/if \(softResetPointerHit\(ev\)\) return;/g) + ' blank=' + cnt(/if \(blankCanvasPointerHit\(ev\)\) return;/g) + ' gkLine=' + cnt(/guideKilled = true; RS\.guideArmed = false;/g) + ' stopLine=' + cnt(/if \(window\.__gvbUserStop\) window\.__gvbUserStop\(\);/g) + ' 读口=' + (SRC.indexOf('equipDragHit: function (px, py)') > 0));
+      try { window.__gvbUserStop(); } catch (e) {}
+    } catch (e) { ck79('异常', false, e && e.message); }
+    rec('equip-drag-no-interrupt', 'D67 case79 器材拖动不打断在播语音（项②·voice真音频：播报中拖场内挡块/车上砝码堆/场内测力计→clipId保留+isPlaying true+guideKilled不变+guideArmed不变+equipDragHit true／对照真滑杆→立即停+guideKilled置／对照dock格→equipDragHit false+guideKilled置(红线6)／读码equipDragPointerHit恰1+markUser第四豁免位置+四判据不含dockCellAt+既有三豁免与两行零改+__exp读口）', ok79.indexOf(false) < 0 && ok79.length >= 6, det79.join(' '));
+
+    /* ===== case80 blockguide-survives-equip-drag（蔡总07:22原场景端到端·voice真音频·决定性） ===== */
+    var ok80 = [], det80 = [];
+    function ck80(n, c, i) { ok80.push(!!c); det80.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+    /* runCycle：一个完整周期（pre→quiet→crash→等carrier在播→[doDrag]播报中拖挡块→等carrier真播完→2s→blockGuide恰1） */
+    async function runCycle(doDrag) {
+      var preOK = await pre();
+      await quiet();
+      var base = clipLog.length, endBase = endLog.length;
+      var cr = crash();
+      await pump('s1-crashFly', base, 30); await frames(4); unpause();
+      var car = carrier(base) || 's1-crashFly';
+      var playing = false;
+      for (var w = 0; w < 90; w++) { var a = as(); if (a.clipId === car && a.isPlaying === true) { playing = true; break; } unpause(); x.RS.guideArmed = false; x.RS.guideT = 0; await frames(2); await wait(50); }
+      var dragInfo = null;
+      if (doDrag && playing) {
+        var blk = x.S.blocks[x.S.blocks.length - 1], hp = null;
+        if (blk) { var wb = blk.active ? x.world(blk.sp) : { x: blk.x, y: blk.y }; hp = { x: wb.x, y: wb.y - 6 }; }
+        var dockC = x.L.dockCells[1], gk0 = x.guideKilled(), eh = hp ? x.equipDragHit(hp.x, hp.y) : false;
+        var preDrag = as();
+        if (hp) cvEl.dispatchEvent(pev('pointerdown', hp, 80));
+        var immDrag = as(), gkImm = x.guideKilled();
+        if (hp) { cvEl.dispatchEvent(pev('pointermove', { x: dockC.x + dockC.w / 2, y: dockC.y + dockC.h / 2 }, 80)); cvEl.dispatchEvent(pev('pointerup', { x: dockC.x + dockC.w / 2, y: dockC.y + dockC.h / 2 }, 80)); }
+        await frames(3); var postDrag = as();
+        dragInfo = { eh: eh, gk0: gk0, gkImm: gkImm, preClip: preDrag.clipId, prePlay: preDrag.isPlaying, immClip: immDrag.clipId, immPlay: immDrag.isPlaying, postClip: postDrag.clipId, postPlay: postDrag.isPlaying };
+      }
+      var endR = await waitEnd(car, 25000, endBase, base), tEnd = Date.now();
+      var timerPendAfterEnd = x.blockGuideTimerPending(), pendAfterEnd = x.blockStopPending();
+      var got = await pump('s1-blockGuide', base, 90), lag = got ? (Date.now() - tEnd) : -1;
+      await wait(500);
+      return { preOK: preOK, cr: cr, car: car, playing: playing, dragInfo: dragInfo, endR: endR, endCnt: endFrom(car, endBase), timerPendAfterEnd: timerPendAfterEnd, pendAfterEnd: pendAfterEnd, got: got, lag: lag, bgCnt: cntFrom('s1-blockGuide', base), dispatched: x.blockGuideDispatched(), rsBG: x.RS.blockGuide, timerPend: x.blockGuideTimerPending(), gkFinal: x.guideKilled(), crashFlyCnt: cntFrom('s1-crashFly', base), stopRoughCnt: cntFrom('s1-stopRough', base), stopSmoothCnt: cntFrom('s1-stopSmooth', base) };
+    }
+    try {
+      await hardReset();
+      try { g.setMode('voice'); } catch (e) {}
+      await wait(700); try { window.__gvbUserStop(); } catch (e) {} await frames(3); unpause();
+      clipLog.length = 0; endLog.length = 0;
+      /* 主周期：播报中拖挡块（蔡总07:22原场景） */
+      var R = await runCycle(true);
+      ck80('前置：教学链step3∧撞块致停（hasCrashed∧blockStopPending武装）∧carrier=s1-crashFly真派发在播（坡段stopRough/stopSmooth带onFlat闸不派发）',
+        R.preOK && R.cr.crashed && R.cr.pend && R.cr.armed && R.car === 's1-crashFly' && R.crashFlyCnt === 1 && R.stopRoughCnt === 0 && R.stopSmoothCnt === 0 && R.playing,
+        'pre=' + R.preOK + ' crashed=' + R.cr.crashed + ' pend=' + R.cr.pend + ' armed=' + R.cr.armed + ' carrier=' + R.car + ' crashFly=' + R.crashFlyCnt + ' stopRough=' + R.stopRoughCnt + ' stopSmooth=' + R.stopSmoothCnt + ' playing=' + R.playing);
+      var D = R.dragInfo || {};
+      ck80('①播报中拖挡块（pointerdown+move拖向托盘+up）→carrier未被掐：equipDragHit true∧拖动瞬间clipId仍crashFly∧isPlaying立即+3帧true∧guideKilled不置（项②豁免＝蔡总07:22「收回托盘/挪动不终止播报·继续播完」）',
+        D.eh === true && D.immClip === 's1-crashFly' && D.immPlay === true && D.postPlay === true && D.gkImm === D.gk0 && D.gk0 === false,
+        'eh=' + D.eh + ' pre=' + D.preClip + '/' + D.prePlay + ' imm=' + D.immClip + '/' + D.immPlay + ' post=' + D.postClip + '/' + D.postPlay + ' gk=' + D.gk0 + '→' + D.gkImm);
+      ck80('①carrier真播完（voice模endHook命中·endLog≥1·非sleep假end）',
+        R.endR.ended === true && R.endCnt >= 1, 'via=' + R.endR.via + ' ms=' + R.endR.ms + ' endHook=' + R.endCnt);
+      ck80('②end钩消费：blockStopPending由true转false∧startBlockGuideTimer启动（endHook后blockGuideTimerPending()===true曾成立）',
+        R.pendAfterEnd === false && R.timerPendAfterEnd === true, 'pendAfterEnd=' + R.pendAfterEnd + ' timerPendAfterEnd=' + R.timerPendAfterEnd);
+      ck80('③BLOCK_GUIDE_DELAY_MS(2000)±400ms内s1-blockGuide恰1派发∧延时计时器已消费∧blockGuideDispatched闩∧RS.blockGuide消费即清∧delay=2000',
+        R.got === true && R.bgCnt === 1 && R.lag >= 1600 && R.lag <= 2400 && R.timerPend === false && R.dispatched === true && R.rsBG === false && x.blockGuideDelayMs() === 2000,
+        'blockGuide=' + R.bgCnt + ' lag=' + R.lag + 'ms delay=' + x.blockGuideDelayMs() + ' 闩=' + R.dispatched + ' timerPend=' + R.timerPend + ' RS=' + R.rsBG);
+      ck80('④全程guideKilled不影响本链（拖动豁免⇒实测恒false·报告值）',
+        R.gkFinal === false && D.gk0 === false && D.gkImm === false, 'gk(拖前/拖瞬间/末)=' + D.gk0 + '/' + D.gkImm + '/' + R.gkFinal);
+      /* ⑤硬重置清闩+清计时器→新周期（不拖）可再播恰1（case62(d)口径） */
+      await hardReset();
+      var clr80 = x.blockGuideDispatched() === false && x.blockStopPending() === false && x.RS.blockGuide === false && x.blockGuideTimerPending() === false;
+      var R2 = await runCycle(false);
+      ck80('⑤硬重置清闩/计时器全归零∧新周期再撞块→blockGuide可再播恰1（承接停词恰1·不拖亦成立＝本链与拖动正交）',
+        clr80 && R2.preOK && R2.cr.pend === true && R2.endR.ended === true && R2.got === true && R2.bgCnt === 1 && (R2.crashFlyCnt + R2.stopRoughCnt + R2.stopSmoothCnt) === 1,
+        'clr=' + clr80 + ' blockGuide=' + R2.bgCnt + ' carrier=' + R2.car + ' crashFly=' + R2.crashFlyCnt + ' stopRough=' + R2.stopRoughCnt + ' endVia=' + R2.endR.via + ' endMs=' + R2.endR.ms);
+      try { window.__gvbUserStop(); } catch (e) {}
+    } catch (e) { ck80('异常', false, e && e.message); }
+    rec('blockguide-survives-equip-drag', 'D67 case80 撞停播报中拖挡块引导句链存活（蔡总07:22原场景端到端·voice真音频·决定性：坡12°/1砝码/挡块→撞停→carrier(s1-crashFly)真在播→播报中途真pointerdown命中挡块+拖向托盘+up→①carrier未被掐(clipId仍crashFly+isPlaying true+guideKilled不置)∧真播完(endHook≥1)②blockStopPending true→false∧blockGuideTimerPending曾true③2000±400ms内blockGuide恰1∧闩置位∧RS消费即清④guideKilled全程false⑤硬重置后新周期可再播恰1）', ok80.indexOf(false) < 0 && ok80.length >= 7, det80.join(' '));
+
+    /* 收尾：还原钩＋模式＋页面默认态＋pointer桩（同caseD60/D62口径） */
+    window.__gvbClipHook = origHook; window.__gvbClipEndHook = origEnd;
+    cvEl.setPointerCapture = oCap; cvEl.releasePointerCapture = oRel;
+    try { if (mode0 != null && g) g.setMode(mode0); } catch (e) {}
+    fieldReset(); x.setH(x.degDef(), 'straightAng'); x.setHUi(x.degDef()); x.setMu(0.05, 0.6); x.setWeights(0); x.setV0(1.0); x.reset();
     await hardReset(); await frames(4);
 
     return out;

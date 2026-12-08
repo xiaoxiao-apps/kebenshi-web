@@ -1400,11 +1400,20 @@
   function blankCanvasPointerHit(ev) {
     return !!(ev && ev.type === 'pointerdown' && ev.target === cv && !canvasInteractiveHit(canvasXY(ev)));
   }
+  /* D67轮62项②（蔡总08:30裁决「所有的器材只有从托盘托出的那一刻才播报语音，其余时刻都不播报，也不打断其他播报」）：器材拖动豁免命中测试单源（纯函数·与 canvasInteractiveHit 同款判据集，但**仅四类器材的场内既有实例**：探针/挡块/板上砝码堆/测力计）——
+     canvas pointerdown 命中四类器材场内实例＝只刷 lastUserT，不停播/不置 guideKilled/不解除武装（拖动器材不打断在播语音·撞停播报中拖挡块→carrier 不被掐→自然播完→end钩→2s→引导句 s1-blockGuide 自动接上）；
+     ⚠️ **不含 dockCellAt**（托盘拖出＝派发新句·照旧停播·属既有 D52c 打断语义）；⚠️ 不含踏板/开始钮/轻推药丸/软重置/坐标轴 Tab（各自既有豁免或照旧停播） */
+  function equipDragPointerHit(ev) {
+    if (!ev || ev.type !== 'pointerdown' || ev.target !== cv) return false;
+    var p = canvasXY(ev);
+    return probeHit(p) >= 0 || blockHit(p) >= 0 || weightStackHit(p) || meterHit(p);
+  }
   function markUser(ev) {
     lastUserT = performance.now();
     if (ev && ev.target && ev.target.closest && ev.target.closest(VIEW_CTL_SEL)) return;
     if (softResetPointerHit(ev)) return;   // D56轮51项③：软重置命中＝不停播不解除武装（同视图钮待遇）
     if (blankCanvasPointerHit(ev)) return;   // D58轮53项②：canvas空白pointerdown＝只刷lastUserT·不停播不置guideKilled不解除武装（非canvas目标/交互控件命中语义零改）
+    if (equipDragPointerHit(ev)) return;   // D67轮62：拖动器材（场内既有实例·四类）＝只刷 lastUserT·不停播不置 guideKilled 不解除武装（蔡总08:30「也不打断其他播报」）；托盘拖出与其余控件照旧停播
     guideKilled = true; RS.guideArmed = false;
     if (window.__gvbUserStop) window.__gvbUserStop();   // D53轮48项②：任何用户动作→立即停播当前在播语音（vB-core 单源钩子·与 guideKilled 同事件源同判据：语音层自有控件上方早退＝不打断）
   }
@@ -2492,7 +2501,7 @@
     }
     /* 既有实例优先（探针→挡块→测力计） */
     var hi = probeHit(p);
-    if (hi >= 0) { S.ps = { mode: 'probe', idx: hi }; pulse('dragProbe'); cv.setPointerCapture(ev.pointerId); ev.preventDefault(); return; }   // D48轮43：探针抓起每次一播
+    if (hi >= 0) { S.ps = { mode: 'probe', idx: hi }; cv.setPointerCapture(ev.pointerId); ev.preventDefault(); return; }   // D67轮62：场内抓起不播＝仅 dock 拖出播（蔡总08:30裁决·旧D48「探针抓起每次一播」废止）
     var bi = blockHit(p);
     if (bi >= 0) {
       var bb = S.blocks[bi];
@@ -2504,12 +2513,12 @@
     /* D14轮9#1：板上砝码堆拖离＝weightTake（松手在车bbox外=−1回dock·bbox内=不动） */
     if (weightStackHit(p)) {
       S.wDrag = { x: p.x, y: p.y };
-      S.ps = { mode: 'weightTake', idx: -1 }; pulse('dragWeight'); cv.setPointerCapture(ev.pointerId); ev.preventDefault();   // D48轮43：砝码抓起每次一播
+      S.ps = { mode: 'weightTake', idx: -1 }; cv.setPointerCapture(ev.pointerId); ev.preventDefault();   // D67轮62：场内抓起不播＝仅 dock 拖出播（蔡总08:30裁决·旧D48「砝码抓起每次一播」废止）
       dirty = true; return;
     }
     if (meterHit(p)) {
       if (S.meterDock) { S.meterDock = null; S.meter.y = S.meter.hy - L.meterH / 2; }   // D62轮57项②：动画期抓起＝取消飞回（meterDock=null）恢复竖放自由拖（y 转自由拖语义原点·onMove 即跟指针）
-      S.ps = { mode: 'meter', idx: -1 }; S.meter.dragging = true; pulse('dragScale');   // D48轮43：测力计抓起每次一播
+      S.ps = { mode: 'meter', idx: -1 }; S.meter.dragging = true;   // D67轮62：场内抓起不播＝仅 dock 拖出播（蔡总08:30裁决·旧D48「测力计抓起每次一播」废止）
       if (S.meter.hooked) {                                      // 轮6#10→D13轮8#5：挂钩态按下＝进入拉/停意向跟踪（intent参考＝鼠标x与钩轮心距·表位另为派生量）
         S.pull.dragging = true; S.pull.active = true; S.pull.cand = '';   // D15轮10#5①：dwell候选随新拖起清空
         S.pull.lastDist = Math.abs(p.x - pullAnchorX());
@@ -2884,6 +2893,7 @@
       guideKilled: function () { return guideKilled; },           // D49轮44项②：永久终止闩读口（probe case36）
       markUserProbe: function (inGuideLayer, sel) { var s0 = sel || '#guide-layer'; markUser(inGuideLayer ? { target: { closest: function (s) { return s === s0 ? {} : null; } } } : null); },   // 合成用户动作（inGuideLayer=true＝语音层自身控件→只刷idle不解除武装）；D55轮50项①：可选sel＝视图类控件命中模拟（closest 单源判据同款·如'#btn-full'）
       canvasInteractiveHit: function (px, py) { return canvasInteractiveHit({ x: px, y: py }); },   // D58轮53项②：canvas交互控件命中谓词读口（纯函数·onDown命中链同源·case61空白点扫描/断言用）
+      equipDragHit: function (px, py) { return equipDragPointerHit({ type: 'pointerdown', target: cv, clientX: px + cv.getBoundingClientRect().left, clientY: py + cv.getBoundingClientRect().top }); },   // D67轮62项②：器材拖动豁免谓词读口（纯函数·与 markUser 第四类豁免同源·四类器材场内实例命中＝true·不含 dock/踏板/开始钮；合成 pointerdown 事件经 canvasXY 还原 px,py·case78/79 断言豁免判据本身）
       tapPillRect: function () { return tapPillOn() ? startBtnRect() : null; },   // 药丸rect＝开始药丸同一单源startBtnRect（无第二套坐标）
       tapPillLabel: function () { return TAP_PILL_LABEL; },       // 文案单源「轻推」
       tapPillClick: tapPush,                                      // 合成点击＝onDown命中同路（tap路径复用·禁新物理）
