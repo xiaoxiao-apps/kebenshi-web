@@ -1,4 +1,18 @@
 /* content/physics_g8_v1_c8_s1/probe-s1.js — C8 探针电池（?probe=1 自动跑；无头 __exp.step 推进＋RS 边沿计数断言）
+ * ============================ D68 轮63 断点（2026-12-08·基线 e42ba6c·白名单恰3件 core/probe/html·无文案变更＝无新配音·guide-data.js/_lib（含 force-overlay.js）/方向与物理层零碰） ============================
+ * 【蔡总 2026-12-08 10:42 原话①（逐字·两张截图）】「如图，我打开力的示意图，摩擦力的方向跟拉力的方向一致，这个对吗」
+ * 【蔡总 2026-12-08 10:42 原话②（逐字·摆位指令重申）】「而且，如图，拉力的箭头完全看不见，我不是说了，把文字放在箭头的尖尖位置吗，不是放在箭头的上方或者下方，要不然看不见箭头，会被挡住的」
+ * 【主会话 10:4x 真页面实测取证（ForceOverlay.register 包装捕获 specs＋__exp.forceLabels 读口·禁再改判）】场景＝坡0/1砝码/μ0.15 挂钩匀速拉（右拉 v=+1／左拉）＋油门巡航；CM=getScale()=9 px/N：
+ *   右拉稳态 fric dir=(-1,0) ∧ pullF dir=(+1,0) ⇒ **相反✓物理正确**；左拉 fric=(+1,0) ∧ pullF=(-1,0) ⇒ **相反✓**；油门巡航 fric=(-1,0) ∧ drive=(+1,0) ⇒ **相反✓**。
+ *   ⇒ 方向逻辑零 bug（`fdir = back*sign(v)`·back=-fwd／`pullF dir = fwd*S.pull.dir`）——**本轮禁改任何方向/物理代码**（红线3）。
+ *   摆位 bug 实锤：三场景中 `fric` 标签 tipInLabelBox=true ∧ midInLabelBox=true（18~20px 短箭整支被自家白底盒盖住）；`pullF` 标签 labelCyMinusTipY=±17（被防重叠逻辑沿法向弹到箭上方/下方＝蔡总明禁）；油门场景 `drive` 标签亦 tipInLabelBox=true。
+ * 【蔡总两现象的同源解释】摩擦箭被盖⇒屏幕上唯一可见横箭实为拉力箭，紧邻「摩擦力」标签⇒被读成摩擦与拉力同向；拉力标签被弹离轴⇒其旁无箭⇒「拉力箭头完全看不见」。
+ * 【根因（drawForceLabels·core 单源）】旧 `cx = tipx + ux*gap`＝标签**中心**在箭尖外 gap=12px，而白底盒半宽 bw/2≈35px ⇒ 盒近端回盖箭尖外 23px＝整支短箭＋箭头；防重叠 `cx += nx*(bh+2)` 沿**法向**弹 ⇒ 水平箭标签被放到上/下方。
+ * 【三项变更】项①drawForceLabels 摆位改「盒近端贴箭尖」＝`shift = gap + (bw/2)*|ux| + (bh/2)*|uy|`·`cx = tipx+ux*shift, cy = tipy+uy*shift`（证明：盒中心沿 u 投影＝shift，盒半 extents 沿 u 投影＝bw/2·|ux|＋bh/2·|uy| ⇒ 近端距尖＝shift−该投影＝gap ✓）＋防重叠改**沿箭向外推**（shift+=18·guard≤12·保持同轴）·仅 guard 用尽仍碰撞才回退旧法向弹（兜底·正常布局不可达）；FORCE_LABEL_GAP 单源保留（语义改＝盒近端距箭尖间隙）·白底盒/字体/颜色/fTxt 文案/S._forceLabels 形状{ text,cx,cy,w,h,color }/MIN_ARROW_PX/forceArrowLen/两标签 bbox 零交叠契约（case45）逐字零改；
+ *   项②__exp 新读口 `forceArrows()`（＝S._forceArrowSpecs 本帧注册箭几何镜像 {id:{point,dir,magN}}·regForce 写／新 unregForce 删＝与注册同步）＋`forceArrowLen` 单源出口（append-only·不参与渲染/物理·禁探针自造第二套长度公式）；
+ *   项③探针新增 caseD68S1（case81 label-at-tip-arrow-visible·四场景：右拉稳态/左拉/油门巡航/坡12°下滑）＝①箭尖与箭身中点均不在任何标签盒内（旧码 fric tipInBox=true＝FAIL 基线）②标签与箭同轴＝盒中心法向偏移≤1（真水平箭 |ux|>0.9∧|uy|≤0.1 再核任务书原式 |cy−tipy|≤1·斜箭合法沿轴摆位本就有 Δy⇒禁误红；旧码 ±17＝FAIL 基线）③盒近端沿 u 距尖 ≥ gap−1 ④方向契约 fric.dir ≈ −pullF.dir（或 −drive.dir）±0.01（证方向本就正确·防本轮误改）⑤两两标签 bbox 零交叠（case45 同口径）＋读码门禁（新 shift 公式恰1处·法向弹仅兜底·FORCE_LABEL_GAP 单源·forceArrows/regForce 镜像/unregForce 同步）。
+ * 【既有 case 适配判定】case45（巡航驱动箭前向 drive.cx>fric.cx＋驱动≈摩擦±5%＋摩擦/驱动标签 bbox 零交叠＋MIN_ARROW_PX/minPx/GAP 读码）＝**零适配仍绿**（新摆位后 drive 盒[tipD+12,tipD+12+bwD] 与 fric 盒[tipF−12−bwF,tipF−12] 反向分离更远·`var gap = FORCE_LABEL_GAP` 读码串保留）；case29(b)（箭标与数值勾选解耦·读 forceLabels 文本/null）＝零适配；case53（挡块力标签存在性 findL53 文本匹配）＝零适配；case31/case43 读码窗＝零改（本轮 markUser 未碰）。
+ * 【本轮完成态】项①②已落 core（exp-motion-core.js·node --check OK）；项③＝probe 新增 case81 一记录挂链尾（caseD67S1 之后·函数体已写全＝D64 断头教训）＝**99 记录目标＝98+1**；html 两戳(core/probe)＋probe 内全部 core fetch 读码戳升 ?v=20261208D68（guide-data 戳留 D62·引擎/vB 戳留 D59·force-overlay 戳留 D26 零改）。
  * ============================ D67 轮62 断点（2026-12-08·基线 6e4310e·白名单恰3件 core/probe/html·无文案变更＝无新配音·guide-data.js/_lib/物理层零碰） ============================
  * 【蔡总 2026-12-08 07:22 原话①（现象·逐字）】「当小车装上砝码，撞上挡块的时候，会播报那条语音，但是当语音没有播报完的时候，比如说把挡块再收回托盘，此时它就会中断这条语音的播报。但是我想要的是啥呢就是把挡块收回托盘的时候，或者是点击挡块挪动的时候，它不终止播报，它继续播报完，但是如果按其他按钮的话，它就会终止播报。而且这条语音播报完之后，他应该播报引导性的语音，就是接下来我们拿出测力计，水平匀速拖动小车。现在这句话没有」
  * 【蔡总 2026-12-08 07:59 原话②（澄清·推翻主会话所提两个连带坑）】「所有拖动器材仅仅是把器材从托盘里拖出的那一刻才播报，其余任何情况下拖动器材它都不播报语音。所以挡块在路面上的时候，把挡块拖回托盘或者是拖到其他地方，都不播报语音，也就不存在打断前一条语音的这种情况。」
@@ -8,7 +22,7 @@
  * 【引导句本体健在（零改）】s1-blockGuide＝「接下来我们用测力计水平匀速拖动小车再试试。」mp3 4.776s·戳?v=20261207D62·repeat:false+queue:true·撞停词自然播完→end钩→BLOCK_GUIDE_DELAY_MS=2000→派发（D66电池95全绿含case62(b)）⇒项①②落地后本链自动恢复·**禁改guide-data/vB-core/引导句计时器**。
  * 【三项变更】项①删三处「场内既有实例抓起即播」pulse('dragProbe'/'dragWeight'/'dragScale')＝**只删该调用·同行其余逐字保留**（红线4）·dock拖出四处pulse(2527/2535/2544/2552)逐字零改（红线5）·挡块场内分支(D60轮55项②既有合规)零改；项②markUser增第四类豁免单源谓词equipDragPointerHit(ev)＝canvas上按下且命中四类器材场内既有实例(probeHit/blockHit/weightStackHit/meterHit)→只刷lastUserT·不停播不置guideKilled不解除武装（⚠️**不含dockCellAt**＝托盘拖出照旧停播属既有D52c打断语义·红线6；⚠️不含踏板/开始/药丸/软重置/轴Tab）＋插在softResetPointerHit与blankCanvasPointerHit两既有豁免之后、guideKilled=true之前＋__exp.equipDragHit(px,py)读口（合成pointerdown经canvasXY还原px,py·markUserProbe(ev=null)经!ev早退返回false＝case36/43/47/50零适配）；项③探针case78/79/80三新记录（voice模真音频·真pointer·附录A4读码门禁容空白正则/计数判据·case62 helper函数内作用域不可跨函数复用⇒自写同款）。
  * 【物理层与运动学零改（红线3）】physicsSub/simulate/Fsmooth速率受控/pullMuEff/pullDispClamp/fkin/gripReadout/updateDisp/PEAK_T=0/PULL_RISE_T=1.2/PULL_FALL_T=0.4/全部物理常量逐字零改（D65/D66刚落定·禁连带触碰）。
- * 【本轮完成态】项①②已落core（exp-motion-core.js）；项③＝probe新增case78(equip-voice-dock-only)/case79(equip-drag-no-interrupt)/case80(blockguide-survives-equip-drag)三记录挂链尾（caseD66S1之后·函数体已写全＝D64断头教训）＝**98记录目标＝95+3**；既有case63/33/36/43/47/50/57/61/62零适配（项①仅删场内pulse·case63路面抓起不播零改仍绿／项②新豁免对ev=null早退返回false·markUserProbe合成路径零伤）；html两戳(core/probe)＋probe内全部core fetch读码戳升?v=20261208D67（guide-data戳留D62·引擎/vB戳留D59零改）。
+ * 【本轮完成态】项①②已落core（exp-motion-core.js）；项③＝probe新增case78(equip-voice-dock-only)/case79(equip-drag-no-interrupt)/case80(blockguide-survives-equip-drag)三记录挂链尾（caseD66S1之后·函数体已写全＝D64断头教训）＝**98记录目标＝95+3**；既有case63/33/36/43/47/50/57/61/62零适配（项①仅删场内pulse·case63路面抓起不播零改仍绿／项②新豁免对ev=null早退返回false·markUserProbe合成路径零伤）；html两戳(core/probe)＋probe内全部core fetch读码戳升 D67 戳（guide-data戳留D62·引擎/vB戳留D59零改；**D68轮63已再升 core/probe 两戳＋全部 core fetch 读码戳至 ?v=20261208D68**）。
  * ============================ D66 轮61 断点（2026-12-08·基线 1a6202d·白名单恰3件 core/probe/html） ============================
  * 【蔡总 2026-12-07 23:08 原话①（逐字）】「这次确实有回落的效果了，但是回落的有一点点慢。应该是到达最大静摩擦的时候，立刻就开始回落了，而不是到达最大静摩擦的时候，等了大概一秒才开始回落。」
  * 【蔡总 2026-12-07 23:08 原话②（逐字）】「抛开这个水平测力计拉小车的这种情况，其他的无论踩油门还是车从坡顶往下滑的时候，滑动摩擦力怎么跟最大静摩擦力相等呢，这是不对的吧。应该要略小于最大静摩擦力才对呀。」
@@ -22,7 +36,7 @@
  * 【⚠️项④偏差（须显著上报）】任务书给的 `pullDispClamp(v,fmaxP){return Math.min(v,fmaxP);}` 只在 θ=0 成立。坡道逆重力拉动时静持支与运动支**合法**超过 fmaxP——case14（deg45·θ≈11.47°·μ_eff0.40·m1.5）：N=14.407、fmaxP=5.763、μ_k·N=5.239、mg·sinθ=2.921、fUp=8.160 ⇒ 裸 min 把表针永久钉在 5.763，坡道读数差 2mg·sinθ 恒等式被吃掉（diff 3.445 vs 期望 5.842·误差41%）＝D18轮13#1 已验收行为回归（红线7）。**实现＝「无条件 min（不再依赖 peakT·满足任务书『改无条件』与 grep 门禁）＋坡道感知天花板 fmaxP+|m·g·sinθ|」**：θ=0 ⇒ 天花板精确退化为 fmaxP（蔡总15:21 与快甩过冲夹持零改），三处调用点逐字零改。
  * 【⚠️行为变更（PEAK_T=0 的必然推论·须上报）】`pullPeakActive()` 恒 false ⇒ gripReadout 的 `(held || peak) ? '实时静摩擦' : '滑动摩擦'` 中 peak 支成为 append-only no-op ⇒ 拉动破静序列全程标签为「滑动摩擦」（「实时静摩擦」仅在 held 静持支出现）。物理上正确（车已在动＝滑动）；case70/71/72 的标签断言据此改判（旧「窗内标签＝实时静摩擦」在无顶点窗后物理不可能）。同理「三值同高 fmax」只在破静帧成立（该帧 fallT=0⇒pullMuEff 返回 μ_s），次帧起 4 子步已使 fallT≈0.0125⇒kf≈0.031⇒低于 fmax 约 0.0063N ⇒ 满值判据由「窗内多帧±0.02」改为「≥1帧±0.02 ∧ maxPull≥fmax×0.995」（case27b/case31/case70~72·**非放宽＝物理必然**）。
  * 【附录A4 探针纪律（本轮固化·跨轮有效）】①读码门禁一律用**容空白正则或计数判据**，禁用定长空白 indexOf 精确串（缩进/对齐空格一变即假红）；②夹具取样与断言读取**必须同点位**，禁在释放/复位之后再读被释放的量（case73(b) 旧在 setPull(null) 之后读 S.pull.F 恒 0.0000＝假红）；③禁用未标定经验阈值（case69(e) 旧「残差比≥1.8」实测1.49＝假红），改**可直接由常量算出的墙钟判据**（升力≈PULL_RISE_T/SLOWMO、回落≈PULL_FALL_T/SLOWMO、慢/常≈1/SLOWMO）；④相位分界统一改「回落窗 0<fallT<PULL_FALL_T」（探针侧 pullFallActive 同判据·peakT 恒0 后旧判据窗帧数恒0）。
- * 【本轮完成态】项①②③④ 已落 core；项⑤＝probe 适配（pullSettle PEAK 0.8→0·need 2.6→1.8／case24 哨兵删／case27(b)·case31 相位分界＋满值判据／case66(g) 容空白正则／case69 (b)~(h) 重写为可算墙钟／case70(c)(e)·case71(b)·case72(b)·case73(a)(b) 改判）＋caseD66S1（case75/76/77）三新记录挂链尾；html 两戳＋probe 内 fetch 读码戳（24处）全升 D66 戳（?v=20261207 之 D66 版；本轮 D67 已再升 core/probe 两戳＋全部 core fetch 读码戳至 ?v=20261208D67·guide-data 戳留 D62·引擎戳留 D59 零改）。
+ * 【本轮完成态】项①②③④ 已落 core；项⑤＝probe 适配（pullSettle PEAK 0.8→0·need 2.6→1.8／case24 哨兵删／case27(b)·case31 相位分界＋满值判据／case66(g) 容空白正则／case69 (b)~(h) 重写为可算墙钟／case70(c)(e)·case71(b)·case72(b)·case73(a)(b) 改判）＋caseD66S1（case75/76/77）三新记录挂链尾；html 两戳＋probe 内 fetch 读码戳（24处）全升 D66 戳（?v=20261207 之 D66 版；D67 轮62 再升 core/probe 两戳＋全部 core fetch 读码戳至 D67 戳·guide-data 戳留 D62·引擎戳留 D59 零改；**D68轮63已再升至 ?v=20261208D68**）。
    ## D65b 轮60 断点注释（2026-12-07·基线 f7569f5·项③探针补完单·白名单恰1件＝本文件·core/html/guide-data/_lib 零 diff·禁 git·禁自跑浏览器）
    【蔡总 2026-12-07 21:01 原话（逐字）】「我能看到他从小值滚动到大值，却看不到他从大值回滚到小值」
    【真根因（core 代码摘录·D65轮60 项①②已由主会话落盘＋真pointer五项决定性复验全PASS·本轮禁碰 core）】
@@ -940,7 +954,7 @@
     clearToast();
     /* (c) 读码双证：catch＋webkit分支＋fullscreenerror 监听＋toast CSS .show 规则＋textContent 写入（禁innerHTML） */
     var src = '', htm = '';
-    try { src = await (await fetch('exp-motion-core.js?v=20261208D67')).text(); } catch (e) { src = ''; }
+    try { src = await (await fetch('exp-motion-core.js?v=20261208D68')).text(); } catch (e) { src = ''; }
     try { htm = await (await fetch('exp-motion.html')).text(); } catch (e) { htm = ''; }
     var cOk = /p\.catch\(showFsToast\)/.test(src) && /q\.catch\(showFsToast\)/.test(src) &&
       /webkitRequestFullscreen/.test(src) && /webkitExitFullscreen/.test(src) &&
@@ -1489,7 +1503,7 @@
       var offOk = uncaps.indexOf('grav') >= 0 && x.forceLabels() === null;
       FO.unregister = oU;
       chkNum.checked = true; chkNum.dispatchEvent(new Event('change')); x.S.values = true;     // 还原
-      var src = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       var srcOk = /var lbl = S\.diagram;/.test(src) && !/var lbl = S\.values;/.test(src) && /if \(!S\.values\) return;/.test(src);
       rec('arrow-label-decouple', 'D46 case29(b) 箭标与数值勾选解耦（lbl=S.diagram单源·D53红1 forceLabels读口）', lblOk && offOk && srcOk,
         'values关箭标「' + gravL + '」/「' + normL + '」带值=' + lblOk + ' diagram关注销+无标签=' + offOk + ' 读码(lbl=S.diagram·drawReadout仍S.values闸)=' + srcOk);
@@ -1791,7 +1805,7 @@
       var ed35 = mkEdge(['zeroUniform']);
       for (var z5 = 0; z5 < 600 && ed35.get('zeroUniform') === 0; z5++) { x.step(1 / 60); ed35.sample(); }
       var zeroHi = ed35.get('zeroUniform') >= 1;
-      var src = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       var srcOk = /MU_SLOPE_FIX\s*=\s*0\.05/.test(src) && /MU_H0_LOCK\s*=\s*0\.03/.test(src) && /setMu:\s*function\s*\(sl,\s*fl\)\s*\{\s*S\.mu\.slope\s*=\s*MU_SLOPE_FIX/.test(src);
       /* D52轮46项①断言翻面：坡段μ标签文字整体删除＝core 源码（含注释）零残留「坡段摩擦系数」字符串·drawMuIndicator 只绘水平段一条 */
       var noSlopeLabel = src.indexOf('坡段摩擦系数') < 0;
@@ -2240,7 +2254,7 @@
       ck41('rect=托盘底缘下带·水平居中', !!r41 && !!db && r41.y >= db.y + db.h && r41.y <= db.y + db.h + 20 && Math.abs(r41.x + r41.w / 2 - cw41 / 2) <= 2,
         'r.y=' + (r41 && r41.y.toFixed(1)) + ' dock底=' + (db && db.y + db.h) + ' 中心x=' + (r41 && (r41.x + r41.w / 2).toFixed(1)) + ' 画布中线=' + (cw41 / 2).toFixed(1));
       /* (b) 无胶囊＝drawSoftReset 纯文字绘制路径（函数体源码零rrect·strokeText+fillText在） */
-      var src41 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src41 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       var m41 = src41.match(/function drawSoftReset\(\)[\s\S]*?\n  \}/);
       var body41 = m41 ? m41[0] : '';
       ck41('无背景胶囊（纯艺术字路径）', body41.length > 0 && body41.indexOf('rrect') < 0 && body41.indexOf('strokeText') > 0 && body41.indexOf('fillText') > 0,
@@ -2306,7 +2320,7 @@
       clean(); x.setHUi(x.degDef()); await frames(3);
       ck42('坡态踏板隐（_pedals/_pedalDraw null）', x.pedalsOn() === false && x.S._pedals === null && x.S._pedalDraw === null);
       /* (e) 源码grep：踏板段纯canvas矢量（禁Image(/base64/png/jpg·arc点阵+lineTo/moveTo横肋在） */
-      var src42 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src42 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       /* D52b结算修正（主会话·glob边界四忌）：旧切片止于 drawPedalLabel 闭括号，漏掉其后 drawBrakePedal(lineTo横肋)/drawThrottlePedal(arc点阵)→arc/lineTo假阴（产物纯canvas矢量本净）。
          修正：切片延至 drawThrottlePedal 闭括号，覆盖全部踏板矢量绘制函数。断言零放宽（仍禁Image/base64/png/jpg·仍要求arc+lineTo在）。 */
       var p0 = src42.indexOf('function pedalRects'), pT = src42.indexOf('function drawThrottlePedal');
@@ -2431,6 +2445,10 @@
           return caseD67S1().then(function (t) { return extra.concat(t); },   // D67轮62：case78~80 三记录（器材仅托盘拖出播报／器材拖动不打断在播语音／撞停播报中拖挡块引导句链存活·端到端决定性）最后并入（**98记录目标＝95+3**·函数体已写全＝D64断头教训）
             function (e) { return extra.concat([{ id: 'd67', name: 'D67 器材仅dock拖出播报/拖动不打断语音/撞停播报中拖挡块引导句存活', ok: false, detail: '异常: ' + (e && e.message) }]); });
         })
+        .then(function (extra) {
+          return caseD68S1().then(function (t) { return extra.concat(t); },   // D68轮63：case81 一记录（力图标签贴箭尖摆位＝箭体/箭头不被自家白底盒盖住·水平箭标签同轴禁上下弹·四场景＋读码门禁）最后并入（**99记录目标＝98+1**·函数体已写全＝D64断头教训）
+            function (e) { return extra.concat([{ id: 'd68', name: 'D68 力图标签贴箭尖摆位（箭头可见性/同轴/近端距尖/方向契约/零交叠）', ok: false, detail: '异常: ' + (e && e.message) }]); });
+        })
         .then(function (extra) { window.PROBE_S1.run(extra); });
     }, 900);
   }
@@ -2458,7 +2476,7 @@
       var st = window.__gvbAudioState ? window.__gvbAudioState() : null;
       ck43('__gvbAudioState 返回 {clipId,isPlaying}', !!st && ('clipId' in st) && ('isPlaying' in st), JSON.stringify(st));
       /* D53轮48项②扩展：任何用户动作立即停播——vB __gvbUserStop 钩定义＋core markUser 单点调用（与 lastUserT/guideKilled 同事件源·语音层控件早退在前＝不打断） */
-      var csrc43 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var csrc43 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       ck43('D53项②：vB __gvbUserStop 钩定义', /window\.__gvbUserStop\s*=\s*function/.test(vsrc) && typeof window.__gvbUserStop === 'function');
       /* D67轮62适配（断言零放宽·同 D58轮53 对 case47 {0,220}→{0,600} 的处置先例）：项② markUser 新增第四类豁免 equipDragPointerHit 早退行落在 blankCanvasPointerHit 与 guideKilled=true 之间，把旧 {0,420} 读码窗口挤爆＝夹具假红（产物单源结构未变：四豁免仍在前、guideKilled=true;RS.guideArmed=false;＋__gvbUserStop 仍在尾·gate2 邻接正则逐字零改仍证同一接线）→窗口放宽 {0,640} 仅容纳新增早退行（实测 function markUser→__gvbUserStop span 基线421→现560·即便去注释裸行≥461 仍超420＝必放宽·非可选） */
       ck43('D53项②：core markUser 单点调用（guideKilled 同事件源）', /function markUser[\s\S]{0,640}?__gvbUserStop/.test(csrc43) && /guideKilled = true; RS\.guideArmed = false;\s*\n\s*if \(window\.__gvbUserStop\) window\.__gvbUserStop\(\);/.test(csrc43));
@@ -2524,7 +2542,7 @@
       var brake = findL(L2, /刹车力/);
       ck45('刹车态刹车箭在', !!brake, 'brake=' + (brake && brake.text));
       /* D55轮50项⑤：minLen/gap 单源读码门禁（core MIN_ARROW_PX=14 单源＋regForce spec.minPx 透传＋force-overlay drawOne append-only 可选参＋FORCE_LABEL_GAP 单源·magN注册值不变） */
-      var csrc45 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var csrc45 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       var fsrc45 = await (await fetch('../_lib/v1/force-overlay.js?v=20261204D55')).text();
       ck45('D55项⑤ MIN_ARROW_PX/minPx透传/库append-only/GAP单源',
         csrc45.indexOf('var MIN_ARROW_PX = 14;') > 0 && csrc45.indexOf('minPx: MIN_ARROW_PX') > 0 && csrc45.indexOf('var FORCE_LABEL_GAP = 12;') > 0 && csrc45.indexOf('var gap = FORCE_LABEL_GAP') > 0 &&
@@ -2636,7 +2654,7 @@
       ck47('滑杆动作→立即停', stC.isPlaying === false && stC.clipId !== 's1-guide',
         '动作前clipId=' + stB2.clipId + '/playing=' + stB2.isPlaying + ' 动作后clipId=' + stC.clipId + '/playing=' + stC.isPlaying);
       /* (c) D55轮50项①适配：视图类控件早退＝不打断（单源清单 VIEW_CTL_SEL＝语音层+全屏+静音+返回章卡·closest 早退在 __gvbUserStop 调用之前） */
-      var csrc47 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var csrc47 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       /* D58轮53结算修正（断言零放宽）：markUser 新增 softResetPointerHit/blankCanvasPointerHit 两行早退（D56/D58）落在 VIEW_CTL_SEL return 与 __gvbUserStop 之间，把旧 {0,220} 读码窗口挤爆＝夹具假红（产物单源结构未变：VIEW_CTL_SEL 早退仍在前、__gvbUserStop 仍在尾）→窗口放宽 {0,600} 仅容纳新增早退行，仍断言同一单源链 */
       ck47('视图类控件早退不打断（读码·VIEW_CTL_SEL单源四选择器）', /closest\(VIEW_CTL_SEL\)\) return;[\s\S]{0,600}?__gvbUserStop/.test(csrc47) && csrc47.indexOf("var VIEW_CTL_SEL = '#guide-layer, #btn-full, #btn-mute, .back';") > 0);
       /* 收尾：硬重置还原（清 guideKilled＋参数回默认＋intro 重播·与前案收尾同口径） */
@@ -2744,7 +2762,7 @@
       await wait(1150); await frames(6); await wait(200);
       ck49('再调零→muZero再播（repeat:true每次调零）∧μ>0中间步muSettle照发恰1（D59互斥翻面更严：μ=0不加muSettle）', cnt('s1-muZero') === 2 && cnt('s1-muSettle') === 1, 'muZero=' + cnt('s1-muZero') + ' muSettle=' + cnt('s1-muSettle'));
       /* (d) 读码/数据门禁：core单源（muZero同防抖定时器∧markOff取消边沿）∧guide-data两新clip逐字∧三戳D54 */
-      var src49 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src49 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       ck49('core单源（D59项③muSettleArm μ=0互斥只发muZero∧RS.chain2清电平∧markOff取消边沿）',
         src49.indexOf("muSettleT = setTimeout(function () { if (S.mu.flat === 0) { RS.chain2 = false; pulse('muZero'); } else { pulse('muSettle'); } }, 1000);") > 0 &&
         src49.indexOf("if (!S.markOn) { marks.length = 0; brakeStopN = 0; brakeSp = null; brakeUsed = false; pulse('markOff'); }") > 0);   // D55轮50项④适配：同边沿加清刹车周期旗（清空语义零改）；D59轮54项③适配：muSettleArm μ=0分支互斥＝只发muZero（旧连发muSettle+muZero相隔16ms＝engine-core假打断双脉冲源）
@@ -2904,7 +2922,7 @@
         cnt('s1-chain7') === 1 && x.brakeChainState().step === 7 && x.RS.brakeChainStep === 7 && Date.now() - t7 >= 2300,
         'chain7=' + cnt('s1-chain7') + ' step=' + x.brakeChainState().step + ' Δt=' + (Date.now() - t7));
       /* (d) 读码门禁＋硬重置归零 */
-      var src52 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src52 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       ck52('读码：d2>d1+砝码闸单源∧CHAIN7_DELAY_MS=2000单源∧clipEndHook(chain6)接线',
         src52.indexOf('S.wN > brakeChain.w1 && d !== null && brakeChain.d1 !== null && d > brakeChain.d1') > 0 &&
         src52.indexOf('var CHAIN7_DELAY_MS = 2000') > 0 &&
@@ -2977,7 +2995,7 @@
       var dr2 = window.__exp2.dispForces();
       ck54('松手→回待命--＋disp f归0', g2.valueText === '--' && dr2.valueText === '--' && dr2.f <= 0.1, 'grip=' + g2.valueText + ' disp=' + dr2.valueText + ' f=' + dr2.f.toFixed(2));
       /* 读码：pullPreStartLive单源＋双闸豁免 */
-      var src54 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src54 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       ck54('读码：pullPreStartLive单源＋gripReadout/updateDisp双闸豁免',
         src54.indexOf("function pullPreStartLive() { return !RS.hasStarted && S.pull.active && S.pull.mode === 'pulling'; }") > 0 &&
         src54.indexOf('if (!RS.hasStarted && !pullPreStartLive()) { D.disp.f = 0; return; }') > 0 &&   // D64轮59项①适配：条B脱离门控→updateDisp 第二闸只归零条A（fmax 已在函数首行恒置 g.fmax·不再随闸归零）＝字面对齐真源
@@ -3043,7 +3061,7 @@
       ck55('再减μ重停→chain2仍不重播（闩＋step2）', cnt('s1-chain2') === 1 && x.chainState().step === 2,
         'chain2累计=' + cnt('s1-chain2') + ' step=' + x.chainState().step);
       /* (d) 读码门禁：μ=0 settle互斥＋chain2Dispatched一次性闩 单源 */
-      var src55 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src55 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       ck55('读码：μ=0 settle互斥＋chain2Dispatched一次性闩 单源',
         src55.indexOf("if (S.mu.flat === 0) { RS.chain2 = false; pulse('muZero'); }") > 0 &&
         src55.indexOf('fx > chain.d1 && !chain2Dispatched') > 0 &&
@@ -3085,7 +3103,7 @@
         cnt('s1-slopeZero') >= 1 && cnt('s1-chain4') === 1 && x.brakeChainState().step === 4 && x.chain4Dispatched() === true,
         'slopeZero=' + cnt('s1-slopeZero') + ' chain4=' + cnt('s1-chain4') + ' brakeStep=' + x.brakeChainState().step + ' 派发闩=' + x.chain4Dispatched());
       /* 读码门禁：方案A单源（armBrakeChain武装看门狗不即派发∧dispatchChain4/onSlopeZeroAudioEnd∧clipEndHook接线∧CHAIN4_FALLBACK=15000） */
-      var src56 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src56 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       ck56('读码：方案A单源（armBrakeChain看门狗∧dispatchChain4/onSlopeZeroAudioEnd∧clipEndHook(s1-slopeZero)接线∧CHAIN4_FALLBACK_MS=15000）',
         src56.indexOf('chain4Watchdog = setTimeout(function () { chain4Watchdog = 0; dispatchChain4(); }, CHAIN4_FALLBACK_MS);') > 0 &&
         src56.indexOf('function dispatchChain4()') > 0 &&
@@ -3131,7 +3149,7 @@
         postC.isPlaying === false && postC.clipId !== 's1-guide' && x.guideKilled() === true,
         '后clipId=' + postC.clipId + '/playing=' + postC.isPlaying + ' gk=' + x.guideKilled());
       /* 读码门禁：markUser softResetPointerHit早退单源（softResetHitTest与onDown共用·命中判据同源） */
-      var src57 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src57 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       ck57('读码：markUser软重置豁免单源（softResetPointerHit早退∧softResetHitTest与onDown共用）',
         src57.indexOf('if (softResetPointerHit(ev)) return;') > 0 &&
         src57.indexOf('function softResetHitTest(p)') > 0 &&
@@ -3233,7 +3251,7 @@
         'eval=' + ev58c + ' chain2累计=' + cnt('s1-chain2') + ' muZero=' + cnt('s1-muZero') + ' RS.muFlat=' + x.RS.muFlat);
       x.RS.chain2 = false;
       /* (e) RS.muFlat 镜像单源（读码：所有写点右值恒 S.mu.flat·禁第二写点／运行时：三 μ 值逐帧全等） */
-      var src58 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src58 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       var src58code = src58.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');   // D62结算修正：剥离注释再扫写点（头部断点注释含「RS.muFlat=0.30」字样＝非代码·旧扫含注释假红·代码写点右值恒S.mu.flat零放宽）
       var mir58 = src58code.match(/RS\.muFlat\s*=\s*[^;]+;/g) || [];
       var single58 = mir58.length >= 1 && mir58.every(function (s) { return /^RS\.muFlat\s*=\s*S\.mu\.flat;$/.test(s); });
@@ -3297,7 +3315,7 @@
         x.markOn() === false && cntFrom('s1-chain3', base59b) === 0 && cntFrom('s1-chain4', base59b) === 0,
         'chainStep=' + x.chainState().step + ' zeroUniform=' + x.RS.zeroUniform + ' brakeStep=' + x.brakeChainState().step + ' 补播闩=' + x.chain3ReplayPending() + ' markOn=' + x.markOn());
       /* 读码门禁：武装闸放宽＋补播闩置位＋坡0禁链豁免＋D61静默补进（dispatchChain3Replay 体内无 RS.chain3=true）＋chain4 派发单源 */
-      var src59 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src59 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       var body59 = (src59.match(/function dispatchChain3Replay\(\)[\s\S]*?\n  \}/) || [''])[0];
       ck59('读码：武装闸放宽单源∧补播闩置位（作废挂起chain3计时）∧坡0禁链chain3豁免∧D61静默补进（体内无RS.chain3=true·chain3Dispatched置位·直dispatchChain4）∧chain4定义恰1∧clipEndHook(s1-chain3)接线保留∧硬重置清闩',
         src59.indexOf('if (!(chain.step >= 2 || RS.zeroUniform === true || zeroFlatConsumed) || brakeChain.step !== 0) return;') > 0 &&
@@ -3452,7 +3470,7 @@
       ck61('对照：非canvas目标（真滑杆）pointerdown→立即停播（isPlaying=false）∧ guideKilled 置（打断语义零改）',
         postC61.isPlaying === false && x.guideKilled() === true, '后=' + postC61.clipId + '/' + postC61.isPlaying + ' gk=' + x.guideKilled());
       /* 读码门禁：markUser blankCanvasPointerHit 早退单源＋canvasInteractiveHit 纯函数＋__exp 读口 */
-      var src61 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src61 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       ck61('读码：markUser blankCanvasPointerHit 早退（canvas空白只刷lastUserT）∧ canvasInteractiveHit 纯函数单源 ∧ __exp.canvasInteractiveHit(px,py) 读口',
         src61.indexOf('if (blankCanvasPointerHit(ev)) return;') > 0 &&
         src61.indexOf("return !!(ev && ev.type === 'pointerdown' && ev.target === cv && !canvasInteractiveHit(canvasXY(ev)));") > 0 &&
@@ -3649,7 +3667,7 @@
         (cntFrom('s1-crashFly', base62d) + cntFrom('s1-stopRough', base62d) + cntFrom('s1-stopSmooth', base62d)) === 1,
         'blockGuide=' + cntFrom('s1-blockGuide', base62d) + ' carrier=' + car62d + ' crashFly=' + cntFrom('s1-crashFly', base62d) + ' stopRough=' + cntFrom('s1-stopRough', base62d) + ' endVia=' + endBd.via + ' endMs=' + endBd.ms);
       /* (e) 读码门禁：武装点/end钩接线/闩闸/clipHook消费/硬重置清/三处无效清/__exp读口 */
-      var src62 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src62 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       ck62('读码：武装点恰1（撞块急停）∧end钩接线单源（stopRough/stopSmooth/crashFly）∧onBlockStopAudioEnd闩闸∧clipHook消费＋uniformFlat闩∧硬重置清∧无效清blockStopPending=false恰6处∧__exp三读口',
         (src62.match(/blockStopPending = true;/g) || []).length === 1 &&
         src62.indexOf("if (id === 's1-stopRough' || id === 's1-stopSmooth' || id === 's1-crashFly') onBlockStopAudioEnd();") > 0 &&
@@ -3730,7 +3748,7 @@
       ck63('dock拖出（托盘→路面）pointerdown→dragBlock脉冲恰1', dock63, 'RS.dragBlock=' + dock63);
       ck63('路面抓起pointerdown（block bbox命中·S.ps.mode=block抓起真执行）→dragBlock不播（恰0·含往托盘拖回语境同分支）', road63, 'grabbed=' + (!!x.S.ps && x.S.ps.mode) + ' RS.dragBlock=' + x.RS.dragBlock);
       /* (c) 读码：pulse('dragBlock')恰1处（dock拖出）∧路面抓起分支D60行在∧旧合并写法不存在 */
-      var src63 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src63 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       ck63("读码：pulse('dragBlock')恰1处（dock拖出保留）∧路面抓起分支无pulse（D60项②行在）∧旧「抓起即播」合并写法不存在",
         (src63.match(/pulse\('dragBlock'\)/g) || []).length === 1 &&
         src63.indexOf("S.ps = { mode: 'block', idx: bi }; cv.setPointerCapture(ev.pointerId); ev.preventDefault();") > 0 &&
@@ -3825,7 +3843,7 @@
         x.chain3ReplayPending() === false && x.brakeChainState().step === 4 && x.chainState().step === 3,
         'uni=' + uni64b + ' pump=' + pump64b + ' chain3总=' + cnt('s1-chain3') + '(须1) 段后chain3=' + cntFrom('s1-chain3', base64b) + '(须0) chain4=' + cntFrom('s1-chain4', base64b) + ' slopeZero=' + cntFrom('s1-slopeZero', base64b) + ' 补播闩=' + x.chain3ReplayPending() + ' brakeStep=' + x.brakeChainState().step);
       /* (c) 读码：静默补进单源＋chain4派发单源＋guide-data chain3条目/音频保留零改（正常路径照播） */
-      var src64 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src64 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       var body64 = (src64.match(/function dispatchChain3Replay\(\)[\s\S]*?\n  \}/) || [''])[0];
       var c3s64 = null;
       window.C8S1_GUIDE.motion.steps.forEach(function (s) { if (s.id === 's1-chain3') c3s64 = s; });
@@ -3886,7 +3904,7 @@
         '停稳=' + stop65 + ' pull=' + dd65.pullText + ' 条A=' + dd65.valueText + ' fmax=' + dd65.fmaxText + ' v=' + x.S.car.v.toFixed(3));
       x.setPull(false);
       /* (e) 读码：4处toFixed(2)在位∧D.disp.*无残留toFixed(1)∧豁免行（速度行/控制区值盒/力图箭标fTxt）零改∧gripReadout物理公式逐字零改 */
-      var src65 = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+      var src65 = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
       ck65('读码：dispReadout三处＋gripReadout一处恰toFixed(2)∧D.disp.*/grip无残留力值toFixed(1)∧速度行toFixed(2)/值盒(v0?S.v0Set:S.jImp).toFixed(1)/箭标val.toFixed(1)+\'N\'豁免零改∧物理公式（held支min(ext,fmax)·滑动fmax/K_STATIC）逐字零改',
         src65.indexOf('pullText: D.disp.pull.toFixed(2),') > 0 &&
         src65.indexOf("valueText: RS.hasStarted ? D.disp.f.toFixed(2) + ' 牛' : g.valueText,") > 0 &&
@@ -3925,7 +3943,7 @@
     function clean() { x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false); x.S.trans.active = false; x.S.trans.cb = null; x.S.pedal.throttle = false; x.S.pedal.brake = false; }
     function hardReset() { document.getElementById('btn-reset').click(); if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); return frames(6); }
     function unpause() { try { if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); } catch (e) {} try { if (window.GuideEngine && window.GuideEngine.pause) window.GuideEngine.pause(false); } catch (e) {} }
-    var SRC = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+    var SRC = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
     function cnt(re) { return (SRC.match(re) || []).length; }
 
     /* ===== case66 踏板自动脱钩＋飞回托盘动画（项②） ===== */
@@ -4131,7 +4149,7 @@
     function clean() { x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false); x.S.trans.active = false; x.S.trans.cb = null; x.S.pedal.throttle = false; x.S.pedal.brake = false; x.S.slow = false; }
     function hardReset() { document.getElementById('btn-reset').click(); if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); return frames(6); }
     function unpause() { try { if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); } catch (e) {} try { if (window.GuideEngine && window.GuideEngine.pause) window.GuideEngine.pause(false); } catch (e) {} }
-    var SRC = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+    var SRC = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
     function cnt(re) { return (SRC.match(re) || []).length; }
     var MU69 = 0.15;   // D64轮59项④：教学μ 0.30→0.15（蔡总12-07 16:10裁决）→本场景 fmax=μ_s·N=0.15·1.5·9.8=2.205·μ_k·N=2.205/1.1=2.0045（与主会话决定性复验同口径）
 
@@ -4321,7 +4339,7 @@
       return best ? best.el : null;
     }
     var cv = sceneCv();
-    var SRC = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+    var SRC = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
     function cnt(re) { return (SRC.match(re) || []).length; }
     var MU = 0.15, FMAX = 2.205, MUKN = 2.205 / 1.1;                 // 坡0/1砝码(m=1.5kg)/教学μ0.15 ⇒ fmax=μ_s·N=2.2050·μ_k·N=fmax/K_STATIC=2.0045（＝主会话真pointer复验同口径）
     var RISE = 1200, PEAKW = 0, FALLW = 400, SLO = 0.2;              // ms 墙钟标称（core PULL_RISE_T1.2/**PEAK_T0＝D66轮61项①顶点零空等**/PULL_FALL_T0.4·SLOWMO0.2）
@@ -4584,7 +4602,7 @@
     var cv = sceneCv();
     var DIAG0 = x.S.diagram;   // 收尾还原（case75/76 需力图开＝读 fricArrowMagN）
     function diagOn() { var b = document.getElementById('btn-force'); if (b && !x.S.diagram) b.click(); return x.S.diagram === true; }   // D66轮61：**真实按钮路径**开力图——直接赋值 x.S.diagram=true 不够（core resetRun 会归 false·ForceOverlay.setOn 只由 btn-force 点击路径调用＝register 才存箭·syncOverlay 才不早退）
-    var SRC = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+    var SRC = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
     function cnt(re) { return (SRC.match(re) || []).length; }
     function near(v, t, pr) { return isFinite(v) && Math.abs(v - t) <= t * pr; }
     var MU = 0.15, FMAX = 2.205, MUKN = 2.205 / 1.1;      // 坡0/1砝码(m=1.5kg)/教学μ0.15 ⇒ fmax=μ_s·N=2.2050·μ_k·N=2.0045（＝case70~74 同口径）
@@ -4826,7 +4844,7 @@
     var oCap = cvEl.setPointerCapture, oRel = cvEl.releasePointerCapture;
     cvEl.setPointerCapture = function () {}; cvEl.releasePointerCapture = function () {};   /* 合成pointerId防NotFoundError（case63同款桩） */
     function pev(t, p, id) { return new PointerEvent(t, { clientX: crect.left + p.x, clientY: crect.top + p.y, pointerId: id || 67, bubbles: true, cancelable: true }); }
-    var SRC = await (await fetch('exp-motion-core.js?v=20261208D67')).text();
+    var SRC = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
     function cnt(re) { return (SRC.match(re) || []).length; }
     /* pre：教学链step3前导（case62 pre62同款）——硬重置后chain.step===0时合格停稳会被chain1＋suppressStopClips顶掉停词（blockGuide无承接者）；step≥3抑制不再发生 */
     async function pre() {
@@ -5108,6 +5126,197 @@
     try { if (mode0 != null && g) g.setMode(mode0); } catch (e) {}
     fieldReset(); x.setH(x.degDef(), 'straightAng'); x.setHUi(x.degDef()); x.setMu(0.05, 0.6); x.setWeights(0); x.setV0(1.0); x.reset();
     await hardReset(); await frames(4);
+
+    return out;
+  }
+
+  /* ---------- caseD68S1 D68轮63（项③新记录 case81·一记录⇒**99记录目标＝98+1**·纯几何断言（setPull 明示／踏板闩锁／坡道释放＝物理契约·交互验收仍由 case70~72/76 真pointer承担）·函数体写全再挂链尾＝D64断头教训） ----------
+     case81 label-at-tip-arrow-visible：蔡总 2026-12-08 10:42「把文字放在箭头的尖尖位置吗，不是放在箭头的上方或者下方，要不然看不见箭头，会被挡住的」⇒
+       四场景（(a)右拉稳态／(b)左拉稳态／(c)油门巡航／(d)坡12°下滑）逐注册箭（forceArrows 镜像＋forceArrowLen 单源算箭尖与箭身中点·禁自造第二套长度公式）断言：
+       ①箭尖与箭身中点均不在任何标签白底盒内（旧码 fric/drive tipInLabelBox=true∧midInLabelBox=true＝FAIL 基线）
+       ②标签与箭同轴＝盒中心**法向偏移**≤1（真水平箭 |ux|>0.9∧|uy|≤0.1 再核任务书原式 |label.cy−tip.y|≤1；斜箭（坡12°·uy=0.208）合法沿轴摆位本就有 Δy⇒禁拿 |cy−tipy| 误红·旧码 pullF labelCyMinusTipY=±17＝法向弹 FAIL 基线）
+       ③盒近端沿箭向距箭尖 ≥ gap−1（gap＝FORCE_LABEL_GAP 单源·证明 shift−盒半extents沿u投影＝gap）
+       ④方向契约（红线3 防误改）：④a fric.dir ≈ 沿轨后向·sign(v)（由 norm 箭推 back=(n̂.y,n̂.x)）±0.01 ④b 稳态拉动/巡航时 fric.dir ≈ −pullF.dir（或 −drive.dir）±0.01＝蔡总10:42「摩擦力的方向跟拉力的方向一致，这个对吗」⇒实测相反·方向逻辑零bug
+       ⑤两两标签 bbox 零交叠（case45 契约同口径·新摆位仍成立）
+       ＋读码门禁（容空白正则·附录A4①）：新 shift 公式恰1／旧「盒中心在尖外gap」式 0／沿箭向外推恰1（首选）∧法向弹恰1且序在后（兜底·正常布局不可达）／FORCE_LABEL_GAP 单源／S._forceLabels out.push 形状逐字／forceArrows 读口＋regForce 镜像＋unregForce 同步／FO.register 契约与 fdir·pullF dir·fkin 逐字零改。
+     ⚠️【本轮发现·上报不改（红线3 禁改方向代码·主会话裁决）】静止支 `else if (|sinθ|>1e-4 || S.pull.active)` 的 fdir 用 **sign(sinθ)** 而非 sign(拉向)：坡0（sinθ=0⇒因子−1）时 fdir≡fwd＝恒指向 +x。
+       ⇒ 水平面「车未动∧向右拉」的破静前升力窗（≈PULL_RISE_T 1.2s·F<fmax 全程静止）内，摩擦力箭与拉力箭**同向朝右**＝蔡总10:42现象①字面复现（向左拉则恰巧正确·斜坡 sinθ>0 亦正确）。
+       主会话 10:4x 实测表三场景均为稳态（|v|>V_EPS 走 fdir=back*sign(v) 支⇒相反✓）⇒「方向逻辑零bug」结论对稳态成立、对静止支不成立。本 case81 只在 |v|>V_EPS 采样⇒不触发该支（不为凑绿而放宽·亦不新增必红断言）＝留待蔡总确认后另轮修。 */
+  async function caseD68S1() {
+    var out = [], x = window.__exp;
+    function rec(id, name, ok, detail) { out.push({ id: id, name: name, ok: !!ok, detail: detail || '' }); console.log('[PROBE_S1] ' + (ok ? 'PASS' : 'FAIL') + ' ' + id + '（' + name + '）— ' + (detail || '')); }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function frames(n) { return new Promise(function (r) { var i = 0; (function nx() { if (i++ >= n) return r('frames'); requestAnimationFrame(nx); })(); }); }
+    function clean() { x.reset(); x.blockClear(); x.setLocked(false); x.setUpright(false); x.S.trans.active = false; x.S.trans.cb = null; x.S.pedal.throttle = false; x.S.pedal.brake = false; x.S.slow = false; }
+    function hardReset() { document.getElementById('btn-reset').click(); if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); return frames(6); }
+    function unpause() { try { if (window.__gvbHold && window.__gvbHold.release) window.__gvbHold.release(); } catch (e) {} try { if (window.GuideEngine && window.GuideEngine.pause) window.GuideEngine.pause(false); } catch (e) {} }
+    var SRC = await (await fetch('exp-motion-core.js?v=20261208D68')).text();
+    function cnt(re) { return (SRC.match(re) || []).length; }
+    function d2(v) { return (typeof v === 'number' && isFinite(v)) ? v.toFixed(2) : String(v); }
+    var btnF = document.getElementById('btn-force');
+    var NAME = { grav: '重力', norm: '支持力', fric: '摩擦力', pullF: '拉力', drive: '驱动力', brakeF: '刹车力', blockF: '挡块力' };
+    function labFor(L, id) { var nm = NAME[id]; for (var i = 0; i < L.length; i++) if (String(L[i].text).indexOf(nm) === 0) return L[i]; return null; }
+    function inBox(p, b) { return Math.abs(p.x - b.cx) <= b.w / 2 && Math.abs(p.y - b.cy) <= b.h / 2; }
+    var ok81 = [], det81 = [];
+    function ck81(n, c, i) { ok81.push(!!c); det81.push(n + (c ? '✓' : '✗FAIL') + (i ? '(' + i + ')' : '')); }
+
+    /* 稳态拉动夹具（附录A4②取样与断言同点位·附录A4③判据由常量标定：V_PULL 助匀速单源＋稳态 F＝滑动摩擦 μ_k·N） */
+    async function pullSteady(dir, fApp, capSec) {
+      x.setPull(1, dir, fApp);
+      var t = 0, DT = 1 / 60;
+      while (t < capSec) {
+        x.step(DT); t += DT;
+        await frames(1); unpause();
+        var v = x.S.car.v, g = x.gripReadout();
+        if (x.S.pull.mode === 'pulling' && dir * v > 0 && Math.abs(Math.abs(v) - x.vpull()) <= 0.15 && Math.abs(x.S.pull.F - g.f) <= 0.05) break;
+      }
+      return { t: t, v: x.S.car.v, F: x.S.pull.F, f: x.gripReadout().f, mode: x.S.pull.mode, sp: x.S.car.sp };
+    }
+
+    /* 逐场景几何断言（①②③⑤＋④a/④b） */
+    function geom(tag, opt) {
+      var FA = x.forceArrows() || {}, L = x.forceLabels() || [], gap = x.forceLabelGap();
+      var ids = Object.keys(FA), miss = [];
+      ids.forEach(function (id) { if (!labFor(L, id)) miss.push(id); });
+      ck81(tag + ' 前置：示意图开∧注册箭≥' + opt.minIds + '∧镜像↔标签一一对应（forceArrows 每箭都有同前缀标签·数量相等）',
+        x.S.diagram === true && ids.length >= opt.minIds && miss.length === 0 && L.length === ids.length,
+        'ids=' + ids.join('/') + ' labels=' + L.length + ' miss=' + (miss.join('/') || 'none'));
+      var tipIn = [], midIn = [], axisBad = [], nearBad = [], nearRep = [];
+      ids.forEach(function (id) {
+        var s = FA[id], b = labFor(L, id); if (!b) return;
+        var m = Math.hypot(s.dir.x, s.dir.y) || 1, ux = s.dir.x / m, uy = s.dir.y / m;
+        var len = x.forceArrowLen(s.magN);                             // 箭长单源（core forceArrowLen＝渲染同式·禁第二套）
+        var tip = { x: s.point.x + ux * len, y: s.point.y + uy * len };
+        var mid = { x: s.point.x + ux * len / 2, y: s.point.y + uy * len / 2 };
+        L.forEach(function (bb) { if (inBox(tip, bb)) tipIn.push(id + '尖⊂「' + bb.text + '」'); if (inBox(mid, bb)) midIn.push(id + '中⊂「' + bb.text + '」'); });
+        var dpar = (b.cx - tip.x) * ux + (b.cy - tip.y) * uy;           // 盒中心相对箭尖沿箭向投影
+        var perp = Math.abs((b.cx - tip.x) * (-uy) + (b.cy - tip.y) * ux);   // 盒中心相对箭尖**法向**偏移＝「同轴/禁上下弹」判据（真水平箭 uy=0 时精确退化为 |label.cy−tip.y|＝任务书原式）
+        var ext = (b.w / 2) * Math.abs(ux) + (b.h / 2) * Math.abs(uy);  // 盒半 extents 沿箭向投影
+        var near = dpar - ext;                                          // ＝盒近端距箭尖（新摆位应恰 gap）
+        nearRep.push(id + '=' + d2(near) + '/len' + d2(len) + '/⊥' + d2(perp));
+        if (!(near >= gap - 1)) nearBad.push(id + '=' + d2(near));
+        /* ②同轴：所有箭法向偏移≤1（沿轴延长线上＝文字在箭尖外而非箭上/下方）；真水平箭(|ux|>0.9∧|uy|≤0.1)再按任务书原式核 |cy−tipy|≤1（旧码 pullF ±17＝法向弹 FAIL 基线）。
+           斜箭（坡12°·ux=0.978>0.9 但 uy=0.208）合法的沿轴摆位本就有 Δy＝−len方向分量⇒只用法向偏移判，禁拿 |cy−tipy| 误红（附录A4③：判据必须由几何算出） */
+        if (perp > 1) axisBad.push(id + '法向偏移=' + d2(perp));
+        if (Math.abs(ux) > 0.9 && Math.abs(uy) <= 0.1 && Math.abs(b.cy - tip.y) > 1) axisBad.push(id + 'Δy=' + d2(b.cy - tip.y));
+      });
+      ck81(tag + ' ①箭尖＋箭身中点均不被任何标签白底盒覆盖（箭头可见性硬契约·旧码 fric/drive tipInLabelBox=true＝FAIL 基线）',
+        tipIn.length === 0 && midIn.length === 0, 'tipIn=' + (tipIn.join('|') || 'none') + ' midIn=' + (midIn.join('|') || 'none'));
+      ck81(tag + ' ②标签与箭同轴＝盒中心法向偏移≤1（真水平箭再核 |label.cy−tip.y|≤1＝任务书原式·蔡总明禁「放在箭头的上方或者下方」·旧码 pullF ±17＝FAIL 基线）',
+        axisBad.length === 0, axisBad.join('|') || 'all-on-axis');
+      ck81(tag + ' ③盒近端沿箭向距箭尖≥gap−1（gap=' + gap + '＝FORCE_LABEL_GAP 单源·新摆位 shift−半extents投影＝gap）',
+        nearBad.length === 0, nearRep.join(' ') + (nearBad.length ? ' BAD=' + nearBad.join('|') : ''));
+      var ov = [];
+      for (var i = 0; i < L.length; i++) for (var j = i + 1; j < L.length; j++) {
+        var a = L[i], c = L[j];
+        if (Math.abs(a.cx - c.cx) < (a.w + c.w) / 2 && Math.abs(a.cy - c.cy) < (a.h + c.h) / 2) ov.push(a.text + '×' + c.text);
+      }
+      ck81(tag + ' ⑤两两标签 bbox 零交叠（case45 契约同口径·新摆位仍成立）', ov.length === 0, ov.join('|') || 'no-overlap');
+      /* ④方向契约（红线3：方向/物理零改⇒恒绿·若红＝本轮误改物理） */
+      var nA = FA.norm, fA = FA.fric, oA = opt.pair ? FA[opt.pair] : null;
+      var v = x.S.car.v, sg = v > 0 ? 1 : -1, moving = Math.abs(v) > x.vEps();
+      var nm = nA ? (Math.hypot(nA.dir.x, nA.dir.y) || 1) : 1, nx = nA ? nA.dir.x / nm : NaN, ny = nA ? nA.dir.y / nm : NaN;
+      var expB = { x: ny * sg, y: nx * sg };        // norm dir=(−sinθ,−cosθ) ⇒ fwd=(−n̂.y,−n̂.x)·back=(n̂.y,n̂.x) ⇒ fric 应＝back·sign(v)（与 core fdir=back*sign(v) 同源）
+      var okB = !!fA && !!nA && moving === true && Math.abs(fA.dir.x - expB.x) <= 0.01 && Math.abs(fA.dir.y - expB.y) <= 0.01;
+      ck81(tag + ' ④a方向契约：|v|>V_EPS∧fric.dir≈沿轨后向·sign(v)±0.01（由 norm 箭推 back=(n̂.y,n̂.x)·证方向本就正确）',
+        okB, 'v=' + d2(v) + ' fric=(' + (fA ? d2(fA.dir.x) + ',' + d2(fA.dir.y) : 'null') + ') 期望=(' + d2(expB.x) + ',' + d2(expB.y) + ') n̂=(' + d2(nx) + ',' + d2(ny) + ')');
+      if (opt.pair) {
+        var okP = !!oA && !!fA && moving === true && Math.abs(fA.dir.x + oA.dir.x) <= 0.01 && Math.abs(fA.dir.y + oA.dir.y) <= 0.01;
+        ck81(tag + ' ④b方向契约：fric.dir ≈ −' + opt.pair + '.dir ±0.01（蔡总10:42「摩擦力的方向跟拉力的方向一致，这个对吗」⇒稳态实测相反＝方向逻辑零bug·本轮零改）',
+          okP, 'fric=(' + (fA ? d2(fA.dir.x) + ',' + d2(fA.dir.y) : 'null') + ') ' + opt.pair + '=' + (oA ? '(' + d2(oA.dir.x) + ',' + d2(oA.dir.y) + ')' : 'null') + ' v=' + d2(v));
+      }
+    }
+
+    try {
+      /* ===== (a) 右拉稳态（坡0/1砝码/μ0.15·setPull 明示 fApp=2.6＞fmax=2.205 ⇒ 破静后助匀速 +V_PULL＝主会话10:4x实测同场景） ===== */
+      await hardReset();
+      clean(); x.setH(0, 'straightAng'); x.setHUi(0); x.setWeights(1); x.setV0(1.0);
+      if (!x.S.diagram) btnF.click();
+      x.start(); await frames(2); unpause();
+      x.setMu(0.05, 0.15); await wait(250); await frames(3); unpause();
+      for (var w81 = 0; w81 < 90 && Math.abs(x.S.car.v) > x.vEps(); w81++) { await frames(3); await wait(50); unpause(); }   // 等推窗毕＋滑行停稳（破静须从静止起·case73 同口径）
+      var sA = await pullSteady(1, 2.6, 4.0);
+      ck81('(a) 右拉稳态夹具成立：mode=pulling∧v≈+V_PULL(1.0)±0.15∧S.pull.F≈滑动摩擦 μ_k·N±0.05（附录A4③常量标定判据·非经验阈值）',
+        sA.mode === 'pulling' && sA.v > 0 && Math.abs(sA.v - x.vpull()) <= 0.15 && Math.abs(sA.F - sA.f) <= 0.05,
+        'mode=' + sA.mode + ' v=' + d2(sA.v) + '(V_PULL=' + x.vpull() + ') F=' + sA.F.toFixed(4) + ' f=' + sA.f.toFixed(4) + ' t=' + d2(sA.t) + 's sp=' + d2(sA.sp));
+      geom('(a) 右拉稳态', { minIds: 4, pair: 'pullF' });
+
+      /* ===== (b) 左拉稳态（同场景翻向 dir=−1 ⇒ v≈−V_PULL·fric 翻向右·pullF 翻向左＝主会话10:4x实测「左拉」行） ===== */
+      var sB = await pullSteady(-1, 2.6, 4.0);
+      ck81('(b) 左拉稳态夹具成立：mode=pulling∧v≈−V_PULL±0.15∧F≈μ_k·N±0.05∧sp 未退回起点左侧（夹具有效性报告值）',
+        sB.mode === 'pulling' && sB.v < 0 && Math.abs(Math.abs(sB.v) - x.vpull()) <= 0.15 && Math.abs(sB.F - sB.f) <= 0.05,
+        'mode=' + sB.mode + ' v=' + d2(sB.v) + ' F=' + sB.F.toFixed(4) + ' f=' + sB.f.toFixed(4) + ' t=' + d2(sB.t) + 's sp=' + d2(sB.sp));
+      geom('(b) 左拉稳态', { minIds: 4, pair: 'pullF' });
+      x.setPull(null); await frames(2);
+
+      /* ===== (c) 油门巡航（case44/45 同夹具＝**不 hardReset**（硬重置会清 S.run⇒pedalFlat 不成立⇒drive 箭不注册）：坡0·油门闩锁⇒a=0·drive=fkin 前向∧fric 后向＝主会话10:4x实测「油门巡航」行） ===== */
+      clean(); x.setHUi(0); x.setMu(0.05, 0.15); x.setWeights(1); x.setV0(1.2);
+      if (!x.S.diagram) btnF.click();
+      x.throttleDown(); x.step(0.4); await frames(3); unpause();
+      var FAc = x.forceArrows() || {}, dM = FAc.drive ? FAc.drive.magN : NaN, fMc = FAc.fric ? FAc.fric.magN : NaN;
+      ck81('(c) 巡航夹具成立：油门闩锁∧|v−v0Set(1.2)|≤0.05∧drive 箭在∧drive≈fric±5%（case45 同判据＝真巡航 a=0）',
+        x.pedalLatch().throttleLatch === true && Math.abs(x.S.car.v - 1.2) <= 0.05 && !!FAc.drive && isFinite(dM) && isFinite(fMc) && fMc > 0 && Math.abs(dM - fMc) <= fMc * 0.05,
+        'latch=' + x.pedalLatch().throttleLatch + ' v=' + d2(x.S.car.v) + ' drive=' + d2(dM) + 'N fric=' + d2(fMc) + 'N');
+      geom('(c) 油门巡航', { minIds: 4, pair: 'drive' });
+      x.throttleUp(); x.S.pedal.throttle = false;
+
+      /* ===== (d) 坡12°下滑（μ_bed0.05＜tan12°⇒自滑·fric 沿轨上向∧无 pullF/drive＝纯 grav/norm/fric 三箭斜向摆位） ===== */
+      await hardReset();
+      clean(); x.setH(12, 'straightAng'); x.setHUi(12); x.setMu(0.05, 0.40); x.setWeights(1); x.setV0(1.0);
+      if (!x.S.diagram) btnF.click();
+      await frames(2); unpause();
+      x.start();
+      var t81 = 0, slid = false;
+      while (t81 < 3) { x.step(1 / 60); t81 += 1 / 60; await frames(1); unpause(); if (Math.abs(x.S.car.v) > x.vEps()) { slid = true; break; } }
+      var FAd = x.forceArrows() || {};
+      ck81('(d) 坡12°下滑夹具成立：车已下滑(v>V_EPS)∧仍在坡上(|n̂.x|＝sinθ>0.05)∧无 pullF/drive 箭（纯重力/支持力/摩擦三箭）',
+        slid === true && !!FAd.norm && Math.abs(FAd.norm.dir.x) > 0.05 && !FAd.pullF && !FAd.drive,
+        'v=' + d2(x.S.car.v) + ' sinθ=' + d2(Math.abs(FAd.norm ? FAd.norm.dir.x : 0)) + ' t=' + d2(t81) + 's ids=' + Object.keys(FAd).join('/'));
+      geom('(d) 坡12°下滑', { minIds: 3, pair: null });
+
+      /* ===== 读码门禁（容空白正则·附录A4①·项①②单源＋红线3/4 零改证明） ===== */
+      var iPush = SRC.search(/shift\s*\+=\s*18/), iPop = SRC.search(/cx\s*\+=\s*nx\s*\*\s*\(bh\s*\+\s*2\)/);
+      ck81('读码①项①新摆位单源：shift＝gap＋(bw/2)·|ux|＋(bh/2)·|uy| 恰1处∧cx/cy 由 shift 算恰1处∧旧「盒中心在尖外 gap」式(cx＝tipx＋ux*gap) 0处',
+        cnt(/shift\s*=\s*gap\s*\+\s*\(bw\s*\/\s*2\)\s*\*\s*Math\.abs\(it\.ux\)\s*\+\s*\(bh\s*\/\s*2\)\s*\*\s*Math\.abs\(it\.uy\)/g) === 1 &&
+        cnt(/cx\s*=\s*tipx\s*\+\s*it\.ux\s*\*\s*shift,\s*cy\s*=\s*tipy\s*\+\s*it\.uy\s*\*\s*shift/g) === 1 &&
+        cnt(/cx\s*=\s*tipx\s*\+\s*it\.ux\s*\*\s*gap/g) === 0,
+        'shift式=' + cnt(/shift\s*=\s*gap\s*\+/g) + ' cx/cy式=' + cnt(/cx\s*=\s*tipx\s*\+\s*it\.ux\s*\*\s*shift/g) + ' 旧式=' + cnt(/it\.ux\s*\*\s*gap/g));
+      ck81('读码②项①防重叠：沿箭向外推 shift+=18 恰1（首选·保持同轴）∧法向弹 cx+=nx*(bh+2) 恰1 且**序在外推之后**（兜底·正常布局不可达）∧两循环上限各12',
+        cnt(/shift\s*\+=\s*18/g) === 1 && cnt(/cx\s*\+=\s*nx\s*\*\s*\(bh\s*\+\s*2\)/g) === 1 && iPush > 0 && iPop > iPush &&
+        cnt(/guard\s*<\s*12/g) === 1 && cnt(/fb\s*<\s*12/g) === 1,
+        'shift+=18@' + iPush + ' 法向弹@' + iPop + ' guard<12=' + cnt(/guard\s*<\s*12/g) + ' fb<12=' + cnt(/fb\s*<\s*12/g));
+      ck81('读码③红线5契约保留：FORCE_LABEL_GAP=12 单源恰1∧var gap = FORCE_LABEL_GAP 恰1∧S._forceLabels out.push 形状{text,cx,cy,w,h,color} 逐字恰1∧drawForceLabels 白底盒 fillStyle+fillRect(b.cx−b.w/2,…) 逐字恰1∧MIN_ARROW_PX=14 恰1',
+        cnt(/var FORCE_LABEL_GAP = 12;/g) === 1 && cnt(/var gap = FORCE_LABEL_GAP/g) === 1 &&
+        cnt(/out\.push\(\{\s*text:\s*it\.text,\s*cx:\s*cx,\s*cy:\s*cy,\s*w:\s*bw,\s*h:\s*bh,\s*color:\s*it\.color\s*\}\)/g) === 1 &&
+        cnt(/ctx\.fillStyle = 'rgba\(255,255,255,\.85\)';\s*\n\s*ctx\.fillRect\(b\.cx - b\.w \/ 2, b\.cy - b\.h \/ 2, b\.w, b\.h\);/g) === 1 && cnt(/var MIN_ARROW_PX = 14;/g) === 1,
+        'GAP=' + cnt(/var FORCE_LABEL_GAP = 12;/g) + '/' + cnt(/var gap = FORCE_LABEL_GAP/g) + ' out.push=' + cnt(/out\.push\(\{\s*text:\s*it\.text/g) + ' 白底盒=' + cnt(/ctx\.fillStyle = 'rgba\(255,255,255,\.85\)';\s*\n\s*ctx\.fillRect\(b\.cx/g) + ' minPx=' + cnt(/var MIN_ARROW_PX = 14;/g));
+      ck81('读码④项②钩子 append-only：forceArrows 读口恰1∧regForce 镜像 S._forceArrowSpecs[id]={point,dir,magN} 恰1∧unregForce 同步（delete 恰1·调用15处）∧FO.unregister 仅剩 helper 内1处∧forceArrowLen 出口恰1',
+        cnt(/forceArrows:\s*function\s*\(\)\s*\{\s*return\s*\(S\._forceArrowSpecs\s*\|\|\s*null\);\s*\}/g) === 1 &&
+        cnt(/S\._forceArrowSpecs\[id\]\s*=\s*\{\s*point:\s*\{\s*x:\s*point\.x,\s*y:\s*point\.y\s*\},\s*dir:\s*\{\s*x:\s*dir\.x,\s*y:\s*dir\.y\s*\},\s*magN:\s*magN\s*\}/g) === 1 &&
+        cnt(/delete S\._forceArrowSpecs\[id\]/g) === 1 && cnt(/unregForce\(FO, '/g) === 15 && cnt(/FO\.unregister\(/g) === 1 &&
+        cnt(/forceArrowLen:\s*forceArrowLen,/g) === 1,
+        'forceArrows=' + cnt(/forceArrows:\s*function/g) + ' 镜像=' + cnt(/S\._forceArrowSpecs\[id\]\s*=/g) + ' delete=' + cnt(/delete S\._forceArrowSpecs\[id\]/g) +
+        ' unregForce调用=' + cnt(/unregForce\(FO, '/g) + ' FO.unregister=' + cnt(/FO\.unregister\(/g) + ' len出口=' + cnt(/forceArrowLen:\s*forceArrowLen,/g));
+      ck81('读码⑤红线3/4：方向与物理＋ForceOverlay 契约逐字零改——FO.register(label:\'\'+minPx) 恰1∧fdir 两支（back*sign(v)／back*sign(sinθ)）各恰1∧pullF dir=fwd*S.pull.dir 恰1∧fkin=pullMuEff(muEffAt)*N 恰1∧forceArrowLen 函数体（getScale/minPx夹持）恰1',
+        cnt(/FO\.register\(id, \{ point: point, dir: dir, magN: magN, color: color, label: '', minPx: MIN_ARROW_PX \}\)/g) === 1 &&
+        cnt(/fdir = \{ x: back\.x \* \(car\.v > 0 \? 1 : -1\), y: back\.y \* \(car\.v > 0 \? 1 : -1\) \}/g) === 1 &&
+        cnt(/fdir = \{ x: back\.x \* \(Math\.sin\(th\) > 0 \? 1 : -1\), y: back\.y \* \(Math\.sin\(th\) > 0 \? 1 : -1\) \}/g) === 1 &&
+        cnt(/regForce\(FO, 'pullF', com, \{ x: fwd\.x \* S\.pull\.dir, y: fwd\.y \* S\.pull\.dir \}, S\.pull\.F/g) === 1 &&
+        cnt(/var fkin = pullMuEff\(muEffAt\(car\.sp\)\) \* N;/g) === 1 &&
+        cnt(/if \(len < MIN_ARROW_PX\) len = MIN_ARROW_PX;/g) === 1,
+        'register=' + cnt(/FO\.register\(id, \{ point: point/g) + ' fdir(v)=' + cnt(/fdir = \{ x: back\.x \* \(car\.v/g) + ' fdir(sinθ)=' + cnt(/fdir = \{ x: back\.x \* \(Math\.sin\(th\)/g) +
+        ' pullF=' + cnt(/regForce\(FO, 'pullF', com, \{ x: fwd\.x \* S\.pull\.dir/g) + ' fkin=' + cnt(/var fkin = pullMuEff/g) + ' minPx夹持=' + cnt(/if \(len < MIN_ARROW_PX\) len = MIN_ARROW_PX;/g));
+    } catch (e) { ck81('异常', false, e && e.message); }
+
+    /* 收尾：还原页面默认态（同 case45/caseD65 口径·示意图钮回默认关） */
+    try { x.setPull(false); } catch (e) {}
+    x.S.pedal.throttle = false; x.S.pedal.brake = false; x.S.slow = false;
+    try { if (x.S.diagram) btnF.click(); } catch (e) {}
+    clean(); x.setH(x.degDef(), 'straightAng'); x.setHUi(x.degDef()); x.setMu(0.05, 0.6); x.setWeights(0); x.setV0(1.0); x.reset();
+    await hardReset(); await frames(4);
+
+    rec('label-at-tip-arrow-visible', 'D68 case81 力图标签贴箭尖摆位（蔡总2026-12-08 10:42「把文字放在箭头的尖尖位置…不是放在箭头的上方或者下方，要不然看不见箭头，会被挡住的」·四场景(a)右拉稳态/(b)左拉稳态/(c)油门巡航/(d)坡12°下滑·逐注册箭以 forceArrows 镜像＋forceArrowLen 单源算箭尖/箭身中点：①箭尖与中点均不被任何标签白底盒覆盖（旧 fric/drive tipInBox=true FAIL 基线）②标签同轴＝盒中心法向偏移≤1·真水平箭再核 |cy−tipy|≤1（旧 pullF ±17 法向弹 FAIL 基线）③盒近端沿箭向距尖≥gap−1④方向契约 fric≈−pullF/−drive ±0.01＋fric≈back·sign(v)（证方向本就正确·红线3零改）⑤两两标签 bbox 零交叠（case45 同口径）＋读码门禁①新 shift 公式恰1/旧式0②外推恰1∧法向弹仅兜底且序在后③GAP单源/out.push形状/白底/MIN_ARROW_PX 零改④forceArrows+镜像+unregForce同步15处+FO.unregister仅1⑤register契约/fdir两支/pullF dir/fkin/forceArrowLen 逐字零改）',
+      ok81.indexOf(false) < 0 && ok81.length >= 30, det81.join('｜'));
 
     return out;
   }

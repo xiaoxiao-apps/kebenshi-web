@@ -1596,11 +1596,12 @@
 
   /* ===== 力示意图（ForceOverlay 箭体＋core 单源标签布局·D6②全中文标签·禁N=/G=/f=字母主标签） =====
      D52c轮47项⑥：箭体仍走 ForceOverlay（register label:''＝禁其内部标签）·标签统一由 core drawForceLabels 单源布局——
-     沿箭向箭尖外侧延长线落标签（小箭同样沿向偏移）·两标签 bbox 相交＝后画者沿法向弹开（摩擦+驱动两小箭文字零交叠）；
+     D68轮63项①：白底盒**近端边缘贴箭尖外 gap**（水平箭＝文字整体在尖的外侧同轴·竖直箭＝整体在尖上/下·斜箭＝沿箭向整体在外）⇒箭体/箭头永不被自家白底盒盖住；
+     两标签 bbox 相交＝后画者**沿箭向再往外推**（保持同轴·禁弹到箭上方/下方）·仅沿向外推 guard 用尽仍碰撞才回退法向弹（兜底·正常布局不可达）；
      新增踏板驱动力箭（油门ramp＝m·a+摩擦／巡航＝摩擦平衡值 前向·刹车＝恒力F_BRAKE_DEF 后向）＝旧「只画摩擦」bug 修复 */
   var overlayLabels = [];   // 本帧力标签 [{x0,y0,ux,uy,len,color,text}]（syncOverlay 重建·drawForceLabels 消费）
   var MIN_ARROW_PX = 14;    // D55轮50项⑤：最小可见箭长单源（箭体经 force-overlay append-only spec.minPx 透传·标签布局 forceArrowLen 同读＝禁第二套几何；库内部 MINLEN=10 被 14 覆盖为 no-op）
-  var FORCE_LABEL_GAP = 12; // D55轮50项⑤：标签距箭尖间隙单源（drawForceLabels 沿箭向延长线落点）
+  var FORCE_LABEL_GAP = 12; // D55轮50项⑤：标签距箭尖间隙单源（drawForceLabels 沿箭向延长线落点）；D68轮63项①语义改＝**白底盒近端边缘**距箭尖间隙（旧＝盒中心距箭尖⇒半宽35px回盖箭尖外23px＝整支短箭被自家盒吃掉·蔡总2026-12-08 10:42「拉力的箭头完全看不见」）
   function forceArrowLen(magN, maxLen) {
     var CM = (window.ForceOverlay && window.ForceOverlay.getScale) ? window.ForceOverlay.getScale() : 26;
     var len = (magN || 0) * CM;
@@ -1612,11 +1613,15 @@
     FO.register(id, { point: point, dir: dir, magN: magN, color: color, label: '', minPx: MIN_ARROW_PX });   // label:''＝ForceOverlay 不画字（core drawForceLabels 单源画）；minPx＝D55项⑤最小可见箭长（magN注册值不变＝钩子/断言读真实值·显示下限库侧单点）
     var m = Math.hypot(dir.x, dir.y) || 1;
     overlayLabels.push({ x0: point.x, y0: point.y, ux: dir.x / m, uy: dir.y / m, len: forceArrowLen(magN, maxLen), color: color, text: text });
+    /* D68轮63项②：箭体几何镜像（探针钩子·不参与渲染/物理）——__exp.forceArrows() 供 case81 以 forceArrowLen 单源算箭尖/箭身中点，核对任何标签盒都不盖箭 */
+    S._forceArrowSpecs = S._forceArrowSpecs || {};
+    S._forceArrowSpecs[id] = { point: { x: point.x, y: point.y }, dir: { x: dir.x, y: dir.y }, magN: magN };
   }
+  function unregForce(FO, id) { FO.unregister(id); if (S._forceArrowSpecs) delete S._forceArrowSpecs[id]; }   // D68轮63项②：注销与镜像同步（探针钩子·渲染/物理零影响）
   function syncOverlay() {
     var FO = window.ForceOverlay; if (!FO) return;
     overlayLabels.length = 0;
-    if (!S.diagram) { S._fricMagN = null; FO.unregister('grav'); FO.unregister('norm'); FO.unregister('fric'); FO.unregister('pullF'); FO.unregister('drive'); FO.unregister('brakeF'); FO.unregister('blockF'); return; }   // D66轮61项⑤：示意图关＝无摩擦箭可核对，镜像置 null（探针据此跳过断言而非误读 0）
+    if (!S.diagram) { S._fricMagN = null; unregForce(FO, 'grav'); unregForce(FO, 'norm'); unregForce(FO, 'fric'); unregForce(FO, 'pullF'); unregForce(FO, 'drive'); unregForce(FO, 'brakeF'); unregForce(FO, 'blockF'); return; }   // D66轮61项⑤：示意图关＝无摩擦箭可核对，镜像置 null（探针据此跳过断言而非误读 0）
     var car = S.car, m = carMass();
     var lbl = S.diagram;   // D53轮48红1：箭标显隐单源恢复（D46契约：箭标跟箭走＝示意图开→标签带值·与 S.values 数值勾选解耦·drawReadout 仍 S.values 门零改）——标签文本经 fTxt 统一带值（D52c 沿箭向标位布局保留）
     function fTxt(nm, val, dp) { return lbl ? nm + ' ' + val.toFixed(dp || 1) + 'N' : nm; }   // D62轮57项③：可选位数参（仅拉力箭标传2＝与面板2位小数对齐·其余六箭标缺省 val.toFixed(1) 逐字零改）
@@ -1635,24 +1640,24 @@
     if (Math.abs(car.v) > V_EPS) { fmag = fkin; fdir = { x: back.x * (car.v > 0 ? 1 : -1), y: back.y * (car.v > 0 ? 1 : -1) }; }   // D22轮17#8滑动摩擦μ_k·N
     else if (Math.abs(Math.sin(th)) > 1e-4 || S.pull.active) { fmag = Math.min(Math.abs(m * G * Math.sin(th)) + (S.pull.active ? S.pull.F : 0), muEffAt(car.sp) * N); fdir = { x: back.x * (Math.sin(th) > 0 ? 1 : -1), y: back.y * (Math.sin(th) > 0 ? 1 : -1) }; }
     if (fdir && fmag > 0.05) regForce(FO, 'fric', com, fdir, fmag, COL.fric, fTxt('摩擦力', fmag));
-    else FO.unregister('fric');
+    else unregForce(FO, 'fric');
     S._fricMagN = (fdir && fmag > 0.05) ? fmag : null;   // D66轮61项⑤探针钩子（append-only·不参与任何计算/渲染）：摩擦箭 magN 单源镜像同一 fmag 变量——forceLabels 文本经 fTxt 仅1位小数、ForceOverlay 无 magN getter，case75 需以 ≤0.01 精度核对「力图箭头 μ_k·N」与「面板 μ_s·N」的同屏矛盾（旧码 8.02 vs 8.82＝真因3 铁证）
     if (S.pull.active && S.pull.F > 0.05) {
       regForce(FO, 'pullF', com, { x: fwd.x * S.pull.dir, y: fwd.y * S.pull.dir }, S.pull.F, COL.pull, fTxt('拉力', S.pull.F, 2));   // 轮6#9：箭头随拉向dir±1；D62轮57项③：拉力箭标2位小数（去量化后与面板/滑动摩擦同口径'0.27'）
-    } else FO.unregister('pullF');
+    } else unregForce(FO, 'pullF');
     /* D52c轮47项⑥：踏板驱动力箭（水平模式 hPx=0 专属·油门前向驱动／刹车后向制动·旧「只画摩擦」bug 修复）——
-       油门 ramp＝m·a+摩擦（净力=驱动−摩擦=m·a）／巡航 a=0＝摩擦平衡值（case45：巡航驱动≈摩擦±5%）；刹车＝恒力 F_BRAKE_DEF 后向（与摩擦同向·标签法向弹开防叠） */
+       油门 ramp＝m·a+摩擦（净力=驱动−摩擦=m·a）／巡航 a=0＝摩擦平衡值（case45：巡航驱动≈摩擦±5%）；刹车＝恒力 F_BRAKE_DEF 后向（与摩擦同向·D68轮63项①：标签沿箭向再往外推防叠＝保持同轴） */
     var pedalFlat = S.hPx === 0 && S.run && !S.held;
     var throttling = pedalFlat && S.pedal.throttle && !S.pedal.brake;
     var braking = pedalFlat && S.pedal.brake;
     if (throttling) {
       var driveMag = fkin + m * Math.max(0, car.a);
-      if (driveMag > 0.05) regForce(FO, 'drive', com, fwd, driveMag, COL.pull, fTxt('驱动力', driveMag)); else FO.unregister('drive');
-      FO.unregister('brakeF');
+      if (driveMag > 0.05) regForce(FO, 'drive', com, fwd, driveMag, COL.pull, fTxt('驱动力', driveMag)); else unregForce(FO, 'drive');
+      unregForce(FO, 'brakeF');
     } else if (braking) {
       regForce(FO, 'brakeF', com, back, F_BRAKE_DEF, COL.fric, fTxt('刹车力', F_BRAKE_DEF));
-      FO.unregister('drive');
-    } else { FO.unregister('drive'); FO.unregister('brakeF'); }
+      unregForce(FO, 'drive');
+    } else { unregForce(FO, 'drive'); unregForce(FO, 'brakeF'); }
     /* D55轮50项⑤：撞块停住反作用箭 blockF——车贴挡块（前缘与block面≤1.5px）∧ |v|≤V_EPS ∧ 水平前进驱动力/推力>0.05 →
        注册反向等值箭「挡块力 X.XN」＝水平平衡对（推力被挡块反作用顶住·净力0物理正确）；接触丢失/车再动即注销；纯滑行撞停（无驱动）＝无箭 */
     var fwdDrive = 0;
@@ -1667,27 +1672,33 @@
       }
     }
     if (touchingBlock) regForce(FO, 'blockF', com, back, fwdDrive, COL.norm, fTxt('挡块力', fwdDrive));
-    else FO.unregister('blockF');
+    else unregForce(FO, 'blockF');
     /* 轮6#8：合净力箭头/复选已砍净（面板＝数值/车轮抱死/倒置） */
   }
-  /* D52c轮47项⑥：力标签单源布局——沿箭向箭尖外延长线落点（gap=12·小箭同样沿向偏移）·bbox 相交＝后画者沿法向弹开（步长=h+2·摩擦+驱动两小箭零交叠）；
+  /* D52c轮47项⑥：力标签单源布局——D68轮63项①「盒近端贴箭尖」：盒中心沿箭向 u 落 shift＝gap＋盒半 extents 沿 u 投影(bw/2·|ux|＋bh/2·|uy|) ⇒ 盒近端距箭尖恰 gap（箭头/箭体不被自家白底盒盖住·水平箭标签与箭同轴＝禁上下弹）；
+     bbox 相交＝后画者**沿箭向再往外推**（步长18px·guard≤12·保持同轴）·仅沿向外推用尽仍碰撞才回退旧法向弹（兜底·正常布局不可达）；
      白底盒+彩字（照 ForceOverlay label 形态）；S._forceLabels＝本帧标签bbox读口（probe case45 零交叠断言） */
   function drawForceLabels() {
     if (!S.diagram || !overlayLabels.length) { S._forceLabels = null; return; }
     ctx.save();
     ctx.font = '600 12px "PingFang SC","Microsoft YaHei",sans-serif';
     var placed = [], out = [];
+    function boxHits(bx, by, w, h) {
+      for (var k = 0; k < placed.length; k++) { var b0 = placed[k]; if (Math.abs(bx - b0.cx) < (w + b0.w) / 2 && Math.abs(by - b0.cy) < (h + b0.h) / 2) return true; }
+      return false;
+    }
     for (var i = 0; i < overlayLabels.length; i++) {
       var it = overlayLabels[i];
       var tipx = it.x0 + it.ux * it.len, tipy = it.y0 + it.uy * it.len;
-      var gap = FORCE_LABEL_GAP, cx = tipx + it.ux * gap, cy = tipy + it.uy * gap;   // D55轮50项⑤：间隙单源（minLen小箭标签在箭尖外＝不叠箭体）
       var bw = ctx.measureText(it.text).width + 8, bh = 15;
-      var nx = -it.uy, ny = it.ux, guard = 0, collided = true;
-      while (collided && guard < 12) {
-        collided = false;
-        for (var k = 0; k < placed.length; k++) { var b0 = placed[k]; if (Math.abs(cx - b0.cx) < (bw + b0.w) / 2 && Math.abs(cy - b0.cy) < (bh + b0.h) / 2) { collided = true; break; } }
-        if (collided) { cx += nx * (bh + 2); cy += ny * (bh + 2); guard++; }
-      }
+      var gap = FORCE_LABEL_GAP;   // D55轮50项⑤：间隙单源；D68轮63项①＝盒近端距箭尖（旧为盒中心距箭尖⇒短箭整支被盖）
+      var shift = gap + (bw / 2) * Math.abs(it.ux) + (bh / 2) * Math.abs(it.uy);
+      var cx = tipx + it.ux * shift, cy = tipy + it.uy * shift;
+      var collided = boxHits(cx, cy, bw, bh), guard = 0;
+      while (collided && guard < 12) { shift += 18; cx = tipx + it.ux * shift; cy = tipy + it.uy * shift; guard++; collided = boxHits(cx, cy, bw, bh); }
+      /* 兜底·正常布局不可达：沿箭向外推 guard 用尽仍碰撞才回退旧法向弹（nx,ny 步长 h+2）＝蔡总明禁的「标签在箭上方/下方」仅此死路可达 */
+      var nx = -it.uy, ny = it.ux, fb = 0;
+      while (collided && fb < 12) { cx += nx * (bh + 2); cy += ny * (bh + 2); fb++; collided = boxHits(cx, cy, bw, bh); }
       placed.push({ cx: cx, cy: cy, w: bw, h: bh });
       out.push({ text: it.text, cx: cx, cy: cy, w: bw, h: bh, color: it.color });
     }
@@ -2926,6 +2937,8 @@
       muH0Lock: function () { return MU_H0_LOCK; },
       forceLabels: function () { return S._forceLabels ? S._forceLabels.slice() : null; },
       fricArrowMagN: function () { return S._fricMagN; },      // D66轮61项⑤探针钩子（append-only）：syncOverlay 注册摩擦箭的 magN 镜像（关示意图/无摩擦箭＝null）——case75 需 ≤0.01 精度核对箭头与面板同屏一致（forceLabels 文本仅1位小数不够）
+      forceArrows: function () { return (S._forceArrowSpecs || null); },   // D68轮63项②探针钩子（append-only·不参与渲染/物理）：本帧注册箭几何镜像 {id:{point,dir,magN}}（regForce 写/unregForce 删＝与注册同步）——case81 据此＋forceArrowLen 单源算箭尖与箭身中点，断言标签盒不盖箭
+      forceArrowLen: forceArrowLen,                          // D68轮63项②探针钩子（append-only）：箭长单源出口（MIN_ARROW_PX/getScale/maxLen 夹持同渲染路径·禁探针自造第二套长度公式）
       /* D54轮49项③测试钩（append-only）：距离标注＝本帧绘制快照[{n,text,distM,cx,y,xBrake,xStop}]（drawMarks 单源派生·未勾选/空/无成对＝[]）·绿层参照 tanY（μ色阶带＝TAN.y+4..+12）·MARK_DIST_DY 基线偏置单源 */
       markDistLabels: function () { return S._markDistLabels ? S._markDistLabels.slice() : []; },
       tanY: function () { return TAN.y; },
