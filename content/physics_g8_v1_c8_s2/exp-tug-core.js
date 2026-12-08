@@ -217,7 +217,8 @@
     started: false, stalemate: false, dragged: false, win: false, cut: false,
     frozen: false, mergeDone: false, realign: false, layer3: false, cutRematch: false,   // D33轮28项②C：layer4死键删→cutRematch（剪绳2s再赛药丸浮现＝s2-e8触发）
     driveCard: false, swapDone: false, needGuide: false, over: false, grav: false,
-    winner: '', netForce: 0, idle: 0
+    winner: '', netForce: 0, idle: 0,
+    stage: 0, started3: false, paused3: false, enter4: false, over3: false, over3At: 0   // D70轮65项④：播报剧本状态机（stage 0未开赛/1首轮/2调摩擦轮/3合力轮/4僵持轮/5自由·三脉冲闩＋over3At毫秒戳·硬重置全清）
   };
   window.MRR = { mode: 'tug', tug: RS };
   var pulseTimers = {};
@@ -397,6 +398,7 @@
         S.race = 'over'; S.winner = 'draw'; S.v = 0; S.overT = 0;
         S.endSnap = { T: S.T, fRed: S.fRed, fBlue: S.fBlue, net: S.net };   // D36项①：平局瞬间冻结快照（run→over那一帧·此处赋值之一）
         RS.winner = 'draw'; RS.over = true; RS.win = true;
+        if (RS.stage === 3) { RS.over3 = true; RS.over3At = performance.now(); }   // D70项④：合力轮判进over那刻置闩＋毫秒戳（win/draw两分支都置·s2n-f4自延时1s触发源）
         syncRunButtons();
       }
     } else {
@@ -418,6 +420,7 @@
         S.endSnap = { T: S.T, fRed: S.fRed, fBlue: S.fBlue, net: S.net };   // D36项①：判胜瞬间冻结快照（run→over那一帧·此处赋值之二）
         pulse('win');
         RS.winner = S.winner;
+        if (RS.stage === 3) { RS.over3 = true; RS.over3At = performance.now(); }   // D70项④：同上（win分支）
         burst(0, 0, S.winner === 'red' ? 3.1 : 5.3, { region: winRegion(S.winner) });   // 赢方半屏喝彩≈2.5s淡出
         S.overT = 0;
         syncRunButtons();
@@ -1037,6 +1040,69 @@
     /* D30轮25项①：「绳两端拉力」/「全队合力」两层（原第2/3受力层·含dT/df注册段）随面板行整段删除 */
   }
 
+  /* ===== D70轮65项⑤：力标签/箭悬浮提示（页内自建命中区·_lib 零碰）——几何单源 FO_SPECS（在册才可见才可悬停）·箭长＝ForceOverlay.blockLen（与 drawOne 同一长度规则导出）；
+     命中优先级：绿合力(0)＞总拉/总摩(1)＞每人箭(2)；拖拽中(S.drag)不显示不吃事件；
+     鼠标＝canvas mousemove 即显即隐；触屏(pointer:coarse)＝pointerdown 命中显示、点空白收起；#hover-tip 节点/样式在 exp-tug.html（pointer-events:none·跟随光标偏移·视口内clamp） ===== */
+  var HOVER_PAD = 4;
+  function hoverText(id) {                                   // 命中文案单源（每人拉力/每人摩擦固定文案·总拉/总摩分队实时拼加数＝当时每人分摊读数·绿合力三分支）
+    var m;
+    if (id.indexOf('pull-') === 0) return '人受到的拉力：绳拉人，方向沿绳指向绳结；与人拉绳的力互为相互作用力、等大反向';
+    if (id.indexOf('pfric-') === 0) return '人受到的摩擦力：地面施加给人，方向与相对滑动趋势相反';
+    if ((m = id.match(/^Tpull-(red|blue)$/))) {
+      var tm = m[1];
+      var parts = ropePeople(tm).map(function (p) { return Math.round(S.T * personShare(tm, p)) + 'N'; });
+      return (parts.length ? parts.join('+') : '0N') + '=' + Math.round(S.T) + 'N，方向向' + (tm === 'red' ? '右' : '左') + '（指向绳结）';
+    }
+    if ((m = id.match(/^Tfric-(red|blue)$/))) {
+      var tm2 = m[1];
+      var f2 = tm2 === 'red' ? S.fRed : S.fBlue;
+      var parts2 = ropePeople(tm2).map(function (p) { return Math.round(f2 * personShare(tm2, p)) + 'N'; });
+      return (parts2.length ? parts2.join('+') : '0N') + '=' + Math.round(f2) + 'N，方向向' + (tm2 === 'red' ? '左' : '右');
+    }
+    if ((m = id.match(/^net-(red|blue)$/))) {
+      var tm3 = m[1];
+      var T3 = Math.round(S.T), F3 = Math.round(tm3 === 'red' ? S.fRed : S.fBlue), N3 = Math.abs(T3 - F3);
+      if (T3 === F3) return '两力等大反向，合力为0';
+      if (T3 > F3) return '总拉力' + T3 + 'N − 总摩擦力' + F3 + 'N = ' + N3 + 'N，方向跟较大的力（向' + (tm3 === 'red' ? '右' : '左') + '）';
+      return '总摩擦力' + F3 + 'N − 总拉力' + T3 + 'N = ' + N3 + 'N，方向跟较大的力（向' + (tm3 === 'red' ? '左' : '右') + '）';
+    }
+    return '';                                               // mg/press/N 等其余在册箭不挂提示
+  }
+  function hoverRects() {                                    // 命中区清单单源（canvas 坐标·轴对齐 rect 盖箭杆＋HOVER_PAD 余量·块状箭半厚12/细箭8）＋探针钩子 __exp2.hoverRects
+    var FO = window.ForceOverlay, out = [];
+    if (!FO) return out;
+    FO_IDS.forEach(function (id) {
+      var sp = FO_SPECS[id]; if (!sp) return;
+      var txt = hoverText(id); if (!txt) return;
+      var len = FO.blockLen(sp.magN, sp.maxLen);
+      var mm = Math.hypot(sp.dir.x, sp.dir.y) || 1, ux = sp.dir.x / mm, uy = sp.dir.y / mm;
+      var ox = sp.point.x + (sp.offset ? sp.offset.x : 0), oy = sp.point.y + (sp.offset ? sp.offset.y : 0);
+      var x1 = ox + ux * len, y1 = oy + uy * len;
+      var th = sp.style === 'block' ? 12 : 8;
+      var prio = id.indexOf('net-') === 0 ? 0 : ((id.indexOf('Tpull-') === 0 || id.indexOf('Tfric-') === 0) ? 1 : 2);
+      out.push({ id: id, prio: prio, text: txt, x: Math.min(ox, x1) - HOVER_PAD, y: Math.min(oy, y1) - th, w: Math.abs(x1 - ox) + HOVER_PAD * 2, h: Math.abs(y1 - oy) + th * 2 });
+    });
+    return out;
+  }
+  function hoverHit(p0) {                                    // 命中判定（多重命中取 prio 最小＝绿合力＞总拉/总摩＞每人箭）
+    var best = null;
+    hoverRects().forEach(function (r) {
+      if (p0.x >= r.x && p0.x <= r.x + r.w && p0.y >= r.y && p0.y <= r.y + r.h) { if (!best || r.prio < best.prio) best = r; }
+    });
+    return best;
+  }
+  function showHoverTip(txt, cx, cy) {                       // 显示＋跟随光标偏移14px＋视口内 clamp（右上越界翻到光标左侧/上侧·最小8px 边距）
+    var t = document.getElementById('hover-tip'); if (!t) return;
+    t.textContent = txt; t.style.display = 'block';
+    var pad = 14, w = t.offsetWidth, h = t.offsetHeight;
+    var x = cx + pad, y = cy + pad;
+    if (x + w > window.innerWidth - 8) x = cx - pad - w;
+    if (y + h > window.innerHeight - 8) y = cy - pad - h;
+    t.style.left = Math.max(8, x) + 'px'; t.style.top = Math.max(8, y) + 'px';
+  }
+  function hideHoverTip() { var t = document.getElementById('hover-tip'); if (t) { t.style.display = 'none'; t.textContent = ''; } }
+  function hoverCoarse() { return !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches); }
+
   /* ===== D19轮14#3：开始药丸＝绳结正上方浮动 canvas 药丸（场景1车旁钮基线：点击开赛+隐藏·重置复现·控制栏内禁开始钮） ===== */
   function startTextRect() {
     /* item2：热区 generous（天空区大字周围放宽·D31轮26项③随字缩小220×100→180×80·中心uH×0.20照旧） */
@@ -1080,8 +1146,8 @@
     if (S.cut.on) txt = '绳已剪断：两半绳各自被拉走（不再是同一个物体）';
     else if (S.race === 'over' && S.winner === 'draw') txt = '平局·双方力均衡';   // D25项⑤：僵持8秒平局横幅
     else if (S.race === 'over') txt = (S.winner === 'red' ? '红队胜！' : '蓝队胜！') + '合力向' + (S.winner === 'red' ? '左' : '右') + '，红标过了阈值线';
-    else if (S.race === 'idle') txt = '拖动人物到绳两端组队，调好两边摩擦后点开始';
-    else if (S.frozen) txt = '定格：各队拉力与摩擦合成（红队总拉力 ' + teamPull('red') + 'N ↔ 蓝队总拉力 ' + teamPull('blue') + 'N）';
+    else if (S.race === 'idle') txt = '';   // D70轮65项③：idle 说明条删（方案A留开赛播报·开赛/over/cut/swapHint 横幅全保留）
+    else if (S.frozen) txt = '暂停：各队拉力与摩擦合成（红队总拉力 ' + teamPull('red') + 'N ↔ 蓝队总拉力 ' + teamPull('blue') + 'N）';   // D70项②：定格→暂停起头·其余逐字不变
     else if (Math.abs(S.net) < 0.5) txt = '合力为 0（相持）';
     else txt = '合力向' + (S.net > 0 ? '右' : '左') + ' ' + Math.abs(Math.round(S.net)) + 'N';
     if (txt !== lastNetText) { lastNetText = txt; netlineEl.textContent = txt; }
@@ -1170,7 +1236,12 @@
     if (S._startPill && inRect(p0, S._startPill)) { startOrRematch(); return; }   // D25项⑥：idle点击开赛·over点击再赛=软重置
     if (S.race === 'run' && Math.abs(S.v) > 2) return;      // 滑行中禁拖（相持中可加人破相持=Q5）
     var hit = hitPool(p0) || hitRope(p0);   // D26轮21项①：命中序 hitPool 优先于 hitRope（面板UI控件优先·站着的人身体框禁盖示例拖源）
-    if (!hit) return;
+    if (!hit) {
+      /* D70轮65项⑤：触屏（pointer:coarse）pointerdown 命中显示、点空白收起（鼠标走 mousemove 悬停） */
+      if (hoverCoarse()) { var hr = hoverHit(p0); if (hr) showHoverTip(hr.text, ev.clientX, ev.clientY); else hideHoverTip(); }
+      return;
+    }
+    hideHoverTip();                                            // D70项⑤：拖拽中不显示（抓起即收）
     S.drag = { p: hit.p || null, kind: hit.kind || null, team: hit.team, from: hit.from, x: p0.x, y: p0.y, px: p0.x, py: p0.y, downY: p0.y, snapSlot: -1 };
     S.ps.mode = 'drag';
     if (cv.setPointerCapture && ev.pointerId != null) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {} }
@@ -1233,13 +1304,14 @@
     if (bc) bc.style.display = (run && !S.cut.on) ? '' : 'none';   // D31轮26项⑤：btn-freeze移grp-sys恒显；D33轮28项②：cut.on后剪绳钮隐藏（不可二次剪）
     fitZone();                                                  // D39轮34项①：剪绳钮显隐后重评梯队（单行恒成立·幂等）
   }                                        // D19轮14#3：控制栏开始钮已删——开赛入口＝绳结正上方浮动药丸（drawStartPill/onDown命中）＋__exp2.start（探针电池）
-  function syncFreezeBtn() {                                       // D31轮26项⑤：定格钮文案 定格↔继续 ＋ .on 态
+  function syncFreezeBtn() {                                       // D31轮26项⑤→D70轮65项②：暂停钮文案 暂停↔继续 ＋ .on 态
     var b = document.getElementById('btn-freeze');
-    if (b) { b.textContent = S.paused ? '继续' : '定格'; b.classList.toggle('on', !!S.paused); }
+    if (b) { b.textContent = S.paused ? '继续' : '暂停'; b.classList.toggle('on', !!S.paused); }
   }
   function setPaused(v) {
     /* D31轮26项⑤：定格＝全画面暂停 S.paused（advance跳step与S.t推进·dirty重绘仍许）；run中 S.frozen 镜像 paused（pose/merge语义保留·暂停瞬间mergeP归零＝合拢动画从头走） */
     S.paused = !!v;
+    if (S.paused && RS.stage === 3 && S.race === 'run') RS.paused3 = true;   // D70项④：合力轮run中暂停上升沿闩（s2n-f2触发源）
     if (S.race === 'run') {
       S.frozen = S.paused;
       if (S.frozen) { S.mergeP = 0; S.mergeFired = false; }
@@ -1327,6 +1399,8 @@
     S.frozen = false; S.paused = false; S.mergeP = 0; S.mergeFired = false;   // D31项⑤：开赛清paused
     RS.stalemate = false; RS.over = false; RS.win = false; RS.winner = '';
     S.fx.length = 0;
+    if (RS.stage === 0) RS.stage = 1;                                          // D70项④：startRace 转移——stage0→1
+    else if (RS.stage === 2 && S.chk.net && S.layers.l1) { RS.stage = 3; RS.started3 = true; }   // stage2 且点击瞬间合力∧横向力双勾→3＋started3 闩；其余不变
     pulse('started');
     syncRunButtons(); syncFreezeBtn(); sfx('Click'); dirty = true;
     fitZone();                                       // D39轮34项①：开赛末尾重评梯队（幂等）
@@ -1334,7 +1408,24 @@
   function startOrRematch() {
     /* D25轮20项⑥：再赛＝软重置——over态点热区→resetAll(false)（人员站位/μ/复选保留）→idle艺术字回「开始」；idle态照旧startRace；
        D33轮28项②B：剪绳态（run+cut.on·2s后药丸=「再赛」）同样走软重置（清cut全字段＋leanT·无需任何恢复提示文字） */
-    if (S.race === 'over' || S.cut.on) { resetAll(false); sfx('Click'); }
+    if (S.race === 'over' || S.cut.on) {
+      /* D70轮65项④：再赛点击 stage 转移——1→2；2→2；3→4＋自动两边μ=0.80（滑杆value/readout/S单源同步）＋hint＋enter4闩；4/5→5（软重置后写闩＝started3/paused3/enter4保留口径下 enter4 存活） */
+      var st0 = RS.stage;
+      resetAll(false);
+      if (st0 === 1) RS.stage = 2;
+      else if (st0 === 2) RS.stage = 2;
+      else if (st0 === 3) {
+        RS.stage = 4;
+        S.teams.red.mu = 0.80; S.teams.blue.mu = 0.80;
+        var rr4 = document.getElementById('rng-mu-red'), rb4 = document.getElementById('rng-mu-blue');
+        if (rr4) rr4.value = '0.80'; if (rb4) rb4.value = '0.80';
+        syncMuReadout();
+        showHint('两边摩擦已重置为 0.80');
+        RS.enter4 = true;
+      }
+      else if (st0 === 4 || st0 === 5) RS.stage = 5;
+      sfx('Click');
+    }
     else startRace();
   }
   function resetAll(full) {
@@ -1359,12 +1450,15 @@
     }
     S.swapArmed = false;
     clearPulses();
+    var keep3 = { started3: RS.started3, paused3: RS.paused3, enter4: RS.enter4 };   // D70项④：软重置不清三闩（硬重置随下方全清＋stage=0＋over3At=0）
     for (var k in RS) { if (typeof RS[k] === 'boolean') RS[k] = false; }
+    if (!full) { RS.started3 = keep3.started3; RS.paused3 = keep3.paused3; RS.enter4 = keep3.enter4; }
+    else { RS.stage = 0; RS.over3At = 0; }
     RS.winner = ''; RS.netForce = 0;
     if (window.ForceOverlay) ForceOverlay.clear();
     syncRunButtons(); syncSwap(); syncFreezeBtn();
     swapHintUntil = 0;
-    lastNetText = ''; syncNetline();
+    lastNetText = null; syncNetline();   // D70轮65项③：null 强制写 DOM（idle 空串若走 ''==='' 无写路径会残留旧横幅）
     fitZone();                                       // D39轮34项①：重置末尾重评梯队（幂等·宽档全复原）
     dirty = true;
   }
@@ -1471,6 +1565,11 @@
     /* D30轮25项①：「绳两端拉力」/「全队合力」监听段（原第2/3受力层）随面板行删除 */
     cv.addEventListener('pointerdown', onDown);
     cv.addEventListener('pointermove', onMove);
+    cv.addEventListener('mousemove', function (ev) {         // D70轮65项⑤：鼠标悬停提示（拖拽中不显不吃事件·命中显示·脱靶即隐）
+      if (S.drag) { hideHoverTip(); return; }
+      var r = hoverHit(canvasXY(ev));
+      if (r) showHoverTip(r.text, ev.clientX, ev.clientY); else hideHoverTip();
+    });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (e) { cv.addEventListener(e, onUp); });
     window.addEventListener('resize', resize);
     /* resize 三件套：进全屏/退全屏/拖窗口 */
@@ -1597,6 +1696,7 @@
     nearestEmptyAnchor: nearestEmptyAnchor,
     foIds: function () { return FO_IDS.slice(); },
     foSpecs: function () { return FO_SPECS; },   // D30轮25：在册 spec 明细（探针核分摊值/接触点y/手点/偏置/块状箭单源）
+    hoverRects: hoverRects,               // D70轮65项⑤：悬浮提示命中区清单（探针确定性断言·canvas 坐标＋text＋prio）
     setDiagram: function (v) { setDiagram(v); },
     setLayer: function (k, v) { S.layers[k] = !!v; syncForceOn(); dirty = true; },
     setChk: function (k, v) { S.chk[k] = !!v; syncForceOn(); dirty = true; },

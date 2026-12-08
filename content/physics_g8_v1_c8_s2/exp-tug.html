@@ -74,6 +74,8 @@
   /* D41轮36项②：全屏失败显因toast（与 c8_s1 同口径·顶部居中pill·ui token色·opacity过渡·3s自动淡出由core计时·不吃事件·文案只走textContent） */
   #fs-toast{position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:30;max-width:80vw;background:var(--ink,#2c2a26);color:#fff;font-size:12px;line-height:1.4;padding:6px 14px;border-radius:999px;box-shadow:0 2px 8px var(--shadow,rgba(0,0,0,.2));opacity:0;transition:opacity .3s;pointer-events:none}
   #fs-toast.show{opacity:.95}
+  /* D70轮65项⑤：力标签/箭悬浮提示（页内自算命中区·_lib零碰）——白底圆角细边阴影12px字·pointer-events:none不吃事件·跟随光标偏移·视口内clamp（core 定位） */
+  #hover-tip{position:fixed;left:0;top:0;display:none;z-index:35;max-width:280px;background:#fff;border:1px solid #d7dee6;border-radius:8px;box-shadow:0 2px 8px rgba(20,30,45,.18);padding:6px 10px;font-size:12px;line-height:1.5;color:#28323d;pointer-events:none}
   /* ===== D43轮38项①P1：加载遮罩（body首元素·白底居中灰字·z40 在控制栏/字幕层之上、语音启动层之下）——
      就绪单源由 core 判定（首帧全绘制完成∧在册sprite就绪∨2.5s兜底上限）→加 .off 淡出.35s→400ms后移除节点（幂等一次） ===== */
   #boot-mask{position:fixed;inset:0;z-index:40;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .35s}
@@ -95,7 +97,7 @@
 <div class="scene-wrap">
   <canvas id="scene"></canvas>
   <!-- 顶中合力播报行：core 只在文本变化时写 DOM（PhET 笔记#10：动画期禁逐帧 DOM 写） -->
-  <div id="netline">拖动人物到绳两端组队，调好两边摩擦后点开始</div>
+  <div id="netline"></div><!-- D70轮65项③：idle 说明条文案删（开赛/over/cut/swapHint 横幅保留）→初始空 -->
   <!-- 右上复选面板（D31轮26项②：删「显示」「受力分析」组头小标题·列重排＝左列 合力/质量/摩擦动力卡｜右列 重力/纵向力/横向力·各3行·grid两栏照旧·id全不变） -->
   <div class="chk-panel panel">
     <span class="chk-grid">
@@ -112,13 +114,11 @@
        D31轮26项⑤：定格钮自玩法段移入系统段恒显（废run-only隐藏）＝全画面暂停 S.paused·文案 定格↔继续；
        D19轮14#3：控制栏开始钮已删——开赛入口＝绳结正上方浮动canvas药丸；D19轮14#7：解说钮已删（语音字幕浮标保留） -->
   <div class="zone">
-    <span class="zgroup" id="grp-mu">
+    <!-- D70轮65项①：摩擦滑杆拆两组——红μ组在玩法左、蓝μ组在系统栏右（zone 顺序 grp-mu-red→grp-play→grp-sys→grp-mu-blue·旧 grp-mu 合一组废·zlabel 文案红μ/蓝μ不改·单行硬规则与 fitZone 梯队不变） -->
+    <span class="zgroup" id="grp-mu-red">
       <span class="zlabel">红μ</span>
       <span class="ctl-row"><input type="range" id="rng-mu-red" min="0" max="1.2" step="0.01" value="0.60"></span>
       <span class="readout" id="ro-mu-red">0.60</span>
-      <span class="zlabel">蓝μ</span>
-      <span class="ctl-row"><input type="range" id="rng-mu-blue" min="0" max="1.2" step="0.01" value="0.60"></span>
-      <span class="readout" id="ro-mu-blue">0.60</span>
     </span>
     <span class="zgroup" id="grp-play">
       <span class="zlabel">玩法</span>
@@ -127,14 +127,20 @@
     </span>
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
-      <button id="btn-freeze" class="seg" title="定格：全画面暂停（run中同时定格物理看拉力合成）；继续：恢复">定格</button>
+      <button id="btn-freeze" class="seg" title="暂停：全画面暂停（run中同时暂停物理看拉力合成）；继续：恢复">暂停</button>
       <button id="btn-reset" class="secondary" title="重置：人物回池·μ回缺省·动力学清零">重置</button>
       <button id="btn-mute" class="toggle on" title="声音">🔊</button>
       <button id="btn-full" class="secondary" title="全屏">全屏</button>
     </span>
+    <span class="zgroup" id="grp-mu-blue">
+      <span class="zlabel">蓝μ</span>
+      <span class="ctl-row"><input type="range" id="rng-mu-blue" min="0" max="1.2" step="0.01" value="0.60"></span>
+      <span class="readout" id="ro-mu-blue">0.60</span>
+    </span>
   </div>
 </div>
 <div id="fs-toast"></div><!-- D41轮36项②：全屏失败显因toast（core showFsToast 只写 textContent＋.show 类·3s自动淡出） -->
+<div id="hover-tip"></div><!-- D70轮65项⑤：力箭悬浮提示（core mousemove命中→textContent+定位·拖拽中不显·触屏pointerdown命中显示点空白收起） -->
 <div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入 --></div>
 
 <!-- script 顺序基线（照 c7/c8_s1）：sfx → force-overlay → props基座 → SPRITE_BASE声明 → props-mech → ui-c8 → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core -->
@@ -145,9 +151,9 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261127D30"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
-<script src="exp-tug-core.js?v=20261201D43"></script>
-<script src="probe-s2.js?v=20261201D43"></script>
-<script src="guide-data.js?v=20261129D34"></script>
+<script src="exp-tug-core.js?v=20261208D70"></script>
+<script src="probe-s2.js?v=20261208D70"></script>
+<script src="guide-data.js?v=20261208D70"></script>
 <script>window.GUIDE_CFG={state:window.MRR,lyric:true};/* tug 单场景页：R.mode='tug' 恒定（core 每 tick 写 window.MRR 电平/脉冲）；D42轮37项②：lyric:true＝歌词式单行字幕（仅c8两页启用·vB-core缺省off） */window.GUIDE_DATA=window.C8S2_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261206D59"></script>
 <script src="../_lib/guide/vB-core.js?v=20261206D59"></script>

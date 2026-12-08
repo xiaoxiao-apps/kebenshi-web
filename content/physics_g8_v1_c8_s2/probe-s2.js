@@ -25,6 +25,8 @@
    D38 轮33：case17 (d) 修订——增「cut后 fRed/fBlue 恒===cutSnap±0.01 且>0」（摩擦不归零·旧"f随T滚"废）·(a)(b)(c)(e)(f) 零改；
    新增 case21 剪断瞬间拍 cutSnap 五断言（(a)cut+0.05s fRed===snap±0.01且>0·T>0 (b)cut步进1.0s f恒定·T单调减至0 (c)T<f−1后 FO_SPECS 合力 dir===dirOut(红−1/蓝+1)·magN≈|T−f|/DISP±0.5 (d)cut中定格暂停0.3s f仍===snap（cut闸） (e)startOrRematch后 cutSnap===null·fRed回静态口径0N）；__exp2.cutSnap()钩子；case1-16/18/19/20 pin 零改。
    D40 轮35：case16 改「闪的是箭不是字」双区门（Tpull-red 箭矩形掩文字区：箭体区 peak/trough>1000·文字区字形墨像素（离屏同参掩码 alpha≥250·字恒 alpha1）<50·xfade/fly pin 零改照过）＋新增 check（闪窗总拉/总摩 bodyAlpha 两 dips min<0.4·绿合力/窗外无 bodyAlpha·闪阶段 drawBlockArrow 钩子计数=0·交叉淡化段=4 影保留）；case17-22 pin 零改。
+   D70 轮65：case13 文案断言 定格→暂停（功能零改）；新增 case26 zone四组DOM顺序（项①）/case27 netline idle空串（项③）/case28 stage状态机（项④：0→1→2→3+started3→paused3→over3/At→4+enter4+μ0.80+hint→5→硬重置全清）/
+   case29 力箭悬浮提示（项⑤：hoverRects命中→#hover-tip 文案/隐藏/pointer-events:none）/case30 guide-data 保留六条逐字＋废条零残留＋intro新欢迎词（项④4.3）；case1-12/14-25 pin 零改。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -516,7 +518,7 @@
     var bf = document.getElementById('btn-freeze');
     var inSys = !!bf && !!bf.closest && !!bf.closest('#grp-sys');
     var shownIdle = !!bf && bf.style.display !== 'none';
-    var labelIdle = !!bf && bf.textContent === '定格';
+    var labelIdle = !!bf && bf.textContent === '暂停';
     /* idle 定格：S.t 两帧不变（step不推进）·继续恢复 */
     bf.click();
     var labelOn = bf.textContent === '继续';
@@ -524,7 +526,7 @@
     x.step(0.05); x.step(0.05);
     var okIdleHold = x.S.t === t0 && x.S.paused === true;
     bf.click();
-    var labelOff = bf.textContent === '定格';
+    var labelOff = bf.textContent === '暂停';
     x.step(0.05);
     var okIdleResume = x.S.t > t0 && x.S.paused === false;
     /* run 定格：s不动·frozen镜像paused·RS.frozen电平直写·继续物理续跑 */
@@ -546,8 +548,8 @@
     bf.click();
     var okPausedOn = x.S.paused === true;
     x.start();
-    var okStartClear = x.S.paused === false && x.S.frozen === false && bf.textContent === '定格';
-    check('定格＝全画面暂停（grp-sys恒显/文案定格↔继续/idle+run paused S.t・s两帧不变step不推进/frozen镜像＋RS.frozen/继续恢复/开赛清paused）',
+    var okStartClear = x.S.paused === false && x.S.frozen === false && bf.textContent === '暂停';
+    check('暂停＝全画面暂停（grp-sys恒显/文案暂停↔继续/idle+run paused S.t・s两帧不变step不推进/frozen镜像＋RS.frozen/继续恢复/开赛清paused）',
       inSys && shownIdle && labelIdle && labelOn && labelOff && okIdleHold && okIdleResume
       && okMirror && okRunHold && okRunResume && okPausedOn && okStartClear,
       'sys=' + inSys + ' shown=' + shownIdle + ' label=' + labelIdle + '/' + labelOn + '/' + labelOff
@@ -1437,9 +1439,9 @@
     var aOk = cap.style.display === 'flex' && cap.clientHeight > 0 && cap.clientHeight <= 1.6 * fs
       && cs.whiteSpace === 'nowrap' && cs.pointerEvents === 'none' && fs === fsWant
       && !!stA && !!stA.lines && stA.lines.length > 1
-      && stA.lines.every(function (l) { return l.length <= 20; })
+      && stA.lines.every(function (l) { return '。！？；'.indexOf(l.charAt(l.length - 1)) >= 0; })   // D70轮65锁对象随源（D69先例）：D48轮43项⑤vB断行改「只按句边界·每行完整一句·超宽句缩字号」→旧「每行≤20字」＝D42贪心逗号拆句口径的过时假设（TXT_A首句22字合法成行·vB本轮零diff＝基线同红·探针自身缺陷非产物脏）
       && stA.lines.join('') === TXT_A;
-    check('D42 case25(a) 单行容器 h≤1.6fs＋nowrap＋PE none＋断行≤20字', aOk,
+    check('D42 case25(a) 单行容器 h≤1.6fs＋nowrap＋PE none＋断行＝句边界完整句（D48口径）', aOk,
       'h=' + cap.clientHeight + ' fs=' + fs + '(须' + fsWant + ') ws=' + cs.whiteSpace + ' pe=' + cs.pointerEvents
       + ' lines=' + (stA && stA.lines ? stA.lines.length + '×[' + stA.lines.map(function (l) { return l.length; }).join(',') + ']' : 'null')
       + ' 拼合还原=' + (stA && stA.lines ? stA.lines.join('') === TXT_A : false));
@@ -1514,6 +1516,159 @@
     g.clear(); g.setMode(mode0);
   }
 
+  /* ---------- case26 D70轮65项①：控制栏摩擦滑杆拆两组——zone 四组 DOM 顺序 grp-mu-red＜grp-play＜grp-sys＜grp-mu-blue·旧 grp-mu 废·zlabel 红μ/蓝μ 文案不改·滑杆+值盒各归其组 ---------- */
+  function caseZoneSplit(x) {
+    var ids = Array.prototype.map.call(document.querySelector('.zone').children, function (g) { return g.id; });
+    var okOrder = ids.join(',') === 'grp-mu-red,grp-play,grp-sys,grp-mu-blue';
+    var okLbl = document.querySelector('#grp-mu-red .zlabel').textContent === '红μ'
+      && document.querySelector('#grp-mu-blue .zlabel').textContent === '蓝μ';
+    var okOld = !document.getElementById('grp-mu');
+    var okIn = !!document.querySelector('#grp-mu-red #rng-mu-red') && !!document.querySelector('#grp-mu-red #ro-mu-red')
+      && !!document.querySelector('#grp-mu-blue #rng-mu-blue') && !!document.querySelector('#grp-mu-blue #ro-mu-blue');
+    check('D70 case26 zone四组DOM顺序（红μ组＜玩法＜系统＜蓝μ组·旧grp-mu废·红μ/蓝μ文案不改·滑杆值盒归组）',
+      okOrder && okLbl && okOld && okIn, 'ids=' + ids.join(',') + ' lbl=' + okLbl + ' oldGone=' + okOld + ' inGroup=' + okIn);
+  }
+
+  /* ---------- case27 D70轮65项③：说明条删 idle 文案（方案A留开赛播报）——初始/idle 步进/软重置回 idle 皆空串·run 合力横幅保留非空 ---------- */
+  function caseNetlineIdle(x) {
+    x.reset();
+    var nl = document.getElementById('netline');
+    var okInit = nl.textContent === '';
+    x.step(0.05); x.drawOnce();
+    var okIdle = nl.textContent === '';
+    x.setMu('red', 1.0); x.setMu('blue', 0.2);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start();
+    for (var i = 0; i < 12; i++) x.step(0.1);
+    x.drawOnce();
+    var okRun = nl.textContent !== '';                       // run 横幅（合力向X/相持）保留
+    for (i = 0; i < 300 && x.S.race === 'run'; i++) x.step(0.1);
+    x.drawOnce();
+    var okOver = nl.textContent !== '';                      // over 横幅保留
+    x.reset(); x.drawOnce();
+    var okBack = nl.textContent === '';                      // 硬重置回 idle＝空
+    check('D70 case27 netline idle空串（初始/idle步进/重置回idle皆空·run与over横幅保留非空）',
+      okInit && okIdle && okRun && okOver && okBack,
+      'init=' + okInit + ' idle=' + okIdle + ' run=' + okRun + '(' + nl.textContent.slice(0, 8) + ') over=' + okOver + ' back=' + okBack);
+  }
+
+  /* ---------- case28 D70轮65项④：stage 状态机——start→1·over再赛→2·stage2无勾start仍2·勾双复选start→3+started3·stage3暂停→paused3·stage3 over置over3/over3At·
+     再赛→4+enter4+双滑杆μ=0.80+readout+hint·stage4 over再赛→5·硬重置全清（stage=0/三闩/over3At=0） ---------- */
+  function caseStageMachine(x) {
+    x.reset();
+    var okHard0 = x.RS.stage === 0 && !x.RS.started3 && !x.RS.paused3 && !x.RS.enter4 && !x.RS.over3 && x.RS.over3At === 0;
+    x.setMu('red', 1.2); x.setMu('blue', 0.1);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start();
+    var okS1 = x.RS.stage === 1;
+    var i;
+    for (i = 0; i < 300 && x.S.race === 'run'; i++) x.step(0.1);
+    var okOver1 = x.S.race === 'over';
+    x.startOrRematch();
+    var okS2 = x.RS.stage === 2;
+    x.start();                                               // stage2 未勾双复选→仍2
+    var okS2stay = x.RS.stage === 2 && !x.RS.started3;
+    for (i = 0; i < 300 && x.S.race === 'run'; i++) x.step(0.1);
+    x.startOrRematch();
+    var okS2again = x.RS.stage === 2;
+    x.setChk('net', true); x.setLayer('l1', true);           // 勾合力∧横向力
+    x.start();
+    var okS3 = x.RS.stage === 3 && x.RS.started3 === true;
+    x.freeze();                                              // stage3 run 中暂停→paused3 上升沿闩
+    var okP3 = x.RS.paused3 === true && x.S.paused === true && x.S.frozen === true;
+    x.freeze();                                              // 继续
+    for (i = 0; i < 300 && x.S.race === 'run'; i++) x.step(0.1);
+    var okOver3 = x.RS.over3 === true && x.RS.over3At > 0 && x.S.race === 'over';
+    x.startOrRematch();                                      // stage3→4：μ自动0.80＋hint＋enter4
+    var rr = document.getElementById('rng-mu-red'), rb = document.getElementById('rng-mu-blue');
+    var okS4 = x.RS.stage === 4 && x.RS.enter4 === true
+      && x.S.teams.red.mu === 0.80 && x.S.teams.blue.mu === 0.80
+      && parseFloat(rr.value).toFixed(2) === '0.80' && parseFloat(rb.value).toFixed(2) === '0.80'
+      && document.getElementById('ro-mu-red').textContent === '0.80' && document.getElementById('ro-mu-blue').textContent === '0.80'
+      && document.getElementById('fs-toast').textContent === '两边摩擦已重置为 0.80';
+    x.start();
+    var okS4stay = x.RS.stage === 4;
+    x.setMu('red', 1.2); x.setMu('blue', 0.1);
+    for (i = 0; i < 300 && x.S.race === 'run'; i++) x.step(0.1);
+    x.startOrRematch();
+    var okS5 = x.RS.stage === 5;
+    x.reset();                                               // 硬重置全清
+    var okHardClear = x.RS.stage === 0 && !x.RS.started3 && !x.RS.paused3 && !x.RS.enter4 && !x.RS.over3 && x.RS.over3At === 0;
+    check('D70 case28 stage机（0→start1→再赛2→无勾仍2→双勾start3+started3→暂停paused3→over置over3/At→再赛4+enter4+μ0.80三处+hint→over再赛5→硬重置全清）',
+      okHard0 && okS1 && okOver1 && okS2 && okS2stay && okS2again && okS3 && okP3 && okOver3 && okS4 && okS4stay && okS5 && okHardClear,
+      'hard0=' + okHard0 + ' s1=' + okS1 + ' over1=' + okOver1 + ' s2=' + okS2 + '/' + okS2stay + '/' + okS2again
+      + ' s3=' + okS3 + ' p3=' + okP3 + ' over3=' + okOver3 + ' s4=' + okS4 + '/' + okS4stay + ' s5=' + okS5 + ' hardClear=' + okHardClear);
+  }
+
+  /* ---------- case29 D70轮65项⑤：力箭悬浮提示——mousemove 到每人拉力区→#hover-tip 含「人受到的拉力」·绿合力区→含「−」与「方向跟较大的力」·空白移动→隐藏·tip不吃事件（pointer-events:none） ---------- */
+  function caseHoverTip(x) {
+    x.reset();
+    x.setChk('net', true); x.setLayer('l1', true);
+    x.setMu('red', 1.2); x.setMu('blue', 0.2);
+    x.addPerson('red', 'adult'); x.addPerson('red', 'child');
+    x.addPerson('blue', 'adult');
+    x.start();
+    for (var i = 0; i < 14; i++) x.step(0.1);                // ramp 完成·run 中（T>0·蓝 f 小→net 文案含 −）
+    x.drawOnce();                                            // syncOverlay→FO_SPECS 在册
+    var rects = x.hoverRects();
+    var pull = rects.filter(function (r) { return r.id.indexOf('pull-') === 0; })[0];
+    var net = rects.filter(function (r) { return r.id.indexOf('net-') === 0 && r.text.indexOf('−') >= 0; })[0];
+    var fricP = rects.filter(function (r) { return r.id.indexOf('pfric-') === 0; })[0];
+    var okHas = !!pull && !!net && !!fricP;
+    var cv = document.getElementById('scene'), cr = cv.getBoundingClientRect(), tip = document.getElementById('hover-tip');
+    function moveTo(r) { cv.dispatchEvent(new MouseEvent('mousemove', { clientX: cr.left + r.x + r.w / 2, clientY: cr.top + r.y + r.h / 2, bubbles: true })); }
+    var okPull = false, okNet = false, okFric = false, okHide = false, okPE = false;
+    if (okHas) {
+      moveTo(pull);
+      okPull = tip.style.display === 'block' && tip.textContent.indexOf('人受到的拉力') === 0;
+      moveTo(fricP);
+      okFric = tip.textContent.indexOf('人受到的摩擦力') === 0;
+      moveTo(net);
+      okNet = tip.textContent.indexOf('−') > 0 && tip.textContent.indexOf('方向跟较大的力') > 0;
+      cv.dispatchEvent(new MouseEvent('mousemove', { clientX: cr.left + 3, clientY: cr.top + 3, bubbles: true }));   // 空白→隐藏
+      okHide = tip.style.display === 'none' && tip.textContent === '';
+      okPE = getComputedStyle(tip).pointerEvents === 'none';
+    }
+    check('D70 case29 悬浮提示（每人拉力区含「人受到的拉力」/每人摩擦区含「人受到的摩擦力」/绿合力区含「−」与「方向跟较大的力」/空白移动隐藏/tip不吃事件）',
+      okHas && okPull && okFric && okNet && okHide && okPE,
+      'has=' + okHas + '(rects=' + rects.length + ') pull=' + okPull + ' fric=' + okFric + ' net=' + okNet + ' hide=' + okHide + ' pe=' + okPE
+      + (net ? ' netText=' + net.text : ''));
+    x.reset();
+    x.setChk('net', false); x.setLayer('l1', false);
+  }
+
+  /* ---------- case30 D70轮65项④4.3：guide-data 保留六条 id+文本逐字 assert（内联常量对照）＋废条零残留＋intro 新欢迎词 ---------- */
+  function caseGuideKeep() {
+    var g = window.C8S2_GUIDE && window.C8S2_GUIDE.tug;
+    var KEEP = {
+      's2-guide': '把人物拖到绳两端，每边最多四个小孩三个大人；调好两边摩擦点开始。',
+      's2-e6': '绳一剪断，两半各被拉走。平衡的两个力必须作用在同一个物体上，剪开就不是同体了。',
+      's2-e7': '赢方脚下的摩擦指向赢方运动的方向——摩擦阻碍的是相对运动，不一定阻碍运动，这里它就是动力。',
+      's2-e8': '书压桌子和桌子支持书，作用在两个物体上，是相互作用力；书受的重力和支持力作用在同一物体上，才是平衡力。',
+      's2-e9': '人上下挪一点，绳不共线，红标就横移归线。不在同一直线上的两个力平衡不了。',
+      's2-grav': '这是重力，作用在人的重心。当前人竖直方向平衡，所以压力数值跟重力相等；但压力作用在地面，受力物体和作用点都跟重力不同，它们不是同一个力。'
+    };
+    var ok = !!g, bad = [];
+    if (ok) {
+      Object.keys(KEEP).forEach(function (id) {
+        var st = g.steps.filter(function (s) { return s.id === id; })[0];
+        if (!st || st.say !== KEEP[id]) bad.push(id);
+      });
+      var okIntro = g.intro.text === '欢迎来到拔河竞技场，在这里我们一起来探索胜利的秘诀吧。首先我们让双方参赛选手就位，然后点击开始。';
+      var gone = ['s2-e1', 's2-e2', 's2-e3', 's2-e4', 's2-e5', 's2-end'].every(function (id) {
+        return !g.steps.filter(function (s) { return s.id === id; })[0] && !window.C8S2_GUIDE.audios[id];
+      });
+      var nNew = ['s2n-d1', 's2n-d2', 's2n-d3', 's2n-r1', 's2n-r2', 's2n-r3', 's2n-b1', 's2n-b2', 's2n-b3', 's2n-c1', 's2n-f1', 's2n-f2', 's2n-f4', 's2n-s1', 's2n-s2', 's2n-s3'].filter(function (id) {
+        return !!g.steps.filter(function (s) { return s.id === id; })[0] && !!window.C8S2_GUIDE.audios[id];
+      }).length;
+      ok = bad.length === 0 && okIntro && gone && nNew === 16;
+      check('D70 case30 guide-data保留六条逐字＋废条(e1~e5/end)零残留＋intro新欢迎词＋s2n-*十六条挂audios',
+        ok, 'bad=' + bad.join('/') + ' intro=' + okIntro + ' gone=' + gone + ' nNew=' + nNew + '/16');
+    } else {
+      check('D70 case30 guide-data保留六条逐字＋废条零残留＋intro新欢迎词', false, 'C8S2_GUIDE 未加载');
+    }
+  }
+
   async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -1543,6 +1698,11 @@
     await caseFsToast();            // D41轮36项②③：全屏失败显因 fs-toast（stub拒绝显因/webkit兜底不误报/读码双证）
     await caseSilk(x);              // D43轮38项①②③④：丝滑手感包（P1遮罩移除/P2微过渡不覆盖字幕/P3提示单源清空/P7拖拽视觉lerp）
     await caseLyric(x);             // D42轮37项①②：歌词式单行字幕（单行容器/真实mp3行窗同步/位置单源零交动力卡/换行微过渡）
+    caseZoneSplit(x);               // D70轮65项①：控制栏摩擦滑杆拆两组（zone四组DOM顺序）
+    caseNetlineIdle(x);             // D70轮65项③：说明条删 idle 文案（idle空串·横幅保留）
+    caseStageMachine(x);            // D70轮65项④：stage 状态机全转移链＋硬重置全清
+    caseHoverTip(x);                // D70轮65项⑤：力箭悬浮提示（命中区/文案/隐藏/不吃事件）
+    caseGuideKeep();                // D70轮65项④4.3：guide-data 保留六条逐字＋废条零残留
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;
