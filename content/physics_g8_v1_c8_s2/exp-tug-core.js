@@ -70,12 +70,12 @@
 
   /* ===== 常量（物理量单点·照 exp-road-core 范式） ===== */
   var G = 9.8;
-  var PULL = { child: 40, adult: 120 };      // 每人拉力定值 N（成人=3孩）
+  var PULL = { child: 150, adult: 450 };     // 每人拉力定值 N（成人=3孩）D72轮67方案A（蔡总12-09 15:53拍板）：临界μ＝PULL/(MASS×G)＝0.5102（旧0.136·滑杆0~1.2近九成行程死区）·严格整数3倍保等效互换守恒·450N量级贴近真人拔河
   var MASS = { child: 30, adult: 90 };       // 每人质量 kg（成人=3孩体重参数）
   var MU_DEF = 0.60, MU_MAX = 1.2;
   var PX_M = 40;                             // 物理米→画布px（积分位移用）
   var SUB = 1 / 240;                         // 子步长 s
-  var DISP = 50;                             // ForceOverlay 标尺 1cm=50N（magN 传 F/DISP）
+  var DISP = 200;                            // ForceOverlay 标尺 1cm=200N（magN 传 F/DISP）D72轮67配套标尺（旧50N）：拉力放大后总拉/总摩块状箭不撞maxLen:120封顶·主教学场景T≤900N线性区·legend经setLegendN(DISP)单源自动跟随
   var FO_COM = { x: 0.45, y: 0.55 };         // D26轮21项⑧：重心附着点＝sprite分数单源（mg↓与N↑同点反向画在重心）
   var FO_FOOT_CENTER = { adult: { red: 0.807, blue: 0.800 }, child: { red: 0.774, blue: 0.749 } };   // D32轮27项④：脚底中心-地面接触面x分数（主会话11-28实测鞋底暗簇中心单源·禁改）
   var SIDE_SLOTS = 4;                        // item1：每边4锚＝每边人数上限（与item3同源）

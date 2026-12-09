@@ -29,6 +29,8 @@
    case29 力箭悬浮提示（项⑤：hoverRects命中→#hover-tip 文案/隐藏/pointer-events:none）/case30 guide-data 保留六条逐字＋废条零残留＋intro新欢迎词（项④4.3）；case1-12/14-25 pin 零改。
    D71 轮66：case30 重写（保留清单14条+intro·内联常量自git d840b74自动提取／废8条零残留／queue计数=0／w1w2六条trigger+say逐字／audios21条全表戳20261209D71）；
    新增 case31 win即时置旗（项①：μ不对称双向夹具·判定帧同帧RS.over/win/winner已置·不等overT2.6s·overT冻结于判定帧值＝死码证明·后续3s旗不落）＋case32 zone整体水平居中（项③：1280/390双视口rect中心＝视口中心±2px＋CSS读码）；case1-29 pin 零改（case2 over边沿OR兜底置旗后仍绿）。
+   D72 轮67：方案A拉力放大 PULL{child:150,adult:450}（临界μ=PULL/(MASS×G)=0.5102·旧0.136近九成死区·严格3倍保等效互换）＋DISP 50→200（1cm=200N·块状箭不撞maxLen:120封顶）——写死值适配：pull()本地重算450/150·case11/18/21 DISP=200·case12守恒 600/900/900/600/450（质量120/180/90零改）·case17 Tfinal 450·case16/19/20 注释随源（断言全动态spec驱动零改）；
+   新增 case33 临界μ行为（0.60相持8s draw／0.45红滑蓝胜判定帧置旗／边界0.52相持·0.50见胜负／滑杆中段0.60→0.45行程内赛果改变＝旧死区回归门）＋case34 等效互换守恒新常量（红3孩+1成人 vs 蓝2成人·T=900严格等效·swap后T/net/fRed/fBlue/s逐帧1e-6不变）＋case35 DISP标尺线性区（Tpull magN===T/200·ramp采样len===magN×getScale()线性不封顶·blockLen同参复算一致·getLegendN()===200）。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -295,7 +297,7 @@
   /* ---------- case 11 D30轮25：面板重组＋力层解耦（纵向只press/N·横向只pull/pfric·合力只Tpull/Tfric/net三箭组·重力只mg·互不连带）
      ＋定量断言：Σ每人拉力=T±1/Σ每人摩擦=f±1/三箭组合力=|T−f|±1/重力值=mg/压力·支持=m·g/接触点y=groundY/手点=grip/块状箭偏置/勾重力pulse上升沿 ---------- */
   function caseForceLayers(x) {
-    var DISP = 50;
+    var DISP = 200;
     x.reset();
     x.setMu('red', 1.0); x.setMu('blue', 0.3);
     x.addPerson('red', 'adult'); x.addPerson('red', 'child');
@@ -404,7 +406,7 @@
   /* ---------- case 12 D26轮21项⑩＋D27轮22项①＋D28轮23项①＋D29轮24项①：等效互换(a) 单边真替换（T1 红3孩→1成人·T1泛化红4孩→1成人+1小孩（保留槽号最小者）·T1去成人限制红3孩+1成人→2成人（原成人slot零动）·T2泛化红2成人→1成人+3小孩（最外1成人回池·原成人slot零动）·拉力/质量守恒→T/net 不变；两边同满足只红变；不满足→横幅提示无变化） ---------- */
   function caseSwapSingleSide(x) {
     function counts(tm) { var c = { child: 0, adult: 0 }; x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') c[p.kind]++; }); return c; }
-    function pull(tm) { var f = 0; x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') f += (p.kind === 'adult' ? 120 : 40); }); return f; }
+    function pull(tm) { var f = 0; x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') f += (p.kind === 'adult' ? 450 : 150); }); return f; }
     function mass(tm) { var m = 0; x.S.teams[tm].people.forEach(function (p) { if (p.place === 'rope') m += (p.kind === 'adult' ? 90 : 30); }); return m; }
     /* T1：红3孩+蓝1成人（对称相持）→ 点互换 → 红变1成人（同边真换）·拉力/质量守恒→T/net 不变·蓝边不动 */
     x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
@@ -417,7 +419,7 @@
     var okT1 = cR.child === 0 && cR.adult === 1 && pull('red') === pR0 && mass('red') === mR0
       && Math.abs(x.S.T - T0) < 1 && Math.abs(x.S.net - net0) < 1
       && cB.adult === cB0.adult && cB.child === cB0.child;
-    /* D27轮22项①T1泛化：红4孩（槽0..3）+蓝1成人 → swap → 槽号最大3孩回池：红=1成人+1小孩（保留槽号最小者slot0·成人takeSlot最近空锚slot1连片）·拉力160/质量120守恒→T/net 不变·蓝零动 */
+    /* D27轮22项①T1泛化：红4孩（槽0..3）+蓝1成人 → swap → 槽号最大3孩回池：红=1成人+1小孩（保留槽号最小者slot0·成人takeSlot最近空锚slot1连片）·拉力600/质量120守恒→T/net 不变·蓝零动 */
     x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
     x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child');
     x.addPerson('blue', 'adult');
@@ -429,11 +431,11 @@
     var kidR4 = ropeR4.filter(function (p) { return p.kind === 'child'; })[0];
     var adR4 = ropeR4.filter(function (p) { return p.kind === 'adult'; })[0];
     var okT1gen = cR4.adult === 1 && cR4.child === 1 && !!kidR4 && kidR4.slot === 0 && !!adR4 && adR4.slot === 1
-      && pR1 === 160 && mR1 === 120 && pull('red') === pR1 && mass('red') === mR1
+      && pR1 === 600 && mR1 === 120 && pull('red') === pR1 && mass('red') === mR1
       && Math.abs(x.S.T - T1) < 1 && Math.abs(x.S.net - net1) < 1
       && cB4.adult === cB1.adult && cB4.child === cB1.child;
-    /* D28轮23项①T1去成人限制：红3孩+1成人（slot0..3·成人slot3）+蓝2成人（对称相持240/240）→ start → swap
-       → 3孩回池·原成人slot3零动＋新成人takeSlot最近空锚slot0上绳：红=2成人（slot0+slot3）·拉力240/质量180守恒→T/net 不变·蓝零动 */
+    /* D28轮23项①T1去成人限制：红3孩+1成人（slot0..3·成人slot3）+蓝2成人（对称相持900/900）→ start → swap
+       → 3孩回池·原成人slot3零动＋新成人takeSlot最近空锚slot0上绳：红=2成人（slot0+slot3）·拉力900/质量180守恒→T/net 不变·蓝零动 */
     x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
     x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child');
     x.addPerson('red', 'adult');
@@ -450,11 +452,11 @@
     var okT1ad = cR6.adult === 2 && cR6.child === 0
       && !!adOrig && adOrig.place === 'rope' && adOrig.slot === adOrigSlot && adOrigSlot === 3   // 原成人 slot 零动
       && slotsR6.length === 2 && slotsR6[0] === 0 && slotsR6[1] === 3                            // 新成人 takeSlot 最近空锚 slot0
-      && pR5 === 240 && mR5 === 180 && pull('red') === pR5 && mass('red') === mR5               // 拉力/质量守恒
+      && pR5 === 900 && mR5 === 180 && pull('red') === pR5 && mass('red') === mR5               // 拉力/质量守恒
       && Math.abs(x.S.T - T5) < 1 && Math.abs(x.S.net - net5) < 1                               // T/net 不变
       && cB6.adult === cB5.adult && cB6.child === cB5.child;                                    // 蓝零动
-    /* D29轮24项①T2泛化(a)：红2成人（slot0+slot1）+蓝2成人（对称相持240/240）→ start → swap
-       → 槽号最大的1成人（slot1）回池·原成人slot0零动＋池3孩takeSlot最近空锚（slot1/2/3）上绳：红=1成人+3小孩满4锚·拉力240/质量180守恒→T/net 不变·蓝零动 */
+    /* D29轮24项①T2泛化(a)：红2成人（slot0+slot1）+蓝2成人（对称相持900/900）→ start → swap
+       → 槽号最大的1成人（slot1）回池·原成人slot0零动＋池3孩takeSlot最近空锚（slot1/2/3）上绳：红=1成人+3小孩满4锚·拉力900/质量180守恒→T/net 不变·蓝零动 */
     x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
     x.addPerson('red', 'adult'); x.addPerson('red', 'adult');
     x.addPerson('blue', 'adult'); x.addPerson('blue', 'adult');
@@ -470,25 +472,25 @@
     var okT2gen = cR8.adult === 1 && cR8.child === 3
       && !!adStay && adStay.place === 'rope' && adStay.slot === adStaySlot && adStaySlot === 0   // 原成人（最内）slot 零动
       && kidSlots8.length === 3 && kidSlots8[0] === 1 && kidSlots8[1] === 2 && kidSlots8[2] === 3 // 池3孩接腾出锚+原2空锚
-      && pR7 === 240 && mR7 === 180 && pull('red') === pR7 && mass('red') === mR7               // 拉力/质量守恒（2成人≡1成人+3孩）
+      && pR7 === 900 && mR7 === 180 && pull('red') === pR7 && mass('red') === mR7               // 拉力/质量守恒（2成人≡1成人+3孩）
       && Math.abs(x.S.T - T7) < 1 && Math.abs(x.S.net - net7) < 1                               // T/net 不变
       && cB8.adult === cB7.adult && cB8.child === cB7.child;                                    // 蓝零动
-    /* D29轮24项①回归(b)：红1成人+1小孩+2空锚 → swap → 4小孩满4锚·拉力160/质量120守恒 */
+    /* D29轮24项①回归(b)：红1成人+1小孩+2空锚 → swap → 4小孩满4锚·拉力600/质量120守恒 */
     x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
     x.addPerson('red', 'adult'); x.addPerson('red', 'child');
     var pRb = pull('red'), mRb = mass('red');
     x.swap();
     var cRb = counts('red');
-    var okT2b = cRb.adult === 0 && cRb.child === 4 && pRb === 160 && mRb === 120
+    var okT2b = cRb.adult === 0 && cRb.child === 4 && pRb === 600 && mRb === 120
       && pull('red') === pRb && mass('red') === mRb;
-    /* D29轮24项①回归(c)：红1成人+3空锚 → swap → 3小孩+1空锚·拉力120/质量90守恒 */
+    /* D29轮24项①回归(c)：红1成人+3空锚 → swap → 3小孩+1空锚·拉力450/质量90守恒 */
     x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
     x.addPerson('red', 'adult');
     var pRc = pull('red'), mRc = mass('red');
     x.swap();
     var cRc = counts('red');
     var emptyRc = x.S.teams.red.people.filter(function (p) { return p.place === 'rope'; }).length;
-    var okT2c = cRc.adult === 0 && cRc.child === 3 && emptyRc === 3 && pRc === 120 && mRc === 90
+    var okT2c = cRc.adult === 0 && cRc.child === 3 && emptyRc === 3 && pRc === 450 && mRc === 90
       && pull('red') === pRc && mass('red') === mRc;
     /* 两边同满足（D27：红4孩+蓝3孩）→ 只红变（红优先·红=1成人+1小孩）·蓝保持3孩 */
     x.reset(); x.setMu('red', 0.6); x.setMu('blue', 0.6);
@@ -741,13 +743,13 @@
      闪阶段 drawBlockArrow 调用计数=0（钩子包裹实调）·交叉淡化段=4（2队×2箭·影保留双证） ---------- */
   function caseFlashPixels(x) {
     x.reset();
-    /* D40：构型改对称2成人（case20 同款·T=240→len=blockLen 满值120 cap）——总拉箭标签恒 'in' 嵌杆内居中，
+    /* D40：构型改对称2成人（case20 同款·D72后 T=900→len=blockLen(900/200,120)=117 线性区不封顶）——总拉箭标签恒 'in' 嵌杆内居中，
        文字矩形＝tw×12 居中嵌字位（labelFinalC）单源推算才成立（旧不对称构型 T≈112·len=56<tw+12→'out' 前挂·推算位错位）；xfade/fly pin 零改照过 */
     x.setMu('red', 0.8); x.setMu('blue', 0.8);
     x.addPerson('red', 'adult'); x.addPerson('red', 'adult');
     x.addPerson('blue', 'adult'); x.addPerson('blue', 'adult');
     x.start();
-    for (var i = 0; i < 40 && Math.abs(x.S.v) < 3; i++) x.step(0.1);   // 对称队相持·跑满4s（ramp 0.8s 完成后 T=240 恒定）
+    for (var i = 0; i < 40 && Math.abs(x.S.v) < 3; i++) x.step(0.1);   // 对称队相持·跑满4s（ramp 0.8s 完成后 T=900 恒定·D72）
     x.setChk('net', true);
     x.freeze();                                        // paused+frozen·mergeP=0
     var cv = document.getElementById('scene');
@@ -863,7 +865,7 @@
      (e) cut衰减期间 retL 仍推进(物理独立) (f) displayForces() ramp中返回当前.round值≠终值 ---------- */
   function casePullRamp(x) {
     x.reset();
-    x.setMu('red', 0.8); x.setMu('blue', 0.8);   // 对称平衡队→netN=0·无运动(s≈0)·T 随 ramp 从0升到终值120
+    x.setMu('red', 0.8); x.setMu('blue', 0.8);   // 对称平衡队→netN=0·无运动(s≈0)·T 随 ramp 从0升到终值450（D72）
     x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
     x.start();
     /* (a)＋(f) start后step0.1：0<T<T终 且 s≈0；displayForces 当前.round值 */
@@ -881,7 +883,7 @@
     }
     var Tfinal = x.S.T;                          // ramp 完成后稳态 T＝终值
     var okA = Ta > 0 && Ta < Tfinal - 1 && sa < 2;
-    var okB = mono && Math.abs(Tfinal - 120) <= 1;
+    var okB = mono && Math.abs(Tfinal - 450) <= 1;
     var okC = gateOk;
     var okF = df.T !== Math.round(Tfinal) && df.T < Math.round(Tfinal) && df.pullRamp < 1;
     /* (d)＋(e) cut → T 非瞬零·单调减·0.6s内归零·retL 独立推进；D38轮33项①：fRed/fBlue 恒===cutSnap±0.01 且>0（摩擦不归零·禁随T滚） */
@@ -904,7 +906,7 @@
       && !!csnap && csnap.fRed > 0 && csnap.fBlue > 0 && fFrozen && x.S.fRed > 0 && x.S.fBlue > 0
       && Math.abs(fR0 - csnap.fRed) <= 0.01 && Math.abs(fB0 - csnap.fBlue) <= 0.01;
     var okE = retAdv && x.S.cut.retL > ret1 + 1;
-    check('D35 pullRamp单源（开赛滚上0<T<终·s≈0·T单调增至120·ramp期间stalemateT=0/RS.stalemate=false ／ 剪断滚下T非瞬零·单调减·0.6s内归零·retL独立推进·D38 fRed/fBlue恒冻cutSnap>0 ／ displayForces ramp中≠终值）',
+    check('D35 pullRamp单源（开赛滚上0<T<终·s≈0·T单调增至450·ramp期间stalemateT=0/RS.stalemate=false ／ 剪断滚下T非瞬零·单调减·0.6s内归零·retL独立推进·D38 fRed/fBlue恒冻cutSnap>0 ／ displayForces ramp中≠终值）',
       okA && okB && okC && okD && okE && okF,
       'a=' + okA + '(T=' + Ta.toFixed(1) + '/终' + Tfinal.toFixed(1) + ' s=' + sa.toFixed(2) + ')'
       + ' b=' + okB + '(mono=' + mono + ')' + ' c=' + okC
@@ -923,7 +925,7 @@
      (e)cut路径 endSnap恒null 且 T 单调减归零（down ramp照旧·race仍run）
      (f)run中 FO_SPECS['Tpull-red'].point.x − S.s === W*0.25±0.5（蓝0.75同·合并靶同公式零偏移） ---------- */
   function caseEndSnapFreeze(x) {
-    var DISP = 50;
+    var DISP = 200;
     /* (a)＋(b) win分支：不等队（红强蓝弱）run至over→快照冻结（over态再推进1.0s值不动） */
     x.reset();
     x.setMu('red', 1.0); x.setMu('blue', 1.0);
@@ -982,7 +984,7 @@
     x.reset();
     x.setMu('red', 0.8); x.setMu('blue', 0.8);
     x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
-    x.start(); x.step(1.0);                               // ramp完成 T=120
+    x.start(); x.step(1.0);                               // ramp完成 T=450（D72）
     x.cutRope();
     var monoDown = true, lastT = x.S.T, snapNull = x.endSnap() === null;
     for (var i = 0; i < 14; i++) {                        // 0.7s > down ramp 0.5s
@@ -1033,7 +1035,7 @@
         x.reset();
         x.setMu('red', 1.2); x.setMu('blue', 1.2);
         for (var i = 0; i < 4; i++) { x.addPerson('red', 'adult'); x.addPerson('blue', 'adult'); }
-        x.start(); x.step(1.0);                           // 过ramp f=480N 长文案（worst-case卡宽）
+        x.start(); x.step(1.0);                           // 过ramp f=1800N 长文案（worst-case卡宽·D72）
         var gR = x.cardGeom('red'), gB = x.cardGeom('blue');
         var dR = x.driveCardPos('red'), dB = x.driveCardPos('blue');
         return {
@@ -1055,7 +1057,7 @@
     x.reset();
   }
 
-  /* ---------- case 20 D37轮32项①②：三箭组标签位置模式一次定死＋幕布揭示（对称2成人队→目标len=120→Tpull/Tfric 'in'·net 'out'）
+  /* ---------- case 20 D37轮32项①②：三箭组标签位置模式一次定死＋幕布揭示（对称2成人队→D72目标len=blockLen(900/200,120)=117→Tpull/Tfric 'in'·net 'out'）
      (a) up-ramp 且目标在内：采样全程 mode==='in' 无一帧 'out'（旧逐帧判会先 'out' 后 'in' 瞬跳）
      (b) up 期间 clipLen 单调不减且确从0增（幕布拉开）
      (c) ramp 完成帧 finalCx===当前在册箭中心±0.5（finalLen==curLen→居中嵌字终态不变）
@@ -1064,7 +1066,7 @@
   function caseLabelCurtain(x) {
     var FO = window.ForceOverlay;
     x.reset();
-    x.setMu('red', 0.8); x.setMu('blue', 0.8);            // 对称2成人→非滑 D=teamPull=240→T=f=240→len=120('in')；net=0('out')
+    x.setMu('red', 0.8); x.setMu('blue', 0.8);            // 对称2成人→非滑 D=teamPull=900→T=f=900→len=117('in'·D72)；net=0('out')
     x.addPerson('red', 'adult'); x.addPerson('red', 'adult');
     x.addPerson('blue', 'adult'); x.addPerson('blue', 'adult');
     x.setChk('net', true);
@@ -1125,9 +1127,9 @@
      (d) cut 中 setPaused(true) 步进0.3s：fRed/fBlue 仍===snap±0.01（computeStaticForces cut 闸生效·禁被 F_eff 重算覆盖）
      (e) startOrRematch 后：cutSnap===null·cut.on=false·race=idle 且 fRed 回静态口径（idle ramp=0→0N·≠snap） ---------- */
   function caseCutFrictionFreeze(x) {
-    var DISP = 50;
+    var DISP = 200;
     x.reset();
-    x.setMu('red', 0.8); x.setMu('blue', 0.8);   // 对称平衡队（成人1v1）→netN=0·s≈0·剪前稳态 T=f=120
+    x.setMu('red', 0.8); x.setMu('blue', 0.8);   // 对称平衡队（成人1v1）→netN=0·s≈0·剪前稳态 T=f=450（D72）
     x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
     x.start();
     var guard = 0;
@@ -1848,6 +1850,129 @@ function caseGuideKeep() {
       cssOk && bad.length === 0, 'css=' + cssOk + ' ' + det.join(' ') + (bad.length ? ' bad=' + bad.join('/') : ''));
   }
 
+
+  /* ---------- case33 D72轮67 caseA：临界μ行为（方案A PULL{150,450}→临界μ=PULL/(MASS×G)=150/(30×9.8)=450/(90×9.8)=0.5102）
+     (a) 对称1成人 μ0.60：相持成立（stalemateT≥1·RS.stalemate）→8秒判draw；
+     (b) μred=0.45/μblue=0.60：红打滑蓝胜（winner='blue'·判定帧RS.over/win已置·dragged脉冲≥1）；
+     (c) 边界：μ=0.52对称相持（0.52×882=458.6>450·3s无胜负）／μred=0.50（0.50×882=441<450红滑）vs 0.60 蓝胜——0.5102两侧各一位；
+     (d) 滑杆中段有效性回归门：run中 μred 0.60→0.45（中段行程）赛果由相持变蓝胜（旧临界0.136时0.14~1.2近九成死区拖不动赛果） ---------- */
+  function caseCriticalMu(x) {
+    /* (a) μ0.60 对称相持→8秒draw */
+    x.reset();
+    x.setMu('red', 0.60); x.setMu('blue', 0.60);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start();
+    var guard = 0;
+    while (x.S.stalemateT < 1 && guard < 100) { x.step(0.05); guard++; }
+    var okHold = x.S.stalemateT >= 1 && x.S.race === 'run' && x.RS.stalemate === true;
+    guard = 0;
+    while (x.S.race === 'run' && guard < 240) { x.step(0.05); guard++; }   // ≤12s（ramp0.8＋相持8）
+    var okDraw = x.S.race === 'over' && x.S.winner === 'draw' && x.RS.over === true;
+    /* (b) μred=0.45：红滑→蓝胜·判定帧即置旗（D71 win分支当场置）·dragged脉冲捕获 */
+    x.reset();
+    x.setMu('red', 0.45); x.setMu('blue', 0.60);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    var rb = edgeRunner(x);
+    x.start();
+    guard = 0;
+    while (x.S.race === 'run' && guard < 400) { rb.step(0.05); guard++; }
+    var okWinB = x.S.race === 'over' && x.S.winner === 'blue' && x.RS.over === true && x.RS.win === true
+      && (rb.counts().dragged || 0) >= 1;
+    /* (c) 边界 0.52 对称相持（3s无胜负）／0.50 vs 0.60 见胜负（蓝胜） */
+    x.reset();
+    x.setMu('red', 0.52); x.setMu('blue', 0.52);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start();
+    for (var i = 0; i < 60; i++) x.step(0.05);            // 3s
+    var okC52 = x.S.race === 'run' && x.S.stalemateT >= 1 && x.RS.stalemate === true;
+    x.reset();
+    x.setMu('red', 0.50); x.setMu('blue', 0.60);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start();
+    guard = 0;
+    while (x.S.race === 'run' && guard < 400) { x.step(0.05); guard++; }
+    var okC50 = x.S.race === 'over' && x.S.winner === 'blue';
+    /* (d) run中滑杆 0.60→0.45 中段行程赛果改变 */
+    x.reset();
+    x.setMu('red', 0.60); x.setMu('blue', 0.60);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start();
+    for (var j = 0; j < 60; j++) x.step(0.05);            // 3s 相持（无胜负）
+    var holdAt060 = x.S.race === 'run' && x.S.stalemateT >= 1;
+    x.setMu('red', 0.45);                                   // 中段拖到0.45（>旧死区下沿0.14一个数量级）
+    guard = 0;
+    while (x.S.race === 'run' && guard < 400) { x.step(0.05); guard++; }
+    var flipAt045 = x.S.race === 'over' && x.S.winner === 'blue';
+    check('D72 caseA 临界μ=0.5102行为（(a)μ0.60相持→8s draw (b)μred0.45红滑蓝胜判定帧置旗dragged≥1 (c)0.52相持/0.50vs0.60蓝胜边界两侧 (d)run中滑杆0.60→0.45赛果改变＝旧死区回归门）',
+      okHold && okDraw && okWinB && okC52 && okC50 && holdAt060 && flipAt045,
+      'a=' + okHold + '/' + okDraw + '(stalemateT=' + x.S.stalemateT.toFixed(1) + ')'
+      + ' b=' + okWinB + '(winner=' + x.S.winner + '/dragged=' + (rb.counts().dragged || 0) + ')'
+      + ' c52=' + okC52 + ' c50=' + okC50
+      + ' d=' + holdAt060 + '→' + flipAt045);
+    x.reset();
+  }
+
+  /* ---------- case34 D72轮67 caseB：等效互换守恒（新常量严格3倍）——红3孩+1成人（拉力3×150+450=900·质量180）vs 蓝2成人（900·180）对称相持
+     → swap（红变2成人）→ T/net/fRed/fBlue/s 逐帧1e-6不变（450=3×150 严格整数等效·「换了人赛果不变」守恒） ---------- */
+  function caseSwapEquivNewConst(x) {
+    x.reset();
+    x.setMu('red', 0.60); x.setMu('blue', 0.60);
+    x.addPerson('red', 'child'); x.addPerson('red', 'child'); x.addPerson('red', 'child');
+    x.addPerson('red', 'adult');
+    x.addPerson('blue', 'adult'); x.addPerson('blue', 'adult');
+    x.start(); x.step(1.0);                               // ramp完成·相持稳态 T=900
+    var T0 = x.S.T, net0 = x.S.net, fR0 = x.S.fRed, fB0 = x.S.fBlue, s0 = x.S.s;
+    var okPre = Math.abs(T0 - 900) <= 1e-6 && (3 * 150 + 450) === (2 * 450);   // 严格整数3倍等效
+    x.swap();
+    var cAd = x.S.teams.red.people.filter(function (p) { return p.place === 'rope' && p.kind === 'adult'; }).length;
+    var cCh = x.S.teams.red.people.filter(function (p) { return p.place === 'rope' && p.kind === 'child'; }).length;
+    var same = true, worst = 0;
+    for (var i = 0; i < 20; i++) {                        // swap后1.0s逐帧核（相持态积分静止·应严格逐位不变）
+      x.step(0.05);
+      var d = Math.max(Math.abs(x.S.T - T0), Math.abs(x.S.net - net0),
+        Math.abs(x.S.fRed - fR0), Math.abs(x.S.fBlue - fB0), Math.abs(x.S.s - s0));
+      if (d > worst) worst = d;
+      if (d > 1e-6) same = false;
+    }
+    check('D72 caseB 等效互换守恒新常量（红3孩+1成人≡蓝2成人·T=900严格3倍等效·swap→红2成人·T/net/fRed/fBlue/s逐帧1e-6不变）',
+      okPre && cAd === 2 && cCh === 0 && same,
+      'pre=' + okPre + '(T0=' + T0.toFixed(2) + ') swap后=' + cAd + '成人/' + cCh + '孩 逐帧same=' + same + '(worstΔ=' + worst.toExponential(1) + ')');
+    x.reset();
+  }
+
+  /* ---------- case35 D72轮67 caseC：DISP标尺线性区（50→200·1cm=200N）——对称1成人局：
+     (a) Tpull magN===T/200 单源 (b) ramp全程采样 len===magN×getScale() 线性且 len<maxLen 未封顶（主教学场景T≤900N线性区）
+     (c) blockLen(T/DISP,maxLen) 同参复算逐位一致 (d) ForceOverlay.getLegendN()===200（setLegendN(DISP)单源自动跟随） ---------- */
+  function caseDispScale(x) {
+    var FO = window.ForceOverlay;
+    x.reset();
+    x.setMu('red', 0.8); x.setMu('blue', 0.8);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.setChk('net', true);
+    x.start();
+    var okMag = true, okLin = true, okCap = true, n = 0, maxLen = 0;
+    for (var i = 0; i < 20; i++) {                        // ramp 0→1.0s 采样20点（T 0→450 全程线性区）
+      x.step(0.05);
+      x.drawOnce();
+      var sp = x.foSpecs()['Tpull-red'];
+      if (!sp) continue;
+      n++; maxLen = sp.maxLen;
+      if (Math.abs(sp.magN - x.S.T / 200) > 1e-9) okMag = false;                       // (a) magN=T/DISP
+      var len = FO.blockLen(sp.magN, sp.maxLen);
+      if (Math.abs(len - sp.magN * FO.getScale()) > 1e-9) okLin = false;                // (b) len=magN×CM 线性
+      if (len >= sp.maxLen) okCap = false;                                              // (b) 未封顶
+    }
+    var spF = x.foSpecs()['Tpull-red'];
+    var okRecalc = !!spF && FO.blockLen(x.S.T / 200, maxLen) === FO.blockLen(spF.magN, spF.maxLen);   // (c) 同参复算一致
+    var okLegend = FO.getLegendN() === 200;                                             // (d) legend单源跟随
+    check('D72 caseC DISP=200标尺线性区（Tpull magN===T/200·ramp采样len===magN×getScale()线性未封顶·blockLen同参复算一致·getLegendN()===200）',
+      okMag && okLin && okCap && okRecalc && okLegend && n >= 15,
+      'mag=' + okMag + ' lin=' + okLin + ' cap=' + okCap + '(n=' + n + ' T=' + x.S.T.toFixed(1) + ' len=' + FO.blockLen(spF.magN, spF.maxLen).toFixed(1) + '/' + maxLen + ')'
+      + ' recalc=' + okRecalc + ' legendN=' + FO.getLegendN());
+    x.setChk('net', false);
+    x.reset();
+  }
+
   async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -1882,6 +2007,9 @@ function caseGuideKeep() {
     caseStageMachine(x);            // D70轮65项④：stage 状态机全转移链＋硬重置全清
     caseHoverTip(x);                // D70轮65项⑤：力箭悬浮提示（命中区/文案/隐藏/不吃事件）
     caseWinFlagNow(x);              // D71轮66项①：win 即时置旗（判定帧同帧 RS.over=true·不等 overT 死码块）
+    caseCriticalMu(x);              // D72轮67 caseA：临界μ=0.5102行为（相持/打滑/边界/滑杆中段死区回归门）
+    caseSwapEquivNewConst(x);       // D72轮67 caseB：等效互换守恒（新常量严格3倍·逐帧1e-6不变）
+    caseDispScale(x);               // D72轮67 caseC：DISP=200标尺线性区（magN/len/复算/legendN）
     await caseZoneCenter();         // D71轮66项③：控制栏整体水平居中（双视口 rect 中心±2px＋CSS 读码）
     caseGuideKeep();                // D71轮66项②：guide-data 保留14条逐字＋废8条零残留＋queue=0＋w1w2六条逐字＋全表戳D71
     var pass = results.filter(function (q) { return q.ok; }).length;
