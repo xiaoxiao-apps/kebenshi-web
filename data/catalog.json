@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-21",
+ "generated": "2026-12-10",
  "subjects": {
   "physics": [
    {
@@ -899,6 +899,34 @@
     "title": "模拟试卷组卷",
     "path": "content/mockexam/index.html",
     "thumb": null
+   },
+   {
+    "id": "physics_g8_v1_c8_s1/exp-motion",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第8章 运动和力",
+    "section": "牛顿第一定律",
+    "type": "实验",
+    "title": "运动与惯性实验室",
+    "desc": "换阻力材质看小车滑行怎么变，动手感受惯性与牛顿第一定律",
+    "path": "content/physics_g8_v1_c8_s1/exp-motion.html",
+    "voice": true,
+    "thumb": "content/physics_g8_v1_c8_s1/assets/thumb-motion.jpg"
+   },
+   {
+    "id": "physics_g8_v1_c8_s2/exp-tug",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第8章 运动和力",
+    "section": "二力合成",
+    "type": "实验",
+    "title": "拔河竞技场·同一直线上二力的合成",
+    "desc": "拔河对决比摩擦定胜负，图层拆解同一直线上二力的合成",
+    "path": "content/physics_g8_v1_c8_s2/exp-tug.html",
+    "voice": true,
+    "thumb": "content/physics_g8_v1_c8_s2/assets/thumb-tug.jpg"
    }
   ],
   "math": [
