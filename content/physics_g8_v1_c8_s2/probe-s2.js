@@ -34,6 +34,8 @@
    D73 轮68：旧case全量零适配（sweep 84处x.reset()＝resetAll(true)＋全部setChk/setLayer/setDiagram调用点·无一例「reset前勾置真且reset后断言依赖勾为真」·case10软重置走startOrRematch不受项②影响·实测72/72全绿）；
    新增 case36 僵持脚下尘土（项①：(a)μ0.60对称相持1.3s dustN≥2＋S.fx gray/count12/scale0.55/life0.9小土条目（与打滑42粒大土区分） (b)idle步进1s dustN=0 (c)μ0.30/0.80不对称局|v|>2移动窗dustN冻结 (d)over后步进1s dustN冻结）
    ＋case37 硬重置清复选（项②：六勾全置真→x.reset()→S.chk.net/grav/mass/drive∧S.layers.l1∧S.diagram全false∧六DOM checked全false∧ForceOverlay.isOn()=false；软重置回归门：setChk net→造over→startOrRematch→net仍true）；case1-35 pin 零改。
+   D74 轮69（纯数据轮·core零diff）：case30 内联常量重生成（s2n-s3/f2/s1 三条新文本 node 脚本自新 guide-data 自动提取·禁手抄·audios 戳断言改 3×20261209D74/18×20261209D71）
+   ＋新增 caseF 歌词短句数据门（内联复现 vB-core splitLyricLines「按。！？；切·标点留行尾·末尾余串自成一行」规则：s2n-s3/f2/s1 三条新文本 行数≥3 ∧ 单行≤40字·旧f2后半66字单行＝长播报糊屏病灶·intro与其余条目不追溯）；case1-37 pin 零改。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -1646,7 +1648,8 @@
 
   /* ---------- case30 D71轮66项②：guide-data 保留14条 id+repeat+trigger+say+audio 逐字 assert（内联常量＝node脚本自 git d840b74 旧文件自动提取回填·禁手抄）
    ＋intro 逐字＋废8条（s2-guide/s2n-d2/d3/r2/r3/b2/b3/c1）steps/audios 零残留＋queue 计数=0（蔡总12-09 10:08：所有语音绝不排队）
-   ＋w1/w2 六条 trigger/say 逐字（say＝判定语+引导句/总结合句·与已录mp3文本同源）＋audios 21条全表版本戳=20261209D71＋steps=20 ---------- */
+   ＋w1/w2 六条 trigger/say 逐字（say＝判定语+引导句/总结合句·与已录mp3文本同源）＋audios 21条版本戳 3×20261209D74(f2/s1/s3)/18×20261209D71＋steps=20
+   D74轮69：s2n-s3/f2/s1 三条 say 内联常量 node 脚本自新 guide-data 自动提取重生成（禁手抄）·戳断言随源改双戳 ---------- */
 function caseGuideKeep() {
     var g = window.C8S2_GUIDE && window.C8S2_GUIDE.tug;
     var KEEP = {
@@ -1677,7 +1680,7 @@ function caseGuideKeep() {
       "s2n-f2": {
         "repeat": false,
         "trigger": "R.tug.paused3===true",
-        "say": "我们看下方的小箭头到上方合成了一个大箭头，这就是合力。我们看到红蓝两队双方的总拉力是相等的，因此决定拔河输赢的关键在于脚下的摩擦力，而并非拉力，摩擦力大的一方就会赢得比赛，我们继续比赛，看看结果吧！",
+        "say": "我们看下方的小箭头到上方合成了一个大箭头，这就是合力。我们看到红蓝两队双方的总拉力是相等的。因此决定拔河输赢的关键在于脚下的摩擦力，而并非拉力。摩擦力大的一方就会赢得比赛。我们继续比赛，看看结果吧！",
         "audio": "s2n-f2"
       },
       "s2n-f4": {
@@ -1689,7 +1692,7 @@ function caseGuideKeep() {
       "s2n-s1": {
         "repeat": false,
         "trigger": "R.tug.enter4===true",
-        "say": "接下来我们把红方派三个小孩和一个成人上场，蓝方派两个成年人上场，选手上场后点击开始。",
+        "say": "接下来我们把红方派三个小孩和一个成人上场。蓝方派两个成年人上场。选手上场后点击开始。",
         "audio": "s2n-s1"
       },
       "s2n-s2": {
@@ -1701,7 +1704,7 @@ function caseGuideKeep() {
       "s2n-s3": {
         "repeat": false,
         "trigger": "R.tug.swapDone===true&&R.tug.stage===4",
-        "say": "接下来我们把红方的三个小孩换成了一个大人，两边依然僵持不下。三个小孩的总摩擦力变成了一个大人的摩擦力，它们方向相同，数值正好是三个小孩摩擦力数值的和，这就是合力，拉力也是如此！",
+        "say": "现在，我们把三个小孩换成一个成人了，两边依然僵持不下。三个小孩的总摩擦力变成了一个大人的摩擦力。它们方向相同，数值正好是三个小孩摩擦力数值的和。这就是合力，拉力也是如此！",
         "audio": "s2n-s3"
       },
       "s2-e6": {
@@ -1787,15 +1790,44 @@ function caseGuideKeep() {
       if (!gone) bad.push('废条残留');
       var qn = g.steps.filter(function (s) { return s.queue !== undefined; }).length;
       if (qn !== 0) bad.push('queue=' + qn);
-      var ak = Object.keys(window.C8S2_GUIDE.audios);
-      if (ak.length !== 21 || !ak.every(function (id) { return window.C8S2_GUIDE.audios[id] === 'guide/audio/' + id + '.mp3?v=20261209D71'; })) bad.push('audios戳(' + ak.length + ')');
+      var ak = Object.keys(window.C8S2_GUIDE.audios), D74 = ['s2n-f2', 's2n-s1', 's2n-s3'];
+      if (ak.length !== 21 || !ak.every(function (id) { return window.C8S2_GUIDE.audios[id] === 'guide/audio/' + id + '.mp3?v=' + (D74.indexOf(id) >= 0 ? '20261209D74' : '20261209D71'); })) bad.push('audios戳(' + ak.length + ')');
       if (g.steps.length !== 20) bad.push('steps=' + g.steps.length);
       ok = bad.length === 0;
-      check('D71 case30 guide-data保留14条逐字＋intro逐字＋废8条零残留＋queue=0＋w1w2六条trigger/say逐字＋audios21条全表戳20261209D71',
+      check('D74 case30 guide-data保留14条逐字（f2/s1/s3＝D74新文本）＋intro逐字＋废8条零残留＋queue=0＋w1w2六条trigger/say逐字＋audios21条戳3×D74/18×D71',
         ok, 'bad=' + (bad.join('/') || '无') + ' steps=' + g.steps.length + ' audios=' + ak.length);
     } else {
-      check('D71 case30 guide-data保留14条逐字＋废条零残留', false, 'C8S2_GUIDE 未加载');
+      check('D74 case30 guide-data保留14条逐字＋废条零残留', false, 'C8S2_GUIDE 未加载');
     }
+  }
+
+  /* ---------- caseF D74轮69项②：歌词短句数据门——内联复现 vB-core splitLyricLines 规则（按 。！？； 句边界切·标点留行尾·末尾无标点余串自成一行），
+     断言 s2n-s3/f2/s1 三条新文本：行数≥3 ∧ 单行≤40字（旧 f2 后半 66 字单行＝蔡总点名「长播报整段糊屏」病灶·引擎已支持逐句显示·病根在文案句界太少）；
+     intro 与其余条目不追溯（仅门 3 新文本） ---------- */
+  function caseLyricLinesData() {
+    var g = window.C8S2_GUIDE && window.C8S2_GUIDE.tug;
+    if (!g) { check('D74 caseF 歌词短句数据门（3新文本行数≥3∧单行≤40字）', false, 'C8S2_GUIDE 未加载'); return; }
+    function splitLyricLines(text) {
+      var lines = [], buf = '', i, ch;
+      for (i = 0; i < (text || '').length; i++) {
+        ch = text.charAt(i); buf += ch;
+        if ('。！？；'.indexOf(ch) >= 0) { lines.push(buf); buf = ''; }
+      }
+      if (buf) lines.push(buf);
+      return lines.length ? lines : [text];
+    }
+    var byId = {}; g.steps.forEach(function (s) { byId[s.id] = s; });
+    var bad = [], rep = [];
+    ['s2n-s3', 's2n-f2', 's2n-s1'].forEach(function (id) {
+      var s = byId[id];
+      if (!s) { bad.push(id + ':missing'); return; }
+      var L = splitLyricLines(s.say), mx = Math.max.apply(null, L.map(function (q) { return q.length; }));
+      rep.push(id + '=' + L.length + '行/最长' + mx + '字');
+      if (L.length < 3) bad.push(id + ':行数' + L.length + '<3');
+      if (mx > 40) bad.push(id + ':单行' + mx + '>40');
+    });
+    check('D74 caseF 歌词短句数据门（s2n-s3/f2/s1 按。！？；拆行·行数≥3∧单行≤40字·splitLyricLines同规则内联复现）',
+      bad.length === 0, (bad.length ? 'bad=' + bad.join('/') + ' ' : '') + rep.join(' '));
   }
 
   /* ---------- case31 D71轮66项①：win 即时置旗——夹具 win 局（μ不对称1.2/0.1·红胜/蓝胜双向各一局）步进到判定帧，断言同一帧 RS.over/win/winner 已置（不等 overT 2.6s）
@@ -2091,7 +2123,8 @@ function caseGuideKeep() {
     caseStalemateDust(x);           // D73轮68 caseD：僵持脚下尘土（相持发批/idle不发/移动窗不增/over后不增）
     caseHardResetChk(x);            // D73轮68 caseE：硬重置清六勾＋DOM同步＋overlay off·软重置保留勾回归门
     await caseZoneCenter();         // D71轮66项③：控制栏整体水平居中（双视口 rect 中心±2px＋CSS 读码）
-    caseGuideKeep();                // D71轮66项②：guide-data 保留14条逐字＋废8条零残留＋queue=0＋w1w2六条逐字＋全表戳D71
+    caseGuideKeep();                // D71轮66项②：guide-data 保留14条逐字＋废8条零残留＋queue=0＋w1w2六条逐字＋戳3×D74/18×D71（D74轮69重生成）
+    caseLyricLinesData();           // D74轮69 caseF：歌词短句数据门（3新文本按。！？；拆·行数≥3∧单行≤40字）
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;
