@@ -27,6 +27,8 @@
    D40 轮35：case16 改「闪的是箭不是字」双区门（Tpull-red 箭矩形掩文字区：箭体区 peak/trough>1000·文字区字形墨像素（离屏同参掩码 alpha≥250·字恒 alpha1）<50·xfade/fly pin 零改照过）＋新增 check（闪窗总拉/总摩 bodyAlpha 两 dips min<0.4·绿合力/窗外无 bodyAlpha·闪阶段 drawBlockArrow 钩子计数=0·交叉淡化段=4 影保留）；case17-22 pin 零改。
    D70 轮65：case13 文案断言 定格→暂停（功能零改）；新增 case26 zone四组DOM顺序（项①）/case27 netline idle空串（项③）/case28 stage状态机（项④：0→1→2→3+started3→paused3→over3/At→4+enter4+μ0.80+hint→5→硬重置全清）/
    case29 力箭悬浮提示（项⑤：hoverRects命中→#hover-tip 文案/隐藏/pointer-events:none）/case30 guide-data 保留六条逐字＋废条零残留＋intro新欢迎词（项④4.3）；case1-12/14-25 pin 零改。
+   D71 轮66：case30 重写（保留清单14条+intro·内联常量自git d840b74自动提取／废8条零残留／queue计数=0／w1w2六条trigger+say逐字／audios21条全表戳20261209D71）；
+   新增 case31 win即时置旗（项①：μ不对称双向夹具·判定帧同帧RS.over/win/winner已置·不等overT2.6s·overT冻结于判定帧值＝死码证明·后续3s旗不落）＋case32 zone整体水平居中（项③：1280/390双视口rect中心＝视口中心±2px＋CSS读码）；case1-29 pin 零改（case2 over边沿OR兜底置旗后仍绿）。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -1429,7 +1431,7 @@
     var mode0 = g.getMode();
     g.setMode('voice');
     x.reset();
-    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');      // 绳上有人→needGuide=false（挡 s2-guide 打断采样）
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');      // 绳上有人→needGuide=false（D71：循环提示音clip已删·旗无语音消费者·防护行为保留零改）
     /* (a) 单行容器（无audio→兜底时钟） */
     var TXT_A = '同方向的几个力合成，合力等于相加，方向不变。反方向就相减，跟着较大的力走。';
     g.say(TXT_A, null);
@@ -1637,36 +1639,213 @@
     x.setChk('net', false); x.setLayer('l1', false);
   }
 
-  /* ---------- case30 D70轮65项④4.3：guide-data 保留六条 id+文本逐字 assert（内联常量对照）＋废条零残留＋intro 新欢迎词 ---------- */
-  function caseGuideKeep() {
+  /* ---------- case30 D71轮66项②：guide-data 保留14条 id+repeat+trigger+say+audio 逐字 assert（内联常量＝node脚本自 git d840b74 旧文件自动提取回填·禁手抄）
+   ＋intro 逐字＋废8条（s2-guide/s2n-d2/d3/r2/r3/b2/b3/c1）steps/audios 零残留＋queue 计数=0（蔡总12-09 10:08：所有语音绝不排队）
+   ＋w1/w2 六条 trigger/say 逐字（say＝判定语+引导句/总结合句·与已录mp3文本同源）＋audios 21条全表版本戳=20261209D71＋steps=20 ---------- */
+function caseGuideKeep() {
     var g = window.C8S2_GUIDE && window.C8S2_GUIDE.tug;
     var KEEP = {
-      's2-guide': '把人物拖到绳两端，每边最多四个小孩三个大人；调好两边摩擦点开始。',
-      's2-e6': '绳一剪断，两半各被拉走。平衡的两个力必须作用在同一个物体上，剪开就不是同体了。',
-      's2-e7': '赢方脚下的摩擦指向赢方运动的方向——摩擦阻碍的是相对运动，不一定阻碍运动，这里它就是动力。',
-      's2-e8': '书压桌子和桌子支持书，作用在两个物体上，是相互作用力；书受的重力和支持力作用在同一物体上，才是平衡力。',
-      's2-e9': '人上下挪一点，绳不共线，红标就横移归线。不在同一直线上的两个力平衡不了。',
-      's2-grav': '这是重力，作用在人的重心。当前人竖直方向平衡，所以压力数值跟重力相等；但压力作用在地面，受力物体和作用点都跟重力不同，它们不是同一个力。'
+      "s2n-d1": {
+        "repeat": false,
+        "trigger": "R.tug.stalemate===true&&R.tug.stage===1",
+        "say": "红蓝双方势均力敌，谁也不能拉动对方！",
+        "audio": "s2n-d1"
+      },
+      "s2n-r1": {
+        "repeat": false,
+        "trigger": "R.tug.dragged===true&&R.tug.netForce<0&&R.tug.stage===1",
+        "say": "蓝队脚下滑了，绳子开始向红队移动！",
+        "audio": "s2n-r1"
+      },
+      "s2n-b1": {
+        "repeat": false,
+        "trigger": "R.tug.dragged===true&&R.tug.netForce>0&&R.tug.stage===1",
+        "say": "红队脚下滑了，绳子开始向蓝队移动！",
+        "audio": "s2n-b1"
+      },
+      "s2n-f1": {
+        "repeat": false,
+        "trigger": "R.tug.started3===true",
+        "say": "比赛开始了，我们点击暂停按钮。",
+        "audio": "s2n-f1"
+      },
+      "s2n-f2": {
+        "repeat": false,
+        "trigger": "R.tug.paused3===true",
+        "say": "我们看下方的小箭头到上方合成了一个大箭头，这就是合力。我们看到红蓝两队双方的总拉力是相等的，因此决定拔河输赢的关键在于脚下的摩擦力，而并非拉力，摩擦力大的一方就会赢得比赛，我们继续比赛，看看结果吧！",
+        "audio": "s2n-f2"
+      },
+      "s2n-f4": {
+        "repeat": false,
+        "trigger": "R.tug.over3===true&&(performance.now()-R.tug.over3At)>=1000",
+        "say": "接下来我们点击再赛，更换替补队员，再来试试吧！",
+        "audio": "s2n-f4"
+      },
+      "s2n-s1": {
+        "repeat": false,
+        "trigger": "R.tug.enter4===true",
+        "say": "接下来我们把红方派三个小孩和一个成人上场，蓝方派两个成年人上场，选手上场后点击开始。",
+        "audio": "s2n-s1"
+      },
+      "s2n-s2": {
+        "repeat": false,
+        "trigger": "R.tug.stalemate===true&&R.tug.stage===4",
+        "say": "双方选手僵持不下，我们点击下方的等效互换按钮试试！",
+        "audio": "s2n-s2"
+      },
+      "s2n-s3": {
+        "repeat": false,
+        "trigger": "R.tug.swapDone===true&&R.tug.stage===4",
+        "say": "接下来我们把红方的三个小孩换成了一个大人，两边依然僵持不下。三个小孩的总摩擦力变成了一个大人的摩擦力，它们方向相同，数值正好是三个小孩摩擦力数值的和，这就是合力，拉力也是如此！",
+        "audio": "s2n-s3"
+      },
+      "s2-e6": {
+        "repeat": true,
+        "trigger": "R.tug.cut===true",
+        "say": "绳一剪断，两半各被拉走。平衡的两个力必须作用在同一个物体上，剪开就不是同体了。",
+        "audio": "s2-e6"
+      },
+      "s2-e7": {
+        "repeat": true,
+        "trigger": "R.tug.driveCard===true",
+        "say": "赢方脚下的摩擦指向赢方运动的方向——摩擦阻碍的是相对运动，不一定阻碍运动，这里它就是动力。",
+        "audio": "s2-e7"
+      },
+      "s2-e8": {
+        "repeat": true,
+        "trigger": "R.tug.cutRematch===true",
+        "say": "书压桌子和桌子支持书，作用在两个物体上，是相互作用力；书受的重力和支持力作用在同一物体上，才是平衡力。",
+        "audio": "s2-e8"
+      },
+      "s2-e9": {
+        "repeat": true,
+        "trigger": "R.tug.realign===true",
+        "say": "人上下挪一点，绳不共线，红标就横移归线。不在同一直线上的两个力平衡不了。",
+        "audio": "s2-e9"
+      },
+      "s2-grav": {
+        "repeat": true,
+        "trigger": "R.tug.grav===true",
+        "say": "这是重力，作用在人的重心。当前人竖直方向平衡，所以压力数值跟重力相等；但压力作用在地面，受力物体和作用点都跟重力不同，它们不是同一个力。",
+        "audio": "s2-grav"
+      }
     };
+    var NEW6 = {
+      "s2n-w1-draw": {
+        "trigger": "R.tug.over===true&&R.tug.winner==='draw'&&R.tug.stage===1",
+        "say": "双方平局！接下来我们改变一方脚下的摩擦力再试试！"
+      },
+      "s2n-w1-red": {
+        "trigger": "R.tug.over===true&&R.tug.winner==='red'&&R.tug.stage===1",
+        "say": "红队胜！接下来我们减小红队脚下的摩擦力再试试！"
+      },
+      "s2n-w1-blue": {
+        "trigger": "R.tug.over===true&&R.tug.winner==='blue'&&R.tug.stage===1",
+        "say": "蓝队胜！接下来我们减小蓝队脚下的摩擦力再试试！"
+      },
+      "s2n-w2-draw": {
+        "trigger": "R.tug.over===true&&R.tug.winner==='draw'&&R.tug.stage===2",
+        "say": "双方平局！因此我们可以知道，脚下的摩擦力是决定拔河胜负的关键！那么它们跟两边的拉力有关系吗？我们打开合力和横向力按钮，再比一次！"
+      },
+      "s2n-w2-red": {
+        "trigger": "R.tug.over===true&&R.tug.winner==='red'&&R.tug.stage===2",
+        "say": "红队胜！因此我们可以知道，脚下的摩擦力是决定拔河胜负的关键！那么它们跟两边的拉力有关系吗？我们打开合力和横向力按钮，再比一次！"
+      },
+      "s2n-w2-blue": {
+        "trigger": "R.tug.over===true&&R.tug.winner==='blue'&&R.tug.stage===2",
+        "say": "蓝队胜！因此我们可以知道，脚下的摩擦力是决定拔河胜负的关键！那么它们跟两边的拉力有关系吗？我们打开合力和横向力按钮，再比一次！"
+      }
+    };
+    var INTRO = {"text":"欢迎来到拔河竞技场，在这里我们一起来探索胜利的秘诀吧。首先我们让双方参赛选手就位，然后点击开始。","audio":"s2-welcome"};
+    var DEL8 = ['s2-guide', 's2n-d2', 's2n-d3', 's2n-r2', 's2n-r3', 's2n-b2', 's2n-b3', 's2n-c1'];
     var ok = !!g, bad = [];
     if (ok) {
+      var byId = {}; g.steps.forEach(function (s) { byId[s.id] = s; });
       Object.keys(KEEP).forEach(function (id) {
-        var st = g.steps.filter(function (s) { return s.id === id; })[0];
-        if (!st || st.say !== KEEP[id]) bad.push(id);
+        var o = KEEP[id], n = byId[id];
+        if (!n) return bad.push(id + ':missing');
+        if (n.say !== o.say) bad.push(id + ':say');
+        if (n.trigger !== o.trigger) bad.push(id + ':trigger');
+        if (n.repeat !== o.repeat) bad.push(id + ':repeat');
+        if (n.audio !== o.audio) bad.push(id + ':audio');
+        if (n.queue !== undefined) bad.push(id + ':queue残留');
       });
-      var okIntro = g.intro.text === '欢迎来到拔河竞技场，在这里我们一起来探索胜利的秘诀吧。首先我们让双方参赛选手就位，然后点击开始。';
-      var gone = ['s2-e1', 's2-e2', 's2-e3', 's2-e4', 's2-e5', 's2-end'].every(function (id) {
-        return !g.steps.filter(function (s) { return s.id === id; })[0] && !window.C8S2_GUIDE.audios[id];
+      if (g.intro.text !== INTRO.text || g.intro.audio !== INTRO.audio) bad.push('intro');
+      Object.keys(NEW6).forEach(function (id) {
+        var o = NEW6[id], n = byId[id];
+        if (!n) return bad.push(id + ':missing');
+        if (n.trigger !== o.trigger) bad.push(id + ':trigger');
+        if (n.say !== o.say) bad.push(id + ':say');
+        if (n.repeat !== false || n.audio !== id || n.queue !== undefined) bad.push(id + ':field');
       });
-      var nNew = ['s2n-d1', 's2n-d2', 's2n-d3', 's2n-r1', 's2n-r2', 's2n-r3', 's2n-b1', 's2n-b2', 's2n-b3', 's2n-c1', 's2n-f1', 's2n-f2', 's2n-f4', 's2n-s1', 's2n-s2', 's2n-s3'].filter(function (id) {
-        return !!g.steps.filter(function (s) { return s.id === id; })[0] && !!window.C8S2_GUIDE.audios[id];
-      }).length;
-      ok = bad.length === 0 && okIntro && gone && nNew === 16;
-      check('D70 case30 guide-data保留六条逐字＋废条(e1~e5/end)零残留＋intro新欢迎词＋s2n-*十六条挂audios',
-        ok, 'bad=' + bad.join('/') + ' intro=' + okIntro + ' gone=' + gone + ' nNew=' + nNew + '/16');
+      var gone = DEL8.every(function (id) { return !byId[id] && !window.C8S2_GUIDE.audios[id]; });
+      if (!gone) bad.push('废条残留');
+      var qn = g.steps.filter(function (s) { return s.queue !== undefined; }).length;
+      if (qn !== 0) bad.push('queue=' + qn);
+      var ak = Object.keys(window.C8S2_GUIDE.audios);
+      if (ak.length !== 21 || !ak.every(function (id) { return window.C8S2_GUIDE.audios[id] === 'guide/audio/' + id + '.mp3?v=20261209D71'; })) bad.push('audios戳(' + ak.length + ')');
+      if (g.steps.length !== 20) bad.push('steps=' + g.steps.length);
+      ok = bad.length === 0;
+      check('D71 case30 guide-data保留14条逐字＋intro逐字＋废8条零残留＋queue=0＋w1w2六条trigger/say逐字＋audios21条全表戳20261209D71',
+        ok, 'bad=' + (bad.join('/') || '无') + ' steps=' + g.steps.length + ' audios=' + ak.length);
     } else {
-      check('D70 case30 guide-data保留六条逐字＋废条零残留＋intro新欢迎词', false, 'C8S2_GUIDE 未加载');
+      check('D71 case30 guide-data保留14条逐字＋废条零残留', false, 'C8S2_GUIDE 未加载');
     }
+  }
+
+  /* ---------- case31 D71轮66项①：win 即时置旗——夹具 win 局（μ不对称1.2/0.1·红胜/蓝胜双向各一局）步进到判定帧，断言同一帧 RS.over/win/winner 已置（不等 overT 2.6s）
+     ＋overT 冻结于判定帧值≤dt（判定同次 step 尾部 overT 块最后跑一次 0→0.1·此后 race='over' step() 物理段入口提前返回＝死码块不可达证明）＋RS.over 不回落＋胜方 s 符号正确 ---------- */
+  function caseWinFlagNow(x) {
+    function runOne(winTeam, loseTeam) {
+      x.reset();
+      x.setMu(winTeam, 1.2); x.setMu(loseTeam, 0.1);
+      x.addPerson(winTeam, 'adult'); x.addPerson(loseTeam, 'adult');
+      x.start();
+      var same = null, i;
+      for (i = 0; i < 300 && x.S.race === 'run'; i++) {
+        x.step(0.1);
+        if (x.S.race === 'over' && same === null) {
+          same = { over: x.RS.over, win: x.RS.win, winner: x.RS.winner, sw: x.S.winner, overT: x.S.overT, s: x.S.s };
+        }
+      }
+      if (!same) return 'no-over(300步未判胜)';
+      if (same.over !== true || same.win !== true) return '判定帧RS未置(over=' + same.over + '/win=' + same.win + ')';
+      if (same.winner !== winTeam || same.sw !== winTeam) return 'winner=' + same.winner + '/' + same.sw;
+      if (same.overT > 0.1 + 1e-9) return 'overT=' + same.overT;   // 判定帧同次step尾部overT块先跑一次0→dt=0.1（此后提前返回永不可达）＝合法上限
+      if ((winTeam === 'red') !== (same.s < 0)) return 's符号=' + same.s;
+      for (var j = 0; j < 30; j++) {
+        x.step(0.1);
+        if (!x.RS.over || x.S.overT !== same.overT) return '后续旗动(over=' + x.RS.over + '/overT=' + x.S.overT + '≠判定帧值' + same.overT + '@+' + ((j + 1) / 10).toFixed(1) + 's)';
+      }
+      return '';
+    }
+    var e1 = runOne('red', 'blue'), e2 = runOne('blue', 'red');
+    check('D71 case31 win即时置旗（红胜/蓝胜双向：判定帧同帧RS.over/win/winner已置·不等overT2.6s·overT冻结于判定帧值≤0.1死码证明·后续3s旗不落不动·s符号正确）',
+      e1 === '' && e2 === '', 'red局=' + (e1 || 'OK') + ' blue局=' + (e2 || 'OK'));
+    x.reset();
+  }
+
+  /* ---------- case32 D71轮66项③：控制栏整体水平居中——宽1280/窄390双视口子iframe真媒体档：zone rect 水平中心＝视口中心±2px（窄档 flex 收缩+max-width 内仍居中）＋CSS读码 left:50%/translateX(-50%)/max-width:calc(100% - 20px) ---------- */
+  async function caseZoneCenter() {
+    var htm = '';
+    try { htm = await (await fetch('exp-tug.html')).text(); } catch (e) { htm = ''; }
+    var cssOk = /\.zone\{position:absolute;left:50%;transform:translateX\(-50%\);width:max-content;max-width:calc\(100% - 20px\);bottom:10px/.test(htm);
+    var VPS = [[1280, 720], [390, 844]], bad = [], det = [];
+    for (var i = 0; i < VPS.length; i++) {
+      var vw = VPS[i][0], vh = VPS[i][1];
+      var r = await childViewport(vw, vh, function (w, x2) {
+        var z = w.document.querySelector('.zone');
+        var zr = z.getBoundingClientRect();
+        x2.reset();
+        return { c: zr.left + zr.width / 2, vw: w.innerWidth, w: zr.width };
+      });
+      if (r.fatal) { bad.push(vw + ':' + r.fatal); continue; }
+      var d = Math.abs(r.c - r.vw / 2);
+      det.push(vw + '[Δ中心=' + d.toFixed(2) + '/zoneW=' + r.w.toFixed(0) + ']');
+      if (d > 2) bad.push(vw + ':Δ中心=' + d.toFixed(2));
+    }
+    check('D71 case32 zone整体水平居中（1280/390双视口rect中心＝视口中心±2px＋CSS读码left:50%+translateX(-50%)+max-width）',
+      cssOk && bad.length === 0, 'css=' + cssOk + ' ' + det.join(' ') + (bad.length ? ' bad=' + bad.join('/') : ''));
   }
 
   async function runAll() {
@@ -1702,7 +1881,9 @@
     caseNetlineIdle(x);             // D70轮65项③：说明条删 idle 文案（idle空串·横幅保留）
     caseStageMachine(x);            // D70轮65项④：stage 状态机全转移链＋硬重置全清
     caseHoverTip(x);                // D70轮65项⑤：力箭悬浮提示（命中区/文案/隐藏/不吃事件）
-    caseGuideKeep();                // D70轮65项④4.3：guide-data 保留六条逐字＋废条零残留
+    caseWinFlagNow(x);              // D71轮66项①：win 即时置旗（判定帧同帧 RS.over=true·不等 overT 死码块）
+    await caseZoneCenter();         // D71轮66项③：控制栏整体水平居中（双视口 rect 中心±2px＋CSS 读码）
+    caseGuideKeep();                // D71轮66项②：guide-data 保留14条逐字＋废8条零残留＋queue=0＋w1w2六条逐字＋全表戳D71
     var pass = results.filter(function (q) { return q.ok; }).length;
     console.log('=== probe-s2 结束：' + pass + '/' + results.length + ' PASS ===');
     window.PROBE_RESULTS = results;

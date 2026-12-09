@@ -23,7 +23,7 @@
   /* c7 样板间控制栏 DOM 基线（.zone/.zgroup/.zlabel 结构照抄；按钮/滑杆/读数/复选一律 ui.css token，禁手写按钮CSS） */
   /* D39轮34项①：控制栏单行硬规则——.zone nowrap（禁换行·蔡总11-30截图「控制栏怎么变两行」根治）；
      收缩链 zone→zgroup→ctl-row→range 逐级 flex:0 1 auto＋min-width:0（range max-width:100% 随盒收）→窄档靠 core fitZone 梯队＋下方媒体档共同收敛 */
-  .zone{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;z-index:12;pointer-events:none;min-width:0}
+  .zone{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);bottom:10px;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;z-index:12;pointer-events:none;min-width:0}/* D71项③：整体水平居中（left:50%+translateX(-50%)·红μ/蓝μ组同宽⇒左右对称·蔡总12-09 09:30项4）；width:max-content＝任务书CSS必要配套——无right锚时绝对定位shrink-to-fit可用宽仅视口右半（390档实测185px＜内容最小宽220px⇒横溢+视觉偏左），盒随内容宽才能真居中；超窄档由max-width:calc(100% - 20px)封顶→既有flex收缩链接管（收缩链/媒体档/fitZone溢出判据零改·fitZone scrollWidth>clientWidth+1在盒=内容宽时自然满足）；bottom/nowrap/gap/z-index/pointer-events零改 */
   .zgroup{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.9);border:1px solid #d7dee6;border-radius:10px;padding:6px 10px;pointer-events:auto;box-shadow:0 2px 6px rgba(20,30,45,.10)}
   .zlabel{font-size:12px;color:#6b7885;white-space:nowrap;letter-spacing:.3px}
   /* 右上复选面板（D31轮26项②：无组头两栏 grid·3行×2列（左 合力/质量/摩擦动力卡｜右 重力/纵向力/横向力）·旧「显示/受力分析」小标题与.ghead规则整段删；
@@ -151,9 +151,9 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../physics_g8_v1_c7_s1/assets/';PROPS.SPRITE_BASE='../_lib/v1/sprites/';</script>
 <script src="../_lib/v1/props-mech.js?v=20261127D30"></script>
 <script src="../_lib/v1/ui-c8.js?v=20261123E2"></script>
-<script src="exp-tug-core.js?v=20261208D70"></script>
-<script src="probe-s2.js?v=20261208D70"></script>
-<script src="guide-data.js?v=20261208D70"></script>
+<script src="exp-tug-core.js?v=20261209D71"></script>
+<script src="probe-s2.js?v=20261209D71"></script>
+<script src="guide-data.js?v=20261209D71"></script>
 <script>window.GUIDE_CFG={state:window.MRR,lyric:true};/* tug 单场景页：R.mode='tug' 恒定（core 每 tick 写 window.MRR 电平/脉冲）；D42轮37项②：lyric:true＝歌词式单行字幕（仅c8两页启用·vB-core缺省off） */window.GUIDE_DATA=window.C8S2_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261206D59"></script>
 <script src="../_lib/guide/vB-core.js?v=20261206D59"></script>

@@ -420,6 +420,7 @@
         S.endSnap = { T: S.T, fRed: S.fRed, fBlue: S.fBlue, net: S.net };   // D36项①：判胜瞬间冻结快照（run→over那一帧·此处赋值之二）
         pulse('win');
         RS.winner = S.winner;
+        RS.over = true; RS.win = true;   // D71项①：win分支判定瞬间置旗（draw分支同款·根治overT死码——race='over'后step()物理段入口提前返回·overT块永不再执行·致所有R.tug.over===true胜负判定clip在win局永不播）
         if (RS.stage === 3) { RS.over3 = true; RS.over3At = performance.now(); }   // D70项④：同上（win分支）
         burst(0, 0, S.winner === 'red' ? 3.1 : 5.3, { region: winRegion(S.winner) });   // 赢方半屏喝彩≈2.5s淡出
         S.overT = 0;
