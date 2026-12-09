@@ -31,6 +31,9 @@
    新增 case31 win即时置旗（项①：μ不对称双向夹具·判定帧同帧RS.over/win/winner已置·不等overT2.6s·overT冻结于判定帧值＝死码证明·后续3s旗不落）＋case32 zone整体水平居中（项③：1280/390双视口rect中心＝视口中心±2px＋CSS读码）；case1-29 pin 零改（case2 over边沿OR兜底置旗后仍绿）。
    D72 轮67：方案A拉力放大 PULL{child:150,adult:450}（临界μ=PULL/(MASS×G)=0.5102·旧0.136近九成死区·严格3倍保等效互换）＋DISP 50→200（1cm=200N·块状箭不撞maxLen:120封顶）——写死值适配：pull()本地重算450/150·case11/18/21 DISP=200·case12守恒 600/900/900/600/450（质量120/180/90零改）·case17 Tfinal 450·case16/19/20 注释随源（断言全动态spec驱动零改）；
    新增 case33 临界μ行为（0.60相持8s draw／0.45红滑蓝胜判定帧置旗／边界0.52相持·0.50见胜负／滑杆中段0.60→0.45行程内赛果改变＝旧死区回归门）＋case34 等效互换守恒新常量（红3孩+1成人 vs 蓝2成人·T=900严格等效·swap后T/net/fRed/fBlue/s逐帧1e-6不变）＋case35 DISP标尺线性区（Tpull magN===T/200·ramp采样len===magN×getScale()线性不封顶·blockLen同参复算一致·getLegendN()===200）。
+   D73 轮68：旧case全量零适配（sweep 84处x.reset()＝resetAll(true)＋全部setChk/setLayer/setDiagram调用点·无一例「reset前勾置真且reset后断言依赖勾为真」·case10软重置走startOrRematch不受项②影响·实测72/72全绿）；
+   新增 case36 僵持脚下尘土（项①：(a)μ0.60对称相持1.3s dustN≥2＋S.fx gray/count12/scale0.55/life0.9小土条目（与打滑42粒大土区分） (b)idle步进1s dustN=0 (c)μ0.30/0.80不对称局|v|>2移动窗dustN冻结 (d)over后步进1s dustN冻结）
+   ＋case37 硬重置清复选（项②：六勾全置真→x.reset()→S.chk.net/grav/mass/drive∧S.layers.l1∧S.diagram全false∧六DOM checked全false∧ForceOverlay.isOn()=false；软重置回归门：setChk net→造over→startOrRematch→net仍true）；case1-35 pin 零改。
    约定：脉冲字段由 pulse() 置 1、1s 自动归零 → 无头以 0.05s 小步推进并逐步采样，计数上升沿（0→非0）。
    结果 console＋window.PROBE_RESULTS。 */
 (function () {
@@ -1973,6 +1976,81 @@ function caseGuideKeep() {
     x.reset();
   }
 
+  /* ---------- case36 D73轮68 caseD：僵持脚下尘土（纯视觉追加）——(a)对称相持步进1.3s dustN≥2 且 S.fx 有 gray/count12/scale0.55/life0.9 小土条目（与打滑42粒大土区分）
+     (b)idle未开赛步进1s dustN===0 (c)不对称移动局 |v|>2 窗内 dustN 不增 (d)over 后步进1s dustN 不增 ---------- */
+  function caseStalemateDust(x) {
+    /* (a) 对称相持：μ0.60 双1成人 → 1.3s（ramp0.8s上坡＋僵持0.5s）应发≥2批（0.55s/批） */
+    x.reset();
+    x.setMu('red', 0.60); x.setMu('blue', 0.60);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start();
+    for (var i = 0; i < 26; i++) x.step(0.05);
+    var okRun = x.S.race === 'run' && x.S.stalemateT >= 0.4;
+    var grayHit = x.S.fx.filter(function (f) {
+      return f.opt && f.opt.gray === true && f.opt.count === 12 && f.opt.scale === 0.55 && f.opt.life === 0.9;
+    }).length;
+    var dustN_a = x.S.dustN;
+    var okA = okRun && dustN_a >= 2 && grayHit >= 1;
+    /* (b) idle 未开赛：步进1s 不发 */
+    x.reset();
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.step(1.0);
+    var okB = x.S.dustN === 0 && x.S.fx.length === 0;
+    /* (c)(d) 不对称移动局（μ0.30/0.80 红滑蓝胜）：|v|>2 窗内 dustN 冻结；over 后再步1s 仍冻结 */
+    x.reset();
+    x.setMu('red', 0.30); x.setMu('blue', 0.80);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.start();
+    var inWin = false, dAtWin = -1, okNoGrow = true, guard = 0;
+    while (x.S.race === 'run' && guard < 400) {
+      x.step(0.05); guard++;
+      if (Math.abs(x.S.v) > 2) {
+        if (!inWin) { inWin = true; dAtWin = x.S.dustN; }
+        else if (x.S.dustN !== dAtWin) okNoGrow = false;
+      }
+    }
+    var okC = inWin && okNoGrow && x.S.race === 'over';
+    var dOver = x.S.dustN;
+    x.step(1.0);
+    var okD = x.S.dustN === dOver;
+    check('D73 caseD 僵持脚下尘土（(a)相持1.3s dustN≥2＋fx gray/count12/scale0.55/life0.9小土 (b)idle dustN=0 (c)|v|>2移动窗不增 (d)over后不增）',
+      okA && okB && okC && okD,
+      'a=' + okA + '(run=' + okRun + ' dustN=' + dustN_a + ' grayHit=' + grayHit + ')'
+      + ' b=' + okB + ' c=' + okC + '(inWin=' + inWin + ' noGrow=' + okNoGrow + ') d=' + okD + '(dOver=' + dOver + ')');
+    x.reset();
+  }
+
+  /* ---------- case37 D73轮68 caseE：硬重置清复选——六勾（合力/重力/质量/摩擦动力卡/纵向力/横向力）全置真→x.reset()→
+     S.chk.四键∧S.layers.l1∧S.diagram 全 false ∧ 六 DOM input.checked 全 false ∧ ForceOverlay.isOn()===false；
+     软重置回归门：setChk('net',true)→造 over→startOrRematch()→S.chk.net===true（剧本 stage3→4 依赖保留） ---------- */
+  function caseHardResetChk(x) {
+    x.reset();
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.setChk('net', true); x.setChk('grav', true); x.setChk('mass', true); x.setChk('drive', true);
+    x.setLayer('l1', true); x.setDiagram(true);
+    var okPre = x.S.chk.net && x.S.chk.grav && x.S.chk.mass && x.S.chk.drive && x.S.layers.l1 && x.S.diagram
+      && window.ForceOverlay.isOn() === true;
+    x.reset();                                             // 硬重置＝resetAll(true)
+    var ids = ['chk-net', 'chk-grav', 'chk-mass', 'chk-force', 'chk-drive', 'chk-l1'];
+    var domOff = ids.every(function (id) { var el = document.getElementById(id); return !!el && el.checked === false; });
+    var okHard = !x.S.chk.net && !x.S.chk.grav && !x.S.chk.mass && !x.S.chk.drive
+      && !x.S.layers.l1 && !x.S.diagram && domOff && window.ForceOverlay.isOn() === false;
+    /* 软重置保留勾（再赛路径）：不对称局造 over → startOrRematch → net 勾仍在 */
+    x.setMu('red', 0.30); x.setMu('blue', 0.80);
+    x.addPerson('red', 'adult'); x.addPerson('blue', 'adult');
+    x.setChk('net', true);
+    x.start();
+    var guard = 0;
+    while (x.S.race !== 'over' && guard < 400) { x.step(0.05); guard++; }
+    x.startOrRematch();                                    // over→resetAll(false) 软重置
+    var okSoft = x.S.race === 'idle' && x.S.chk.net === true;
+    check('D73 caseE 硬重置清六勾（S态全false＋六DOM checked false＋ForceOverlay.isOn false）＋软重置再赛保留勾回归门',
+      okPre && okHard && okSoft,
+      'pre=' + okPre + ' hard=' + okHard + '(domOff=' + domOff + ' isOn=' + window.ForceOverlay.isOn() + ') soft=' + okSoft);
+    x.setChk('net', false);
+    x.reset();
+  }
+
   async function runAll() {
     var x = window.__exp2;
     if (!x) { console.warn('[probe-s2] window.__exp2 未就绪（core 未加载？）'); return; }
@@ -2010,6 +2088,8 @@ function caseGuideKeep() {
     caseCriticalMu(x);              // D72轮67 caseA：临界μ=0.5102行为（相持/打滑/边界/滑杆中段死区回归门）
     caseSwapEquivNewConst(x);       // D72轮67 caseB：等效互换守恒（新常量严格3倍·逐帧1e-6不变）
     caseDispScale(x);               // D72轮67 caseC：DISP=200标尺线性区（magN/len/复算/legendN）
+    caseStalemateDust(x);           // D73轮68 caseD：僵持脚下尘土（相持发批/idle不发/移动窗不增/over后不增）
+    caseHardResetChk(x);            // D73轮68 caseE：硬重置清六勾＋DOM同步＋overlay off·软重置保留勾回归门
     await caseZoneCenter();         // D71轮66项③：控制栏整体水平居中（双视口 rect 中心±2px＋CSS 读码）
     caseGuideKeep();                // D71轮66项②：guide-data 保留14条逐字＋废8条零残留＋queue=0＋w1w2六条逐字＋全表戳D71
     var pass = results.filter(function (q) { return q.ok; }).length;

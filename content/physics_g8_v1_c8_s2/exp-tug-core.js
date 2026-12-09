@@ -202,6 +202,7 @@
     markerOff: 0, realignArmed: true, // Q7 不共线→红标横移量/边沿武装
     swapArmed: false,                 // Q4 等效换人后待开赛结果
     stalemateT: 0, overT: -1,
+    dustT: 0, dustN: 0,               // D73轮68项①：僵持脚下尘土发批计时秒/累计批数（探针读口·resetAll两分支清零）
     pullRamp: 0, rampMode: null, rampT: 0, rampFrom: 0,   // D35轮30项③：拉力坡道单源（idle=0·开赛=up 0.8s easeOut滚上·剪断=down 0.5s easeIn滚下；有效拉力 F_eff=teamPull×pullRamp 单乘数派生全链）
     labelLatch: {},               // D37轮32项①：三箭组块状箭标签模式锁存（仅 enterCut 赋值·down-ramp 期间恒用 cut 瞬间 {mode,len}·禁按最终0重判→防标签跳变）
     t: 0,                             // 全局动画相位（呼吸/飘尾）
@@ -425,6 +426,23 @@
         burst(0, 0, S.winner === 'red' ? 3.1 : 5.3, { region: winRegion(S.winner) });   // 赢方半屏喝彩≈2.5s淡出
         S.overT = 0;
         syncRunButtons();
+      }
+    }
+    /* D73轮68项①：僵持/上坡期脚下较劲尘土（蔡总12-09 20:35：点开始后全静看不出开赛）——
+       条件＝run∧非剪断∧|v|≤2（绳未移动：含0.8s上坡＋整段僵持）；每0.55s给每个绳上选手脚底一小撮灰土
+       （count12/scale0.55/life0.9＝比打滑42粒小土·视觉区分「蹬地较劲」vs「蹭蹭滑」）；
+       移动(|v|>2)/判定(over)/暂停(step不进)/剪断(cut分支先return) 四态自然停；seed=p.id*13+dustN 确定性伪随机；
+       纯视觉追加：只读S.v/S.cut.on判条件＋写S.dustT/S.dustN/S.fx·不碰任何物理量 */
+    if (S.race === 'run' && !S.cut.on && Math.abs(S.v) <= 2) {
+      S.dustT += dt;
+      if (S.dustT >= 0.55) {
+        S.dustT = 0; S.dustN++;
+        ['red', 'blue'].forEach(function (tm) {
+          ropePeople(tm).forEach(function (p) {
+            var fc = footContact(tm, p);
+            burst(fc.x, L.groundY - 4, p.id * 13 + S.dustN, { gray: true, count: 12, scale: 0.55, life: 0.9 });
+          });
+        });
       }
     }
     if (S.race === 'over' && S.overT >= 0 && !S.cut.on) {   // D33项②：cut.on 后 s2-end 总结语音不得触发（剪绳态永不进over·双保险skip）
@@ -1400,6 +1418,7 @@
     S.frozen = false; S.paused = false; S.mergeP = 0; S.mergeFired = false;   // D31项⑤：开赛清paused
     RS.stalemate = false; RS.over = false; RS.win = false; RS.winner = '';
     S.fx.length = 0;
+    S.dustT = 0; S.dustN = 0;                         // D73轮68项①：开赛清尘土计时/批数（每局从0计·探针读口干净）
     if (RS.stage === 0) RS.stage = 1;                                          // D70项④：startRace 转移——stage0→1
     else if (RS.stage === 2 && S.chk.net && S.layers.l1) { RS.stage = 3; RS.started3 = true; }   // stage2 且点击瞬间合力∧横向力双勾→3＋started3 闩；其余不变
     pulse('started');
@@ -1438,6 +1457,7 @@
     S.cut = { on: false, t: 0, leanT: 0, remPulsed: false, retL: 0, retR: 0, vL: 0, vR: 0 };   // D33项②：开赛/重置清cut全字段＋leanT（后仰动画到此才收）
     S.frozen = false; S.paused = false; S.mergeP = 0; S.mergeFired = false;   // D31项⑤：重置清paused
     S.markerOff = 0; S.realignArmed = true; S.fx.length = 0; S.drag = null;
+    S.dustT = 0; S.dustN = 0;                          // D73轮68项①：重置清尘土计时/批数（软硬两分支共用段）
     S.teams.red.people.forEach(function (p) { p.dy = 0; });
     S.teams.blue.people.forEach(function (p) { p.dy = 0; });
     if (full) {
@@ -1448,6 +1468,12 @@
       var rr2 = document.getElementById('rng-mu-red'), rb = document.getElementById('rng-mu-blue');
       if (rr2) rr2.value = MU_DEF; if (rb) rb.value = MU_DEF;
       syncMuReadout();
+      /* D73轮68项②：硬重置＝显示设置全初始化（蔡总12-09 20:35）——六勾全取消＋DOM checked 同步＋箭全撤；软重置(再赛)保留勾零改（剧本stage3→4依赖） */
+      S.chk.net = false; S.chk.grav = false; S.chk.mass = false; S.chk.drive = false;
+      S.layers.l1 = false;
+      setDiagram(false);                                 // chk-force/S.diagram 单源（btn-force药丸＋DOM checked＋syncForceOn 一并同步）
+      ['chk-net', 'chk-grav', 'chk-mass', 'chk-force', 'chk-drive', 'chk-l1'].forEach(function (id) { var el = document.getElementById(id); if (el) el.checked = false; });
+      syncForceOn();
     }
     S.swapArmed = false;
     clearPulses();
