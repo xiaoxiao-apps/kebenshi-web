@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>同一直线上二力的合成 — 物理八年级</title>
+<style>
+:root{--ink:#3d3830;--ink2:#6f6455;--green:#3a7d44;--green-bg:#e9f4ea;--brown:#b45309;--brown-bg:#fff4d6;--cyan:#0e7490;--cyan-bg:#e2f3fa;--card:#fffdf7;--card2:#f7f2e8;--line:rgba(0,0,0,.08)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f2ec;color:var(--ink);font-size:15px;line-height:1.85}
+.back-btn{display:inline-flex;align-items:center;margin:12px 0 0 14px;padding:8px 14px;min-height:40px;max-width:calc(100% - 28px);border-radius:10px;background:#fff;border:1px solid var(--line);color:#2563eb;text-decoration:none;font-size:14px;font-weight:600}
+.container{max-width:720px;margin:0 auto;padding:6px 14px 40px}
+.page-header{text-align:center;padding:14px 0 4px}
+.page-title{margin:0;font-size:22px}
+.page-subtitle{margin:6px 0 0;color:var(--ink2);font-size:13px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 34px 10px 0;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent)}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{flex:0 0 auto;padding:10px 14px;min-height:44px;border-radius:10px;border:1px solid rgba(0,0,0,.1);background:#fff;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.tab-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:panelIn .25s ease}
+@keyframes panelIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(60,50,30,.05)}
+.card h2{font-size:17px;margin:4px 0 10px}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.chip.brown{background:var(--brown-bg);color:var(--brown)}
+.chip.green{background:var(--green-bg);color:var(--green)}
+.key-point{background:var(--green-bg);border-left:4px solid var(--green);border-radius:0 12px 12px 0;padding:12px 14px;margin:12px 0}
+.key-point p{margin:4px 0}
+.kp-title{font-weight:800;color:var(--green);margin:0 0 6px}
+.question-box{background:var(--brown-bg);border-left:4px solid var(--brown);border-radius:0 12px 12px 0;padding:12px 14px;margin:12px 0}
+.question-box h4{margin:0 0 6px;color:var(--brown);font-size:14px}
+.question-box p{margin:4px 0}
+.reveal-btn{margin-top:8px;padding:10px 14px;min-height:44px;border-radius:10px;border:1.5px solid var(--green);background:#fff;color:var(--green);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.reveal-ans{display:none;margin-top:10px;background:#fff;border:1px dashed var(--green);border-radius:10px;padding:10px 12px;font-size:14px}
+.question-box.open .reveal-ans{display:block;animation:panelIn .25s ease}
+.steps{list-style:none;padding:0;margin:10px 0;counter-reset:st}
+.steps li{margin:8px 0}
+.st-head{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit}
+.st-head::before{counter-increment:st;content:counter(st);flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+.st-body{display:none;padding:10px 14px 10px 46px;font-size:14px;color:var(--ink2)}
+.steps li.open .st-body{display:block;animation:panelIn .25s ease}
+.note{font-size:13px;color:var(--ink2);background:var(--cyan-bg);border-left:4px solid var(--cyan);border-radius:0 10px 10px 0;padding:10px 12px;margin:12px 0}
+.summary-box{background:var(--card2);border-radius:12px;padding:12px 14px;margin:12px 0}
+.summary-box ul{margin:6px 0;padding-left:20px}
+.summary-box li{margin:4px 0}
+.jump-card{display:block;background:var(--cyan-bg);border:1.5px solid var(--cyan);border-radius:12px;padding:12px 14px;margin:14px 0;text-decoration:none;color:var(--ink)}
+.jump-card strong{color:var(--cyan)}
+@media (max-width:375px){body{font-size:14px}}
+</style>
+</head>
+<body>
+<a class="back-btn" href="index.html">‹ 返回本节</a>
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">同一直线上二力的合成</h1>
+    <p class="page-subtitle">合力 · 等效替代 · 合成规则与范围</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="e1">什么是合力</button>
+    <button class="tab-btn" data-tab="e2">合成规则</button>
+    <button class="tab-btn" data-tab="e3">合力与运动状态</button>
+    <button class="tab-btn" data-tab="e4">例题与小结</button>
+  </div>
+
+  <!-- E1 什么是合力 -->
+  <div class="tab-panel active" id="panel-e1">
+    <div class="card">
+      <h2>一、一个大人顶两个小孩？ <span class="chip brown">导入</span></h2>
+      <p>两个小孩共同提起一桶水，水桶静止；一个大人单独提同一桶水，也静止。大人一个力的效果与两个小孩两个力共同的效果<strong>相同</strong>——一个力能「顶替」几个力。</p>
+      <div class="key-point">
+        <p class="kp-title">合力与力的合成</p>
+        <p>一个力单独作用的效果与几个力共同作用的效果<strong>相同</strong>，这个力就叫那几个力的<strong>合力</strong>；求合力的过程叫<strong>力的合成</strong>。核心是<strong>等效替代</strong>：只看效果，不数个数。</p>
+      </div>
+      <p>研究多个力的合成从最简单入手——<strong>同一直线上两个力</strong>。</p>
+      <div class="question-box">
+        <h4>💬 想一想</h4>
+        <p>合力一定比每一个分力都大吗？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p><strong>不一定。</strong>同向时合力＝两力之和，比哪个分力都大；反向时合力＝两力之差，可能比分力小；等大反向时<strong>合力为零</strong>。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E2 合成规则 -->
+  <div class="tab-panel" id="panel-e2">
+    <div class="card">
+      <h2>二、同向相加，反向相减 <span class="chip brown">演示实验</span></h2>
+      <p>橡皮筋一端固定，另一端连小圆环，用测力计拉圆环、看示数。实验步骤（点击展开）：</p>
+      <ul class="steps" id="expSteps">
+        <li><button class="st-head" type="button">两测力计同方向拉，把圆环拉到 O 点</button><div class="st-body">标记 O 点，记录示数 F1、F2。</div></li>
+        <li><button class="st-head" type="button">只用一个测力计，把圆环再次拉到同一 O 点</button><div class="st-body">记录示数 F合。发现：F合 = F1 + F2，方向与两力相同。</div></li>
+        <li><button class="st-head" type="button">两测力计反方向拉，把圆环拉到 O′ 点</button><div class="st-body">标记 O′，记录示数 F1′、F2′。</div></li>
+        <li><button class="st-head" type="button">单测力计再把圆环拉到同一 O′ 点</button><div class="st-body">记录 F合′＝两力之差，方向跟较大的力。改变力的大小多做几次，结论不变。</div></li>
+      </ul>
+      <div class="note">两次都把圆环拉到<strong>同一位置</strong>＝效果相同＝等效替代，这是实验的「裁判标准」。</div>
+      <div class="key-point">
+        <p class="kp-title">合成规则</p>
+        <p>同一直线上的两个力，<strong>方向相同</strong>：合力大小 F = F1 + F2，方向与两力相同；<strong>方向相反</strong>：合力大小 F = |F1 − F2|，方向与<strong>较大</strong>的力一致。</p>
+        <p>由此可得合力范围：<strong>|F1 − F2| ≤ F ≤ F1 + F2</strong>。</p>
+      </div>
+      <div class="question-box">
+        <h4>💬 想一想</h4>
+        <p>F1 = 5 N、F2 = 3 N，都沿东西方向，但各自朝东还是朝西不确定。合力的大小和方向有哪几种可能？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p><strong>同向</strong>（都向东或都向西）：F = 5 + 3 = <strong>8 N</strong>，方向与两力相同；</p>
+          <p><strong>反向</strong>：F = 5 − 3 = <strong>2 N</strong>，方向沿 5 N 那个力。合力在 <strong>2 N ~ 8 N</strong> 之间，取值由两力方向关系决定。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E3 合力与运动状态 -->
+  <div class="tab-panel" id="panel-e3">
+    <div class="card">
+      <h2>三、合力为零意味着什么？ <span class="chip green">规律理解</span></h2>
+      <div class="key-point">
+        <p class="kp-title">合力为零 ≠ 不受力</p>
+        <p>合力为零，可能是<strong>不受力</strong>，更常见的是受几个力而彼此<strong>平衡</strong>——两种情况运动状态都不变：静止或匀速直线运动。</p>
+      </div>
+      <p><strong>合力不为零，运动状态才改变。</strong>平直轨道上的列车：牵引力＝阻力 ⇒ 合力为零 ⇒ 匀速行驶；牵引力＜阻力 ⇒ 合力与前进方向相反 ⇒ 逐渐慢下来。</p>
+      <div class="question-box">
+        <h4>💬 想一想</h4>
+        <p>匀速直线行驶的列车合力为零，能说它「不受力」吗？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p><strong>不能。</strong>它受重力与支持力、牵引力与阻力，只是彼此平衡、合力为零。「不受力」与「合力为零」效果相同、含义不同——前者是理想情况，后者是受力而平衡。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E4 例题与小结 -->
+  <div class="tab-panel" id="panel-e4">
+    <div class="card">
+      <h2>四、例题 <span class="chip green">学以致用</span></h2>
+      <div class="question-box">
+        <h4>✏️ 例题 1</h4>
+        <p>排球离开胳膊后竖直上升，到最高点后竖直下落。球重约 2.7 N，空气阻力方向总与运动方向相反，某时刻大小约 0.5 N。求上升和下落经该时刻时合力的大小和方向。</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p><strong>上升时：</strong>球向上运动，阻力向下，与重力<strong>同向</strong> ⇒ F = G + f = 2.7 N + 0.5 N = <strong>3.2 N</strong>，竖直向下。</p>
+          <p><strong>下落时：</strong>球向下运动，阻力向上，与重力<strong>反向</strong> ⇒ F′ = G − f = 2.7 N − 0.5 N = <strong>2.2 N</strong>，方向跟较大的重力，仍竖直向下。</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>✏️ 例题 2</h4>
+        <p>甲、乙两人用一条绳子向同一方向拉一条船，甲用力 300 N，乙用力 170 N。船受到的拉力是多大？方向如何？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>两力同一直线、<strong>方向相同</strong> ⇒ F = 300 N + 170 N = <strong>470 N</strong>，方向与两拉力相同。</p>
+          <p>动力需求越大的船，越多人（或越多帆）同向出力——同向合成，力越加越大。</p>
+        </div>
+      </div>
+      <a class="jump-card" href="exp-tug.html">
+        <strong>🔬 去拔河竞技场试试 →</strong><br>
+        红标僵持＝合力为零；看同向加、反向减跟大力，换人体会等效替代。
+      </a>
+      <div class="summary-box">
+        <p><strong>本节小结</strong></p>
+        <ul>
+          <li>一力的效果与几力共同效果相同＝合力；求合力叫力的合成，思想是等效替代。</li>
+          <li>同一直线同向：F = F1 + F2，方向不变；反向：F = |F1 − F2|，方向跟较大的力。</li>
+          <li>合力范围：|F1 − F2| ≤ F ≤ F1 + F2，合力可以比分力小，也可以为零。</li>
+          <li>两次把圆环拉到同一位置＝效果相同，是等效判据。</li>
+          <li>合力为零 ≠ 不受力：受平衡力的物体运动状态同样不变。</li>
+          <li>合力不为零时，运动状态才发生改变。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+document.querySelectorAll('#tabs .tab-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('#tabs .tab-btn').forEach(function(b){b.classList.remove('active')});
+    document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+document.querySelectorAll('.reveal-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var box=btn.closest('.question-box');
+    var open=box.classList.toggle('open');
+    btn.textContent=open?'🙈 收起答案':'💡 点击揭晓答案';
+  });
+});
+document.querySelectorAll('.steps .st-head').forEach(function(h){
+  h.addEventListener('click',function(){h.parentElement.classList.toggle('open')});
+});
+})();
+</script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>

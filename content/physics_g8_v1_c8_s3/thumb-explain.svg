@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf8ef"/><stop offset="1" stop-color="#f0e9da"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <!-- 地面 -->
+  <rect x="0" y="272" width="640" height="88" fill="#d9c9a3"/>
+  <rect x="0" y="272" width="640" height="6" fill="#c4b087"/>
+  <!-- 两侧人物剪影 -->
+  <g fill="#3d4653">
+    <circle cx="88" cy="132" r="16"/><rect x="76" y="152" width="24" height="66" rx="10"/>
+    <rect x="70" y="218" width="14" height="54" rx="6"/><rect x="92" y="218" width="14" height="54" rx="6"/>
+    <circle cx="552" cy="132" r="16"/><rect x="540" y="152" width="24" height="66" rx="10"/>
+    <rect x="534" y="218" width="14" height="54" rx="6"/><rect x="556" y="218" width="14" height="54" rx="6"/>
+  </g>
+  <!-- 麻绳 -->
+  <line x1="104" y1="178" x2="536" y2="178" stroke="#a97c50" stroke-width="9" stroke-linecap="round"/>
+  <!-- 中点红丝带 -->
+  <circle cx="320" cy="178" r="9" fill="#dc2626"/>
+  <path d="M320 187 L312 208 L320 202 L328 208 Z" fill="#dc2626"/>
+  <!-- 左右等大反向箭头 -->
+  <line x1="300" y1="232" x2="196" y2="232" stroke="#7c3aed" stroke-width="9" stroke-linecap="round"/>
+  <polygon points="172,232 200,220 200,244" fill="#7c3aed"/>
+  <text x="236" y="216" font-size="17" font-weight="700" fill="#7c3aed" text-anchor="middle" font-family="sans-serif">F1</text>
+  <line x1="340" y1="232" x2="444" y2="232" stroke="#7c3aed" stroke-width="9" stroke-linecap="round"/>
+  <polygon points="468,232 440,220 440,244" fill="#7c3aed"/>
+  <text x="404" y="216" font-size="17" font-weight="700" fill="#7c3aed" text-anchor="middle" font-family="sans-serif">F2</text>
+  <!-- 标题 -->
+  <text x="320" y="330" font-size="19" font-weight="700" fill="#3d4653" text-anchor="middle" font-family="sans-serif">二力平衡：等大 · 反向 · 共线 · 同体</text>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf8ef"/><stop offset="1" stop-color="#f0e9da"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a071"/><stop offset="1" stop-color="#a97c50"/></linearGradient>
+    <linearGradient id="blk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8dee6"/><stop offset="1" stop-color="#8a94a8"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <!-- 长木板 -->
+  <rect x="40" y="248" width="560" height="34" fill="url(#wood)"/>
+  <rect x="40" y="248" width="560" height="5" fill="#d8b184"/>
+  <!-- 接触面凹凸纹理 -->
+  <path d="M216 248 L228 238 L240 248 L252 238 L264 248 L276 238 L288 248 L300 238 L312 248 L324 238 L336 248 L348 238 L360 248 L372 238 L384 248 L396 238 L408 248 L420 238 L432 248" fill="none" stroke="#8a6a44" stroke-width="3"/>
+  <!-- 木块 -->
+  <rect x="226" y="166" width="196" height="82" rx="8" fill="url(#blk)" stroke="#5b616b" stroke-width="4"/>
+  <text x="324" y="214" font-size="18" font-weight="700" fill="#3d4653" text-anchor="middle" font-family="sans-serif">木块</text>
+  <!-- 运动方向箭头（上） -->
+  <line x1="452" y1="150" x2="544" y2="150" stroke="#0e7490" stroke-width="6" stroke-dasharray="10 8" stroke-linecap="round"/>
+  <polygon points="566,150 542,139 542,161" fill="#0e7490"/>
+  <text x="506" y="128" font-size="15" fill="#0e7490" text-anchor="middle" font-family="sans-serif">相对运动方向</text>
+  <!-- 摩擦阻碍箭头（下） -->
+  <line x1="216" y1="262" x2="120" y2="262" stroke="#dc2626" stroke-width="8" stroke-linecap="round"/>
+  <polygon points="96,262 124,250 124,274" fill="#dc2626"/>
+  <text x="158" y="296" font-size="15" font-weight="700" fill="#dc2626" text-anchor="middle" font-family="sans-serif">摩擦力 f</text>
+  <!-- 标题 -->
+  <text x="320" y="332" font-size="19" font-weight="700" fill="#3d4653" text-anchor="middle" font-family="sans-serif">滑动摩擦力：阻碍相对运动</text>
+</svg>

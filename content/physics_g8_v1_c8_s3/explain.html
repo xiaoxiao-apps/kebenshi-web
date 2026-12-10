@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>二力平衡 — 物理八年级</title>
+<style>
+:root{--ink:#3d3830;--ink2:#6f6455;--green:#3a7d44;--green-bg:#e9f4ea;--brown:#b45309;--brown-bg:#fff4d6;--cyan:#0e7490;--cyan-bg:#e2f3fa;--card:#fffdf7;--card2:#f7f2e8;--line:rgba(0,0,0,.08)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f2ec;color:var(--ink);font-size:15px;line-height:1.85}
+.back-btn{display:inline-flex;align-items:center;margin:12px 0 0 14px;padding:8px 14px;min-height:40px;max-width:calc(100% - 28px);border-radius:10px;background:#fff;border:1px solid var(--line);color:#2563eb;text-decoration:none;font-size:14px;font-weight:600}
+.container{max-width:720px;margin:0 auto;padding:6px 14px 40px}
+.page-header{text-align:center;padding:14px 0 4px}
+.page-title{margin:0;font-size:22px}
+.page-subtitle{margin:6px 0 0;color:var(--ink2);font-size:13px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 34px 10px 0;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent)}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{flex:0 0 auto;padding:10px 14px;min-height:44px;border-radius:10px;border:1px solid rgba(0,0,0,.1);background:#fff;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.tab-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:panelIn .25s ease}
+@keyframes panelIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(60,50,30,.05)}
+.card h2{font-size:17px;margin:4px 0 10px}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.chip.brown{background:var(--brown-bg);color:var(--brown)}
+.chip.green{background:var(--green-bg);color:var(--green)}
+.key-point{background:var(--green-bg);border-left:4px solid var(--green);border-radius:0 12px 12px 0;padding:12px 14px;margin:12px 0}
+.key-point p{margin:4px 0}
+.kp-title{font-weight:800;color:var(--green);margin:0 0 6px}
+.question-box{background:var(--brown-bg);border-left:4px solid var(--brown);border-radius:0 12px 12px 0;padding:12px 14px;margin:12px 0}
+.question-box h4{margin:0 0 6px;color:var(--brown);font-size:14px}
+.question-box p{margin:4px 0}
+.reveal-btn{margin-top:8px;padding:10px 14px;min-height:44px;border-radius:10px;border:1.5px solid var(--green);background:#fff;color:var(--green);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.reveal-ans{display:none;margin-top:10px;background:#fff;border:1px dashed var(--green);border-radius:10px;padding:10px 12px;font-size:14px}
+.question-box.open .reveal-ans{display:block;animation:panelIn .25s ease}
+.steps{list-style:none;padding:0;margin:10px 0;counter-reset:st}
+.steps li{margin:8px 0}
+.st-head{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit}
+.st-head::before{counter-increment:st;content:counter(st);flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+.st-body{display:none;padding:10px 14px 10px 46px;font-size:14px;color:var(--ink2)}
+.steps li.open .st-body{display:block;animation:panelIn .25s ease}
+.note{font-size:13px;color:var(--ink2);background:var(--cyan-bg);border-left:4px solid var(--cyan);border-radius:0 10px 10px 0;padding:10px 12px;margin:12px 0}
+.summary-box{background:var(--card2);border-radius:12px;padding:12px 14px;margin:12px 0}
+.summary-box ul{margin:6px 0;padding-left:20px}
+.summary-box li{margin:4px 0}
+.jump-card{display:block;background:var(--cyan-bg);border:1.5px solid var(--cyan);border-radius:12px;padding:12px 14px;margin:14px 0;text-decoration:none;color:var(--ink)}
+.jump-card strong{color:var(--cyan)}
+.cmp-table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+.cmp-table th,.cmp-table td{border:1px solid var(--line);padding:8px 10px;text-align:left;background:#fff;vertical-align:top}
+.cmp-table th{background:var(--card2);font-size:13px}
+@media (max-width:375px){body{font-size:14px}}
+</style>
+</head>
+<body>
+<a class="back-btn" href="index.html">‹ 返回本节</a>
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">二力平衡</h1>
+    <p class="page-subtitle">平衡状态 · 四个条件 · 应用与辨析</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="e1">平衡状态</button>
+    <button class="tab-btn" data-tab="e2">二力平衡的条件</button>
+    <button class="tab-btn" data-tab="e3">应用与辨析</button>
+    <button class="tab-btn" data-tab="e4">例题与小结</button>
+  </div>
+
+  <!-- E1 平衡状态 -->
+  <div class="tab-panel active" id="panel-e1">
+    <div class="card">
+      <h2>一、受了力，也能「不动」？ <span class="chip brown">导入</span></h2>
+      <p>吊灯静止却受重力，为什么不掉落？跳伞者开伞后匀速下落，为什么速度不再变大？——物体<strong>受力时也可能保持运动状态不变</strong>。</p>
+      <div class="key-point">
+        <p class="kp-title">平衡状态</p>
+        <p>物体受到几个力作用时，如果保持<strong>静止</strong>或<strong>匀速直线运动</strong>状态，就说这几个力<strong>相互平衡</strong>，物体处于平衡状态。</p>
+      </div>
+      <p>不受力是理想情况；现实中物体都受力，受力<strong>相互平衡</strong>时效果跟不受力一样。</p>
+      <div class="question-box">
+        <h4>💬 想一想</h4>
+        <p>桌面上静止的花瓶、平直公路上匀速行驶的汽车，都处于平衡状态吗？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p><strong>都是。</strong>静止和匀速直线运动是平衡状态的两副面孔；只要运动状态不变，物体受到的力就相互平衡。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E2 二力平衡的条件 -->
+  <div class="tab-panel" id="panel-e2">
+    <div class="card">
+      <h2>二、两个力凭什么彼此平衡？ <span class="chip brown">探究实验</span></h2>
+      <p>两个力作用下的平衡最简单。思路：先让物体在两个力作用下平衡，再测出两力，比较大小、方向和作用线。步骤（点击展开）：</p>
+      <ul class="steps" id="expSteps">
+        <li><button class="st-head" type="button">两侧托盘挂钩码，质量不相等</button><div class="st-body">小车向力大的一方运动——大小不等的两力不平衡。</div></li>
+        <li><button class="st-head" type="button">两侧钩码质量相等</button><div class="st-body">两拉力等大、反向、共线，小车静止——平衡。</div></li>
+        <li><button class="st-head" type="button">质量相等，把小车扭转一个角度后释放</button><div class="st-body">两力不共线，小车转回原位——不平衡。</div></li>
+        <li><button class="st-head" type="button">改进：把小车换成轻质纸板</button><div class="st-body">纸板自重可忽略，又减小摩擦干扰。</div></li>
+      </ul>
+      <div class="key-point">
+        <p class="kp-title">二力平衡的条件</p>
+        <p>作用在<strong>同一物体</strong>上的两个力<strong>大小相等、方向相反、在同一直线上</strong>，就彼此平衡。口诀：<strong>同体、等大、反向、共线</strong>，缺一不可。</p>
+      </div>
+      <div class="question-box">
+        <h4>💬 想一想</h4>
+        <p>两个力等大、反向、共线，就一定是一对平衡力吗？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p><strong>不一定，还要看是否作用在同一物体上。</strong>拔河僵持时两队对绳的拉力都作用在绳上，是平衡力；甲拉乙和乙拉甲的力分别作用在两个物体上，不是平衡力。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E3 应用与辨析 -->
+  <div class="tab-panel" id="panel-e3">
+    <div class="card">
+      <h2>三、由状态推力，由平衡测力 <span class="chip green">方法应用</span></h2>
+      <p><strong>由状态推力：</strong>静止或匀速直线 ⇒ 平衡 ⇒ 合力为零，知一个力可定另一个：吊灯静止时电线拉力＝重力、竖直向上。</p>
+      <p><strong>由平衡测力：</strong>测力计竖直悬挂静止物体，读数＝重力；水平<strong>匀速</strong>拉动物体，读数＝摩擦力——把难测的力「转换」成好读的力。</p>
+      <p>平衡力与相互作用力长得像，对照辨一辨：</p>
+      <table class="cmp-table">
+        <tr><th>对比项</th><th>一对平衡力</th><th>一对相互作用力</th></tr>
+        <tr><td>作用对象</td><td><strong>同一个物体</strong></td><td><strong>两个不同物体</strong></td></tr>
+        <tr><td>大小方向</td><td>等大、反向、共线</td><td>等大、反向、共线</td></tr>
+        <tr><td>力的性质</td><td>可以不同种</td><td>一定同种</td></tr>
+        <tr><td>依存关系</td><td>可独立消失</td><td>同生同灭</td></tr>
+      </table>
+      <div class="question-box">
+        <h4>💬 判断一下</h4>
+        <p>吊灯静止挂在电线上：① 吊灯的重力和电线对它的拉力；② 吊灯对电线的拉力和电线对吊灯的拉力。哪对是平衡力？哪对是相互作用力？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>① 都作用在<strong>吊灯</strong>上，等大反向共线，是一对<strong>平衡力</strong>；</p>
+          <p>② 一个在电线上、一个在吊灯上，「换了身体」，是一对<strong>相互作用力</strong>——同性质、同生同灭。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E4 例题与小结 -->
+  <div class="tab-panel" id="panel-e4">
+    <div class="card">
+      <h2>四、例题 <span class="chip green">学以致用</span></h2>
+      <div class="question-box">
+        <h4>✏️ 例题 1</h4>
+        <p>质量 40 kg 的小船静止在水面上，除重力外还受一个力，求它的大小和方向。（g 取 9.8 N/kg）</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>小船<strong>静止 ⇒ 平衡</strong> ⇒ 浮力与重力二力平衡。</p>
+          <p>F浮 = G = mg = 40 kg × 9.8 N/kg = <strong>392 N</strong>，方向<strong>竖直向上</strong>。（g 按 10 N/kg 粗算则为 400 N。）</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>✏️ 例题 2</h4>
+        <p>人用 20 N 的水平力推小车，小车匀速向左运动，求小车受到的阻力。</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p><strong>匀速直线运动 ⇒ 平衡</strong> ⇒ 阻力与推力二力平衡：阻力 = <strong>20 N</strong>，方向<strong>水平向右</strong>。</p>
+        </div>
+      </div>
+      <a class="jump-card" href="../physics_g8_v1_c8_s2/exp-tug.html">
+        <strong>🔬 去拔河竞技场看看 →</strong><br>
+        两队僵持、红标不动＝绳上的力彼此平衡；换人打破平衡看胜负。
+      </a>
+      <a class="jump-card" href="../physics_g8_v1_c8_s1/exp-motion.html">
+        <strong>🔬 去实验室试试「由平衡测力」 →</strong><br>
+        水平匀速拉小车，测力计读数＝摩擦力——体会转换法。
+      </a>
+      <div class="summary-box">
+        <p><strong>本节小结</strong></p>
+        <ul>
+          <li>受力仍静止或匀速直线＝平衡状态，各力相互平衡。</li>
+          <li>二力平衡条件：同体、等大、反向、共线，缺一不可。</li>
+          <li>轻质纸板替代小车：忽略自重、减小摩擦。</li>
+          <li>由状态推力：平衡 ⇒ 合力为零，知一力可定另一力。</li>
+          <li>由平衡测力：静止悬挂读数＝重力，匀速水平拉读数＝摩擦力。</li>
+          <li>平衡力看同体，相互作用力看换身体、同生同灭。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+document.querySelectorAll('#tabs .tab-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('#tabs .tab-btn').forEach(function(b){b.classList.remove('active')});
+    document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+document.querySelectorAll('.reveal-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var box=btn.closest('.question-box');
+    var open=box.classList.toggle('open');
+    btn.textContent=open?'🙈 收起答案':'💡 点击揭晓答案';
+  });
+});
+document.querySelectorAll('.steps .st-head').forEach(function(h){
+  h.addEventListener('click',function(){h.parentElement.classList.toggle('open')});
+});
+})();
+</script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>
