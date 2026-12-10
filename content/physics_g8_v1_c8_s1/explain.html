@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>牛顿第一定律 — 物理八年级</title>
+<style>
+:root{--ink:#3d3830;--ink2:#6f6455;--green:#3a7d44;--green-bg:#e9f4ea;--brown:#b45309;--brown-bg:#fff4d6;--cyan:#0e7490;--cyan-bg:#e2f3fa;--card:#fffdf7;--card2:#f7f2e8;--line:rgba(0,0,0,.08)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f2ec;color:var(--ink);font-size:15px;line-height:1.85}
+.back-btn{display:inline-flex;align-items:center;margin:12px 0 0 14px;padding:8px 14px;min-height:40px;max-width:calc(100% - 28px);border-radius:10px;background:#fff;border:1px solid var(--line);color:#2563eb;text-decoration:none;font-size:14px;font-weight:600}
+.container{max-width:720px;margin:0 auto;padding:6px 14px 40px}
+.page-header{text-align:center;padding:14px 0 4px}
+.page-title{margin:0;font-size:22px}
+.page-subtitle{margin:6px 0 0;color:var(--ink2);font-size:13px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{flex:0 0 auto;padding:10px 14px;min-height:44px;border-radius:10px;border:1px solid rgba(0,0,0,.1);background:#fff;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.tab-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:panelIn .25s ease}
+@keyframes panelIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(60,50,30,.05)}
+.card h2{font-size:17px;margin:4px 0 10px}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.chip.brown{background:var(--brown-bg);color:var(--brown)}
+.chip.green{background:var(--green-bg);color:var(--green)}
+.key-point{background:var(--green-bg);border-left:4px solid var(--green);border-radius:0 12px 12px 0;padding:12px 14px;margin:12px 0}
+.key-point p{margin:4px 0}
+.kp-title{font-weight:800;color:var(--green);margin:0 0 6px}
+.question-box{background:var(--brown-bg);border-left:4px solid var(--brown);border-radius:0 12px 12px 0;padding:12px 14px;margin:12px 0}
+.question-box h4{margin:0 0 6px;color:var(--brown);font-size:14px}
+.question-box p{margin:4px 0}
+.reveal-btn{margin-top:8px;padding:10px 14px;min-height:44px;border-radius:10px;border:1.5px solid var(--green);background:#fff;color:var(--green);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.reveal-ans{display:none;margin-top:10px;background:#fff;border:1px dashed var(--green);border-radius:10px;padding:10px 12px;font-size:14px}
+.question-box.open .reveal-ans{display:block;animation:panelIn .25s ease}
+.steps{list-style:none;padding:0;margin:10px 0;counter-reset:st}
+.steps li{margin:8px 0}
+.st-head{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit}
+.st-head::before{counter-increment:st;content:counter(st);flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+.st-body{display:none;padding:10px 14px 10px 46px;font-size:14px;color:var(--ink2)}
+.steps li.open .st-body{display:block;animation:panelIn .25s ease}
+.note{font-size:13px;color:var(--ink2);background:var(--cyan-bg);border-left:4px solid var(--cyan);border-radius:0 10px 10px 0;padding:10px 12px;margin:12px 0}
+.summary-box{background:var(--card2);border-radius:12px;padding:12px 14px;margin:12px 0}
+.summary-box ul{margin:6px 0;padding-left:20px}
+.summary-box li{margin:4px 0}
+.jump-card{display:block;background:var(--cyan-bg);border:1.5px solid var(--cyan);border-radius:12px;padding:12px 14px;margin:14px 0;text-decoration:none;color:var(--ink)}
+.jump-card strong{color:var(--cyan)}
+@media (max-width:375px){body{font-size:14px}}
+</style>
+</head>
+<body>
+<a class="back-btn" href="index.html">‹ 返回本节</a>
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">牛顿第一定律</h1>
+    <p class="page-subtitle">阻力实验 · 理想外推 · 惯性</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="e1">错觉与实验</button>
+    <button class="tab-btn" data-tab="e2">牛顿第一定律</button>
+    <button class="tab-btn" data-tab="e3">惯性</button>
+    <button class="tab-btn" data-tab="e4">例题与小结</button>
+  </div>
+
+  <!-- E1 错觉与实验 -->
+  <div class="tab-panel active" id="panel-e1">
+    <div class="card">
+      <h2>一、蹬才走，不蹬就停？ <span class="chip brown">导入</span></h2>
+      <p>滑板车蹬一下才走，不蹬就停——好像「<strong>运动要靠力维持</strong>」。伽利略却质疑：物体停下是因为遇到了<strong>阻力</strong>。让实验来裁判。</p>
+      <div class="key-point">
+        <p class="kp-title">实验的钥匙：控制变量</p>
+        <p>要让小车到达水平面时<strong>速度相同</strong>：同一小车、同一斜面、<strong>同一高度由静止释放</strong>，唯一差别是表面粗糙程度。</p>
+      </div>
+      <p>实验步骤（点击展开）：</p>
+      <ul class="steps" id="expSteps">
+        <li><button class="st-head" type="button">铺棉布，释放小车</button><div class="st-body">从斜面标记高度由静止滑下，在棉布上滑行距离最短。</div></li>
+        <li><button class="st-head" type="button">去掉棉布，同一高度再放</button><div class="st-body">只留光滑木板，滑行距离明显变长。</div></li>
+        <li><button class="st-head" type="button">比较并推理</button><div class="st-body">表面越光滑 → 阻力越小 → 速度减小越慢 → 滑行越远。</div></li>
+      </ul>
+      <div class="key-point">
+        <p class="kp-title">理想外推：阻力为零会怎样</p>
+        <p>再推理：若阻力变为零，小车将<strong>以恒定速度永远沿直线运动下去</strong>——这由<strong>实验＋科学推理</strong>得出，无法直接测出。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- E2 牛顿第一定律 -->
+  <div class="tab-panel" id="panel-e2">
+    <div class="card">
+      <h2>二、牛顿第一定律 <span class="chip brown">核心规律</span></h2>
+      <p>牛顿总结伽利略等人的成果，得出：</p>
+      <div class="key-point">
+        <p class="kp-title">定律表述</p>
+        <p><strong>一切物体在没有受到力的作用时，总保持静止状态或匀速直线运动状态。</strong></p>
+        <p>「一切物体」没有例外；周围物体都受力，定律<strong>无法用实验直接验证</strong>，但其推论都经受住实践检验。</p>
+      </div>
+      <div class="question-box">
+        <h4>💬 想一想</h4>
+        <p>滑板车不蹬就慢慢停下，是不是说明「力是维持运动的原因」？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p><strong>恰恰相反。</strong>停下是因为阻力改变了它的运动状态；若无阻力，它会一直匀速滑下去。</p>
+          <p><strong>力不是维持运动的原因，而是改变运动状态的原因</strong>——加速、减速、拐弯都是力的杰作。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E3 惯性 -->
+  <div class="tab-panel" id="panel-e3">
+    <div class="card">
+      <h2>三、惯性：人人都有「犟脾气」 <span class="chip brown">核心概念</span></h2>
+      <p>不受力时<strong>保持原来运动状态</strong>的性质叫<strong>惯性</strong>，牛顿第一定律又叫惯性定律。</p>
+      <div class="key-point">
+        <p class="kp-title">惯性是固有属性</p>
+        <p><strong>一切物体在任何时候都有惯性</strong>，与受力情况、运动状态无关。</p>
+      </div>
+      <p><strong>质量是惯性大小的量度</strong>：质量越大，惯性越大，运动状态越难改变。同样大的推力，装货的推车比空车加速慢；同样大的刹车力，满载货车比空车滑行远。</p>
+      <div class="question-box">
+        <h4>💬 动手试试 · 想一想</h4>
+        <p>支座顶上的金属片上搁着小球。拨动簧片把金属片水平弹出，小球会跟着飞出去吗？</p>
+
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p><strong>不会，小球落在支座顶上。</strong>三段式：</p>
+          <p>① 原来小球<strong>静止</strong>；② 金属片<strong>突然</strong>水平飞走，小球没受到水平方向的力；③ <strong>由于惯性</strong>，小球保持静止，只在重力作用下竖直落在支座顶上。</p>
+        </div>
+      </div>
+      <div class="key-point">
+        <p class="kp-title">三段式解释范式</p>
+        <p><strong>原来什么状态 → 哪部分突然变化 → 由于惯性保持原状态，所以…</strong></p>
+      </div>
+      <p><strong>利用：</strong>跳远起跳后靠惯性继续前进；锤柄下端撞地套紧锤头。<strong>防范：</strong>系安全带、保持车距，安全气囊缓冲碰撞。</p>
+    </div>
+  </div>
+
+  <!-- E4 例题与小结 -->
+  <div class="tab-panel" id="panel-e4">
+    <div class="card">
+      <h2>四、例题 <span class="chip green">学以致用</span></h2>
+      <div class="question-box">
+        <h4>✏️ 例题 1</h4>
+        <p>匀速行驶的公交车突然刹车，站立的乘客会前倾。请用三段式解释。</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>① 原来乘客随车一起<strong>向前运动</strong>；② 刹车时，脚随车厢地板<strong>突然变慢</strong>；③ 上身<strong>由于惯性</strong>保持向前运动的状态，所以人向前倾。</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>✏️ 例题 2</h4>
+        <p>把锤头紧套在锤柄上利用了惯性。锤头质量 0.5 kg，重力多大？（g 取 9.8 N/kg）</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>G = mg = 0.5 kg × 9.8 N/kg = <strong>4.9 N</strong>。质量大的锤头<strong>惯性更大</strong>，柄突停时「继续向下」的本领更强，套得更紧。</p>
+        </div>
+      </div>
+      <a class="jump-card" href="exp-motion.html">
+        <strong>🔬 去实验里试试 →</strong><br>
+        调路面粗糙程度看滑行距离怎么变；加砝码感受惯性随质量的变化。
+      </a>
+      <div class="summary-box">
+        <p><strong>本节小结</strong></p>
+        <ul>
+          <li>同一小车、同一斜面、同一高度释放→表面越光滑，滑行越远。</li>
+          <li>理想外推：阻力为零就永远匀速直线——来自实验＋科学推理。</li>
+          <li>牛顿第一定律：一切物体在没有受到力的作用时，总保持静止状态或匀速直线运动状态。</li>
+          <li>力不是维持运动的原因，是改变运动状态的原因。</li>
+          <li>惯性是固有属性，与受力、运动情况无关；质量是惯性大小的量度。</li>
+          <li>惯性现象三段式：原来状态 → 突然变化 → 由于惯性保持原状态所以…。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+document.querySelectorAll('#tabs .tab-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('#tabs .tab-btn').forEach(function(b){b.classList.remove('active')});
+    document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active')});
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+document.querySelectorAll('.reveal-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var box=btn.closest('.question-box');
+    var open=box.classList.toggle('open');
+    btn.textContent=open?'🙈 收起答案':'💡 点击揭晓答案';
+  });
+});
+document.querySelectorAll('.steps .st-head').forEach(function(h){
+  h.addEventListener('click',function(){h.parentElement.classList.toggle('open')});
+});
+})();
+</script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>
