@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-11",
  "subjects": {
   "physics": [
    {
@@ -927,6 +927,78 @@
     "path": "content/physics_g8_v1_c8_s2/exp-tug.html",
     "voice": true,
     "thumb": "content/physics_g8_v1_c8_s2/assets/thumb-tug.jpg"
+   },
+   {
+    "id": "physics_g8_v1_c8_s1/explain",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第8章 运动和力",
+    "section": "牛顿第一定律",
+    "type": "讲解",
+    "title": "牛顿第一定律",
+    "path": "content/physics_g8_v1_c8_s1/explain.html",
+    "thumb": "content/physics_g8_v1_c8_s1/thumb-explain.svg"
+   },
+   {
+    "id": "physics_g8_v1_c8_s3/explain",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第8章 运动和力",
+    "section": "二力平衡",
+    "type": "讲解",
+    "title": "二力平衡",
+    "path": "content/physics_g8_v1_c8_s3/explain.html",
+    "thumb": "content/physics_g8_v1_c8_s3/thumb-explain.svg"
+   },
+   {
+    "id": "physics_g8_v1_c8_s4/explain",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第8章 运动和力",
+    "section": "摩擦力",
+    "type": "讲解",
+    "title": "摩擦力",
+    "path": "content/physics_g8_v1_c8_s4/explain.html",
+    "thumb": "content/physics_g8_v1_c8_s4/thumb-explain.svg"
+   },
+   {
+    "id": "physics_g8_v1_c8_s2/explain",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第8章 运动和力",
+    "section": "同一直线上二力的合成",
+    "type": "讲解",
+    "title": "同一直线上二力的合成",
+    "path": "content/physics_g8_v1_c8_s2/explain.html",
+    "thumb": "content/physics_g8_v1_c8_s2/thumb-explain.svg"
+   },
+   {
+    "id": "physics_g8_v1_c8_practice/index",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第8章 运动和力",
+    "section": "本章练习",
+    "type": "练习",
+    "title": "运动和力 · 本章练习",
+    "path": "content/physics_g8_v1_c8_practice/index.html",
+    "thumb": "content/physics_g8_v1_c8_practice/thumb-practice.svg"
+   },
+   {
+    "id": "physics_g8_v1_c8_summary/index",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第8章 运动和力",
+    "section": "本章小结",
+    "type": "小结",
+    "title": "运动和力 · 本章小结",
+    "path": "content/physics_g8_v1_c8_summary/index.html",
+    "thumb": "content/physics_g8_v1_c8_summary/thumb1.svg"
    }
   ],
   "math": [

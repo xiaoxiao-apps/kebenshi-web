@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>本章小结 · 第8章 运动和力</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(180deg,#f7fbff 0%,#eef4f9 100%); color:#1f2937;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh; overflow-y:auto;
+  }
+  .wrap { max-width:860px; margin:0 auto; padding:28px 20px 60px; }
+  .back-btn {
+    display:inline-flex; align-items:center; margin-bottom:14px; padding:8px 14px; min-height:40px;
+    border-radius:10px; background:#fff; border:1px solid rgba(17,24,39,.12);
+    color:#2563eb; text-decoration:none; font-size:14px; font-weight:600;
+  }
+  .back-btn:hover { text-decoration:underline; }
+  header h1 { font-size:26px; font-weight:800; letter-spacing:1px; color:#111827; }
+  header .sub { margin-top:8px; font-size:13px; color:#6b7280; line-height:1.7; }
+  .sec { margin-top:30px; }
+  .sec-head { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .sec-head h2 { font-size:20px; font-weight:800; color:#111827; }
+  .sec-head .chip { font-size:11px; font-weight:600; color:#2563eb; background:rgba(37,99,235,.1); padding:3px 10px; border-radius:99px; }
+  .kb {
+    background:#fff; border:1px solid rgba(17,24,39,.07); border-radius:14px;
+    box-shadow:0 2px 8px rgba(0,0,0,.05);
+    padding:16px 18px; margin-bottom:12px;
+  }
+  .kb h3 { font-size:15px; font-weight:700; color:#2563eb; margin-bottom:10px; }
+  .kb p, .kb li { font-size:14px; line-height:1.9; color:#374151; }
+  .kb p { margin-bottom:6px; }
+  .kb ul, .kb ol { padding-left:22px; margin-bottom:4px; }
+  .kb li { margin-bottom:6px; }
+  .kb b { color:#b45309; font-weight:700; }
+  .tbl { width:100%; border-collapse:collapse; margin:10px 0 4px; font-size:13px; }
+  .tbl th, .tbl td { border:1px solid rgba(17,24,39,.14); padding:7px 8px; text-align:center; color:#374151; }
+  .tbl th { color:#2563eb; font-weight:700; background:rgba(37,99,235,.06); }
+  .note { margin-top:36px; font-size:12px; color:#9ca3af; line-height:1.8; border-top:1px dashed rgba(17,24,39,.18); padding-top:14px; }
+  @media (max-width:560px){
+    .wrap { padding:20px 14px 48px; }
+    header h1 { font-size:22px; }
+    .kb { padding:14px; }
+    .tbl { font-size:12px; }
+    .tbl th, .tbl td { padding:6px 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back-btn" href="../physics_g8_v1_c8_s1/index.html">← 返回本章</a>
+  <header>
+    <h1>📋 本章小结</h1>
+    <div class="sub">八年级下册 · 第8章 运动和力 ｜ 收录：「牛顿第一定律」、「二力平衡」、「摩擦力」、「同一直线上二力的合成」</div>
+  </header>
+  <main id="summaryRoot"></main>
+  <div class="note">本页为第8章「运动和力」纯知识点速记小结，内容依据本章各节已审核的讲解卡片页与语音引导语整理，数字/单位逐字对照。配套题目见「本章练习」。</div>
+</div>
+<script>
+/* ===== 本章小结数据（第8章 运动和力） =====
+ * 结构：SUMMARIES 数组，每项含 section 字段；页面由数组渲染。
+ * 块类型：lines=段落（数组，支持 <b> 加粗）、list=有序/无序列表（{ordered,items}）、table={head,rows}。
+ * 内容依据：八下-第8章-转录.md 全章知识点清单（数字事实逐字对照，禁改）+ 八下-第8章-设计书.md 覆盖矩阵与小结框架。
+ * 14 知识点各一句白话总结为骨；【补】点明示：质量量度／平衡vs相互作用／面积速度无关／合力范围／合力与分力作用同物体／合力0≠不受力。
+ * 零题目：本页为纯概念/定义/规则速记，练习题见 physics_g8_v1_c8_practice。
+ */
+const SUMMARIES = [
+  {
+    section: '8.1 牛顿第一定律',
+    chip: '阻力实验 · 理想外推 · 惯性',
+    blocks: [
+      {
+        title: '定律是怎样得出的',
+        lines: [
+          '阻力实验用<b>控制变量法</b>：同一小车从同一斜面<b>顶端由静止滑下</b>（保证到达水平面时速度相同），只改变水平面材料——毛巾、棉布、木板。<b>阻力越小，小车滑行得越远，速度减小得越慢</b>。',
+          '在实验事实基础上<b>理想外推</b>：如果水平面绝对光滑、阻力为零，小车的速度将不再减小，<b>永远做匀速直线运动</b>。',
+          '<b>牛顿第一定律</b>：一切物体总保持<b>匀速直线运动状态或静止状态</b>，除非作用在它上面的力迫使它改变这种状态。',
+          '定律是<b>经验事实＋推理概括</b>的成果，<b>不能用实验直接验证</b>，但由它推出的结论经受住了实践的检验。<b>力是改变物体运动状态的原因</b>，不是维持运动的原因。'
+        ]
+      },
+      {
+        title: '惯性',
+        lines: [
+          '物体保持原来<b>匀速直线运动状态或静止状态</b>的性质叫作<b>惯性（inertia）</b>；牛顿第一定律又叫<b>惯性定律</b>。',
+          '<b>一切物体都具有惯性</b>；惯性是物体的<b>固有属性</b>，跟物体的受力情况及运动状态<b>无关</b>。',
+          '<b>【补】质量是惯性大小的量度</b>：质量越大，惯性越大，运动状态越难改变。'
+        ]
+      },
+      {
+        title: '惯性现象解释三段式',
+        list: {
+          ordered: true,
+          items: [
+            '<b>说原状态</b>——物体（各部分）原来处于什么状态：都静止，或都以某速度运动；',
+            '<b>说突变</b>——哪一部分因受力突然改变了运动状态：金属片被簧片弹出、车突然刹车或突然开动；',
+            '<b>说惯性</b>——另一部分由于<b>惯性保持原来的状态</b>：小球不随金属片飞出；刹车时上身保持原运动而<b>前倾</b>，开动时上身保持静止而<b>后仰</b>。'
+          ]
+        },
+      },
+      {
+        title: '惯性的利用与防范',
+        lines: [
+          '<b>利用</b>：跳远助跑后借助自身惯性在空中继续前进；锤头松了，把锤柄下端向地上撞击，柄突然停止、锤头因惯性继续向下而紧套在柄上；拍打衣服清除浮灰。',
+          '<b>防范</b>：交通工具必须配备刹车系统、行驶时保持安全距离；驾乘人员必须系安全带，严重撞击时安全气囊自动充气弹出。'
+        ]
+      }
+    ]
+  },
+  {
+    section: '8.2 二力平衡',
+    chip: '平衡状态 · 四条件 · 应用',
+    blocks: [
+      {
+        title: '平衡状态',
+        lines: [
+          '物体受到几个力作用时，如果保持<b>静止或匀速直线运动状态</b>，就说这几个力<b>相互平衡</b>，物体处于<b>平衡状态</b>。',
+          '不受力的物体是不存在的，但受力也可以保持运动状态不变：桌面上的花瓶、天花板悬挂的吊灯、平直道路上匀速行驶的汽车，都受力却处于平衡状态。'
+        ]
+      },
+      {
+        title: '二力平衡的条件（四条件）',
+        lines: [
+          '作用在<b>同一个物体</b>上的两个力，如果<b>大小相等、方向相反，并且在同一直线上</b>，这两个力就彼此平衡——口诀：<b>同体、等大、反向、共线</b>，四者缺一不可。',
+          '实验（光滑水平桌面上）：小车两端细线跨过定滑轮挂托盘钩码。两盘钩码质量<b>不相等</b>→小车运动状态改变；质量<b>相等</b>→小车保持平衡；质量相等但把小车<b>扭转一个角度</b>（两力不共线）后释放→小车转动、不能平衡。'
+        ]
+      },
+      {
+        title: '由状态推力 · 由平衡测力',
+        lines: [
+          '<b>由状态推力</b>：物体处于静止或匀速直线运动状态，就可以推断它受的力彼此平衡。平直轨道上匀速行驶的列车：水平方向向前的<b>牵引力</b>与向后的<b>阻力</b>平衡，竖直方向向下的<b>重力</b>与轨道向上的<b>支持力</b>平衡；跳伞运动员开伞一段时间后匀速下落，<b>阻力与重力平衡</b>。',
+          '<b>由平衡测力</b>：弹簧测力计测重力就利用了二力平衡——物体静止时，测力计的拉力与重力<b>大小相等、方向相反、在同一直线上</b>，示数即重力大小。'
+        ]
+      },
+      {
+        title: '【补】平衡力 vs 相互作用力',
+        table: {
+          head: ['比较项目', '一对平衡力', '一对相互作用力'],
+          rows: [
+            ['作用对象', '作用在<b>同一个物体</b>上', '分别作用在<b>两个不同物体</b>上'],
+            ['大小方向', '大小相等、方向相反、同一直线', '大小相等、方向相反、同一直线'],
+            ['力的种类', '可以是不同种类的力（如重力与拉力）', '一定是<b>同种性质</b>的力'],
+            ['依存关系', '一个力消失，另一个力<b>不一定</b>消失', '<b>同时产生、同时消失</b>']
+          ]
+        },
+        lines: [
+          '辨析例：吊在天花板下静止的灯——灯受的<b>重力与电线对灯的拉力</b>是一对平衡力（同体）；而<b>电线拉灯的力与灯拉电线的力</b>是一对相互作用力（异体）。'
+        ]
+      }
+    ]
+  },
+  {
+    section: '8.3 摩擦力',
+    chip: '定义方向 · 匀速测量 · 三因素 · 增减四法',
+    blocks: [
+      {
+        title: '滑动摩擦力：定义与方向',
+        lines: [
+          '两个<b>相互接触</b>的物体，当它们<b>相对滑动</b>时，在接触面上会产生一种<b>阻碍相对运动</b>的力，叫作<b>滑动摩擦力（friction force）</b>。',
+          '产生原因：接触面肉眼看似光滑，显微镜下其实<b>凹凸不平</b>，相对滑动时彼此阻碍。',
+          '滑动摩擦力的方向与<b>相对运动方向相反</b>，但摩擦力<b>也可以是动力</b>——人走路时地面给脚的摩擦力方向向前，正是它使人前进。',
+          '<b>【补】滑动摩擦力的大小与接触面积、运动速度都无关</b>，只由下面三因素决定。'
+        ]
+      },
+      {
+        title: '匀速拉动：转换测量',
+        lines: [
+          '用弹簧测力计<b>水平拉动木块</b>，使木块沿水平长木板做<b>匀速直线运动</b>——此时拉力与滑动摩擦力是<b>一对平衡力</b>，测力计示数就等于滑动摩擦力的大小。',
+          '这里用了两个方法：借二力平衡把「难测的摩擦力」<b>转换</b>成「可读的拉力」；探究因素时每次只改变一个量，即<b>控制变量法</b>。'
+        ]
+      },
+      {
+        title: '影响滑动摩擦力的三因素',
+        list: {
+          ordered: false,
+          items: [
+            '<b>压力</b>：接触面所受压力越大，滑动摩擦力越大——木块上加钩码（控制接触面不变）；',
+            '<b>粗糙程度</b>：接触面越粗糙，滑动摩擦力越大——换铺毛巾或粗糙木板（控制压力不变）；',
+            '<b>材料</b>：滑动摩擦力还与接触面的<b>材料</b>有关。'
+          ]
+        }
+      },
+      {
+        title: '增大与减小摩擦的四法',
+        lines: [
+          '<b>增大摩擦</b>：①增大压力——骑车要更快停下就用力捏闸；②增大接触面粗糙程度——体操运动员上器械前手上涂防滑粉、雪后路面撒煤渣。',
+          '<b>减小摩擦</b>：①减小接触面粗糙程度——冰壶运动员刷冰使冰面更光滑；②<b>用滚动代替滑动</b>——古人用滚木移巨石、机器的转动部分装滚动轴承（内外圈之间的钢球或钢柱滚动，摩擦大大减小）；③<b>使接触面分离</b>——门轴合页加润滑剂形成油膜、气垫船利用压缩空气使船体与水面脱离接触。'
+        ]
+      },
+      {
+        title: '静摩擦：推而未动',
+        lines: [
+          '用力推箱子<b>推而未动</b>：箱子仍静止、处于平衡状态，水平方向推力与<b>静摩擦力</b>二力平衡——<b>大小相等、方向相反</b>。',
+          '推力增大而箱子仍不动时，静摩擦力<b>随推力同步增大</b>；「推力小于摩擦力所以推不动」是错误说法——推不动时二者<b>始终相等</b>。'
+        ]
+      }
+    ]
+  },
+  {
+    section: '8.4 同一直线上二力的合成',
+    chip: '等效替代 · 同向相加 · 反向相减 · 范围',
+    blocks: [
+      {
+        title: '合力与等效替代',
+        lines: [
+          '如果一个力<b>单独作用的效果</b>与几个力<b>共同作用的效果相同</b>，这个力就叫作那几个力的<b>合力（resultant force）</b>；求几个力合力的过程叫作<b>力的合成</b>——核心思想是<b>等效替代</b>（两个小孩共同提起一桶水，一个大人单独提起同一桶水，效果相同）。',
+          '实验：橡皮筋一端固定、另一端连小圆环，先用两个测力计把圆环拉到 O 点记下 F1、F2，再用一个测力计把圆环<b>再次拉到同一位置 O 点</b>记下 F——两次<b>效果相同</b>才可比。',
+          '<b>【补】合力与分力作用在同一个物体上</b>，合力是对分力的等效替代；受力分析时<b>不能把合力和分力同时画上</b>（否则重复计算）。'
+        ]
+      },
+      {
+        title: '合成规则',
+        lines: [
+          '同一直线上的两个力，<b>方向相同</b>：合力大小等于这两个力大小<b>之和</b>（F = F1 + F2），合力方向与这两个力方向<b>相同</b>；',
+          '<b>方向相反</b>：合力大小等于这两个力大小<b>之差</b>（F = |F1 − F2|），合力方向与<b>较大的力</b>方向一致。',
+          '例（排球垫球，重力约 2.7 N，某时刻空气阻力约 0.5 N）：上升时重力与阻力都竖直向下、同向，F合 = 2.7 N + 0.5 N = <b>3.2 N</b>；下落时重力向下、阻力向上、反向，F合 = 2.7 N − 0.5 N = <b>2.2 N</b>——两种情况合力方向都<b>竖直向下</b>。'
+        ]
+      },
+      {
+        title: '【补】合力的范围',
+        lines: [
+          '两个力 F1、F2 的合力大小范围：<b>|F1 − F2| ≤ F ≤ F1 + F2</b>——同向时最大（相加），反向时最小（相减）。',
+          '因此<b>合力不一定大于分力</b>：反向合成时，合力可能比其中任何一个分力都小。'
+        ]
+      },
+      {
+        title: '【补】合力为零 ≠ 不受力',
+        lines: [
+          '同一直线上二力大小相等、方向相反时，<b>合力为零</b>，其效果与不受力相同——物体保持静止或匀速直线运动（二力平衡）。',
+          '但合力为零<b>不等于不受力</b>：物体实际受到两个（或多个）力，只是作用效果彼此抵消。平直轨道上匀速行驶的列车牵引力等于阻力、合力为零，就是「受力却等效于不受力」的实例。'
+        ]
+      }
+    ]
+  }
+];
+
+/* ===== 渲染：SUMMARIES 数组 → 页面 ===== */
+function renderBlock(b){
+  let inner = '';
+  if (b.lines && b.lines.length){
+    inner += b.lines.map(l => `<p>${l}</p>`).join('');
+  }
+  if (b.list){
+    const tag = b.list.ordered ? 'ol' : 'ul';
+    inner += `<${tag}>` + b.list.items.map(it => `<li>${it}</li>`).join('') + `</${tag}>`;
+  }
+  if (b.table){
+    inner += '<table class="tbl"><tr>' + b.table.head.map(h => `<th>${h}</th>`).join('') + '</tr>'
+      + b.table.rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('')
+      + '</table>';
+  }
+  return `<div class="kb"><h3>${b.title}</h3>${inner}</div>`;
+}
+function renderSummary(){
+  const root = document.getElementById('summaryRoot');
+  if (!root) return;
+  root.innerHTML = SUMMARIES.map(sec =>
+    `<section class="sec">`
+    + `<div class="sec-head"><h2>${sec.section}</h2><span class="chip">${sec.chip}</span></div>`
+    + sec.blocks.map(renderBlock).join('')
+    + '</section>'
+  ).join('');
+}
+document.addEventListener('DOMContentLoaded', renderSummary);
+</script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>
