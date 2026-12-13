@@ -168,3 +168,36 @@
     setTimeout(function(){window.SFX.windNoise(false);},2600);
   };
 })();
+
+/* === C9-D3 大气压两用装置音效追加段（2026-12-14·append-only·守卫防重入：既有 play* 名零覆盖） ===
+   清单（任务书 T9）：playBasinLid(open) 水银槽盖开合 / playTubeInvert() 玻璃管倒置启动 /
+   playEasterEgg() 水版教学彩蛋；全部先判 SFX.isOn() */
+(function(){
+  if(window.playBasinLid)return;
+  var tone=window.SFX&&window.SFX.tone?window.SFX.tone:function(){};
+  var isOn=window.SFX&&window.SFX.isOn?window.SFX.isOn:function(){return false;};
+  /* 槽盖开合：open=true 拿掉盖（玻璃板滑移轻刮+提起）/ open=false 盖密封（落座闷响+卡扣咔） */
+  window.playBasinLid=function(open){
+    if(!isOn())return;
+    if(open){ tone(540,'triangle',0.07,0.09); tone(880,'sine',0.09,0.07,0.05); }
+    else{ tone(320,'triangle',0.06,0.10); tone(150,'sine',0.13,0.17,0.04); tone(1150,'square',0.025,0.07,0.13); }
+  };
+  /* 玻璃管倒置启动：下行 whoosh（仪式感）＋液柱起步轻咕嘟 */
+  window.playTubeInvert=function(){
+    if(!isOn())return;
+    tone(700,'sine',0.22,0.10); tone(420,'sine',0.26,0.10,0.10); tone(220,'triangle',0.30,0.09,0.24);
+    tone(160,'sine',0.10,0.12,0.34);
+  };
+  /* 水版教学彩蛋：明亮四音上行＋尾音微光 */
+  window.playEasterEgg=function(){
+    if(!isOn())return;
+    tone(659,'triangle',0.12,0.13); tone(784,'triangle',0.12,0.13,0.10);
+    tone(988,'triangle',0.14,0.13,0.20); tone(1319,'sine',0.32,0.11,0.32);
+  };
+  /* gallery 二区试听：盖合→盖开 两声连放（SFX_LIST 无参点击契约适配） */
+  window.playBasinLidDemo=function(){
+    if(!isOn())return;
+    window.playBasinLid(false);
+    setTimeout(function(){window.playBasinLid(true);},500);
+  };
+})();

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>探究大气压强的测量与变化</title>
+<link rel="stylesheet" href="../_lib/v1/ui.css?v=20261126D18">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei",sans-serif;background:#eef2f6;color:#28323d;overflow:hidden}
+  /* 顶栏（照 c9_s1 DOM 基线：返回章卡＝.back 链接样式+位置） */
+  header{position:fixed;top:0;left:0;right:0;height:38px;padding:0 12px;display:flex;align-items:center;gap:10px;background:#f7f9fb;border-bottom:1px solid rgba(0,0,0,.12);z-index:20}
+  .title{font-size:13px;font-weight:700;color:#1f2933;white-space:nowrap}
+  .back{font-size:13px;color:#2563eb;text-decoration:none;white-space:nowrap}
+  .back:hover{text-decoration:underline}
+  .spacer{flex:1}
+  /* 场景画布 */
+  .scene-wrap{position:fixed;top:38px;left:0;right:0;bottom:0}
+  canvas#scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+  /* 教学彩蛋提示条（placeHint 范式·设计书四规范②唯一允许形态）：
+     pointer-events:none·按空位（左上墙面区=装置与控制栏之外的空位）·%定位禁死px·禁与控制栏相交 */
+  #egg-hint{position:absolute;left:2.5%;top:7%;max-width:33%;
+    background:rgba(255,255,255,.92);border:1px solid #cfd9e3;border-radius:.7em;
+    padding:.55em .85em;font-size:clamp(11px,1.5vmin,14px);line-height:1.65;color:#3b4756;
+    box-shadow:0 .3em 1em rgba(30,45,65,.12);
+    opacity:0;transform:translateY(-.4em);transition:opacity .4s,transform .4s;
+    pointer-events:none;z-index:14}
+  #egg-hint.on{opacity:1;transform:translateY(0)}
+  #egg-hint b{color:#0e7490}
+  /* 控制栏分段药丸式（类名全出自 ui.css 共享段零手绘·照 c9_s1 口径）：
+     左簇（右对齐贴锚）＝配置/密度/管型段；右簇（定宽左对齐＝锚源）＝操作段＋系统段 */
+  .zone{flex-wrap:nowrap}
+  #zone-left{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-end;flex:1 1 auto;min-width:0}
+  #zone-left .zgroup{flex:0 1 auto;min-width:0}
+  #zone-left .ctl-row,#zone-left .zlabel,#zone-left .readout,#zone-left button,#zone-left select{flex:0 0 auto}
+  #zone-left input[type=range]{flex:0 1 auto;min-width:64px}
+  #zone-right{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-start;flex:0 0 auto}
+  .zone .zgroup{min-width:0}
+  .zone .sys{flex:0 0 auto;margin-left:0}
+  .zone .ctl-row{min-width:0;flex:0 1 auto}
+  .zone .ctl-row input[type=range]{max-width:100%}
+  .zone button,.zone select{flex:0 0 auto}
+  /* ===== 窄档媒体梯队（与 c9_s1 同口径·只调布局尺寸/显隐·颜色圆角字体族走 ui.css token 零碰） ===== */
+  @media (max-width:1100px){
+    .zone{gap:6px}
+    .zone .zgroup{padding:5px 8px}
+    .zone .ctl-row input[type=range]{width:120px}
+    .zone button{font-size:12px;padding-left:10px;padding-right:10px}
+    .zone .zlabel{font-size:11px}
+  }
+  @media (max-width:820px){
+    .zone .zlabel{display:none}
+    .zone .readout{width:40px;min-width:40px;font-size:11px;padding:2px 4px}
+    #zone-left .ctl-row input[type=range]{min-width:72px}
+  }
+  @media (max-width:560px){
+    .zone .readout{display:none}
+    .zone .ctl-row input[type=range]{width:56px}
+    #zone-left .ctl-row input[type=range]{min-width:56px}
+    #egg-hint{max-width:56%}
+  }
+  @media (max-width:430px){
+    .zone{gap:4px}
+    #zone-left,#zone-right{gap:4px}
+    .zone .zgroup{padding:3px 5px;gap:3px}
+    .zone button{font-size:11px;padding-left:7px;padding-right:7px}
+    .zone .ctl-row input[type=range]{width:44px}
+    #zone-left .ctl-row input[type=range]{min-width:40px}
+  }
+  /* 触屏命中（pointer:coarse 专属·桌面零变化） */
+  @media (pointer:coarse){
+    .zone .zgroup{padding-top:6px;padding-bottom:6px}
+    .zone .zgroup button{min-height:32px}
+  }
+  /* 加载遮罩（core 首帧全绘制完成→.off 淡出.35s→400ms后移除节点·幂等一次） */
+  #boot-mask{position:fixed;inset:0;z-index:40;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .35s}
+  #boot-mask span{font-size:13px;color:#8a94a0;letter-spacing:.5px}
+  #boot-mask.off{opacity:0;pointer-events:none}
+  /* 微过渡（只作用控制栏件） */
+  button.seg,button.secondary,button.toggle,.readout,.zgroup{transition:background-color .12s,opacity .12s,transform .12s}
+  button:active{transform:scale(.97)}
+</style>
+</head>
+<body>
+<div id="boot-mask"><span>加载中…</span></div>
+<header>
+  <a class="back" href="index.html">← 返回章卡</a>
+  <span class="title">探究大气压强的测量与变化</span>
+</header>
+
+<div class="scene-wrap">
+  <canvas id="scene"></canvas>
+  <div id="egg-hint">💡 要托住大气压，得靠 <b>10 米多高的水柱</b>！1 米玻璃管根本装不下——水把管子整个充满，一段真空都留不出来。所以托里拆利改用<b>水银</b>：只要 <b>760 毫米</b>就够啦。</div>
+  <!-- 控制栏：左簇＝配置/密度/管型；右簇＝操作＋系统（定宽锚源） -->
+  <div class="zone">
+    <span id="zone-left">
+    <span class="zgroup" id="grp-mode">
+      <span class="zlabel">配置</span>
+      <button id="btn-mode-torr" class="seg on" title="托里拆利：盆盖拿掉（通大气）＋管顶塞住（真空）">托里拆利</button>
+      <button id="btn-mode-baro" class="seg" title="自制气压计：盆盖密封（盆内封闭气）＋管顶塞子打开">自制气压计</button>
+    </span>
+    <span class="zgroup" id="grp-rho">
+      <span class="zlabel">密度</span>
+      <input type="range" id="rng-density" min="1" max="13.6" step="0.05" value="13.6" title="管内流体密度连续可调 1.0（水）↔13.6（水银）g/cm³">
+      <span class="readout" id="ro-density" title="g/cm³">13.60</span>
+    </span>
+    <span class="zgroup" id="grp-tube">
+      <span class="zlabel">管型</span>
+      <button id="btn-thin" class="seg on" title="细玻璃管">细</button>
+      <button id="btn-thick" class="seg" title="粗玻璃管（高度差与粗细无关·物理锁③）">粗</button>
+    </span>
+    </span>
+    <span id="zone-right">
+    <span class="zgroup" id="grp-act">
+      <span class="zlabel">操作</span>
+      <button id="btn-invert" class="toggle" title="倒置：水银柱从满管连续下落，看它停在多高（E2-P1）">倒置</button>
+      <button id="btn-air" class="toggle" title="进空气：拔开管顶塞子→液柱回落变小（唯一变小情形）；塞回→恢复（E2-P4）">拔开塞子</button>
+    </span>
+    <span class="zgroup sys" id="grp-sys">
+      <span class="zlabel">系统</span>
+      <button id="btn-reset" class="secondary" title="重置：全部回初始（配置/密度/管型/倾角/插深/液柱）">重置</button>
+      <button id="btn-mute" class="toggle on" title="声音">🔊</button>
+      <button id="btn-full" class="secondary" title="全屏">全屏</button>
+    </span>
+    </span>
+  </div>
+</div>
+
+<!-- script 顺序基线（照 s1 范式：sfx → 器件库 → core → probe；引导链接线归 D4 本单不装） -->
+<script src="../_lib/v1/sfx.js?v=20261214C9D3"></script>
+<script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-atmos 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
+(window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
+<script src="props-atmos.js?v=20261214C9D3"></script>
+<script src="exp-atmos-core.js?v=20261214C9D3"></script>
+<script src="probe-c9s2.js?v=20261214C9D3"></script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>

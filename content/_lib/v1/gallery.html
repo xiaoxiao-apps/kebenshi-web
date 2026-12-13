@@ -65,9 +65,11 @@
 <script src="./props-mech.js?v=20261210D76"></script>
 <!-- c9 流体器材库 props-fluid.js：8件矢量（C9-D1 水管沙盒 pipe_straight/pipe_bend90/pipe_u/pipe_tee/pipe_funnel/faucet_valve/pipe_plug/fluid_water_tank；water_tank 名与 props.js 第六章水槽守卫共存：本库仅在 props.js 未定义时占用标准名，gallery 恒展示别名 fluid_water_tank；物理锁⑬基础形状各画一次朝向靠旋转变换；视觉原创禁照搬教材插图） -->
 <script src="./props-fluid.js?v=20261214C9D2"></script>
+<!-- c9 实验2 大气压器件库 props-atmos.js：2件矢量（C9-D3 mercury_basin 水银槽两态/glass_tube_1m 1m玻璃管倒置+倾斜+密度色变；s2 器件自绘不入 FLUID.TYPES；倾斜=画布旋转变换禁多朝向副本；视觉原创禁照搬教材插图） -->
+<script src="../../physics_g8_v1_c9_s2/props-atmos.js?v=20261214C9D3"></script>
 <!-- C8-E1 第八章UI共享件（ConfettiBurst喝彩粒子/TraceChart增量笔迹；全矢量零sprite零404） -->
 <script src="./ui-c8.js?v=20261123E2"></script>
-<script src="./sfx.js?v=20261214C9D2"></script>
+<script src="./sfx.js?v=20261214C9D3"></script>
 <script>
 // PROPS.SPRITE_BASE 默认为 'sprites/'，与 gallery.html 同目录，正确无需覆写
 const PROPS_LIST=[
@@ -450,7 +452,40 @@ function initC8Cards(){const z1=[],z3=[];
     },
     labels:[{text:'轴t: v-t 笔迹',x:122,y:206},{text:'轴s: v-s 笔迹(同批push)',x:358,y:206}]}));
   return {z1:z1,z3:z3};}
-function initGallery(){const g=document.getElementById('gallery');PROPS_LIST.forEach(function(item){g.appendChild(drawCard(item));});g.appendChild(initBenchCard());g.appendChild(initToolboxCard());g.appendChild(initDeskCard());g.appendChild(initDeskBendCard());initL1Cards().forEach(function(c){g.appendChild(c);});(document.getElementById('rules-grid')||g).appendChild(initPlaceRuleCard());g.appendChild(initRoomCard());var c8c=initC8Cards();c8c.z1.forEach(function(c){g.appendChild(c);});c8c.z3.forEach(function(c){(document.getElementById('rules-grid')||g).appendChild(c);});} // R32：放置规则卡归三区；C7V6-L1：brake_pedal/weight_cyl/spring_helix/meter_side 顶锚自定义卡；C7V6-D1：删 2.5D 桌面自定义卡与插槽组合演示（引用未用件整删）；C7V6-D2：删16件卡+meter/plumb顶锚卡（仅死页引用）；C8-E1：cart_bed/track_slope 一区自定义卡+confetti_burst/trace_chart 三区卡
+function initC9S2Card(cfg){ /* C9-D3 一区卡构造器（照 initC8TopCard 范式·徽章 C9-D3·append-only 零碰既有） */
+  const wrap=document.createElement('div');wrap.className='prop-card';
+  const lab=document.createElement('div');lab.className='prop-label';lab.textContent=cfg.id;
+  const name=document.createElement('div');name.className='prop-name';name.textContent=cfg.name;
+  const b=document.createElement('span');b.className='pill';b.style.marginLeft='8px';b.textContent='C9-D3';name.appendChild(b);
+  const desc=document.createElement('div');desc.textContent=cfg.desc;desc.style.cssText='font-size:11px;color:#999;margin:2px 0';
+  const cvs=document.createElement('canvas');cvs.className='prop-canvas';cvs.width=cfg.w;cvs.height=cfg.h;
+  const ctx0=cvs.getContext('2d');
+  function paint(g){const ctx=(g&&g.canvas)?g:ctx0;ctx.imageSmoothingEnabled=true;
+    ctx.fillStyle='#f5f2ec';ctx.fillRect(0,0,cfg.w,cfg.h);
+    cfg.paint(ctx);
+    ctx.fillStyle='#999';ctx.font='11px sans-serif';ctx.textAlign='center';
+    (cfg.labels||[]).forEach(function(t){ctx.fillText(t.text,t.x,t.y);});}
+  paint();wrap._lbBig=paint;
+  wrap.appendChild(lab);wrap.appendChild(name);wrap.appendChild(desc);wrap.appendChild(cvs);return wrap;
+}
+function initC9S2Cards(){ /* 实验2 大气压两用装置两件登记卡（mercury_basin 两态 / glass_tube_1m 倒置+倾斜） */
+  const z1=[];
+  z1.push(initC9S2Card({id:'mercury_basin',name:'水银槽(盖开通大气/盖密封封闭气两态·玻璃质感·液面渐变高光波纹)',w:520,h:300,
+    desc:'C9-D3 新件（exp-atmos 页自绘·PROPS_ATMOS.drawBasin）；(cx,topY)=外框顶边中心；opt{lidT 0=盖开挪放右沿斜倚/1=盖合密封+卡扣+垫圈·liqY液面世界y·rhoFrac密度色0水↔1水银·t波纹相位}；槽内液面渐变+高光波纹(sin双频)；玻璃质感引cylinder_grad手法（左高光条+右暗缘+前壁描边）；管插入排开液面微升→回落平衡由页面弹簧驱动；返回{innerBot,liqY,rimY}',
+    paint:function(ctx){
+      PROPS_ATMOS.drawBasin(ctx,140,120,200,100,{lidT:0,liqY:154,rhoFrac:1,t:0.8});
+      PROPS_ATMOS.drawBasin(ctx,390,120,200,100,{lidT:1,liqY:154,rhoFrac:1,t:0.8});
+    },
+    labels:[{text:'变体1:盖开(通大气)·挪放右沿斜倚',x:140,y:262},{text:'变体2:盖密封(盆内封闭气)·卡扣+垫圈',x:390,y:262}]}));
+  z1.push(initC9S2Card({id:'glass_tube_1m',name:'1m玻璃管(顶塞两态/倾斜旋转变换/密度色变/真空段留白·mm刻度)',w:520,h:300,
+    desc:'C9-D3 新件（PROPS_ATMOS.drawTube）；(botX,botY)=管底槽内支点；倾斜=画布旋转变换（禁多朝向副本）；opt{len·r粗细两档·tilt弧度·colLenPx液柱沿管长·rhoFrac水银银灰↔水透明蓝渐变插值·plugT 0塞住/1拔出挪挂管口侧·mmPx刻度}；托里拆利：液柱顶面=世界水平线（倾斜时本地斜线）·真空段留白；760mm落定由页面解算器 h=p₀/(ρg) 驱动；返回{topX,topY,menX,menY}',
+    paint:function(ctx){
+      PROPS_ATMOS.drawTube(ctx,150,282,{len:230,r:12,tilt:0,colLenPx:175,rhoFrac:1,plugT:0,mmPx:0.23,marks:true,t:0});
+      PROPS_ATMOS.drawTube(ctx,390,282,{len:230,r:12,tilt:24*Math.PI/180,colLenPx:191,rhoFrac:1,plugT:0,mmPx:0.23,marks:true,t:0});
+    },
+    labels:[{text:'变体1:竖直倒置·760mm水银柱+真空段留白',x:150,y:296},{text:'变体2:倾斜24°·斜柱变长竖直高度差恒等·液面水平',x:390,y:296}]}));
+  return z1;}
+function initGallery(){const g=document.getElementById('gallery');PROPS_LIST.forEach(function(item){g.appendChild(drawCard(item));});g.appendChild(initBenchCard());g.appendChild(initToolboxCard());g.appendChild(initDeskCard());g.appendChild(initDeskBendCard());initL1Cards().forEach(function(c){g.appendChild(c);});(document.getElementById('rules-grid')||g).appendChild(initPlaceRuleCard());g.appendChild(initRoomCard());var c8c=initC8Cards();c8c.z1.forEach(function(c){g.appendChild(c);});c8c.z3.forEach(function(c){(document.getElementById('rules-grid')||g).appendChild(c);});initC9S2Cards().forEach(function(c){g.appendChild(c);});} // R32：放置规则卡归三区；C7V6-L1：brake_pedal/weight_cyl/spring_helix/meter_side 顶锚自定义卡；C7V6-D1：删 2.5D 桌面自定义卡与插槽组合演示（引用未用件整删）；C7V6-D2：删16件卡+meter/plumb顶锚卡（仅死页引用）；C8-E1：cart_bed/track_slope 一区自定义卡+confetti_burst/trace_chart 三区卡；C9-D3：mercury_basin/glass_tube_1m 一区卡
 /* R31 标准音效展示区（蔡总 19:51 点名：音效要在器材库里看得见、听得到） */
 const SFX_LIST=[
   {fn:'playLight',name:'点燃蜡烛',desc:'火苗窜起（低频→高频扫过）'},
@@ -469,7 +504,10 @@ const SFX_LIST=[
   {fn:'playProbePlace',name:'探头放置',desc:'柔和双音：区别于金属咔哒（C9-D2）'},
   {fn:'playProbeKnob',name:'朝向旋钮',desc:'细棘点轻响（C9-D2）'},
   {fn:'playFanCycle',name:'风机档位切换',desc:'拨档咔＋短促风哨（C9-D2）'},
-  {fn:'playWindDemo',name:'风声随流速变调(2.6s)',desc:'带通噪声·升调→降调·pitch 0..1（C9-D2）'}
+  {fn:'playWindDemo',name:'风声随流速变调(2.6s)',desc:'带通噪声·升调→降调·pitch 0..1（C9-D2）'},
+  {fn:'playBasinLidDemo',name:'水银槽盖开合',desc:'盖密封落座闷响+卡扣咔 / 拿掉盖轻刮提起（C9-D3）'},
+  {fn:'playTubeInvert',name:'玻璃管倒置',desc:'下行whoosh仪式感＋液柱起步轻咕嘟（C9-D3）'},
+  {fn:'playEasterEgg',name:'水版教学彩蛋',desc:'明亮四音上行＋尾音微光（C9-D3）'}
 ];
 function initSfx(){
   const p=document.getElementById('sfx-panel');
