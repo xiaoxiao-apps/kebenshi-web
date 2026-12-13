@@ -64,10 +64,10 @@
 </script>
 <script src="./props-mech.js?v=20261210D76"></script>
 <!-- c9 流体器材库 props-fluid.js：8件矢量（C9-D1 水管沙盒 pipe_straight/pipe_bend90/pipe_u/pipe_tee/pipe_funnel/faucet_valve/pipe_plug/fluid_water_tank；water_tank 名与 props.js 第六章水槽守卫共存：本库仅在 props.js 未定义时占用标准名，gallery 恒展示别名 fluid_water_tank；物理锁⑬基础形状各画一次朝向靠旋转变换；视觉原创禁照搬教材插图） -->
-<script src="./props-fluid.js?v=20261214C9D1"></script>
+<script src="./props-fluid.js?v=20261214C9D2"></script>
 <!-- C8-E1 第八章UI共享件（ConfettiBurst喝彩粒子/TraceChart增量笔迹；全矢量零sprite零404） -->
 <script src="./ui-c8.js?v=20261123E2"></script>
-<script src="./sfx.js?v=20261214C9D1"></script>
+<script src="./sfx.js?v=20261214C9D2"></script>
 <script>
 // PROPS.SPRITE_BASE 默认为 'sprites/'，与 gallery.html 同目录，正确无需覆写
 const PROPS_LIST=[
@@ -121,7 +121,10 @@ const PROPS_LIST=[
   {id:'pipe_funnel',name:'漏斗(变径件)',fn:'pipe_funnel',tall:true,vector:true,opts:[{cell:64},{cell:64,wlLine:{a:0,b:1,c:0.0},t:2}],badge:'C9-D1',desc:'宽口→窄管变径：粒子窄处间距变小速度变大(流量守恒定性·物理锁⑩)；口沿高光椭圆'},
   {id:'faucet_valve',name:'水龙头(阀)',fn:'faucet_valve',vector:true,opts:[{cell:60,open:0},{cell:60,open:0.5},{cell:60,open:1}],badge:'C9-D1',desc:'注水总开关(v3②：拧动=注水·开多久进多少水)；手轮转角=open×270°·阀杆升降·状态点开绿关灰；阀关=不导通(拼管时管内为空硬断言)'},
   {id:'pipe_plug',name:'管塞(塞入/挂口两态)',fn:'pipe_plug',vector:true,opts:[{cell:80,plugIn:1},{cell:80,plugIn:0}],badge:'C9-D1',desc:'挂管口件非占格件：plugIn 1=压进口内(盖上「咚」)·0=挂口外(拔出「啵」)；塞入侧液面冻结在塞入时刻高度'},
-  {id:'fluid_water_tank',name:'高位水箱(水源·2×2格)',fn:'fluid_water_tank',size:{w:520,h:460},tall:true,vector:true,opts:[{cell:76,waterFrac:0.72,t:2},{cell:76,waterFrac:0.25,t:2},{cell:76,waterFrac:1,t:2}],badge:'C9-D1',desc:'剖面矩形水箱：金属支架+内壁厚度阴影+水位波纹+刻度线+出水口卡扣法兰(右下E边中点)；与props.js第六章水槽sprite件同名守卫共存(别名恒导出)'}
+  {id:'fluid_water_tank',name:'高位水箱(水源·2×2格)',fn:'fluid_water_tank',size:{w:520,h:460},tall:true,vector:true,opts:[{cell:76,waterFrac:0.72,t:2},{cell:76,waterFrac:0.25,t:2},{cell:76,waterFrac:1,t:2}],badge:'C9-D1',desc:'剖面矩形水箱：金属支架+内壁厚度阴影+水位波纹+刻度线+出水口卡扣法兰(右下E边中点)；与props.js第六章水槽sprite件同名守卫共存(别名恒导出)'},
+  {id:'pipe_venturi',name:'变径管(粗-窄-粗·3格)',fn:'pipe_venturi',size:{w:520,h:160},wide:true,vector:true,opts:[{cell:56},{cell:56,wlLine:{a:0,b:1,c:0.05},t:2},{cell:56,rhoK:1.03,t:2}],badge:'C9-D2',desc:'3格变径件：喉部半径=RT×VENT_K(0.5)·余弦平滑过渡；窄处挤密提速色阶转暖·粗处稀疏减速转冷(锁⑧⑩)；opt.rhoK 密度水色微变(0.8酒精~1.03盐水)'},
+  {id:'pressure_probe',name:'电子压强计(朝向旋钮三态)',fn:'pressure_probe',tall:true,vector:true,opts:[{cell:120,orient:0,press:0.2,memDir:{x:0,y:-1},readText:'196 Pa',t:2},{cell:120,orient:1,press:0.55,memDir:{x:0,y:1},readText:'588 Pa',t:2},{cell:120,orient:2,press:0.9,memDir:{x:1,y:0},readText:'1.02 kPa',t:2}],badge:'C9-D2',desc:'p=ρgh 实时数显(单位Pa·读点=探头中心与朝向无关·同深同读)；橡皮膜可见形变 opt.press 0..1；朝向旋钮三态 opt.orient 上/下/侧；数显属器材自身不算解说条；opt.memDir 膜法向'},
+  {id:'water_source_fan',name:'风机(三档风速·气体源)',fn:'water_source_fan',wide:true,vector:true,opts:[{cell:110,level:0,spin:0},{cell:110,level:2,spin:2.2},{cell:110,level:3,spin:5.5}],badge:'C9-D2',desc:'局部原点=安装口·轴+x；蜗壳+五叶叶轮 opt.spin 随档增速+防护格栅+LED三档灯板 opt.level 0..3；挂开放口送风·风声 SFX.windNoise(on,pitch) 随流速变调(锁⑩声画联动)'}
 ];
 const CARD_SIZES={wide:{w:520,h:160},tall:{w:300,h:420},normal:{w:300,h:160}};
 function sizeOf(item){return item.size||CARD_SIZES[item.wide?'wide':(item.tall?'tall':'normal')];}
@@ -462,7 +465,11 @@ const SFX_LIST=[
   {fn:'playPlugIn',name:'管塞盖上',desc:'咚：低沉闷响（C9-D1）'},
   {fn:'playPlugOut',name:'管塞拔出',desc:'啵：快速上行pop（C9-D1）'},
   {fn:'playValve',name:'水龙头拧动',desc:'金属棘轮吱哒两声（C9-D1）'},
-  {fn:'playFlowDemo',name:'水流底噪(2.2s)',desc:'循环噪声+低通700Hz·音量克制（C9-D1）'}
+  {fn:'playFlowDemo',name:'水流底噪(2.2s)',desc:'循环噪声+低通700Hz·音量克制（C9-D1）'},
+  {fn:'playProbePlace',name:'探头放置',desc:'柔和双音：区别于金属咔哒（C9-D2）'},
+  {fn:'playProbeKnob',name:'朝向旋钮',desc:'细棘点轻响（C9-D2）'},
+  {fn:'playFanCycle',name:'风机档位切换',desc:'拨档咔＋短促风哨（C9-D2）'},
+  {fn:'playWindDemo',name:'风声随流速变调(2.6s)',desc:'带通噪声·升调→降调·pitch 0..1（C9-D2）'}
 ];
 function initSfx(){
   const p=document.getElementById('sfx-panel');

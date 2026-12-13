@@ -105,3 +105,66 @@
     setTimeout(function(){window.SFX.flowNoise(false);},2200);
   };
 })();
+
+/* === C9-D2 压强计/风机音效追加段（2026-12-14·append-only·守卫防重入：既有 play* 名零覆盖） ===
+   清单（任务书 T1/T3＋设计书 v3⑤「风声随流速变调」）：playProbePlace 探头放置轻响 / playProbeKnob 朝向旋钮轻响
+   / playFanCycle 风机档位切换 / SFX.windNoise(on,pitch) 风声持续噪（pitch 0..1 随流速变调·窄处升调粗处降调·锁⑩声画联动） */
+(function(){
+  if(window.playProbePlace)return;
+  var tone=window.SFX&&window.SFX.tone?window.SFX.tone:function(){};
+  var isOn=window.SFX&&window.SFX.isOn?window.SFX.isOn:function(){return false;};
+  /* 探头放置轻响：柔和双音（区别于金属咔哒） */
+  window.playProbePlace=function(){tone(660,'sine',0.06,0.10);tone(990,'sine',0.08,0.07,0.03);};
+  /* 朝向旋钮轻响：细棘点 */
+  window.playProbeKnob=function(){tone(1350,'square',0.02,0.06);tone(520,'sine',0.04,0.06,0.015);};
+  /* 风机档位切换：拨档咔＋短促风哨 */
+  window.playFanCycle=function(){tone(760,'square',0.025,0.08);tone(280,'triangle',0.09,0.09,0.02);};
+  /* 风声持续噪：白噪buffer循环→带通（中心频率=pitch 映射 320..1500Hz）→gain·on/off 淡入淡出0.3s·
+     pitch 更新=setTargetAtTime 平滑追踪（禁跳变·锁⑭同源理念）；静音态不起噪 */
+  var wctx=null,wSrc=null,wGain=null,wFilter=null,wOn=false,wPitch=-1;
+  function wensure(){
+    if(!wctx){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;wctx=new AC();}
+    if(wctx.state==='suspended')wctx.resume();
+    return wctx;
+  }
+  window.SFX=window.SFX||{};
+  window.SFX.windNoise=function(on,pitch){
+    if(on){
+      if(!isOn()){ if(wOn){ /* 静音中：保持逻辑开但哑音 */ } else return; }
+      var c=wensure(); if(!c)return;
+      if(!wSrc){
+        var len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);
+        for(var i=0;i<len;i++)d[i]=(Math.sin(i*91.7)*31517.31%1)*2-1; /* sin伪随机噪声（确定性·与flowNoise错相） */
+        wSrc=c.createBufferSource();wSrc.buffer=buf;wSrc.loop=true;
+        wFilter=c.createBiquadFilter();wFilter.type='bandpass';wFilter.frequency.value=500;wFilter.Q.value=0.7;
+        wGain=c.createGain();wGain.gain.value=0;
+        wSrc.connect(wFilter);wFilter.connect(wGain);wGain.connect(c.destination);
+        wSrc.start();
+      }
+      if(!wOn){
+        wOn=true;
+        wGain.gain.cancelScheduledValues(c.currentTime);
+        wGain.gain.linearRampToValueAtTime(0.05,c.currentTime+0.3);
+      }
+      var p=Math.max(0,Math.min(1,pitch===undefined?0.3:pitch));
+      if(Math.abs(p-wPitch)>0.01){ /* 音调随流速平滑追踪（窄处挤密提速→升调·粗处→降调） */
+        wPitch=p;
+        wFilter.frequency.setTargetAtTime(320+p*1180,c.currentTime,0.18);
+        wGain.gain.setTargetAtTime(isOn()?0.035+p*0.035:0.0001,c.currentTime,0.18);
+      }
+    }else if(wOn){
+      wOn=false; wPitch=-1;
+      var c2=wensure(); if(!c2||!wGain)return;
+      wGain.gain.cancelScheduledValues(c2.currentTime);
+      wGain.gain.linearRampToValueAtTime(0.0001,c2.currentTime+0.3);
+    }
+  };
+  /* gallery 二区试听：风声起→升调→降调 2.6s 自动停（SFX_LIST 无参点击契约适配） */
+  window.playWindDemo=function(){
+    if(!isOn())return;
+    window.SFX.windNoise(true,0.25);
+    setTimeout(function(){window.SFX.windNoise(true,0.85);},700);
+    setTimeout(function(){window.SFX.windNoise(true,0.4);},1500);
+    setTimeout(function(){window.SFX.windNoise(false);},2600);
+  };
+})();

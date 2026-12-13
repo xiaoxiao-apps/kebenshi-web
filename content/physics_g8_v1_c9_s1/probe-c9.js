@@ -1,4 +1,4 @@
-/* probe-c9.js — C9 实验1「水管沙盒」探针骨架+电池（D1F2·2026-12-14·版本戳 20261214C9D1F2）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（D2·2026-12-14·版本戳 20261214C9D2）
  * 第22条铁律：电池全部走真 pointer 事件流（PointerEvent 派发·坐标经 getBoundingClientRect 换算），
  *   拖放/旋转/拧阀/塞管全部模拟真人操作路径，禁直改内部状态。
  * 自动跑门：?probe=1 且顶层窗口（iframe 内嵌加载零干扰）；结果落 window.PROBE_RESULTS + console 汇总。
@@ -92,7 +92,7 @@ async function buildFixture(){
 }
 
 /* ---------- 电池七案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261214C9D1F2',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261214C9D2',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -189,6 +189,150 @@ CASES.push(async function case7(){ /* ⑦塞口侧液面停高（冻结臂） */
   var freeMoved=hBefore&&hAfter?Math.abs(hAfter.h-hBefore.h)>0.1*cell():false;
   ok('⑦塞口侧液面停高', got&&armHold&&freeMoved,
     'frozenH='+frozenH.toFixed(2)+'→'+arms2[0].toFixed(2)+' 自由侧h '+(hBefore?hBefore.h.toFixed(2):'?')+'→'+(hAfter?hAfter.h.toFixed(2):'?')+' hold='+armHold+' moved='+freeMoved);
+});
+
+/* ---------- D2 新增五案：⑧压强计误差<1% ⑨朝向等值 ⑩变径流速比 ⑪气体模式单调 ⑫多实例同深同读 ---------- */
+async function dragProbeTo(x,y){ /* 真pointer：角落坞拖出压强计到 (x,y) */
+  var d=P.probeDockXY();
+  fire('pointerdown',d); await sleep(30);
+  fire('pointermove',{x:(d.x+x)/2,y:(d.y+y)/2}); await sleep(30);
+  fire('pointermove',{x:x,y:y}); await sleep(30);
+  fire('pointerup',{x:x,y:y}); await sleep(150);
+}
+function probesArr(){ return P.probes(); }
+async function waitProbeConvge(timeoutMs){ /* 等数显平滑逼近解析值（disp→target） */
+  var t0=Date.now();
+  while(Date.now()-t0<timeoutMs){
+    var ps=probesArr();
+    if(ps.length&&ps.every(function(p){return p.sub&&Math.abs(p.disp-p.target)<Math.max(1,p.target*0.005);})) return true;
+    await sleep(100);
+  }
+  return false;
+}
+
+CASES.push(async function case8(){ /* ⑧压强计误差<1%（p=ρgh 解析 vs 数显·锁②） */
+  var tr=P.grid().tankRow, cellv=cell();
+  /* 补水抬液面（开阀1.2s关阀停稳·确保横管没顶） */
+  await toggleValveByHandle(); await sleep(1200); await toggleValveByHandle();
+  await waitSettled(10000,0.03,400);
+  var c0=cellXY(3,tr+1), yT=c0.y+cellv*0.1;
+  await dragProbeTo(c0.x,yT);
+  var conv=await waitProbeConvge(6000);
+  var ps=probesArr(); if(!ps.length) throw new Error('case8 探头未放置');
+  var pr=ps[ps.length-1];
+  var rho=P.density(), analytic=(pr.levelY!==null)?rho*9.8*((pr.y-pr.levelY)/cellv*0.1):0;
+  var err=analytic>0?Math.abs(pr.disp-analytic)/analytic:1;
+  ok('⑧压强计误差<1%', conv&&pr.sub&&err<0.01,
+    'disp='+pr.disp+'Pa analytic='+analytic.toFixed(2)+'Pa err='+(err*100).toFixed(3)+'% ρ='+rho.toFixed(0)+' h='+((pr.y-(pr.levelY||0))/cellv*10).toFixed(1)+'cm');
+});
+CASES.push(async function case9(){ /* ⑨朝向旋钮三态同深同读（真pointer点旋钮） */
+  var ps=probesArr(); if(!ps.length) throw new Error('case9 无探头');
+  var uid=ps[ps.length-1].uid, readings=[];
+  for(var i=0;i<3;i++){
+    var k=P.probeKnobXY(uid);
+    if(!k) throw new Error('找不到探头旋钮');
+    fire('pointerdown',k); await sleep(20); fire('pointerup',k); await sleep(600);
+    await waitProbeConvge(4000);
+    var p2=probesArr().filter(function(p){return p.uid===uid;})[0];
+    readings.push({orient:p2.orient,disp:p2.disp,sub:p2.sub});
+  }
+  var seen={}; readings.forEach(function(r){seen[r.orient]=1;});
+  var base=readings[0].disp;
+  var eq=readings.every(function(r){return r.sub&&Math.abs(r.disp-base)<=Math.max(1,base*0.01);});
+  ok('⑨朝向等值同深同读', Object.keys(seen).length===3&&eq,
+    'orients='+readings.map(function(r){return r.orient;}).join(',')+' disp='+readings.map(function(r){return r.disp.toFixed(1);}).join('/'));
+});
+CASES.push(async function case10(){ /* ⑩变径流速比：窄处粒子均速>粗处（锁⑧/⑩） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  var tr=P.grid().tankRow, cellv=cell();
+  await dragFromTray('pipe_straight',3,tr+1);
+  await dragFromTray('pipe_venturi',5,tr+1); /* 3格件·锚=中心格 → 占col4..6 */
+  await dragFromTray('pipe_bend90',7,tr+1); await rotatePiece(7,tr+1,1);
+  if(!(X.state.pieces.length>=5)) throw new Error('case10 夹具落位失败 pieces='+X.state.pieces.length);
+  await toggleValveByHandle();
+  /* 在流动窗口内采样：等喉部窄粒子与粗段粒子同场共存（粒子需行进时间抵达喉部·D1F2 教训=时机门槛） */
+  var t0=Date.now(), flowing=false, sp=[];
+  while(Date.now()-t0<18000){
+    sp=P.particleSpeeds().filter(function(p){return !p.gas;});
+    var nn=sp.filter(function(p){return p.r<cellv*0.12;}).length;
+    var ww=sp.filter(function(p){return p.r>cellv*0.14;}).length;
+    if(nn>=5&&ww>=5){flowing=true;break;}
+    await sleep(200);
+  }
+  var narrow=sp.filter(function(p){return p.r<cellv*0.12;});
+  var wide=sp.filter(function(p){return p.r>cellv*0.14;});
+  function mean(a){var s=0;a.forEach(function(x){s+=x.v;});return a.length?s/a.length:0;}
+  var mn=mean(narrow), mw=mean(wide), viol=P.particleViolations();
+  await toggleValveByHandle();
+  ok('⑩变径窄处快于粗处', flowing&&narrow.length>0&&wide.length>0&&mn>mw&&viol===0,
+    'narrow n='+narrow.length+' v̄='+mn.toFixed(2)+'px/s | wide n='+wide.length+' v̄='+mw.toFixed(2)+'px/s viol='+viol+' ΣV='+totalVol().toFixed(3));
+});
+CASES.push(async function case11(){ /* ⑪气体模式：抽水泵入风·风速随档位单调升·粒子越界=0（锁⑩） */
+  var tr=P.grid().tankRow, cellv=cell();
+  /* 拆走直管(3)：真pointer拖出网格左缘=收回托盘 → 变径管W口开放 */
+  var c3=cellXY(3,tr+1);
+  fire('pointerdown',c3); await sleep(30);
+  fire('pointermove',{x:c3.x-cellv,y:c3.y}); await sleep(30);
+  fire('pointermove',{x:2,y:c3.y}); await sleep(30);
+  fire('pointerup',{x:2,y:c3.y}); await sleep(200);
+  clickBtn('btn-gas'); /* 气体模式=抽掉水 */
+  var t0=Date.now(), drained=false;
+  while(Date.now()-t0<12000){ if(totalVol()<0.01){drained=true;break;} await sleep(150); }
+  /* 真pointer拖风机到弯管N开放口 */
+  var target=null,best=1e9,c7=cellXY(7,tr+1);
+  P.openPorts().forEach(function(p){ var d=Math.hypot(p.x-c7.x,p.y-c7.y); if(d<best){best=d;target=p;} });
+  if(!target) throw new Error('case11 找不到风机开放口');
+  var ti=trayIndexOf('water_source_fan'), from=P.trayItemCenter(ti);
+  fire('pointerdown',from); await sleep(30);
+  fire('pointermove',{x:target.x,y:target.y}); await sleep(30);
+  fire('pointerup',{x:target.x,y:target.y}); await sleep(250);
+  if(!P.fanXY().length) throw new Error('case11 风机未吸附');
+  /* 逐档采样：真pointer点风机 housing 循环档位（level0 低密慢速可见 → 3 高速） */
+  var samples=[];
+  for(var lv=0;lv<=3;lv++){
+    var guard=0;
+    while(P.fanLevel()!==lv&&guard<5){
+      var fxy=P.fanXY()[0];
+      fire('pointerdown',{x:fxy.x,y:fxy.y}); await sleep(20);
+      fire('pointerup',{x:fxy.x,y:fxy.y}); await sleep(150); guard++;
+    }
+    await sleep(1300);
+    var gp=P.particleSpeeds().filter(function(p){return p.gas;});
+    var s=0; gp.forEach(function(p){s+=p.v;});
+    samples.push({lv:P.fanLevel(),n:gp.length,vbar:gp.length?s/gp.length:0});
+  }
+  var viol=P.particleViolations();
+  var monoV=samples[0].vbar<samples[1].vbar&&samples[1].vbar<samples[2].vbar&&samples[2].vbar<samples[3].vbar;
+  var allN=samples.every(function(s){return s.n>0;});
+  ok('⑪气体模式档位单调', drained&&P.gasMode()&&allN&&monoV&&viol===0,
+    'drained='+drained+' samples='+JSON.stringify(samples.map(function(s){return [s.lv,s.n,+s.vbar.toFixed(2)];}))+' viol='+viol);
+  clickBtn('btn-gas'); /* 退出气体模式（复原水系统） */
+});
+CASES.push(async function case12(){ /* ⑫多实例同深同读（3探头同水平线·上限3） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  var tr=P.grid().tankRow, cellv=cell();
+  await dragFromTray('pipe_straight',3,tr+1);
+  await dragFromTray('pipe_straight',4,tr+1);
+  await dragFromTray('pipe_straight',5,tr+1);
+  await dragFromTray('pipe_bend90',6,tr+1); await rotatePiece(6,tr+1,1);
+  if(!(X.state.pieces.length>=6)) throw new Error('case12 夹具落位失败');
+  await toggleValveByHandle();
+  var got=await waitVol(0.3,15000);
+  await sleep(600);
+  await toggleValveByHandle();
+  var settled=await waitSettled(12000,0.03,400);
+  var yT=cellXY(4,tr+1).y+cellv*0.1;
+  await dragProbeTo(cellXY(3,tr+1).x,yT);
+  await dragProbeTo(cellXY(4,tr+1).x,yT);
+  await dragProbeTo(cellXY(5,tr+1).x,yT);
+  var conv=await waitProbeConvge(6000);
+  var ps=probesArr();
+  var allSub=ps.length===3&&ps.every(function(p){return p.sub;});
+  var maxDiff=0;
+  for(var i=0;i<ps.length;i++)for(var j=i+1;j<ps.length;j++)maxDiff=Math.max(maxDiff,Math.abs(ps[i].disp-ps[j].disp));
+  var tol=Math.max(1,ps.length?ps[0].disp*0.01:0);
+  ok('⑫多实例同深同读', got&&settled&&conv&&allSub&&maxDiff<=tol,
+    'n='+ps.length+' disp='+ps.map(function(p){return p.disp.toFixed(1);}).join('/')+' maxDiff='+maxDiff.toFixed(2)+'Pa tol='+tol.toFixed(2));
 });
 
 /* ---------- 自动跑 ---------- */
