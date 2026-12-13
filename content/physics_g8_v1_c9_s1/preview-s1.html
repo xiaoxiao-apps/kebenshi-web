@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>器材预览 · 探究液体压强与连通器（静态·无物理）</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:"Yuanti SC","PingFang SC","Microsoft YaHei",sans-serif;background:#eef2f6;color:#28323d}
+  header{height:38px;padding:0 12px;display:flex;align-items:center;gap:10px;background:#f7f9fb;border-bottom:1px solid rgba(0,0,0,.12)}
+  .title{font-size:13px;font-weight:700;color:#1f2933}
+  .back{font-size:13px;color:#2563eb;text-decoration:none}
+  .wrap{width:1600px;height:900px;margin:18px auto;background:#f2f7fb;border:1px solid rgba(70,110,155,.4);border-radius:10px;position:relative;overflow:hidden}
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  .note{width:1600px;margin:0 auto 24px;font-size:12px;color:#7a8a9a}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="index.html">← 返回章卡</a>
+  <span class="title">器材预览 · 水管沙盒八件（静态陈列·无物理·不进 catalog）</span>
+</header>
+<div class="wrap"><canvas id="pv"></canvas></div>
+<div class="note">真实 PROPS 调用（props-fluid.js 矢量件）· 水面为演示姿态 · 物理交互见「水管沙盒实验室」</div>
+<script>
+(window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';
+</script>
+<script src="../_lib/v1/props-fluid.js?v=20261214C9D1"></script>
+<script>
+(function(){
+'use strict';
+var cv=document.getElementById('pv'),ctx=cv.getContext('2d');
+var dpr=Math.min(2,window.devicePixelRatio||1);
+cv.width=1600*dpr;cv.height=900*dpr;
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,1600,900);
+  ctx.strokeStyle='rgba(110,150,190,0.16)';ctx.lineWidth=1;
+  for(var x=0;x<=1600;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,900);ctx.stroke();}
+  for(var y=0;y<=900;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1600,y);ctx.stroke();}
+  var cell=150,t=performance.now()/1000;
+  var items=[
+    {type:'water_tank',   name:'高位水箱（水源·2×2格）', x:230, y:240, opt:{waterFrac:0.66}},
+    {type:'pipe_straight',name:'直管',                    x:560, y:170, opt:{wlLine:{a:0,b:1,c:0.2}}},
+    {type:'pipe_bend90',  name:'90°弯（弯曲半径0.5）',     x:860, y:170, opt:{bendR:0.5,wlLine:{a:0,b:1,c:0.15}}},
+    {type:'pipe_bend90',  name:'90°弯（直角拐点 r=0）',    x:1150,y:170, opt:{bendR:0}},
+    {type:'pipe_u',       name:'U形管（2格·连通器主角）',   x:1420,y:170, opt:{wlLine:{a:0,b:1,c:0.1},rot:0}},
+    {type:'pipe_tee',     name:'三通',                    x:560, y:560, opt:{wlLine:{a:0,b:1,c:0.05}}},
+    {type:'pipe_funnel',  name:'漏斗（变径·窄处提速）',     x:860, y:560, opt:{wlLine:{a:0,b:1,c:0.0}}},
+    {type:'faucet_valve', name:'水龙头（阀开态）',          x:1150,y:560, opt:{open:1}},
+    {type:'pipe_plug',    name:'管塞（塞入态）',            x:1420,y:560, opt:{plugIn:1}}
+  ];
+  items.forEach(function(it){
+    PROPS.FLUID.draw(ctx,it.type,it.x,it.y,Object.assign({cell:cell,t:t},it.opt));
+    ctx.font='600 17px sans-serif';ctx.textAlign='center';ctx.fillStyle='#46688a';
+    ctx.fillText(it.name,it.x,it.y+cell*(it.type==='water_tank'?1.35:0.92));
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+})();
+</script>
+</body>
+</html>

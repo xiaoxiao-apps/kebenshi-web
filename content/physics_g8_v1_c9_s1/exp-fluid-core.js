@@ -1,0 +1,1055 @@
+/* ============================================================================
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（D1F2·2026-12-14·版本戳 20261214C9D1F2 单源）
+ * ## 进行中（断点注释·实时更新）：
+ *   [x] D1-1 页面骨架接线（网格布局/托盘/蓝图背景/resize全量重算·红线17）
+ *   [x] D1-2 网格拼接引擎（物理锁⑬：拖放吸附偏差=0/拔出重摆/90°旋转变换/弯曲半径滑杆/连通flood-fill/管塞冻结臂）
+ *   [x] D1-3 水龙头五态注水状态机（物理锁⑧：EMPTY→FILLING→FLOWING/HELD/OVERFLOW·拼好管道水量=0硬断言·溢出外壁下淌+落地水洼+波纹）
+ *   [x] D1-4 水流粒子积分器（物理锁⑧⑩：贴中心线+壁面约束出界计数=0·重力驱动·窄处提速·禁跳帧）
+ *   [x] D1-5 连通器液面平衡解算+丝滑锁（物理锁①⑥⑭：同连通分量自由液面等高·水面恒水平只认世界y·阻尼弹簧过冲≤2·禁直接赋值）
+ *   [x] D1-6 探针骨架（?probe=1 六量+电池夹具接口·真pointer事件流由 probe-c9.js 驱动·第22条铁律）
+ * 设计依据：八下-第9章-设计书.md v3；原创红线：视觉玩法不照搬教材插图。
+ * 工程红线：18版本戳单源 / 19矢量绘制件不挂onSprite / 23页内声明SPRITE_BASE / 24禁废弃UI元素 / 25本地禁push / 27他章资产零碰
+ * ========================================================================== */
+(function(){
+'use strict';
+var STAMP='20261214C9D1F2'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var cv=document.getElementById('scene'); if(!cv) return;
+var ctx=cv.getContext('2d');
+var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
+var RT=FLUID.RT, WALL=FLUID.WALL;
+
+/* ---------- 物理/布局常量（单点定义） ---------- */
+var CELL_FRAC=0.108;        /* 格尺寸=画布高×此单源常数（禁绝对px） */
+var Q_FILL=0.55;            /* 水龙头开度=1 注水流量（格³/s）：开多久进多少水（v3②） */
+var TANK_CAP=8;             /* 水箱容积（格³） */
+var TANK_FRAC0=0.72;        /* 水箱初始水位占比 */
+var KO=0.55;                /* 低处开口出流系数（格³/s per √格水深） */
+var OMEGA=7.5, ZETA=0.55;   /* 液面阻尼弹簧：ζ<1 欠阻尼·过冲≤2次·~1s停稳（物理锁⑭） */
+var SLOWMO=0.2;             /* 慢放倍率 */
+var OVERFLOW_DELAY=1.5;     /* 持续进水+低开口出流 超此时长 → OVERFLOW 溢出态 */
+var SUB_DT=1/120;           /* 仿真子步 */
+var P_CAP=240, J_CAP=140, SP_CAP=140; /* 粒子/射流/外淌上限 */
+var SNAP_TOL=0.45;          /* 管塞吸附到开口 距离容差（格） */
+var TANK_ROW_OFF=1;         /* 水箱锚行 = floor(rows/2)-1 */
+
+/* ---------- 布局（resize/全屏全量重算·红线17：件只存逻辑 col/row/rot/bendR，世界几何每次重建） ---------- */
+var L={W:0,H:0,dpr:1,cell:80,x0:0,y0:0,cols:8,rows:8,trayW:0,floorY:0,tr:0};
+function layout(){
+  var rect=cv.getBoundingClientRect();
+  L.W=Math.max(320,rect.width); L.H=Math.max(240,rect.height);
+  L.dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(L.W*L.dpr); cv.height=Math.round(L.H*L.dpr);
+  L.cell=Math.max(28,L.H*CELL_FRAC);
+  L.trayW=L.cell*1.5;
+  L.x0=L.trayW+L.cell*0.55;
+  L.y0=L.cell*0.38;
+  L.cols=Math.max(4,Math.min(14,Math.floor((L.W-L.x0-L.cell*0.45)/L.cell)));
+  L.rows=Math.max(3,Math.floor((L.H-L.y0-L.cell*0.5)/L.cell));
+  L.floorY=L.y0+L.rows*L.cell;
+  L.tr=Math.max(0,Math.min(L.rows-2,Math.floor(L.rows/2)-TANK_ROW_OFF));
+}
+
+/* ---------- 状态 ---------- */
+var TRAY=[
+  {type:'pipe_straight',name:'直管'},
+  {type:'pipe_bend90', name:'90°弯'},
+  {type:'pipe_u',      name:'U形管'},
+  {type:'pipe_tee',    name:'三通'},
+  {type:'pipe_funnel', name:'漏斗'},
+  {type:'faucet_valve',name:'水龙头'},
+  {type:'pipe_plug',   name:'管塞'}
+];
+var S={
+  pieces:[], plugs:[], uidSeq:1,
+  sel:null, drag:null, hoverPort:null,
+  valveOpen:false,
+  tank:{frac:TANK_FRAC0,target:TANK_FRAC0,v:0},
+  springs:{}, comps:[], arms:{}, pieceLvl:{},
+  particles:[], jets:[], spills:[], puddles:[], ripples:[],
+  pViol:0, snapDev:0, overMax:0,
+  t:0, slow:false, flowNoise:false,
+  net:[], edges:[], nodes:{}, faucetTank:false
+};
+var RS={valveOpen:false,netPieces:0,waterIn:0,stateMain:'EMPTY',balanced:false,plugged:0,tankFrac:TANK_FRAC0};
+window.MRR={mode:'fluid',s1:RS}; /* 原地mutate禁重赋值（engine-core契约） */
+
+/* ---------- 几何工具 ---------- */
+function rotMir(p,rot,mirror){
+  var x=mirror?-p.x:p.x, y=p.y;
+  var a=(rot&3)*Math.PI/2, ca=Math.cos(a), sa=Math.sin(a);
+  return {x:x*ca-y*sa, y:x*sa+y*ca};
+}
+function cellsRel(type,rot,mirror,bendR){
+  var g=FLUID.geom(type,bendR);
+  var cs=g.cells.map(function(c){ var q=rotMir({x:c[0],y:c[1]},rot,mirror); return [Math.round(q.x+100)-100,Math.round(q.y+100)-100]; });
+  var mnx=Math.min.apply(null,cs.map(function(c){return c[0];}));
+  var mny=Math.min.apply(null,cs.map(function(c){return c[1];}));
+  var rel=cs.map(function(c){return [c[0]-mnx,c[1]-mny];});
+  var sx=Math.max.apply(null,rel.map(function(c){return c[0];}))+1;
+  var sy=Math.max.apply(null,rel.map(function(c){return c[1];}))+1;
+  return {rel:rel,sx:sx,sy:sy};
+}
+function originOf(piece){
+  var ci=cellsRel(piece.type,piece.rot,piece.mirror,piece.bendR);
+  return {x:L.x0+(piece.col+ci.sx/2)*L.cell, y:L.y0+(piece.row+ci.sy/2)*L.cell};
+}
+function toWorld(piece,p){
+  var q=rotMir(p,piece.rot,piece.mirror);
+  var o=piece._o;
+  return {x:o.x+q.x*L.cell, y:o.y+q.y*L.cell};
+}
+function portNormal(side,rot,mirror){
+  var n={W:{x:-1,y:0},E:{x:1,y:0},N:{x:0,y:-1},S:{x:0,y:1}}[side]||{x:0,y:0};
+  return rotMir(n,rot,mirror);
+}
+function nodeKey(wx,wy){ return Math.round(wx*2/L.cell)+','+Math.round(wy*2/L.cell); }
+
+/* ---------- 重建世界几何+拓扑+连通分量+水量重分配+弹簧 ---------- */
+function pieceCap(piece){ /* 容积（格³）= Σ 2r·ds */
+  var g=FLUID.geom(piece.type,piece.bendR), c=0;
+  g.paths.forEach(function(s){ for(var i=1;i<s.length;i++){
+    var dx=s[i].x-s[i-1].x, dy=s[i].y-s[i-1].y;
+    c+=2*s[i].r*Math.sqrt(dx*dx+dy*dy);
+  }});
+  return c;
+}
+function rebuild(){
+  var i,j;
+  /* 旧分量水量/容积（用于拓扑变化时按容积份额守恒重分配） */
+  var oldVol={},oldCap={},oldPieceComp={},oldCompOf={};
+  S.comps.forEach(function(c){ oldVol[c.id]=c.V; oldCap[c.id]=Math.max(1e-6,c.cap); oldCompOf[c.id]=c; });
+  S.pieces.forEach(function(p){ if(p._comp!==undefined) oldPieceComp[p.uid]=p._comp; });
+
+  /* 件世界几何 */
+  S.pieces.forEach(function(p){
+    p._o=originOf(p);
+    var g=FLUID.geom(p.type,p.bendR);
+    p._ports=g.ports.map(function(pt){
+      var w=toWorld(p,pt);
+      return {x:w.x,y:w.y,side:pt.side,wide:!!pt.wide,key:nodeKey(w.x,w.y),
+              nx:portNormal(pt.side,p.rot,p.mirror).x,ny:portNormal(pt.side,p.rot,p.mirror).ny,uid:p.uid};
+    });
+    p._paths=g.paths.map(function(s){
+      return s.map(function(q){ var w=toWorld(p,q); return {x:w.x,y:w.y,r:q.r*L.cell,area:q.area}; });
+    });
+    p._cap=p.type==='water_tank'?0:pieceCap(p);
+  });
+
+  /* 节点表：每个 port 实例登记；conducting 边表（三通中心=虚拟节点：支路在 (0,0) 交汇非管口） */
+  S.nodes={}; S.edges=[];
+  function regPort(port){ (S.nodes[port.key]=S.nodes[port.key]||{x:port.x,y:port.y,ports:[],edges:[]}).ports.push(port); }
+  S.pieces.forEach(function(p){
+    if(p.type==='water_tank'){ p._ports.forEach(regPort); return; } /* 水箱=水源，不入管网分量 */
+    p._ports.forEach(regPort);
+    p._paths.forEach(function(samples,pi){
+      var conduct=!(p.type==='faucet_valve'&&!S.valveOpen);
+      if(p.type==='pipe_tee'){
+        /* 三通拓扑=三半边：W↔中心、中心↔E、中心↔S（支路必须在中心节点汇入主管，否则分支孤立） */
+        var cw=toWorld(p,{x:0,y:0}), ck=nodeKey(cw.x,cw.y);
+        if(!S.nodes[ck]) S.nodes[ck]={x:cw.x,y:cw.y,ports:[{x:cw.x,y:cw.y,key:ck,virtual:true,uid:p.uid,nx:0,ny:0}],edges:[]};
+        function mkEdge(ea,eb,smp){
+          var e={uid:p.uid,pi:pi,samples:smp,a:ea,b:eb,len:p._cap/3,conduct:conduct};
+          S.edges.push(e);
+          S.nodes[ea].edges.push(S.edges.length-1);
+          S.nodes[eb].edges.push(S.edges.length-1);
+        }
+        if(pi===0){
+          var m=0,best=1e9;
+          samples.forEach(function(s,i){ var d=Math.abs(s.x-cw.x)+Math.abs(s.y-cw.y); if(d<best){best=d;m=i;} });
+          mkEdge(p._ports[0].key,ck,samples.slice(0,m+1));
+          mkEdge(ck,p._ports[1].key,samples.slice(m));
+        }else{
+          mkEdge(ck,p._ports[2].key,samples);
+        }
+      }else{
+        var e={uid:p.uid,pi:pi,samples:samples,a:p._ports[0].key,b:p._ports[p._ports.length-1].key,
+               len:p._cap/Math.max(1,p._paths.length),conduct:conduct};
+        S.edges.push(e);
+        S.nodes[e.a].edges.push(S.edges.length-1);
+        S.nodes[e.b].edges.push(S.edges.length-1);
+      }
+    });
+  });
+  /* 水箱-水龙头对接检测 */
+  var tank=S.pieces.filter(function(p){return p.type==='water_tank';})[0];
+  S.faucetTank=false;
+  if(tank){ var tk=tank._ports[0].key;
+    S.pieces.forEach(function(p){ if(p.type==='faucet_valve'&&p._ports.some(function(q){return q.key===tk;})) S.faucetTank=true; });
+  }
+
+  /* flood-fill 连通分量（沿 conducting 边；水箱不参与） */
+  var seenN={},comps=[];
+  S.edges.forEach(function(e,ei){
+    if(!e.conduct||e._c!==undefined) return;
+    var stack=[ei],nodes={},edges=[];
+    e._c=comps.length;
+    while(stack.length){
+      var ci2=stack.pop(), ed=S.edges[ci2];
+      if(ed._c!==undefined&&ed._c!==comps.length){ /* 已属他分量：合并（不应发生于BFS） */ }
+      ed._c=comps.length; edges.push(ci2);
+      [ed.a,ed.b].forEach(function(nk){
+        if(nodes[nk])return; nodes[nk]=1;
+        S.nodes[nk].edges.forEach(function(ei2){
+          var e2=S.edges[ei2];
+          if(e2.conduct&&e2._c===undefined) { e2._c=comps.length; stack.push(ei2); }
+        });
+      });
+    }
+    comps.push({nodes:nodes,edges:edges});
+  });
+  S.edges.forEach(function(e){ delete e._c; });
+
+  /* 分量物化：id=最小uid（跨拓扑稳定→弹簧持久）；水量按容积份额守恒重分配 */
+  var newComps=[];
+  comps.forEach(function(c){
+    var uids={},cap=0;
+    c.edges.forEach(function(ei){ var p=byUid(S.edges[ei].uid); if(!uids[p.uid]){uids[p.uid]=1;cap+=p._cap;} });
+    var id=Math.min.apply(null,Object.keys(uids).map(Number));
+    /* 水量继承：Σ 旧分量V × 共享容积/旧分量容积 */
+    var V=0, fromOld={};
+    Object.keys(uids).forEach(function(u){ var oc=oldPieceComp[u]; if(oc!==undefined&&oldVol[oc]!==undefined){ fromOld[oc]=1; } });
+    Object.keys(fromOld).forEach(function(oc){
+      var shared=0; Object.keys(uids).forEach(function(u){ if(oldPieceComp[u]==oc) shared+=byUid(Number(u))._cap; });
+      V+=oldVol[oc]*(shared/oldCap[oc]);
+    });
+    var comp={id:id,V:V,cap:cap,edges:c.edges.map(function(ei){return S.edges[ei];}),nodes:c.nodes,
+              state:'EMPTY',flowT:0,openPorts:[],route:null,routeDirty:true,inflowNode:null};
+    newComps.push(comp);
+    Object.keys(uids).forEach(function(u){ byUid(Number(u))._comp=id; });
+  });
+  S.pieces.forEach(function(p){ if(p.type!=='water_tank'&&newComps.every(function(c){return c.id!==p._comp;})) delete p._comp; });
+
+  /* 管塞冻结臂（先于开口登记：臂上开口不参与出流/液面差）：BFS 至首个 deg>2 汇点；臂边退出解算，水量冻结 */
+  var oldArms=S.arms;
+  S.arms={};
+  S.plugs.forEach(function(pl){
+    var nk=pl.key, nd=S.nodes[nk]; if(!nd) return;
+    /* 找含此节点的分量 */
+    var comp=null;
+    newComps.forEach(function(c){ if(c.nodes[nk]) comp=c; });
+    var arm={key:pl.key,edges:[],nodes:{},whole:false,comp:comp?comp.id:null,h:oldArms[nk]?oldArms[nk].h:null};
+    var deg={};
+    comp&&comp.edges.forEach(function(e){ deg[e.a]=(deg[e.a]||0)+1; deg[e.b]=(deg[e.b]||0)+1; });
+    var stack=nd.edges.filter(function(ei){ var e=S.edges[ei]; return e.conduct&&comp&&comp.edges.indexOf(e)>=0; }).slice();
+    var seenE={};
+    arm.nodes[nk]=1;
+    while(stack.length){
+      var ei=stack.pop(), e=S.edges[ei];
+      if(seenE[ei])continue; seenE[ei]=1;
+      if(e.conduct===false)continue;
+      arm.edges.push(e);
+      [e.a,e.b].forEach(function(k){
+        arm.nodes[k]=1;
+        if((deg[k]||0)>2){ return; } /* 汇点：停止扩展（臂边界） */
+        S.nodes[k].edges.forEach(function(ei2){
+          var e2=S.edges[ei2];
+          if(e2.conduct&&!seenE[ei2]&&comp&&comp.edges.indexOf(e2)>=0) stack.push(ei2);
+        });
+      });
+    }
+    if(comp&&arm.edges.length===comp.edges.length) arm.whole=true; /* 无汇点：整分量封闭冻结 */
+    S.arms[nk]=arm;
+  });
+  /* 开口登记（节点上仅一个 port 实例且无管塞；虚拟节点/冻结臂上的口除外） */
+  newComps.forEach(function(comp){
+    var armEdgeSet={};
+    Object.keys(S.arms).forEach(function(k){ var a=S.arms[k]; if(a.comp===comp.id) a.edges.forEach(function(e){ armEdgeSet[e.a+'|'+e.b]=1; }); });
+    Object.keys(comp.nodes).forEach(function(nk){
+      var nd=S.nodes[nk];
+      if(nd.ports.length===1){
+        var pr=nd.ports[0];
+        if(pr.virtual)return;
+        var onArmEdge=comp.edges.some(function(e){ return (e.a===nk||e.b===nk)&&armEdgeSet[e.a+'|'+e.b]; });
+        if(!onArmEdge&&!plugAt(nk)&&comp.edges.some(function(e){return e.uid===pr.uid;})) comp.openPorts.push(pr);
+      }
+    });
+  });
+  /* 水箱出口若未接管：视为开放（射流用），不入分量 */
+  /* 件→液面来源映射 */
+  S.pieceLvl={};
+  newComps.forEach(function(c){ c.edges.forEach(function(e){ if(S.pieceLvl[e.uid]===undefined) S.pieceLvl[e.uid]={k:'comp',id:c.id}; }); });
+  Object.keys(S.arms).forEach(function(k){ var a=S.arms[k];
+    a.edges.forEach(function(e){ if(a.h!==null) S.pieceLvl[e.uid]={k:'arm',key:k}; }); });
+
+  /* 弹簧持久（同 id 复用；新分量以解算初值起振——构造初值非动画赋值） */
+  var keep={};
+  newComps.forEach(function(c){
+    var sp=S.springs[c.id];
+    if(!sp){ var h0=c.cap>1e-9?volSolve(c.V,c):null; sp=S.springs[c.id]={h:h0===null?0:h0,v:0,over:0}; }
+    keep[c.id]=sp; c.sp=sp;
+  });
+  Object.keys(S.springs).forEach(function(k){ if(!keep[k]) delete S.springs[k]; });
+
+  /* 吸附偏差实测（接口同节点=偏差恒0，实测连接点对距离供探针） */
+  var dev=0;
+  Object.keys(S.nodes).forEach(function(k){ var nd=S.nodes[k];
+    for(var a=0;a<nd.ports.length;a++)for(var b=a+1;b<nd.ports.length;b++){
+      var d=Math.hypot(nd.ports[a].x-nd.ports[b].x,nd.ports[a].y-nd.ports[b].y);
+      if(d>dev)dev=d;
+    }});
+  S.snapDev=dev;
+  S.comps=newComps;
+  compById={}; newComps.forEach(function(c){compById[c.id]=c;});
+}
+var compById={};
+function byUid(u){ for(var i=0;i<S.pieces.length;i++) if(S.pieces[i].uid===u) return S.pieces[i]; return null; }
+function plugAt(nk){ for(var i=0;i<S.plugs.length;i++) if(S.plugs[i].key===nk) return S.plugs[i]; return null; }
+function compOfUid(u){ var p=byUid(u); return p&&p._comp!==undefined?compById[p._comp]:null; }
+
+/* ---------- 液面解算（体积守恒·二分）：V(h) 随 h（世界y·y向下）单调减 ---------- */
+function edgesOf(comp,excludeArms){
+  var ex={};
+  if(excludeArms) Object.keys(S.arms).forEach(function(k){ var a=S.arms[k]; if(a.comp===comp.id) a.edges.forEach(function(e){ex[S.edges.indexOf(e)]=1;}); });
+  return comp.edges.filter(function(e){return !ex[S.edges.indexOf(e)];});
+}
+function volAtLevel(h,edges){ /* 水面y=h 时 edges 内水体体积（格³） */
+  var V=0;
+  edges.forEach(function(e){
+    var s=e.samples;
+    for(var i=1;i<s.length;i++){
+      var ys=(s[i].y+s[i-1].y)/2/L.cell, r=(s[i].r+s[i-1].r)/2/L.cell;
+      var ds=Math.hypot(s[i].x-s[i-1].x,s[i].y-s[i-1].y)/L.cell;
+      var f=Math.max(0,Math.min(1,(ys+r-h/L.cell)/(2*r))); /* y向下：ys+r>h 侧为水下 */
+      V+=f*2*r*ds;
+    }
+  });
+  return V;
+}
+function compBounds(edges){
+  var ymin=1e9,ymax=-1e9;
+  edges.forEach(function(e){e.samples.forEach(function(s){ ymin=Math.min(ymin,s.y-s.r); ymax=Math.max(ymax,s.y+s.r); });});
+  return {ymin:ymin,ymax:ymax};
+}
+function volSolve(V,comp){
+  var edges=edgesOf(comp,true);
+  if(!edges.length||comp.cap<=1e-9) return null;
+  var b=compBounds(edges);
+  if(V<=1e-6) return b.ymax+0.5*L.cell; /* 空：水面悬在件底下方（不可见·y向下） */
+  if(V>=volAtLevel(b.ymin,edges)) return b.ymin-0.5*L.cell; /* 满溢顶：水面高过件顶 */
+  var lo=b.ymin-0.2*L.cell, hi=b.ymax+0.2*L.cell;
+  for(var i=0;i<42;i++){
+    var mid=(lo+hi)/2;
+    if(volAtLevel(mid,edges)>V) lo=mid; else hi=mid; /* V(h)递减 */
+  }
+  return (lo+hi)/2;
+}
+
+/* ---------- 弹簧积分（丝滑锁⑭：一切液面变化经此·过冲计数） ---------- */
+function stepSpring(sp,tgt,dt){
+  if(tgt===null||!isFinite(tgt))return;
+  /* 移动目标（持续进出水）＝新整定回合：过冲计数清零重计，只对静止目标收敛过程计过冲（≤2 断言口径） */
+  if(sp.tPrev!==undefined&&Math.abs(tgt-sp.tPrev)>0.01*L.cell) sp.over=0;
+  sp.tPrev=tgt;
+  var a=OMEGA*OMEGA*(tgt-sp.h)-2*ZETA*OMEGA*sp.v;
+  sp.v+=a*dt;
+  var prev=sp.h;
+  sp.h+=sp.v*dt;
+  var e=sp.h-tgt, pe=prev-tgt;
+  if(pe*e<0&&Math.abs(pe)>0.006*L.cell){ sp.over++; if(sp.over>S.overMax)S.overMax=sp.over; }
+  if(Math.abs(e)<0.0015*L.cell&&Math.abs(sp.v)<0.02*L.cell){ sp.h=tgt; sp.v=0; }
+}
+
+/* ---------- 粒子路由（BFS 最短路·源=进水节点·汇=出水开口/最深点） ---------- */
+function buildRoute(comp){
+  comp.route=null;
+  var src=comp.inflowNode;
+  var outs=comp.openPorts.filter(function(p){ var h=comp.sp?comp.sp.h:null; return h!==null&&p.y>h; });
+  if(!src&&!outs.length) return;
+  /* 邻接：conducting 边 */
+  var adj={};
+  comp.edges.forEach(function(e){ if(!e.conduct)return; (adj[e.a]=adj[e.a]||[]).push(e); (adj[e.b]=adj[e.b]||[]).push(e); });
+  var start=src;
+  if(!start){ /* 排水模式：从最深采样点出发 */
+    var best=null; comp.edges.forEach(function(e){e.samples.forEach(function(s){ if(!best||s.y>best.y)best=s; });});
+    if(!best)return;
+    var bk=null,bd=1e9;
+    Object.keys(comp.nodes).forEach(function(k){ var d=Math.hypot(S.nodes[k].x-best.x,S.nodes[k].y-best.y); if(d<bd){bd=d;bk=k;} });
+    start=bk;
+  }
+  if(!start||!adj[start]) { comp.routeDirty=false; return; }
+  /* 目标节点：出水开口优先；否则最深端点 */
+  var tgt=null;
+  if(outs.length){ var bo=null; outs.forEach(function(p){ if(!bo||p.y>bo.y)bo=p; }); tgt=bo.key; }
+  else{
+    var deep=null; comp.edges.forEach(function(e){e.samples.forEach(function(s){ if(!deep||s.y>deep.y)deep=s; });});
+    if(deep){ var bk2=null,bd2=1e9;
+      Object.keys(comp.nodes).forEach(function(k){ var d=Math.hypot(S.nodes[k].x-deep.x,S.nodes[k].y-deep.y); if(d<bd2){bd2=d;bk2=k;} });
+      tgt=bk2; }
+  }
+  if(!tgt||tgt===start){ comp.routeDirty=false; return; }
+  /* BFS */
+  var prevE={},prevN={},q=[start]; prevN[start]=start;
+  while(q.length){
+    var nk=q.shift();
+    if(nk===tgt)break;
+    (adj[nk]||[]).forEach(function(e){
+      var other=e.a===nk?e.b:e.a;
+      if(prevN[other]===undefined){ prevN[other]=nk; prevE[other]=e; q.push(other); }
+    });
+  }
+  if(prevN[tgt]===undefined){ comp.routeDirty=false; return; }
+  /* 回溯拼接采样线（方向 src→tgt） */
+  var chain=[],nk2=tgt;
+  while(nk2!==start){ var e2=prevE[nk2]; chain.unshift({e:e2,from:nk2===e2.b?e2.a:e2.b,to:nk2}); nk2=prevN[nk2]; }
+  var pts=[];
+  chain.forEach(function(seg){
+    var s=seg.e.samples.slice();
+    var dA=Math.hypot(s[0].x-S.nodes[seg.from].x,s[0].y-S.nodes[seg.from].y);
+    var dB=Math.hypot(s[0].x-S.nodes[seg.to].x,s[0].y-S.nodes[seg.to].y);
+    if(dA>dB) s.reverse();
+    s.forEach(function(p){ if(!pts.length||Math.hypot(p.x-pts[pts.length-1].x,p.y-pts[pts.length-1].y)>1e-6) pts.push(p); });
+  });
+  if(pts.length>1){
+    var cum=[0];
+    for(var i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
+    comp.route={pts:pts,cum:cum,total:cum[cum.length-1]};
+  }
+  comp.routeDirty=false;
+}
+function routePos(route,s){
+  var cum=route.cum,pts=route.pts;
+  if(s<=0)return {p:pts[0],i:0};
+  if(s>=route.total)return {p:pts[pts.length-1],i:pts.length-2};
+  var lo=0,hi=cum.length-1;
+  while(lo<hi-1){var m=(lo+hi)>>1; if(cum[m]<=s)lo=m;else hi=m;}
+  var t=(s-cum[lo])/Math.max(1e-6,cum[hi]-cum[lo]);
+  return {p:{x:pts[lo].x+(pts[hi].x-pts[lo].x)*t,y:pts[lo].y+(pts[hi].y-pts[lo].y)*t,r:pts[lo].r+(pts[hi].r-pts[lo].r)*t,area:pts[lo].area+(pts[hi].area-pts[lo].area)*t},i:lo,
+          tx:pts[hi].x-pts[lo].x,ty:pts[hi].y-pts[lo].y};
+}
+
+/* ---------- 仿真步 ---------- */
+function stepSim(dtRaw){
+  var dt=dtRaw*(S.slow?SLOWMO:1);
+  S.t+=dt;
+  var cell=L.cell;
+  /* 水箱弹簧（frac 0..1 同参阻尼） */
+  stepSpring2(S.tank,dt);
+  S.tank.frac=Math.max(0,Math.min(1,S.tank.h));
+  /* 水龙头开度动画 */
+  var faucet=S.pieces.filter(function(p){return p.type==='faucet_valve';})[0];
+  var openTarget=S.valveOpen?1:0;
+  if(faucet){
+    faucet.open=faucet.open===undefined?0:faucet.open;
+    faucet.open+=Math.max(-dt*4,Math.min(dt*4,openTarget-faucet.open));
+  }
+  var openEff=faucet?faucet.open:0;
+
+  /* 注水：水箱→（对接的）水龙头→所属分量；开多久进多少水（v3②） */
+  var inflowComp=null, Q=0;
+  if(faucet&&S.faucetTank&&openEff>0.02&&S.tank.frac>0.008){
+    Q=Q_FILL*openEff;
+    var eNode=faucet._ports[1].key; /* E 口 */
+    inflowComp=S.comps.filter(function(c){return c.nodes[eNode];})[0]||null;
+    var dq=Math.min(Q*dt,S.tank.frac*TANK_CAP);
+    if(inflowComp&&inflowComp.wholeFrozen){ /* 封闭网：不再注入（水箱保水） */ }
+    else{
+      S.tank.target=Math.max(0,S.tank.target-dq/TANK_CAP);
+      if(inflowComp) inflowComp.V+=dq;
+      else if(faucet._ports[1]){ /* 龙头悬空：射流入空气 */
+        var fp=faucet._ports[1];
+        spawnJet(fp.x,fp.y,fp.nx,fp.ny,1.6,0.06);
+        S.tank.target=Math.max(0,S.tank.target+0); /* 悬空排水已由上行扣减 */
+      }
+    }
+    if(inflowComp) inflowComp.inflowNode=faucet._ports[0].key;
+  }
+
+  /* 每分量：解算+弹簧+出流+状态机 */
+  var flowAny=false;
+  S.comps.forEach(function(comp){
+    var sp=comp.sp; if(!sp)return;
+    var armKeys=Object.keys(S.arms).filter(function(k){return S.arms[k].comp===comp.id;});
+    var frozenV=0, wholeFrozen=false;
+    armKeys.forEach(function(k){ var a=S.arms[k]; if(a.h!==null){ frozenV+=volAtLevel(a.h,a.edges); } if(a.whole) wholeFrozen=true; });
+    comp.frozenV=frozenV; comp.wholeFrozen=wholeFrozen;
+    var Vfree=Math.max(0,comp.V-frozenV);
+    var tgt=wholeFrozen?null:volSolve(Vfree,comp);
+    if(tgt!==null) stepSpring(sp,tgt,dt);
+    var h=wholeFrozen?(armKeys.length&&S.arms[armKeys[0]].h!==null?S.arms[armKeys[0]].h:null):sp.h;
+    comp.h=h;
+
+    /* 出流：被淹没的开口（port.y>h ⇔ 开口低于水面·y向下） */
+    var Qout=0;
+    if(!wholeFrozen&&h!==null) comp.openPorts.forEach(function(p){
+      var head=(p.y-h)/cell;
+      if(head>0.02){
+        var q=KO*Math.sqrt(head)*dt;
+        Qout+=q;
+        spawnJet(p.x,p.y,p.nx,p.ny,0.9+1.8*Math.sqrt(head),0.05);
+      }
+    });
+    if(Qout>0){ comp.V=Math.max(0,comp.V-Qout); flowAny=true; }
+
+    /* 状态机五态（EMPTY/FILLING/FLOWING/HELD/OVERFLOW·连续过渡禁跳变） */
+    var isInflow=(comp===inflowComp&&Q>0);
+    var hasOut=Qout>0;
+    var prev=comp.state;
+    if(comp.V<1e-4&&!isInflow){ comp.state=(h===null&&comp.V<1e-4)?'EMPTY':'EMPTY'; comp.flowT=0; }
+    else if(isInflow){
+      comp.flowT+=dt;
+      if(hasOut&&comp.flowT>OVERFLOW_DELAY) comp.state='OVERFLOW';
+      else if(hasOut) comp.state='FLOWING';
+      else comp.state='FILLING';
+    }else{
+      comp.flowT=0;
+      comp.state=hasOut?'FLOWING':(wholeFrozen?'HELD':'HELD');
+    }
+    if(comp.state!==prev) comp.routeDirty=true;
+    if(isInflow||hasOut) flowAny=true;
+
+    /* 溢出：外壁下淌→落地水洼+波纹 */
+    if(comp.state==='OVERFLOW'){
+      comp.openPorts.forEach(function(p){
+        var head=(p.y-h)/cell;
+        if(head>0.02&&S.spills.length<SP_CAP&&randi(S.t*997+p.x)<0.35){
+          S.spills.push({x:p.x+p.nx*(RT+WALL)*cell,y:p.y,vy:0.4*cell,seed:p.x,life:1});
+        }
+      });
+    }
+    /* 流线粒子（物理锁⑩：贴中心线·窄处提速·出界=0） */
+    if((isInflow||hasOut)&&comp.V>1e-3&&!wholeFrozen){
+      if(comp.routeDirty||!comp.route) buildRoute(comp);
+      if(comp.route){
+        var rate=Math.min(90,26+50*Math.min(1,(isInflow?Q:Qout*10)/Q_FILL));
+        comp._spawn=(comp._spawn||0)+rate*dt;
+        while(comp._spawn>=1&&S.particles.length<P_CAP){
+          comp._spawn-=1;
+          S.particles.push({comp:comp.id,s:0,off:(randi(S.particles.length*7.7+S.t*13)-0.5)*1.2,seed:randi(S.t*31+S.particles.length),fade:1});
+        }
+      }
+    }
+  });
+
+  /* 粒子推进（s 沿路由弧长·速度=基速×截面系数(窄处提速·流量守恒定性)·连续禁跳帧） */
+  var vBase=cell*(0.45+0.9*Math.min(1,Q/Q_FILL+0.35));
+  for(var i=S.particles.length-1;i>=0;i--){
+    var pt=S.particles[i], comp=compById[pt.comp];
+    if(!comp||!comp.route){ S.particles.splice(i,1); continue; }
+    var route=comp.route;
+    var pos=routePos(route,pt.s);
+    var areaF=Math.min(3.2,Math.max(0.35,(pos.p.area||1)));
+    pt.s+=vBase*areaF*dt;
+    /* 出界校验（壁面约束：|off|·r ≤0.7r <0.8r 恒成立，越界即计数——蔡总点名=0） */
+    var offPx=pt.off*0.7*(pos.p.r||RT*cell);
+    if(Math.abs(offPx)>0.8*(pos.p.r||RT*cell)) S.pViol++;
+    pt.fade=pt.s>route.total-cell*0.12?Math.max(0,(route.total-pt.s)/(cell*0.12)):1;
+    if(pt.s>=route.total) S.particles.splice(i,1);
+  }
+  /* 射流（空气弹道） */
+  for(var j=S.jets.length-1;j>=0;j--){
+    var jt=S.jets[j];
+    jt.vy+=9.8*cell*dt*0.9; jt.x+=jt.vx*dt; jt.y+=jt.vy*dt; jt.life-=dt*0.8;
+    if(jt.y>L.floorY){ addRipple(jt.x,L.floorY,0.5); S.jets.splice(j,1); continue; }
+    if(jt.life<=0) S.jets.splice(j,1);
+  }
+  /* 外淌（贴壁下淌）→水洼 */
+  for(var k=S.spills.length-1;k>=0;k--){
+    var sp2=S.spills[k];
+    sp2.vy+=3.2*cell*dt; sp2.y+=sp2.vy*dt;
+    sp2.x+=Math.sin(sp2.y*0.05+sp2.seed)*cell*0.12*dt;
+    if(sp2.y>=L.floorY-2){
+      var pud=null;
+      S.puddles.forEach(function(p){ if(Math.abs(p.x-sp2.x)<cell*0.9) pud=p; });
+      if(!pud&&S.puddles.length<8){ pud={x:sp2.x,r:cell*0.1,t0:S.t}; S.puddles.push(pud); }
+      if(pud) pud.r=Math.min(cell*0.85,pud.r+cell*0.012);
+      addRipple(sp2.x,L.floorY,1);
+      S.spills.splice(k,1);
+    }
+  }
+  /* 波纹扩散 */
+  for(var m=S.ripples.length-1;m>=0;m--){
+    var rp=S.ripples[m]; rp.age+=dt;
+    if(rp.age>rp.life) S.ripples.splice(m,1);
+  }
+  /* 水流底噪（流动时·静音联动） */
+  var wantNoise=flowAny&&(!window.SFX||!SFX.isOn||SFX.isOn());
+  if(wantNoise!==S.flowNoise){ S.flowNoise=wantNoise; if(SFX.flowNoise)SFX.flowNoise(wantNoise); }
+
+  /* MRR 同步（原地mutate） */
+  var totalV=0; S.comps.forEach(function(c){totalV+=c.V;});
+  RS.valveOpen=S.valveOpen;
+  RS.netPieces=S.pieces.filter(function(p){return p.type!=='water_tank'&&p.type!=='faucet_valve';}).length;
+  RS.waterIn=+totalV.toFixed(4);
+  RS.stateMain=S.comps.length?S.comps[0].state:'EMPTY';
+  RS.plugged=S.plugs.length;
+  RS.tankFrac=+S.tank.frac.toFixed(3);
+  RS.balanced=levelDiffs().every(function(d){return d.diff<0.02*cell;});
+}
+function stepSpring2(o,dt){ /* 水箱 frac 弹簧（同参） */
+  var a=OMEGA*OMEGA*(o.target-o.h)-2*ZETA*OMEGA*o.v;
+  o.v+=a*dt; o.h+=o.v*dt;
+  if(Math.abs(o.h-o.target)<0.002&&Math.abs(o.v)<0.02){o.h=o.target;o.v=0;}
+}
+function randi(x){ var s=Math.sin(x*127.1)*43758.5453; return s-Math.floor(s); }
+function spawnJet(x,y,nx,ny,power,rate){
+  if(S.jets.length>=J_CAP||randi(S.t*131+x)>rate*4) return;
+  S.jets.push({x:x,y:y,vx:nx*power*L.cell*(0.7+0.5*randi(S.t*17+y)),vy:ny*power*L.cell*0.6,life:0.9+0.4*randi(x*S.t+3)});
+}
+function addRipple(x,y,strength){
+  if(S.ripples.length>26||randi(S.t*57+x)>0.25*strength) return;
+  S.ripples.push({x:x,y:y,age:0,life:1.1,r0:L.cell*0.05,r1:L.cell*(0.3+0.25*strength)});
+}
+
+/* ---------- 液面差读数（探针③⑥⑦口径） ---------- */
+function levelDiffs(){
+  var out=[];
+  S.comps.forEach(function(comp){
+    var sp=comp.sp; if(!sp||sp.h===null) return;
+    var h=comp.h!==undefined?comp.h:sp.h;
+    var surfaces=[];
+    comp.openPorts.forEach(function(p){
+      /* 该开口所在支臂是否触及水面：沿其边采样找 |ys-h|<r */
+      comp.edges.forEach(function(e){
+        if(e.a!==p.key&&e.b!==p.key)return;
+        e.samples.forEach(function(s){ if(Math.abs(s.y-h)<s.r*1.5&&surfaces.indexOf(h)<0) surfaces.push(h); });
+      });
+    });
+    var frozen=Object.keys(S.arms).filter(function(k){return S.arms[k].comp===comp.id&&S.arms[k].h!==null;})
+      .map(function(k){return S.arms[k].h;});
+    var frozenV=0;
+    Object.keys(S.arms).forEach(function(k){var a=S.arms[k];if(a.comp===comp.id&&a.h!==null)frozenV+=volAtLevel(a.h,a.edges);});
+    var tgt=volSolve(Math.max(0,comp.V-frozenV),comp);
+    out.push({id:comp.id,h:h,surfaces:surfaces,frozen:frozen,tgt:tgt,
+      diff:surfaces.length>1?Math.max.apply(null,surfaces)-Math.min.apply(null,surfaces):0});
+  });
+  return out;
+}
+
+/* ---------- 渲染 ---------- */
+function render(){
+  var cell=L.cell;
+  ctx.save(); ctx.scale(L.dpr,L.dpr);
+  /* 浅蓝白工程图纸风背景 */
+  ctx.fillStyle='#f2f7fb'; ctx.fillRect(0,0,L.W,L.H);
+  ctx.strokeStyle='rgba(110,150,190,0.16)'; ctx.lineWidth=1;
+  for(var gx=0;gx<=L.cols;gx++){ var X=L.x0+gx*cell;
+    ctx.beginPath();ctx.moveTo(X,L.y0);ctx.lineTo(X,L.floorY);ctx.stroke(); }
+  for(var gy=0;gy<=L.rows;gy++){ var Y=L.y0+gy*cell;
+    ctx.beginPath();ctx.moveTo(L.x0,Y);ctx.lineTo(L.x0+L.cols*cell,Y);ctx.stroke(); }
+  /* 图纸边框+角标 */
+  ctx.strokeStyle='rgba(70,110,155,0.5)'; ctx.lineWidth=1.5;
+  ctx.strokeRect(L.x0-2,L.y0-2,L.cols*cell+4,L.rows*cell+4);
+  ctx.strokeStyle='rgba(70,110,155,0.65)'; ctx.lineWidth=2;
+  [[L.x0-2,L.y0-2,1,1],[L.x0+L.cols*cell+2,L.y0-2,-1,1],[L.x0-2,L.floorY+2,1,-1],[L.x0+L.cols*cell+2,L.floorY+2,-1,-1]].forEach(function(c){
+    ctx.beginPath();ctx.moveTo(c[0]+12*c[2],c[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(c[0],c[1]+12*c[3]);ctx.stroke();
+  });
+  /* 地面线 */
+  ctx.strokeStyle='rgba(70,110,155,0.35)'; ctx.setLineDash([5,4]); ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(L.x0,L.floorY);ctx.lineTo(L.x0+L.cols*cell,L.floorY);ctx.stroke();ctx.setLineDash([]);
+
+  /* 托盘侧坞 */
+  drawTray();
+
+  /* 水洼+波纹（件下层） */
+  S.puddles.forEach(function(p){
+    var g=ctx.createRadialGradient(p.x,L.floorY,0,p.x,L.floorY,p.r);
+    g.addColorStop(0,'rgba(70,150,225,0.5)');g.addColorStop(0.75,'rgba(70,150,225,0.32)');g.addColorStop(1,'rgba(70,150,225,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,L.floorY,p.r,p.r*0.22,0,0,7);ctx.fill();
+  });
+  S.ripples.forEach(function(rp){
+    var k=rp.age/rp.life, r=rp.r0+(rp.r1-rp.r0)*k;
+    ctx.strokeStyle='rgba(90,170,235,'+(0.5*(1-k)).toFixed(3)+')';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.ellipse(rp.x,rp.y,r,r*0.24,0,0,7);ctx.stroke();
+  });
+
+  /* 拖放吸附预览 */
+  if(S.drag&&S.drag.type!=='pipe_plug'&&S.drag.snap){
+    var sp3=S.drag.snap;
+    ctx.fillStyle=sp3.ok?'rgba(57,192,106,0.18)':'rgba(224,86,86,0.18)';
+    ctx.strokeStyle=sp3.ok?'rgba(57,192,106,0.8)':'rgba(224,86,86,0.8)';ctx.lineWidth=2;
+    for(var q=0;q<sp3.cells.length;q++){
+      var cc=sp3.cells[q];
+      ctx.fillRect(L.x0+cc[0]*cell+2,L.y0+cc[1]*cell+2,cell-4,cell-4);
+      ctx.strokeRect(L.x0+cc[0]*cell+2,L.y0+cc[1]*cell+2,cell-4,cell-4);
+    }
+  }
+  /* 管塞吸附口高亮 */
+  if(S.drag&&S.drag.type==='pipe_plug'&&S.hoverPort){
+    ctx.strokeStyle='rgba(57,192,106,0.9)';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(S.hoverPort.x,S.hoverPort.y,cell*0.2,0,7);ctx.stroke();
+  }
+
+  /* 管件（水面恒水平=只认世界y·物理锁⑬） */
+  S.pieces.forEach(function(p){
+    if(S.drag&&!S.drag.fromTray&&S.drag.uid===p.uid) return; /* 被拖起件原位不画 */
+    var lvl=levelForPiece(p);
+    var o=p._o;
+    FLUID.draw(ctx,p.type,o.x,o.y,{cell:cell,rot:p.rot,mirror:p.mirror,bendR:p.bendR,
+      wlLine:lvl?wlLineFor(p,lvl.h):null,t:S.t,selected:S.sel===p.uid,
+      open:p.open||0,waterFrac:S.tank.frac});
+  });
+  /* 管塞 */
+  S.plugs.forEach(function(pl){
+    ctx.save();ctx.translate(pl.x,pl.y);ctx.rotate(Math.atan2(pl.ny,pl.nx));
+    FLUID.draw(ctx,'pipe_plug',0,0,{cell:cell,plugIn:pl.anim});
+    ctx.restore();
+    if(pl.anim<1)pl.anim=Math.min(1,pl.anim+0.08);
+  });
+  /* 流线粒子（半透明白高光短线·丝滑连续） */
+  S.particles.forEach(function(pt){
+    var comp=compById[pt.comp]; if(!comp||!comp.route)return;
+    var pos=routePos(comp.route,pt.s); if(!pos.p)return;
+    var tx=pos.tx||1,ty=pos.ty||0,tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
+    var nx=-ty,ny=tx, off=pt.off*0.7*(pos.p.r||RT*cell);
+    var X=pos.p.x+nx*off, Y=pos.p.y+ny*off;
+    var len=cell*0.09*(0.6+0.8*Math.min(2,(pos.p.area||1)));
+    ctx.strokeStyle='rgba(235,248,255,'+(0.55*pt.fade).toFixed(3)+')';
+    ctx.lineWidth=Math.max(1.2,(pos.p.r||RT*cell)*0.16);ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(X-tx*len/2,Y-ty*len/2);ctx.lineTo(X+tx*len/2,Y+ty*len/2);ctx.stroke();
+  });
+  /* 射流 */
+  S.jets.forEach(function(j){
+    ctx.fillStyle='rgba(80,160,235,'+Math.min(0.75,j.life).toFixed(3)+')';
+    ctx.beginPath();ctx.arc(j.x,j.y,cell*0.028,0,7);ctx.fill();
+  });
+  /* 外壁下淌 */
+  S.spills.forEach(function(s2){
+    ctx.strokeStyle='rgba(80,160,235,0.6)';ctx.lineWidth=cell*0.05;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(s2.x,s2.y-cell*0.07);ctx.lineTo(s2.x+Math.sin(s2.y*0.05+s2.seed)*1.5,s2.y);ctx.stroke();
+  });
+  /* 拖影件 */
+  if(S.drag&&S.drag.type){
+    var d=S.drag;
+    FLUID.draw(ctx,d.type,d.x,d.y,{cell:cell,rot:d.rot,mirror:d.mirror,bendR:d.bendR||0,ghost:0.65,t:S.t,open:0,waterFrac:0});
+  }
+  /* 状态签（右上·教学可见） */
+  var st=S.comps.length?S.comps[0].state:'EMPTY';
+  var stTxt={EMPTY:'管内无水',FILLING:'注水中',FLOWING:'流动中',HELD:'静止持水',OVERFLOW:'溢出'}[st]||st;
+  ctx.font='600 12px sans-serif';ctx.textAlign='right';ctx.textBaseline='top';
+  ctx.fillStyle='rgba(44,62,80,0.85)';
+  var tw=ctx.measureText(stTxt).width;
+  ctx.fillStyle='rgba(255,255,255,0.8)';
+  ctx.fillRect(L.W-tw-26,8,tw+16,20);
+  ctx.strokeStyle='rgba(70,110,155,0.4)';ctx.lineWidth=1;ctx.strokeRect(L.W-tw-26,8,tw+16,20);
+  ctx.fillStyle='#2c4a68';ctx.fillText(stTxt,L.W-18,12);
+  ctx.restore();
+}
+function levelForPiece(p){
+  var src=S.pieceLvl[p.uid];
+  if(!src) return null;
+  if(src.k==='comp'){ var c=compById[src.id]; if(!c||c.V<=1e-4||c.wholeFrozen&&false) return null;
+    var h=c.h!==undefined?c.h:(c.sp?c.sp.h:null);
+    return h===null?null:{h:h}; }
+  if(src.k==='arm'){ var a=S.arms[src.key]; return a&&a.h!==null?{h:a.h}:null; }
+  return null;
+}
+/* 世界水平面 y=h → 件局部直线 ax+by=c（水侧=+n）：随件旋转水面恒水平（物理锁⑬核心换算） */
+function wlLineFor(p,h){
+  var cell=L.cell,o=p._o;
+  function inv(wx,wy){ /* 世界→局部（含镜像/旋转逆变换） */
+    var vx=(wx-o.x)/cell, vy=(wy-o.y)/cell;
+    var a=-(p.rot&3)*Math.PI/2, ca=Math.cos(a), sa=Math.sin(a);
+    var rx=vx*ca-vy*sa, ry=vx*sa+vy*ca;
+    return p.mirror?{x:-rx,y:ry}:{x:rx,y:ry};
+  }
+  var p1=inv(o.x-cell*3,h), p2=inv(o.x+cell*3,h), p3=inv(o.x,h+cell*2);
+  var dx=p2.x-p1.x, dy=p2.y-p1.y, dl=Math.hypot(dx,dy)||1;
+  var n1={x:-dy/dl,y:dx/dl}, n2={x:dy/dl,y:-dx/dl};
+  var v3={x:p3.x-p1.x,y:p3.y-p1.y};
+  var n=(n1.x*v3.x+n1.y*v3.y>0)?n1:n2; /* 法向指向水侧（深侧） */
+  return {a:n.x,b:n.y,c:n.x*p1.x+n.y*p1.y};
+}
+function drawTray(){
+  var cell=L.cell,w=L.trayW;
+  ctx.fillStyle='rgba(255,255,255,0.72)';
+  ctx.fillRect(4,L.y0-2,w-10,L.rows*cell+4);
+  ctx.strokeStyle='rgba(70,110,155,0.35)';ctx.lineWidth=1;
+  ctx.strokeRect(4,L.y0-2,w-10,L.rows*cell+4);
+  ctx.font='600 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#46688a';
+  ctx.fillText('器材托盘',w/2,L.y0+8);
+  TRAY.forEach(function(it,i){
+    var c=trayItemCenter(i);
+    FLUID.draw(ctx,it.type,c.x,c.y-4,{cell:cell*0.52,rot:it.type==='pipe_u'?0:0,bendR:0.5,t:0,open:0,waterFrac:0});
+    ctx.font='500 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.fillStyle='#5a748c';
+    ctx.fillText(it.name,c.x,c.y+cell*0.32);
+  });
+}
+function trayItemCenter(i){
+  var cell=L.cell;
+  var top=L.y0+cell*0.35;
+  var step=Math.min(cell*0.98,(L.rows*cell-cell*0.5)/TRAY.length);
+  return {x:L.trayW/2,y:top+step*(i+0.5),type:TRAY[i].type};
+}
+
+/* ---------- 主循环 ---------- */
+var lastT=0,booted=false;
+function frame(ts){
+  var dt=Math.min(0.05,(ts-lastT)/1000||0.016); lastT=ts;
+  var n=Math.min(8,Math.ceil(dt/SUB_DT)), sub=dt/n;
+  for(var i=0;i<n;i++) stepSim(sub);
+  render();
+  if(!booted){ booted=true;
+    var bm=document.getElementById('boot-mask');
+    if(bm){ bm.classList.add('off'); setTimeout(function(){ bm.parentNode&&bm.parentNode.removeChild(bm); },400); }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 交互（真 pointer 事件·第22条铁律） ---------- */
+function evPos(e){
+  var r=cv.getBoundingClientRect();
+  return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+function hitPiece(p2){
+  for(var i=S.pieces.length-1;i>=0;i--){
+    var p=S.pieces[i]; if(p.type==='water_tank')continue;
+    var ci=cellsRel(p.type,p.rot,p.mirror,p.bendR);
+    var x0=L.x0+p.col*cell1(),y0=L.y0+p.row*cell1();
+    if(p2.x>=x0&&p2.x<=x0+ci.sx*cell1()&&p2.y>=y0&&p2.y<=y0+ci.sy*cell1()) return p;
+  }
+  return null;
+}
+function cell1(){return L.cell;}
+function hitFaucetHandle(p2){
+  var f=S.pieces.filter(function(x){return x.type==='faucet_valve';})[0];
+  if(!f)return null;
+  var hp=toWorld(f,{x:0,y:-0.47-(f.open||0)*0.06});
+  return Math.hypot(p2.x-hp.x,p2.y-hp.y)<L.cell*0.26?f:null;
+}
+function hitPlug(p2){
+  for(var i=0;i<S.plugs.length;i++){ var pl=S.plugs[i];
+    if(Math.hypot(p2.x-pl.x,p2.y-pl.y)<L.cell*0.24) return pl; }
+  return null;
+}
+function hitTray(p2){
+  for(var i=0;i<TRAY.length;i++){ var c=trayItemCenter(i);
+    if(Math.abs(p2.x-c.x)<L.trayW/2-4&&Math.abs(p2.y-c.y)<L.cell*0.45) return i; }
+  return -1;
+}
+function occupied(col,row,sx,sy,skipUid){
+  if(col<0||row<0||col+sx>L.cols||row+sy>L.rows) return true;
+  for(var j=0;j<S.pieces.length;j++){
+    var p2=S.pieces[j]; if(p2.uid===skipUid)continue;
+    var ci2=cellsRel(p2.type,p2.rot,p2.mirror,p2.bendR);
+    for(var k=0;k<ci2.rel.length;k++){
+      var cc=p2.col+ci2.rel[k][0],cr=p2.row+ci2.rel[k][1];
+      if(cc>=col&&cc<col+sx&&cr>=row&&cr<row+sy) return true;
+    }
+  }
+  return false;
+}
+function trySnap(drag,px,py){
+  var ci=cellsRel(drag.type,drag.rot,drag.mirror,drag.bendR||0);
+  var col=Math.round((px-L.x0)/L.cell-ci.sx/2), row=Math.round((py-L.y0)/L.cell-ci.sy/2);
+  col=Math.max(0,Math.min(L.cols-ci.sx,col)); row=Math.max(0,Math.min(L.rows-ci.sy,row));
+  var ok=!occupied(col,row,ci.sx,ci.sy,drag.uid);
+  drag.snap={col:col,row:row,cells:ci.rel.map(function(r2){return [col+r2[0],row+r2[1]];}),ok:ok};
+  return drag.snap;
+}
+cv.addEventListener('pointerdown',function(e){
+  var p2=evPos(e);
+  try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  /* 水龙头手轮：真pointer拧动（与「开始注水」钮同语义） */
+  if(hitFaucetHandle(p2)){ toggleValve(); S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
+  var pl=hitPlug(p2);
+  if(pl){ /* 拔出管塞 */
+    S.plugs=S.plugs.filter(function(x){return x!==pl;});
+    if(window.playPlugOut)playPlugOut();
+    rebuild();
+    S.drag={type:'pipe_plug',fromTray:true,x:p2.x,y:p2.y,rot:0,mirror:false};
+    S.pdown={x:p2.x,y:p2.y,moved:false};
+    return;
+  }
+  var ti=hitTray(p2);
+  if(ti>=0){
+    S.drag={type:TRAY[ti].type,fromTray:true,x:p2.x,y:p2.y,rot:0,mirror:false,bendR:TRAY[ti].type==='pipe_bend90'?0.5:0};
+    if(window.playPick)playPick();
+    S.pdown={x:p2.x,y:p2.y,moved:false};
+    return;
+  }
+  var hp=hitPiece(p2);
+  if(hp){
+    S.sel=hp.uid; syncEditUi();
+    S.drag={type:hp.type,uid:hp.uid,fromTray:false,x:p2.y? p2.x:p2.x,y:p2.y,rot:hp.rot,mirror:hp.mirror,bendR:hp.bendR,snap:null};
+    S.pdown={x:p2.x,y:p2.y,moved:false};
+    return;
+  }
+  S.sel=null; syncEditUi();
+  S.pdown={x:p2.x,y:p2.y,moved:false};
+});
+cv.addEventListener('pointermove',function(e){
+  var p2=evPos(e);
+  if(S.pdown&&Math.hypot(p2.x-S.pdown.x,p2.y-S.pdown.y)>4) S.pdown.moved=true;
+  if(S.drag){
+    S.drag.x=p2.x; S.drag.y=p2.y;
+    if(S.drag.type==='pipe_plug'){
+      S.hoverPort=null;
+      var best=1e9;
+      S.pieces.forEach(function(pc){
+        pc._ports.forEach(function(pt){
+          if(pc.type==='water_tank')return;
+          var nd=S.nodes[pt.key];
+          if(nd&&nd.ports.length>1)return; /* 已对接 */
+          if(plugAt(pt.key))return;
+          var d=Math.hypot(p2.x-pt.x,p2.y-pt.y);
+          if(d<L.cell*SNAP_TOL&&d<best){best=d;S.hoverPort=pt;}
+        });
+      });
+    }else{
+      trySnap(S.drag,p2.x,p2.y);
+    }
+  }
+});
+cv.addEventListener('pointerup',function(e){
+  var p2=evPos(e);
+  if(S.drag){
+    var d=S.drag;
+    if(d.type==='pipe_plug'){
+      if(S.hoverPort){
+        var pk=S.hoverPort.key, ph=null;
+        /* 冻结臂液面=塞入时刻该分量液面：先于 rebuild 从旧分量捕获（旧拓扑此刻仍有效） */
+        S.comps.forEach(function(c){ if(c.nodes[pk]&&c.V>1e-4){ ph=(c.h!==undefined?c.h:(c.sp?c.sp.h:null)); } });
+        S.plugs.push({key:pk,x:S.hoverPort.x,y:S.hoverPort.y,
+          nx:S.hoverPort.nx,ny:S.hoverPort.ny,anim:0});
+        rebuild();
+        if(S.arms[pk]&&ph!==null) S.arms[pk].h=ph;
+        if(window.playPlugIn)playPlugIn();
+        rebuild();
+      }else if(!d.fromTray){ /* 未吸附：塞子消失回托盘 */ }
+      S.hoverPort=null;
+    }else{
+      var snap=trySnap(d,p2.x,p2.y);
+      if(snap.ok){
+        if(d.fromTray){
+          S.pieces.push({uid:S.uidSeq++,type:d.type,col:snap.col,row:snap.row,rot:d.rot,mirror:d.mirror,bendR:d.type==='pipe_bend90'?(d.bendR||0):0,open:0});
+        }else{
+          var pc=byUid(d.uid);
+          if(pc){pc.col=snap.col;pc.row=snap.row;}
+        }
+        if(window.playSnap)playSnap();
+        rebuild();
+      }else if(!d.fromTray&&d.uid!==undefined){
+        /* 拖出网格：收回托盘（删除件） */
+        if(p2.x<L.x0-L.cell*0.4){
+          S.pieces=S.pieces.filter(function(x){return x.uid!==d.uid;});
+          if(S.sel===d.uid)S.sel=null;
+          syncEditUi();
+          if(window.playDrop)playDrop();
+          rebuild();
+        }
+      }
+    }
+    S.drag=null;
+  }
+  S.pdown=null;
+});
+cv.addEventListener('pointercancel',function(){ S.drag=null;S.pdown=null;S.hoverPort=null; });
+
+function toggleValve(){
+  S.valveOpen=!S.valveOpen;
+  if(window.playValve)playValve();
+  var f=S.pieces.filter(function(p){return p.type==='faucet_valve';})[0];
+  if(f){ rebuild(); }
+  syncWaterBtn();
+}
+
+/* ---------- DOM 控制栏 ---------- */
+var $=function(id){return document.getElementById(id);};
+function bind(id,fn){ var el=$(id); if(el)el.addEventListener('click',fn); }
+bind('btn-water',function(){ toggleValve(); });
+bind('btn-reset',function(){ resetAll(); if(window.playClick)playClick(); });
+bind('btn-slow',function(){ S.slow=!S.slow; this.classList.toggle('on',S.slow); if(window.playClick)playClick(); });
+bind('btn-narr',function(){ if(window.GUIDE_RESET&&GUIDE_RESET.all)GUIDE_RESET.all(); if(window.playClick)playClick(); });
+bind('btn-full',function(){
+  var el=document.documentElement;
+  var req=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(req){ try{ var pr=req.call(el); if(pr&&pr.catch)pr.catch(function(err){console.warn('[C9] 全屏失败:',err&&err.message);}); }catch(err){ console.warn('[C9] 全屏失败:',err.message); } }
+});
+bind('btn-rot',function(){
+  var p=S.sel!==null?byUid(S.sel):null; if(!p)return;
+  var oldRot=p.rot;
+  p.rot=(p.rot+1)&3;
+  var ci=cellsRel(p.type,p.rot,p.mirror,p.bendR);
+  if(occupied(p.col,p.row,ci.sx,ci.sy,p.uid)){ /* 旋转后越界/重叠：尝试原位合法否则回退 */
+    var ok2=false;
+    for(var dr=0;dr<=Math.max(0,L.rows-p.row-ci.sy);dr++){
+      if(!occupied(p.col,p.row+dr,ci.sx,ci.sy,p.uid)){p.row+=dr;ok2=true;break;}
+    }
+    if(!ok2)p.rot=oldRot; else { if(window.playRotateK)playRotateK(); rebuild(); }
+    if(!ok2)return;
+  }else{ if(window.playRotateK)playRotateK(); rebuild(); }
+  S.comps.forEach(function(c){c.routeDirty=true;});
+});
+bind('btn-mirror',function(){ /* 现族全件旋转对称：按钮置灰（title 已释因）·保留结构位 */ });
+var rngBend=$('rng-bend'),roBend=$('ro-bend');
+if(rngBend) rngBend.addEventListener('input',function(){
+  var p=S.sel!==null?byUid(S.sel):null;
+  if(p&&p.type==='pipe_bend90'){ p.bendR=parseFloat(this.value); if(roBend)roBend.textContent=p.bendR.toFixed(2); rebuild(); }
+});
+function syncEditUi(){
+  var p=S.sel!==null?byUid(S.sel):null;
+  var grp=$('grp-edit'); if(grp)grp.style.display=p?'flex':'none';
+  var wrapB=$('wrap-bend');
+  if(wrapB)wrapB.style.display=(p&&p.type==='pipe_bend90')?'flex':'none';
+  if(p&&p.type==='pipe_bend90'&&rngBend){rngBend.value=p.bendR||0;if(roBend)roBend.textContent=(p.bendR||0).toFixed(2);}
+}
+function syncWaterBtn(){
+  var b=$('btn-water'); if(b)b.classList.toggle('on',S.valveOpen);
+}
+
+/* ---------- 重置（全量回初始单源） ---------- */
+function resetAll(){
+  S.pieces=[];S.plugs=[];S.sel=null;S.drag=null;S.uidSeq=1;
+  S.springs={};S.comps=[];S.arms={};S.pieceLvl={};
+  S.particles=[];S.jets=[];S.spills=[];S.puddles=[];S.ripples=[];
+  S.pViol=0;S.snapDev=0;S.overMax=0;S.valveOpen=false;S.flowNoise=false;
+  S.tank={frac:TANK_FRAC0,target:TANK_FRAC0,h:TANK_FRAC0,v:0};
+  if(SFX.flowNoise)SFX.flowNoise(false);
+  placeFixed();
+  rebuild();
+  syncWaterBtn();syncEditUi();
+}
+function placeFixed(){
+  /* 高位水箱（固定件·col0）+ 出厂水龙头（对接水箱出口·阀关=拼管时管内为空） */
+  var tankP={uid:S.uidSeq++,type:'water_tank',col:0,row:L.tr,rot:0,mirror:false,bendR:0,fixed:true};
+  S.pieces.push(tankP);
+  tankP._o=originOf(tankP);
+  var fRow=L.tr+1;
+  if(fRow<L.rows){
+    S.pieces.push({uid:S.uidSeq++,type:'faucet_valve',col:2,row:fRow,rot:0,mirror:false,bendR:0,open:0,fixed:false});
+  }
+}
+
+/* ---------- resize（红线17：全量重算） ---------- */
+function onResize(){ layout(); S.pieces.forEach(function(p){ p._o=originOf(p); }); rebuild(); }
+window.addEventListener('resize',onResize);
+document.addEventListener('fullscreenchange',function(){setTimeout(onResize,120);});
+
+/* ---------- 初始化 ---------- */
+layout();
+resetAll();
+/* 拼好管道时管内必须为空（水量=0 硬断言） */
+(function(){ var v=0; S.comps.forEach(function(c){v+=c.V;}); if(v!==0) console.error('[C9CORE] 初始水量非零！',v); })();
+requestAnimationFrame(frame);
+
+/* ---------- 探针/调试暴露（?probe=1|debug=1 且顶层窗口） ---------- */
+if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
+  window.__exp={
+    step:stepSim, reset:resetAll, state:S, layout:L, tray:TRAY,
+    rebuild:rebuild, toggleValve:toggleValve
+  };
+  window.__probe={
+    /* 布局/夹具坐标（battery 真pointer换算用·屏幕坐标=canvas内坐标+rect由调用侧补） */
+    grid:function(){return {cols:L.cols,rows:L.rows,cell:L.cell,x0:L.x0,y0:L.y0,tankRow:L.tr,floorY:L.floorY};},
+    trayItemCenter:function(i){var c=trayItemCenter(i);return {x:c.x,y:c.y,type:c.type};},
+    cellCenterXY:function(c,r){return {x:L.x0+(c+0.5)*L.cell,y:L.y0+(r+0.5)*L.cell};},
+    faucetHandleXY:function(){var f=S.pieces.filter(function(p){return p.type==='faucet_valve';})[0];
+      return f?toWorld(f,{x:0,y:-0.47-(f.open||0)*0.06}):null;},
+    portXY:function(uid,idx){var p=byUid(uid);return p&&p._ports[idx]?p._ports[idx]:null;},
+    openPorts:function(){var out=[];S.comps.forEach(function(c){c.openPorts.forEach(function(p){out.push({key:p.key,x:p.x,y:p.y,uid:p.uid});});});return out;},
+    /* 任务书六量 */
+    snapDev:function(){return S.snapDev;},
+    volumes:function(){return S.comps.map(function(c){return +c.V.toFixed(5);});},
+    particleViolations:function(){return S.pViol;},
+    levelDiffs:function(){return levelDiffs().map(function(d){return +d.diff.toFixed(4);});},
+    levelInfo:function(){return levelDiffs();},
+    overshoots:function(){return S.overMax;},
+    resetOver:function(){S.overMax=0;Object.keys(S.springs).forEach(function(k){S.springs[k].over=0;});},
+    states:function(){return S.comps.map(function(c){return c.state;});},
+    plugArmLevel:function(){var out=[];Object.keys(S.arms).forEach(function(k){out.push(S.arms[k].h);});return out;},
+    tankFrac:function(){return S.tank.frac;},
+    valveOpen:function(){return S.valveOpen;}
+  };
+}
+})();

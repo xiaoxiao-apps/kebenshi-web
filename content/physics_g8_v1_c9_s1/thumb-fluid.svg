@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f9fd"/><stop offset="1" stop-color="#dcebf7"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cc3f5"/><stop offset="1" stop-color="#2a6fc4"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5d7186"/><stop offset="0.4" stop-color="#c3d2de"/><stop offset="1" stop-color="#6e8296"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="360" fill="url(#bg)"/>
+  <!-- 工程图纸细网格 -->
+  <g stroke="#7a9ec2" stroke-opacity="0.18" stroke-width="1">
+    <path d="M60 40V320M120 40V320M180 40V320M240 40V320M300 40V320M360 40V320M420 40V320M480 40V320M540 40V320"/>
+    <path d="M40 60H560M40 120H560M40 180H560M40 240H560M40 300H560"/>
+  </g>
+  <rect x="40" y="40" width="520" height="280" fill="none" stroke="#466e9b" stroke-opacity="0.55" stroke-width="2"/>
+  <!-- 高位水箱 -->
+  <g>
+    <rect x="70" y="80" width="120" height="110" rx="8" fill="url(#metal)" stroke="#3d4f61" stroke-width="2.5"/>
+    <rect x="82" y="92" width="96" height="86" rx="5" fill="#dfe9f0" stroke="#46586a" stroke-width="2"/>
+    <rect x="82" y="128" width="96" height="50" fill="url(#water)" opacity="0.85"/>
+    <path d="M82 128q12 -4 24 0t24 0 24 0 24 0" stroke="#e8f6ff" stroke-width="3" fill="none"/>
+    <rect x="96" y="190" width="14" height="34" fill="#7e8b98"/><rect x="150" y="190" width="14" height="34" fill="#7e8b98"/>
+    <rect x="80" y="222" width="100" height="9" rx="3" fill="#5c6874"/>
+  </g>
+  <!-- 管网：水箱→龙头→直管→三通→U形管（半管水）＋支路90°弯 -->
+  <g stroke="#46586a" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M190 165H250"/>
+    <path d="M250 165H330"/>
+    <path d="M330 165V250"/>
+    <path d="M330 250q0 22 22 22h44q22 0 22-22v-60"/>
+    <path d="M330 165H430"/>
+    <path d="M430 165q22 0 22-22v-25"/>
+  </g>
+  <g stroke="#eef4f9" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M190 165H250"/>
+    <path d="M250 165H330"/>
+    <path d="M330 165V250"/>
+    <path d="M330 250q0 22 22 22h44q22 0 22-22v-60"/>
+    <path d="M330 165H430"/>
+    <path d="M430 165q22 0 22-22v-25"/>
+  </g>
+  <!-- U 形管两臂水（等高液面=连通器原理） -->
+  <g stroke="url(#water)" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.9">
+    <path d="M330 200V250"/>
+    <path d="M330 250q0 22 22 22h44q22 0 22-22v-52"/>
+  </g>
+  <g stroke="#e8f6ff" stroke-width="2.6" fill="none">
+    <path d="M325 200h10M413 200h10"/>
+  </g>
+  <!-- 水龙头（红手轮） -->
+  <g>
+    <rect x="205" y="143" width="30" height="30" rx="7" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+    <rect x="217" y="128" width="7" height="16" fill="#7e8b98"/>
+    <circle cx="220.5" cy="124" r="12" fill="none" stroke="#b03a3a" stroke-width="5"/>
+    <path d="M208.5 124h24M220.5 112v24" stroke="#b03a3a" stroke-width="4"/>
+  </g>
+  <!-- 卡扣法兰点 -->
+  <g fill="#33414f">
+    <circle cx="250" cy="157" r="2.4"/><circle cx="250" cy="173" r="2.4"/>
+    <circle cx="330" cy="250" r="0.1"/>
+  </g>
+  <!-- 水粒子流线 -->
+  <g stroke="#ffffff" stroke-opacity="0.75" stroke-width="3" stroke-linecap="round">
+    <path d="M262 163h12M286 168h12M328 190v12M328 226v12M350 268h12M392 240v-12"/>
+  </g>
+</svg>

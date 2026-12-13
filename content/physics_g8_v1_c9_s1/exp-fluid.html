@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>探究液体压强与连通器</title>
+<link rel="stylesheet" href="../_lib/guide/guide-core.css?v=20261102v2">
+<link rel="stylesheet" href="../_lib/v1/ui.css?v=20261126D18">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Yuanti SC","YouYuan","PingFang SC","Microsoft YaHei",sans-serif;background:#eef2f6;color:#28323d;overflow:hidden}
+  /* 顶栏（照 c8_s1 DOM 基线：返回章卡＝.back 链接样式+位置） */
+  header{position:fixed;top:0;left:0;right:0;height:38px;padding:0 12px;display:flex;align-items:center;gap:10px;background:#f7f9fb;border-bottom:1px solid rgba(0,0,0,.12);z-index:20}
+  .title{font-size:13px;font-weight:700;color:#1f2933;white-space:nowrap}
+  .back{font-size:13px;color:#2563eb;text-decoration:none;white-space:nowrap}
+  .back:hover{text-decoration:underline}
+  .spacer{flex:1}
+  /* 场景画布 */
+  .scene-wrap{position:fixed;top:38px;left:0;right:0;bottom:0}
+  canvas#scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+  /* 控制栏分段药丸式（开发规则⑭基线·类名全出自 ui.css 共享段零手绘）：
+     左簇（右对齐贴锚）＝编辑段 #grp-edit（选中件才显：旋转⟳/镜像⇋置灰/弯曲半径滑杆·弯管选中才显）；
+     右簇（定宽左对齐＝锚源）＝注水段（开始注水·与画布水龙头手轮同语义 v3②）＋系统段（重置/慢放/解说/声音/全屏）；
+     单行硬规则：.zone nowrap；左簇 flex:1 1 auto 右对齐吸收伸缩，右簇 flex:0 0 auto 定宽 */
+  .zone{flex-wrap:nowrap}
+  #zone-left{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-end;flex:1 1 auto;min-width:0}
+  #zone-left .zgroup{flex:0 1 auto;min-width:0}
+  #zone-left .ctl-row,#zone-left .zlabel,#zone-left .readout,#zone-left button,#zone-left select{flex:0 0 auto}
+  #zone-left input[type=range]{flex:0 1 auto;min-width:64px}
+  #zone-right{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-start;flex:0 0 auto}
+  #grp-edit{display:none}
+  #wrap-bend{display:none;align-items:center;gap:5px}
+  .zone .zgroup{min-width:0}
+  .zone .sys{flex:0 0 auto;margin-left:0}
+  .zone .ctl-row{min-width:0;flex:0 1 auto}
+  .zone .ctl-row input[type=range]{max-width:100%}
+  .zone button,.zone select{flex:0 0 auto}
+  /* ===== 窄档媒体梯队（与 c8_s1 同口径·只调布局尺寸/显隐·颜色圆角字体族一律走 ui.css token 零碰） ===== */
+  @media (max-width:1100px){
+    .zone{gap:6px}
+    .zone .zgroup{padding:5px 8px}
+    .zone .ctl-row input[type=range]{width:120px}
+    .zone button{font-size:12px;padding-left:10px;padding-right:10px}
+    .zone .zlabel{font-size:11px}
+  }
+  @media (max-width:820px){
+    .zone .zlabel{display:none}
+    .zone .readout{width:40px;min-width:40px;font-size:11px;padding:2px 4px}
+    #zone-left .ctl-row input[type=range]{min-width:72px}
+    .zone select{font-size:11px}
+  }
+  @media (max-width:560px){
+    .zone .readout{display:none}
+    .zone .ctl-row input[type=range]{width:56px}
+    #zone-left .ctl-row input[type=range]{min-width:56px}
+  }
+  /* ≤430 兜底档（390 竖屏＝mobile-guard 已劝横屏·此档为单行不溢出物理下限） */
+  @media (max-width:430px){
+    .zone{gap:4px}
+    #zone-left,#zone-right{gap:4px}
+    .zone .zgroup{padding:3px 5px;gap:3px}
+    .zone button{font-size:11px;padding-left:7px;padding-right:7px}
+    .zone .ctl-row input[type=range]{width:44px}
+    #zone-left .ctl-row input[type=range]{min-width:40px}
+  }
+  /* 触屏命中（pointer:coarse 专属·桌面零变化） */
+  @media (pointer:coarse){
+    .zone .zgroup{padding-top:6px;padding-bottom:6px}
+    .zone .zgroup button{min-height:32px}
+  }
+  /* 加载遮罩（core 首帧全绘制完成→.off 淡出.35s→400ms后移除节点·幂等一次） */
+  #boot-mask{position:fixed;inset:0;z-index:40;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .35s}
+  #boot-mask span{font-size:13px;color:#8a94a0;letter-spacing:.5px}
+  #boot-mask.off{opacity:0;pointer-events:none}
+  /* 微过渡（页内CSS·只作用控制栏件；字幕层/浮标层/加载遮罩各有自有过渡不覆盖） */
+  button.seg,button.secondary,button.toggle,.readout,.zgroup,select{transition:background-color .12s,opacity .12s,transform .12s}
+  button:active{transform:scale(.97)}
+</style>
+</head>
+<body>
+<div id="boot-mask"><span>加载中…</span></div>
+<header>
+  <a class="back" href="index.html">← 返回章卡</a>
+  <span class="title">探究液体压强与连通器</span>
+</header>
+
+<div class="scene-wrap">
+  <canvas id="scene"></canvas>
+  <!-- 控制栏：左簇＝编辑段（选中件才显）；右簇＝注水段＋系统段（定宽锚源） -->
+  <div class="zone">
+    <span id="zone-left">
+    <span class="zgroup" id="grp-edit">
+      <span class="zlabel">编辑</span>
+      <button id="btn-rot" class="secondary" title="旋转90°：件基础形状只画一次，朝向由旋转变换（物理锁⑬）">⟳ 旋转</button>
+      <button id="btn-mirror" class="secondary" disabled title="镜像：现管件族全部旋转对称，镜像=恒等变换，按钮置灰保留结构位">⇋ 镜像</button>
+      <span class="ctl-row" id="wrap-bend">
+        <span class="zlabel">弯曲半径</span>
+        <input type="range" id="rng-bend" min="0" max="1" step="0.02" value="0.5">
+        <span class="readout" id="ro-bend" title="0=直角拐点 · 1=格内四分之一圆弧（接口恒在格边中点·v3①）">0.50</span>
+      </span>
+    </span>
+    </span>
+    <span id="zone-right">
+    <span class="zgroup" id="grp-water">
+      <span class="zlabel">注水</span>
+      <button id="btn-water" class="toggle" title="开始注水＝拧开水龙头（与画布上点击水龙头手轮同语义·开多久进多少水·v3②）">开始注水</button>
+    </span>
+    <span class="zgroup sys" id="grp-sys">
+      <span class="zlabel">系统</span>
+      <button id="btn-reset" class="secondary" title="重置：全部回初始（水箱水位/阀关/管网清空/管塞收回/粒子水洼清零·语音引导重开）">重置</button>
+      <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变">慢放0.2×</button>
+      <button id="btn-narr" class="secondary" title="解说：语音引导从头重播">解说</button>
+      <button id="btn-mute" class="toggle on" title="声音">🔊</button>
+      <button id="btn-full" class="secondary" title="全屏">全屏</button>
+    </span>
+    </span>
+  </div>
+</div>
+<div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入（歌词式单行字幕） --></div>
+
+<!-- script 顺序基线（任务书 D1：sfx → props-fluid → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core；无 force-overlay/props.js） -->
+<script src="../_lib/v1/sfx.js?v=20261214C9D1"></script>
+<script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-fluid 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
+(window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
+<script src="../_lib/v1/props-fluid.js?v=20261214C9D1"></script>
+<script src="exp-fluid-core.js?v=20261214C9D1F2"></script>
+<script src="probe-c9.js?v=20261214C9D1F2"></script>
+<script src="guide-data.js?v=20261214C9D1"></script>
+<script>window.GUIDE_CFG={state:window.MRR,lyric:true,holdUntilIntro:true};/* fluid 单场景页：R.mode='fluid' 恒定（core 每 tick 写 window.MRR）；歌词式单行字幕+欢迎词闸（照 c8_s1 接线，s2 不加） */window.GUIDE_DATA=window.C9S1_GUIDE;</script>
+<script src="../_lib/guide/engine-core.js?v=20261206D59"></script>
+<script src="../_lib/guide/vB-core.js?v=20261206D59"></script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>
