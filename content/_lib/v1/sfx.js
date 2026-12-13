@@ -201,3 +201,23 @@
     setTimeout(function(){window.playBasinLid(true);},500);
   };
 })();
+
+/* === C9-D4 分子层音效追加段（2026-12-14·append-only·守卫防重入：既有 play* 名零覆盖） ===
+   清单（任务书 T4）：playMolLayer(on) 分子层开关提示音（E2-P8 设计书音效清单）；先判 SFX.isOn() */
+(function(){
+  if(window.playMolLayer)return;
+  var tone=window.SFX&&window.SFX.tone?window.SFX.tone:function(){};
+  var isOn=window.SFX&&window.SFX.isOn?window.SFX.isOn:function(){return false;};
+  /* 分子层开关：on=轻灵三音上行（微观世界点亮）/ off=下行两音收敛 */
+  window.playMolLayer=function(on){
+    if(!isOn())return;
+    if(on){ tone(440,'sine',0.07,0.09); tone(660,'sine',0.08,0.09,0.06); tone(990,'triangle',0.12,0.08,0.13); }
+    else{ tone(620,'sine',0.08,0.09); tone(390,'sine',0.10,0.10,0.07); tone(240,'triangle',0.12,0.08,0.15); }
+  };
+  /* gallery 二区试听：开→关 两拍连放（SFX_LIST 无参点击契约适配） */
+  window.playMolLayerDemo=function(){
+    if(!isOn())return;
+    window.playMolLayer(true);
+    setTimeout(function(){window.playMolLayer(false);},900);
+  };
+})();

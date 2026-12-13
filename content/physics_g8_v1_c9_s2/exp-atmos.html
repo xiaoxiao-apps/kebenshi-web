@@ -111,12 +111,19 @@
       <button id="btn-thin" class="seg on" title="细玻璃管">细</button>
       <button id="btn-thick" class="seg" title="粗玻璃管（高度差与粗细无关·物理锁③）">粗</button>
     </span>
+    <span class="zgroup" id="grp-alt">
+      <span class="zlabel">海拔</span>
+      <input type="range" id="rng-altitude" min="0" max="5000" step="50" value="0" title="海拔 0→5000m：外气压粗算 p_ext=p₀−10h，联动液柱/沸点/分子密度（E2-P7）">
+      <span class="readout" id="ro-altitude" title="海拔 m">0</span>
+      <span class="readout" id="ro-boil" title="沸点 ℃（气压降低沸点下降）">100.0</span>
+    </span>
     </span>
     <span id="zone-right">
     <span class="zgroup" id="grp-act">
       <span class="zlabel">操作</span>
       <button id="btn-invert" class="toggle" title="倒置：水银柱从满管连续下落，看它停在多高（E2-P1）">倒置</button>
       <button id="btn-air" class="toggle" title="进空气：拔开管顶塞子→液柱回落变小（唯一变小情形）；塞回→恢复（E2-P4）">拔开塞子</button>
+      <button id="btn-molecules" class="toggle" title="两色分子层：封闭侧橙/大气侧蓝·布朗运动不越界·数密度∝气压·箭头指示净压差（E2-P8·默认关）">显示分子运动</button>
     </span>
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
@@ -128,13 +135,14 @@
   </div>
 </div>
 
-<!-- script 顺序基线（照 s1 范式：sfx → 器件库 → core → probe；引导链接线归 D4 本单不装） -->
-<script src="../_lib/v1/sfx.js?v=20261214C9D3"></script>
+<!-- script 顺序基线（照 s1 范式：sfx → 器件库 → 分子层 → core → probe；语音引导链归 D6 不装） -->
+<script src="../_lib/v1/sfx.js?v=20261214C9D4"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-atmos 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="props-atmos.js?v=20261214C9D3"></script>
-<script src="exp-atmos-core.js?v=20261214C9D3"></script>
-<script src="probe-c9s2.js?v=20261214C9D3"></script>
+<script src="props-atmos.js?v=20261214C9D4"></script>
+<script src="mol-layer.js?v=20261214C9D4"></script>
+<script src="exp-atmos-core.js?v=20261214C9D4"></script>
+<script src="probe-c9s2.js?v=20261214C9D4"></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>

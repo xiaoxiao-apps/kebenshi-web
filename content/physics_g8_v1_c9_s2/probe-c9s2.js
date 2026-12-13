@@ -1,10 +1,12 @@
-/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（D3·2026-12-14·版本戳 20261214C9D3）
+/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（D4·2026-12-14·版本戳 20261214C9D4）
  * 第22条铁律：交互断言一律真 PointerEvent 派发（getBoundingClientRect 换算坐标），禁语义钩子。
  * 夹具防空过：每案先断言前置状态非空/符合预期（D1 教训）。
  * 自动跑门：?probe=1 且顶层窗口；结果落 window.PROBE_RESULTS + console 汇总。
  * D3 电池八案（任务书 T11）：①倒置落定高度=解析值(<1%) ②倒置连续性(单调趋近+无瞬跳+过冲≤2+~1s稳)
  *   ③倾斜不变量(≥20°竖直高度差恒等<0.5%+液面水平) ④粗细/插深不变 ⑤进空气变小+真空=0+塞回恢复
- *   ⑥水版彩蛋(满管无真空+提示条DOM) ⑦气压计配置(盖密封+顶开+液柱稳定非零) ⑧console错误=0 */
+ *   ⑥水版彩蛋(满管无真空+提示条DOM) ⑦气压计配置(盖密封+顶开+液柱稳定非零) ⑧console错误=0
+ * D4 电池八案（任务书四·E2-P7~P9）：⑨分子层默认关 ⑩按钮开启两色分侧 ⑪越界=0(物理锁⑦·≥5s采样+扰动)
+ *   ⑫海拔联动(气压/沸点/液柱/读数牌) ⑬分子密度∝气压+封闭侧恒定 ⑭箭头两态切换 ⑮四联读数牌常驻同源 ⑯console错误=0 */
 (function(){
 'use strict';
 if(!/[?&]probe=1/.test(location.search)||window.self!==window.top) return;
@@ -98,7 +100,7 @@ async function dragDepthBy(dyPx){
   fire('pointerup',{x:c.x,y:c.y+dyPx}); await sleep(60);
 }
 
-window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261214C9D3',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261214C9D4',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -253,9 +255,127 @@ CASES.push(async function case8(){ /* ⑧全程console错误=0 */
   ok('⑧console错误=0', CONSOLE_ERRORS===0, 'CONSOLE_ERRORS='+CONSOLE_ERRORS);
 });
 
+/* ---------- D4 新八案（E2-P7~P9·真pointer流同口径） ---------- */
+
+CASES.push(async function case9(){ /* ⑨分子层默认关：showMol=false 且场上零分子 */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  var settled=await waitSettled(4000);
+  var st=P.state();
+  if(!settled||st.mode!=='torricelli'||st.altM!==0||st.inverted) throw new Error('case9 前置态异常 mode='+st.mode+' alt='+st.altM);
+  var c=P.molCounts();
+  ok('⑨分子层默认关', st.showMol===false&&(c.sealed+c.ext)===0,
+    'showMol='+st.showMol+' sealed='+c.sealed+' ext='+c.ext);
+});
+
+CASES.push(async function case10(){ /* ⑩真pointer点按钮开启：两侧分子>0·封闭侧橙/大气侧蓝 */
+  var st=P.state();
+  if(st.showMol!==false) throw new Error('case10 前置态异常（分子层应关）');
+  clickBtn('btn-molecules');
+  var t0=Date.now();
+  while(Date.now()-t0<4000){
+    var c0=P.molCounts();
+    if(P.state().showMol&&c0.sealed>=60&&c0.ext>0) break;
+    await sleep(100);
+  }
+  await sleep(600); /* 淡入收尾（a>0.5 计入有效） */
+  var st2=P.state(), c=P.molCounts(), info=P.molInfo();
+  ok('⑩按钮开启两色分子分侧', st2.showMol===true&&c.sealed>0&&c.ext>0&&
+    info.colors.sealed.indexOf('rgba(255,140,0')===0&&info.colors.ext.indexOf('rgba(80,160,255')===0,
+    'sealed='+c.sealed+' ext='+c.ext+' sealCol='+info.colors.sealed+' extCol='+info.colors.ext);
+});
+
+CASES.push(async function case11(){ /* ⑪越界=0（物理锁⑦蔡总点名）：≥5s连续采样＋倾斜/管径/海拔扰动 */
+  var st=P.state();
+  if(!st.showMol) throw new Error('case11 前置态异常（分子层应开）');
+  var v0=P.molViol(), oobMax=0, samples=0, stage=0;
+  var t0=Date.now();
+  while(Date.now()-t0<5600){
+    var info=P.molInfo(); samples++;
+    if(info.oob>oobMax)oobMax=info.oob;
+    var el3=Date.now()-t0;
+    if(stage===0&&el3>300){ stage=1; dragTiltTo(14); }                 /* 管身旋转·剔除区跟随 */
+    else if(stage===1&&el3>1500){ stage=2; clickBtn('btn-thick'); }    /* 管径变粗·气室剔除变大 */
+    else if(stage===2&&el3>2300){ stage=3; dragRange('rng-altitude',1500); } /* 大气侧渐稀（淡出） */
+    else if(stage===3&&el3>4000){ stage=4; dragTiltTo(-8); }
+    await sleep(80);
+  }
+  await sleep(500);
+  var cEnd=P.molCounts(), vEnd=P.molViol();
+  ok('⑪分子越界=0', oobMax===0&&(vEnd-v0)===0&&samples>=30,
+    'samples='+samples+' oobMax='+oobMax+' violΔ='+(vEnd-v0)+' 尾态 sealed='+cEnd.sealed+' ext='+cEnd.ext);
+});
+
+CASES.push(async function case12(){ /* ⑫海拔联动：p_ext≈5.13e4·沸点83~87·托里拆利液柱明显下降·四联同步 */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  await waitSettled(4000);
+  var st0=P.state();
+  if(st0.altM!==0||st0.inverted||st0.showMol!==false) throw new Error('case12 前置态异常 alt='+st0.altM+' showMol='+st0.showMol);
+  clickBtn('btn-invert');
+  await waitSettled(9000);
+  var h0=P.verticalDiffMm(), an=P.analyticHmm();
+  if(Math.abs(h0-an)/an>0.01) throw new Error('case12 前置倒置高度异常 h0='+h0);
+  var got=await dragRange('rng-altitude',5000);
+  var settled=await waitSettled(9000);
+  await sleep(500); /* pExt/altM 追踪收尾 */
+  var st=P.state(), h1=P.verticalDiffMm(), pan=P.panel();
+  var boilDom=document.getElementById('ro-boil'), altDom=document.getElementById('ro-altitude');
+  var boilTxt=boilDom?parseFloat(boilDom.textContent):NaN;
+  var altTxt=altDom?parseFloat(altDom.textContent):NaN;
+  var pErr=Math.abs(st.pExt-5.13e4)/5.13e4;
+  ok('⑫海拔→气压沸点液柱联动',
+    Math.abs(got-5000)<60&&settled&&pErr<0.02&&st.boilC>=83&&st.boilC<=87&&Math.abs(boilTxt-st.boilC)<0.15&&
+    h1<h0*0.75&&h1>300&&Math.abs(altTxt-5000)<3&&
+    Math.abs(pan.pExt-st.pExt)<2&&Math.abs(pan.hMm-h1)<0.2&&Math.abs(pan.altM-5000)<3&&Math.abs(pan.boilC-st.boilC)<0.15,
+    'slider='+got+' pExt='+st.pExt+'(err'+(pErr*100).toFixed(2)+'%) boil='+st.boilC+'℃(dom '+boilTxt+') '+
+    'h '+h0.toFixed(1)+'→'+h1.toFixed(1)+'mm hTgt='+P.hTargetMm()+' altDom='+altTxt+' settled='+settled);
+});
+
+CASES.push(async function case13(){ /* ⑬分子密度联动：N_ext/N0≈p_ext/P0(±15%)·封闭侧恒定=N0 */
+  var st0=P.state();
+  if(st0.showMol!==false||st0.altM<4900) throw new Error('case13 前置态异常 showMol='+st0.showMol+' alt='+st0.altM);
+  clickBtn('btn-molecules');
+  await sleep(2600); /* 每帧≤3粒补员+淡入·60/30粒≈0.7s+收尾 */
+  var st=P.state(), c=P.molCounts(), info=P.molInfo();
+  var expect=st.pExt/1.013e5, ratio=c.ext/info.N0;
+  ok('⑬大气侧密度∝气压封闭侧恒定',
+    st.showMol&&Math.abs(ratio-expect)<=0.15*expect+0.01&&c.sealed===info.N0,
+    'ext='+c.ext+'/N0='+info.N0+' ratio='+ratio.toFixed(3)+' expect='+expect.toFixed(3)+' sealed='+c.sealed);
+});
+
+CASES.push(async function case14(){ /* ⑭箭头两态：托里拆利=下压 / 气压计 p_sealed>p_ext=上托 */
+  var st=P.state();
+  if(!st.showMol||st.mode!=='torricelli') throw new Error('case14 前置态异常 mode='+st.mode);
+  var a0=P.arrowState();
+  clickBtn('btn-mode-baro');
+  await waitSettled(6000);
+  var a1=P.arrowState();
+  clickBtn('btn-mode-torr');
+  await waitSettled(6000);
+  var a2=P.arrowState();
+  ok('⑭净压差箭头两态切换', a0==='down'&&a1==='up'&&a2==='down',
+    '托里拆利='+a0+'→气压计='+a1+'→托里拆利='+a2+' pExt='+P.state().pExt);
+});
+
+CASES.push(async function case15(){ /* ⑮四联读数牌常驻：四值存在·液柱与 verticalDiffMm 同源(±0.2) */
+  var pan=P.panel(), vd=P.verticalDiffMm(), st=P.state();
+  var vals=[pan.pExt,pan.hMm,pan.altM,pan.boilC];
+  var finite=vals.every(function(v){return typeof v==='number'&&isFinite(v);});
+  var placed=pan.x!==null&&pan.y!==null&&pan.x>=0&&pan.y>=0;
+  ok('⑮四联读数牌常驻液柱同源',
+    finite&&placed&&Math.abs(pan.hMm-vd)<=0.2&&Math.abs(pan.pExt-st.pExt)<2&&
+    Math.abs(pan.altM-st.altM)<3&&Math.abs(pan.boilC-st.boilC)<0.15&&st.altM>4900,
+    'panel='+JSON.stringify(pan)+' vDiff='+vd+' state(alt='+st.altM+',pExt='+st.pExt+',boil='+st.boilC+')');
+});
+
+CASES.push(async function case16(){ /* ⑯全程console错误=0（含D4新案） */
+  ok('⑯console错误=0(全程)', CONSOLE_ERRORS===0, 'CONSOLE_ERRORS='+CONSOLE_ERRORS);
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P6）…');
+  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧8案+D4新8案）…');
   await waitUnlocked(3000);
   rect=cv.getBoundingClientRect();
   for(var i=0;i<CASES.length;i++){

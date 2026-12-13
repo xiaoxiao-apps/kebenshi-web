@@ -1,7 +1,9 @@
 /* ============================================================================
- * exp-atmos-core.js — C9 实验2「大气压两用装置」核心（D3·2026-12-14·版本戳 20261214C9D3 单源）
+ * exp-atmos-core.js — C9 实验2「大气压两用装置」核心（D4·2026-12-14·版本戳 20261214C9D4 单源）
  * 玩法：E2-P1 托里拆利倒置丝滑落定（物理锁⑭）/ E2-P2 倾斜不变 / E2-P3 粗细插深不变 /
- *       E2-P4 管顶进空气（唯一变小）/ E2-P5 密度滑杆+水版彩蛋（物理锁④）/ E2-P6 自制气压计配置。
+ *       E2-P4 管顶进空气（唯一变小）/ E2-P5 密度滑杆+水版彩蛋（物理锁④）/ E2-P6 自制气压计配置 /
+ *       D4：E2-P7 海拔滑杆+沸点标牌（粗算 p_ext=p₀−10h·T=100−28(1−p_ext/p₀)）/ E2-P8 两色分子层（mol-layer.js·物理锁⑦越界=0）/
+ *       E2-P9 四联读数牌（大气压Pa/液柱mm/海拔m/沸点℃·常驻幽灵化 pickSlot 选空位）。
  * 托里拆利高度差解算器：h=p₀/(ρg)·p₀=1.013×10⁵Pa·g=9.8；倾斜几何=斜柱变长/竖直高度差恒等/液面恒水平（物理锁③）。
  * 工程红线：17分数坐标零像素缓存（几何每帧由 layout+state 现算）/ 18版本戳单源 / 尺寸=画布H比例单点常量 /
  *       rAF 连续动画禁 setInterval / 状态切换全走缓动积分（锁⑭）/ 欠阻尼参数写死常量 / 音效判 SFX.isOn / 真 pointer 事件。
@@ -9,7 +11,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261214C9D3'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261214C9D4'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var PA=window.PROPS_ATMOS;
@@ -39,6 +41,16 @@ var FLY_T=0.6;                    /* 场景飞入 600ms 锁输入（四规范①
 var RHO_TRACK=6, DEP_TRACK=8, RAD_TRACK=10; /* 密度/插深/管径 连续追踪速率（1/s·禁跳变） */
 var LID_T=0.6;                    /* 盖开合/配置切换过渡 600ms */
 var EGG_RHO=1.06;                 /* 彩蛋触发密度阈值（滑杆到 1.0 档） */
+/* ---- D4 新增：海拔/沸点（E2-P7）＋分子层（E2-P8）＋四联读数牌（E2-P9）·单点常量 ---- */
+var ALT_MAX=5000;                 /* 海拔滑杆行程 m（青藏高原档） */
+var ALT_PA_M=10;                  /* 粗算式斜率：p_ext(h)=P0−10·h（设计书：3000m内每10m约减100Pa·全程同斜率粗算） */
+var BOIL_K=28;                    /* 沸点映射：T_boil=100−28·(1−p_ext/P0)（h=0→100.0℃·5000m→≈86.1℃） */
+var ALT_TRACK=5;                  /* 海拔→外气压连续追踪速率 1/s（锁⑭禁跳变） */
+var MOL_N0=60;                    /* 分子每侧上限（性能优先） */
+var MOL_R_FRAC=0.006;             /* 分子半径=画布H比例（尺寸单源） */
+var MOL_V_FRAC=0.15;              /* 布朗基础速率=画布H比例/s */
+var MOL_FADE=6;                   /* 分子淡入淡出 alpha 追踪速率（渐变禁瞬闪） */
+var PANEL_TRACK=7;                /* 读数牌 pickSlot 换位连续追踪速率 */
 
 /* ---------- 布局（resize 全量重算·红线17：状态只存分数/物理量，像素每帧现算） ---------- */
 var L={W:0,H:0,dpr:1,tubeLen:0,mmPx:0,basinW:0,basinH:0,basinCX:0,basinTopY:0,deskY:0};
@@ -71,10 +83,14 @@ var S={
   over:0, overMax:0, hTgtPrev:null, settled:true,
   lvl:0, lvlV:0,                    /* 槽液面抬升（mm） */
   egg:false, eggFired:false,
+  altTgt:0, altM:0, pExt:P0, boilC:100,   /* D4：海拔滑杆目标/追踪值·外气压粗算 Pa·沸点 ℃ */
+  showMol:false, arrow:'down', molViol:0, /* D4：分子层开关（默认关 v3⑨）/净压差箭头态/越界累计（物理锁⑦） */
+  panX:null, panY:null,                   /* D4：四联读数牌现位（pickSlot 连续追踪·禁跳变） */
   tickT:0
 };
 var RS={mode:S.mode,lidSealed:false,plugOpen:false,inverted:false,density:RHO_MAX,
-  thick:0,depth:DEPTH_DEF,tiltDeg:0,hMm:TUBE_MM,egg:false,settled:true};
+  thick:0,depth:DEPTH_DEF,tiltDeg:0,hMm:TUBE_MM,egg:false,settled:true,
+  altM:0,pExt:P0,boilC:100,showMol:false};
 window.MRR={mode:'atmos',s2:RS}; /* 原地mutate禁重赋值（engine-core契约·D4接线备用） */
 
 /* ---------- 几何现算（每帧/每次命中都重建·零像素缓存） ---------- */
@@ -107,19 +123,20 @@ function geom(){
   g.rhoFrac=(S.rhoCur-RHO_MIN)/(RHO_MAX-RHO_MIN);
   return g;
 }
-function p0mm(){ return P0/(S.rhoCur*1000*G)*1000; }
+function pExtMm(){ return S.pExt/(S.rhoCur*1000*G)*1000; } /* D4：p_ext/(ρg)（alt=0 时 pExt=P0 与 D3 p₀/(ρg) 逐位一致） */
 function hFullMm(g){ return TUBE_MM*Math.cos(S.tilt)-g.subMm; }
 /* 托里拆利高度差解算器：目标竖直高度差（mm）
-   塞住+倒置：h=p₀/(ρg)（封顶=满管）；塞住+未倒置：满管；
-   打开+盖开：0（进空气·唯一变小→回落至槽液面）；打开+盖密封：气压计 (SEAL_RATIO−1)p₀/(ρg) */
+   塞住+倒置：h=p_ext/(ρg)（封顶=满管）；塞住+未倒置：满管；
+   打开+盖开：0（进空气·唯一变小→回落至槽液面）；打开+盖密封：气压计 (p_sealed−p_ext)/(ρg)
+   D4：p_ext=P0−10·altM（h=0 时 p_sealed−p_ext=(SEAL_RATIO−1)P0 与 D3 逐位一致·60.8mm 禁回归） */
 function hTargetMm(g){
   g=g||geom();
   if(S.plugOpen){
-    if(S.lidSealed) return Math.min((SEAL_RATIO-1)*P0/(S.rhoCur*1000*G)*1000, hFullMm(g));
+    if(S.lidSealed) return Math.min((SEAL_RATIO*P0-S.pExt)/(S.rhoCur*1000*G)*1000, hFullMm(g));
     return 0;
   }
   if(!S.inverted) return hFullMm(g);
-  return Math.min(p0mm(),hFullMm(g));
+  return Math.min(pExtMm(),hFullMm(g));
 }
 
 /* ---------- 仿真步进（全连续积分·禁赋值跳变·锁⑭） ---------- */
@@ -134,6 +151,19 @@ function stepSim(dt){
   S.depth+=(S.depthTgt-S.depth)*Math.min(1,dt*DEP_TRACK);
   var rTgt=L.H*(S.thick?TUBE_R_THICK:TUBE_R_THIN);
   S.rCur+=(rTgt-S.rCur)*Math.min(1,dt*RAD_TRACK);
+  /* D4：海拔→外气压→沸点 连续追踪（粗算单源·alt=0 时 pExt≡P0 逐位不变） */
+  S.altM+=(S.altTgt-S.altM)*Math.min(1,dt*ALT_TRACK);
+  var pTgt=Math.max(0,P0-ALT_PA_M*S.altM);
+  S.pExt+=(pTgt-S.pExt)*Math.min(1,dt*ALT_TRACK);
+  S.boilC=100-BOIL_K*(1-S.pExt/P0);
+  /* D4：净压差箭头态（气压计=sign(p_sealed−p_ext) 上托 / 托里拆利=大气下压盆面） */
+  S.arrow=(S.mode==='barometer'&&SEAL_RATIO*P0>S.pExt)?'up':'down';
+  /* D4：分子层编制目标（大气侧∝p_ext·封闭侧恒=N0·关闭时归零淡出） */
+  if(MOL)MOL.setTargets(S.showMol?MOL_N0:0,S.showMol?Math.round(MOL_N0*S.pExt/P0):0);
+  /* D4：海拔/沸点控制栏读数（缓存去抖·仅变化帧写DOM） */
+  var aStr=String(Math.round(S.altM)), bStr=S.boilC.toFixed(1);
+  if(aStr!==uiAlt){ uiAlt=aStr; var eA=el('ro-altitude'); if(eA)eA.textContent=aStr; }
+  if(bStr!==uiBoil){ uiBoil=bStr; var eB=el('ro-boil'); if(eB)eB.textContent=bStr; }
   /* 倾斜阻尼弹簧（分量感） */
   var ta=TILT_OMEGA*TILT_OMEGA*(S.tiltTgt-S.tilt)-2*TILT_ZETA*TILT_OMEGA*S.tiltV;
   S.tiltV+=ta*dt; S.tilt+=S.tiltV*dt;
@@ -180,12 +210,134 @@ function stepSim(dt){
   RS.density=+S.rhoCur.toFixed(2); RS.thick=S.thick; RS.depth=+S.depth.toFixed(3);
   RS.tiltDeg=+(S.tilt*180/Math.PI).toFixed(2); RS.hMm=+g.vDiffMm.toFixed(1);
   RS.egg=S.egg; RS.settled=S.settled&&S.phase!=='fall';
+  RS.altM=Math.round(S.altM); RS.pExt=Math.round(S.pExt);
+  RS.boilC=+S.boilC.toFixed(1); RS.showMol=S.showMol;
 }
 function SFX_ON(){ return window.SFX&&SFX.isOn?SFX.isOn():false; }
+var uiAlt=null, uiBoil=null;      /* D4 读数DOM缓存 */
+var MOL=null;                     /* D4 分子层实例（mol-layer.js·首次开启时创建） */
 
-/* ---------- 渲染（亮底：实验室白桌面＋浅灰墙·D4 叠加层本单不画） ---------- */
+/* ---------- D4 T2 分子区域（每帧现算·零像素缓存）：
+   封闭侧＝盆内气室矩形（盆壁内侧×盖下缘(lidT连续插值)×液面）−管身线段剔除；
+   大气侧＝画布矩形−剔除矩形（槽含盖/管包络含顶塞/控制栏/读数牌/彩蛋提示条可见时） ---------- */
+function zoneRect(){
+  var z=document.querySelector('.zone'); if(!z)return null;
+  var zr=z.getBoundingClientRect(), cr=cv.getBoundingClientRect();
+  return {x0:zr.left-cr.left,y0:zr.top-cr.top,x1:zr.right-cr.left,y1:zr.bottom-cr.top};
+}
+function hintRect(){
+  var hint=el('egg-hint');
+  if(!hint||!hint.classList.contains('on'))return null;
+  var hr=hint.getBoundingClientRect(), cr=cv.getBoundingClientRect();
+  return {x0:hr.left-cr.left,y0:hr.top-cr.top,x1:hr.right-cr.left,y1:hr.bottom-cr.top};
+}
+function molRegions(){
+  var g=geom();
+  var wth=L.basinW*0.028;
+  var lh=Math.max(5,L.basinH*0.10);
+  var rimY=g.basin.topY+wth*0.5;            /* 盖开：气室顶＝盆沿 */
+  var lidBotY=g.basin.topY-lh*0.35;         /* 盖密封：气室顶＝盖下缘（drawBasin 同源几何） */
+  var y0=rimY+(lidBotY-rimY)*S.lidT;        /* 盖开合连续过渡（锁⑭） */
+  var r=Math.max(2.5,L.H*MOL_R_FRAC);
+  var sealed={x0:g.basin.cx-g.basin.w/2+wth+r*0.5,y0:y0+r*0.5,
+    x1:g.basin.cx+g.basin.w/2-wth-r*0.5,y1:g.liqY-r*0.5,
+    tube:{ax:g.tubeBotX,ay:g.tubeBotY,bx:g.topX,by:g.topY,r:Math.max(g.rAnim,2)}};
+  var holes=[];
+  holes.push({x0:g.basin.cx-g.basin.w/2-2,y0:g.basin.topY-lh-2,
+    x1:g.basin.cx+g.basin.w/2+2,y1:g.basin.botY+2});
+  holes.push({x0:Math.min(g.topX,g.tubeBotX)-g.rAnim-4,
+    y0:Math.min(g.topY,g.tubeBotY)-g.rAnim-L.H*0.04,
+    x1:Math.max(g.topX,g.tubeBotX)+g.rAnim+4,
+    y1:Math.max(g.topY,g.tubeBotY)+g.rAnim+4});
+  var zr=zoneRect(); if(zr)holes.push(zr);
+  if(S.panX!==null&&S.panY!==null){ var s=panelWH();
+    holes.push({x0:S.panX,y0:S.panY,x1:S.panX+s.w,y1:S.panY+s.h}); }
+  var hr=hintRect(); if(hr)holes.push(hr);
+  var ext={x0:r+2,y0:r+2,x1:L.W-r-2,y1:L.H-r-2,holes:holes};
+  return {sealed:sealed,ext:ext};
+}
+
+/* ---------- D4 T3 四联读数牌（常驻·幽灵化 rgba.45 无阴影无硬边框·pickSlot 选空位禁钉死·三级色阶：
+   标签灰/数值色/单位灰；色族照设计书：大气压=紫/液柱=压强红/海拔=深度蓝/沸点=深红渐变） ---------- */
+function panelWH(){ return {w:Math.max(148,Math.min(224,L.W*0.20)),h:Math.max(152,Math.min(238,L.H*0.33))}; }
+function apparatusRect(g){
+  var lh=Math.max(5,L.basinH*0.10);
+  return {x0:Math.min(g.basin.cx-g.basin.w/2,g.topX)-g.rAnim-L.H*0.02,
+    y0:Math.min(g.basin.topY-lh,g.topY)-L.H*0.05,
+    x1:Math.max(g.basin.cx+g.basin.w/2,g.topX)+g.rAnim+L.H*0.02,
+    y1:g.basin.botY+L.H*0.02};
+}
+function overlapArea(a,b){
+  var w=Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0));
+  var h=Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
+  return w*h;
+}
+function pickSlotPanel(g){ /* 候选槽：左上→右上→左下(控制栏上方)→右下；取首个零相交，全相交取重叠面积最小 */
+  var s=panelWH(), zr=zoneRect();
+  var zoneTop=zr?zr.y0:L.H;
+  var av=[apparatusRect(g)];
+  if(zr)av.push(zr);
+  var hr=hintRect(); if(hr)av.push(hr);
+  var m=L.W*0.018;
+  var yBot=Math.max(L.H*0.045,zoneTop-s.h-L.H*0.025);
+  var cands=[{x:m,y:L.H*0.045},{x:L.W-s.w-m,y:L.H*0.045},{x:m,y:yBot},{x:L.W-s.w-m,y:yBot}];
+  var best=null,bestOv=Infinity;
+  for(var i=0;i<cands.length;i++){
+    var r={x0:cands[i].x,y0:cands[i].y,x1:cands[i].x+s.w,y1:cands[i].y+s.h};
+    var ov=0; for(var j=0;j<av.length;j++)ov+=overlapArea(r,av[j]);
+    if(ov<0.5){ best=cands[i]; break; }
+    if(ov<bestOv){ bestOv=ov; best=cands[i]; }
+  }
+  return {x:best.x,y:best.y,w:s.w,h:s.h};
+}
+function drawPanel(g,e,dt){
+  var slot=pickSlotPanel(g);
+  if(S.panX===null||S.panY===null){ S.panX=slot.x; S.panY=slot.y; } /* 构造初值（非动画赋值） */
+  S.panX+=(slot.x-S.panX)*Math.min(1,dt*PANEL_TRACK);
+  S.panY+=(slot.y-S.panY)*Math.min(1,dt*PANEL_TRACK);
+  var x=S.panX,y=S.panY,w=slot.w,h=slot.h;
+  ctx.save();
+  ctx.globalAlpha=e;
+  PA.roundRect(ctx,x,y,w,h,L.H*0.022);
+  ctx.fillStyle='rgba(255,255,255,0.45)'; ctx.fill();
+  var pad=w*0.09;
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.font='600 '+(L.H*0.0165).toFixed(0)+'px sans-serif';
+  ctx.fillStyle='rgba(100,116,139,0.92)';
+  ctx.fillText('实时读数 · 四联',x+pad,y+h*0.10);
+  var rows=[
+    {lab:'大气压',val:String(Math.round(S.pExt)),unit:'Pa',col:'#7c3aed'},
+    {lab:'液柱',val:g.vDiffMm.toFixed(1),unit:'mm',col:'#dc2626'},
+    {lab:'海拔',val:String(Math.round(S.altM)),unit:'m',col:'#2563eb'},
+    {lab:'沸点',val:S.boilC.toFixed(1),unit:'℃',col:'boil'}
+  ];
+  var rowH=(h*0.72)/rows.length;
+  for(var i=0;i<rows.length;i++){
+    var ry=y+h*0.155+rowH*i;
+    ctx.font='500 '+(L.H*0.0145).toFixed(0)+'px sans-serif';
+    ctx.fillStyle='rgba(120,134,150,0.95)';
+    ctx.fillText(rows[i].lab,x+pad,ry+rowH*0.34);
+    ctx.font='700 '+(L.H*0.0215).toFixed(0)+'px sans-serif';
+    if(rows[i].col==='boil'){
+      var bg=ctx.createLinearGradient(x+pad,0,x+w-pad,0);
+      bg.addColorStop(0,'#b91c1c'); bg.addColorStop(1,'#7f1d1d');
+      ctx.fillStyle=bg;
+    }else ctx.fillStyle=rows[i].col;
+    ctx.fillText(rows[i].val,x+pad,ry+rowH*0.80);
+    var vw=ctx.measureText(rows[i].val).width;
+    ctx.font='500 '+(L.H*0.0135).toFixed(0)+'px sans-serif';
+    ctx.fillStyle='rgba(120,134,150,0.95)';
+    ctx.fillText(rows[i].unit,x+pad+vw+4,ry+rowH*0.80);
+  }
+  ctx.font='400 '+(L.H*0.0128).toFixed(0)+'px sans-serif';
+  ctx.fillStyle='rgba(130,144,160,0.95)';
+  ctx.fillText('粗算值 · p₀=1.013×10⁵Pa',x+pad,y+h*0.955);
+  ctx.restore();
+}
+
+/* ---------- 渲染（亮底：实验室白桌面＋浅灰墙·D4 叠加：分子层+箭头+四联读数牌） ---------- */
 function easeOut(u){ return 1-Math.pow(1-u,3); }
-function render(){
+function render(dt){
   var g=geom();
   ctx.setTransform(L.dpr,0,0,L.dpr,0,0);
   ctx.clearRect(0,0,L.W,L.H);
@@ -224,6 +376,16 @@ function render(){
   });
   ctx.restore();
 
+  /* D4 T2：两色分子约束模拟器（叠加可视层·关闭时零渲染开销）＋净压差指示箭头 */
+  if(MOL&&(S.showMol||MOL.alive())){
+    ctx.save(); ctx.globalAlpha=e;
+    MOL.draw(ctx);
+    MOL.drawArrow(ctx,{state:S.arrow,t:S.t,size:L.H*0.055,
+      x:g.basin.cx+(S.arrow==='down'?1:-1)*g.basin.w*0.68,
+      y:S.arrow==='down'?g.liqY-L.H*0.085:g.basin.topY-L.H*0.03});
+    ctx.restore();
+  }
+
   /* 竖直高度差标注（h 尺寸线·幽灵灰·附着装置非读数面板） */
   if(S.inverted&&g.vDiffMm>20){
     var dx=g.basin.cx-L.basinW*0.66;
@@ -246,6 +408,9 @@ function render(){
     ctx.fillText('h='+Math.round(g.vDiffMm)+'mm',dx-L.H*0.01,(y1+y2)/2);
     ctx.restore();
   }
+
+  /* D4 T3：四联读数牌（常驻·最后绘制=不压分子层） */
+  drawPanel(g,e,dt);
 }
 
 /* ---------- 主循环 ---------- */
@@ -255,7 +420,13 @@ function frame(ts){
   var dt=Math.min(0.05,(ts-lastT)/1000||0.016); lastT=ts;
   var n=Math.min(8,Math.ceil(dt/SUB_DT)), sub=dt/n;
   for(var i=0;i<n;i++) stepSim(sub);
-  render();
+  /* D4：分子层步进＋越界独立复检累计（物理锁⑦·探针⑪读 molViol） */
+  if(MOL&&(S.showMol||MOL.alive())){
+    var mreg=molRegions();
+    MOL.step(dt,mreg,{r:Math.max(2.5,L.H*MOL_R_FRAC),speed:L.H*MOL_V_FRAC});
+    S.molViol+=MOL.checkOOB(mreg);
+  }
+  render(dt);
   if(!booted){ booted=true;
     var bm=document.getElementById('boot-mask');
     if(bm){ bm.classList.add('off'); setTimeout(function(){ bm.parentNode&&bm.parentNode.removeChild(bm); },400); }
@@ -337,6 +508,10 @@ function syncUi(){
   if(rd)rd.textContent=S.rhoTgt.toFixed(2);
   var rg=el('rng-density');
   if(rg&&parseFloat(rg.value)!==S.rhoTgt)rg.value=String(S.rhoTgt);
+  var bm=el('btn-molecules');
+  if(bm){ bm.classList.toggle('on',S.showMol); bm.textContent=S.showMol?'隐藏分子运动':'显示分子运动'; }
+  var ra0=el('rng-altitude');
+  if(ra0&&parseFloat(ra0.value)!==S.altTgt)ra0.value=String(S.altTgt);
 }
 function setMode(m){
   if(S.mode===m)return;
@@ -372,13 +547,24 @@ function setThick(k){
   if(SFX_ON()&&window.playClick)playClick();
   syncUi();
 }
-function bindClick(id,fn){ var e2=el(id); if(e2)e2.addEventListener('click',fn); }
+function toggleMol(){ /* E2-P8 分子层开关（默认关·v3⑨ 蔡总确认点） */
+  S.showMol=!S.showMol;
+  if(S.showMol&&!MOL&&window.MOL_LAYER){
+    MOL=window.MOL_LAYER.create({N0:MOL_N0,fade:MOL_FADE});
+  }
+  if(S.showMol&&!MOL)console.error('[C9S2CORE] mol-layer 未加载');
+  if(MOL)MOL.setTargets(S.showMol?MOL_N0:0,S.showMol?Math.round(MOL_N0*S.pExt/P0):0);
+  if(SFX_ON()&&window.playMolLayer)playMolLayer(S.showMol);
+  syncUi();
+}
+var bindClick=function(id,fn){ var e2=el(id); if(e2)e2.addEventListener('click',fn); };
 bindClick('btn-mode-torr',function(){setMode('torricelli');});
 bindClick('btn-mode-baro',function(){setMode('barometer');});
 bindClick('btn-thin',function(){setThick(0);});
 bindClick('btn-thick',function(){setThick(1);});
 bindClick('btn-air',togglePlug);
 bindClick('btn-invert',toggleInvert);
+bindClick('btn-molecules',toggleMol);
 bindClick('btn-reset',function(){ if(SFX_ON()&&window.playClick)playClick(); resetAll(); });
 bindClick('btn-full',function(){
   if(SFX_ON()&&window.playClick)playClick();
@@ -390,6 +576,12 @@ bindClick('btn-full',function(){
 var rg=el('rng-density');
 if(rg)rg.addEventListener('input',function(){ /* E2-P5 密度滑杆 13.6→1.0 连续拖 */
   S.rhoTgt=Math.max(RHO_MIN,Math.min(RHO_MAX,parseFloat(this.value)||RHO_MAX));
+  if(SFX_ON()&&window.playTick){ if(S.t-S.tickT>0.055){S.tickT=S.t;playTick();} }
+  syncUi();
+});
+var ra=el('rng-altitude');
+if(ra)ra.addEventListener('input',function(){ /* E2-P7 海拔滑杆 0→5000m 连续拖（联动气压/液柱/沸点/分子密度） */
+  S.altTgt=Math.max(0,Math.min(ALT_MAX,parseFloat(this.value)||0));
   if(SFX_ON()&&window.playTick){ if(S.t-S.tickT>0.055){S.tickT=S.t;playTick();} }
   syncUi();
 });
@@ -407,6 +599,10 @@ function resetAll(){
   S.phase='hold'; S.fallT=0; S.over=0; S.overMax=0; S.hTgtPrev=null;
   S.lvl=0; S.lvlV=0;             /* 液面从基准起振→排开微升回落平衡（连续动画） */
   S.egg=false; S.eggFired=false;
+  S.altTgt=0; S.altM=0; S.pExt=P0; S.boilC=100;   /* D4：海拔回海平面（p_ext≡P0=D3 原值） */
+  S.showMol=false; S.arrow='down';                 /* D4：分子层回默认关（v3⑨） */
+  if(MOL)MOL.reset();
+  S.panX=null; S.panY=null;                        /* D4：读数牌回构造初值（下一帧 pickSlot 直设·非动画跳变） */
   S.hMm=hTargetMm(); S.hV=0; S.settled=true; /* 构造初值（非动画赋值）：未倒置=满管 */
   var hint=el('egg-hint'); if(hint)hint.classList.remove('on');
   syncUi();
@@ -432,7 +628,9 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
     state:function(){var g=geom();return {mode:S.mode,lidSealed:S.lidSealed,plugOpen:S.plugOpen,
       inverted:S.inverted,thick:S.thick,depth:+S.depth.toFixed(3),tiltDeg:+(S.tilt*180/Math.PI).toFixed(2),
       rho:+S.rhoCur.toFixed(3),rhoTgt:S.rhoTgt,phase:S.phase,settled:S.settled&&S.phase!=='fall',
-      locked:S.locked,egg:S.egg};},
+      locked:S.locked,egg:S.egg,
+      showMol:S.showMol,altM:Math.round(S.altM),altTgt:S.altTgt,pExt:Math.round(S.pExt),
+      boilC:+S.boilC.toFixed(2),arrow:S.arrow};},
     verticalDiffMm:function(){return +geom().vDiffMm.toFixed(2);},
     colLenMm:function(){return +geom().colLenMm.toFixed(2);},
     vacuumMm:function(){return +geom().vacuumMm.toFixed(2);},
@@ -450,7 +648,48 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
     tiltPointXY:function(deg){var g=geom();var a=deg*Math.PI/180;var s=g.len*0.7;
       return {x:g.tubeBotX+Math.sin(a)*s,y:g.tubeBotY-Math.cos(a)*s};},
     basinLidXY:function(){var g=geom();return {x:g.basin.cx,y:g.basin.topY-L.basinH*0.1};},
-    mmPx:function(){return L.mmPx;}
+    mmPx:function(){return L.mmPx;},
+    /* ---- D4 新增导出（E2-P7~P9·供探针⑨-⑯/D5续单引用） ---- */
+    pExt:function(){return Math.round(S.pExt);},
+    boilC:function(){return +S.boilC.toFixed(2);},
+    altM:function(){return Math.round(S.altM);},
+    arrowState:function(){return S.arrow;},
+    molCounts:function(){return MOL?MOL.counts():{sealed:0,ext:0};},
+    molInfo:function(){var c=MOL?MOL.counts():{sealed:0,ext:0};
+      return {sealed:c.sealed,ext:c.ext,N0:MOL_N0,arrow:S.arrow,
+        colors:MOL?MOL.colors:{sealed:'',ext:''},
+        oob:MOL?MOL.checkOOB(molRegions()):0};},
+    molViol:function(){return S.molViol;},
+    molOOBDetail:function(){ /* 越界诊断（探针⑪排障/D5续单可复用）：前10个越界粒子+区域快照 */
+      if(!MOL)return {n:0,list:[],sealed:null,ext:null,extHoles:[]};
+      var R=molRegions(), out=[];
+      for(var i=0;i<MOL.mols.length&&out.length<10;i++){
+        var m=MOL.mols[i], why=null;
+        if(m.side==='sealed'){
+          var S2=R.sealed;
+          if(m.x<S2.x0-1||m.x>S2.x1+1||m.y<S2.y0-1||m.y>S2.y1+1)why='rect';
+          else if(S2.tube){
+            var dx=S2.tube.bx-S2.tube.ax, dy=S2.tube.by-S2.tube.ay, ll=dx*dx+dy*dy;
+            var t=ll<1e-6?0:Math.max(0,Math.min(1,((m.x-S2.tube.ax)*dx+(m.y-S2.tube.ay)*dy)/ll));
+            if(Math.hypot(m.x-(S2.tube.ax+dx*t),m.y-(S2.tube.ay+dy*t))<S2.tube.r-1)why='tube';
+          }
+        }else{
+          var E=R.ext;
+          if(m.x<E.x0-1||m.x>E.x1+1||m.y<E.y0-1||m.y>E.y1+1)why='canvas';
+          else for(var j=0;j<E.holes.length;j++){ var h=E.holes[j];
+            if(m.x>h.x0+1&&m.x<h.x1-1&&m.y>h.y0+1&&m.y<h.y1-1){ why='hole'+j; break; } }
+        }
+        if(why)out.push({side:m.side,why:why,x:+m.x.toFixed(1),y:+m.y.toFixed(1),a:+m.a.toFixed(2)});
+      }
+      var cnt=MOL.checkOOB(R);
+      return {n:cnt,list:out,sealed:{x0:+R.sealed.x0.toFixed(1),y0:+R.sealed.y0.toFixed(1),
+        x1:+R.sealed.x1.toFixed(1),y1:+R.sealed.y1.toFixed(1),tubeR:+R.sealed.tube.r.toFixed(1)},
+        ext:{x0:+R.ext.x0.toFixed(1),y0:+R.ext.y0.toFixed(1),x1:+R.ext.x1.toFixed(1),y1:+R.ext.y1.toFixed(1)},
+        extHoles:R.ext.holes.map(function(h){return [h.x0,h.y0,h.x1,h.y1].map(function(v){return +v.toFixed(1);});})};
+    },
+    panel:function(){var g=geom();return {pExt:Math.round(S.pExt),hMm:+g.vDiffMm.toFixed(1),
+      altM:Math.round(S.altM),boilC:+S.boilC.toFixed(1),
+      x:S.panX===null?null:+S.panX.toFixed(1),y:S.panY===null?null:+S.panY.toFixed(1)};}
   };
 }
 })();
