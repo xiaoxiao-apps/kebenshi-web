@@ -1,6 +1,8 @@
 /* ============================================================================
- * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（D5·2026-12-14·版本戳 20261214C9D5）
+ * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（S3·2026-12-14·版本戳 20261214C9S3）
  * 一件：piston_pump 逼真剖面（洗涤液瓶改圆筒／筷子活塞带手柄／塑料片阀A(活塞阀)／玻璃球阀B(底部进水阀)／出水管／下方水盆／右侧接水杯）
+ * S3 v4 追加：支点压杆（leverGeom/leverEnd/fOfLever/thetaOfF/drawLever·纯追加零改既有签名）＋
+ *       出水管-主体接口贯通修形（锁⑧：开口同高对齐/已连接侧不画端帽/内壁贯通）＋主体水平居中（3-3·cx=W*0.50）。
  * 纯 canvas 矢量绘制、零状态、零像素缓存（红线17：几何 pumpGeom(W,H) 纯函数、阀态/活塞位置/水量全部由调用侧每次传入）；
  * gallery 一区卡与 exp-pump 页共用同一绘制函数（禁多朝向副本）。
  * 视觉原创（教材图仅意境参考·实验原创红线）；玻璃质感引 cylinder_grad 基线手法、材质谱引 MATS（wood/aluminum/pvc 色系）自绘。
@@ -36,7 +38,7 @@ var WATER={
 function pumpGeom(W,H){
   var G={W:W,H:H};
   G.deskY=H*0.58;
-  G.cx=W*0.40;
+  G.cx=W*0.50;                               /* 3-3 主体水平居中（原 W*0.40 偏左） */
   G.groundY=H*0.845;                       /* 器材落地线（盆底/杯底） */
   /* 水盆 */
   G.basinW=Math.min(W*0.42,H*0.36);
@@ -75,6 +77,18 @@ function pumpGeom(W,H){
   G.postW=Math.max(4,H*0.014);
   G.clampY1=G.cylTop+G.cylH*0.30;
   G.clampY2=G.cylTop+G.cylH*0.68;
+  /* ---- 支点压杆（v4 3-2·纯追加）：支点高木架立于盆左侧，短臂右接活塞杆顶、长臂端手柄球 ----
+   * 运动学（同井边手动压水泵跷跷板·反相）：压下手柄(θ>0)→杆顶上移→f 增；
+   * f=(1+sinθ/sinθmax)/2，臂比=半行程/短臂长，±θmax 满摆覆盖全行程。 */
+  var rt0=G.strokeBot-G.rodLen, rt1=G.strokeTop-G.rodLen;   /* f=0 / f=1 杆顶 y */
+  G.rtMid=(rt0+rt1)/2; G.rtHalf=(rt0-rt1)/2;
+  G.leverThMax=32*Math.PI/180;                              /* 角度限幅 ±32°（25~35°档内自定） */
+  G.leverDR=G.rtHalf/Math.sin(G.leverThMax);                /* 短臂（杆端侧） */
+  G.leverPX=Math.max(G.cx-G.leverDR,W*0.05);                /* 支点 x */
+  G.leverPY=G.rtMid;                                        /* 支点 y（θ=0 → f=0.5） */
+  G.leverDH=Math.min(G.leverDR*0.42,Math.max(G.H*0.06,G.leverPX-W*0.042)); /* 长臂（手柄侧） */
+  G.leverBallR=Math.max(7,G.H*0.018);                       /* 手柄球半径 */
+  G.leverBeamW=Math.max(6,G.H*0.020);                       /* 杆身梁宽 */
   return G;
 }
 function pistonHeadY(G,f){ return lerp(G.strokeBot,G.strokeTop,clamp01(f)); } /* 活塞顶面 y */
@@ -509,21 +523,116 @@ function drawRod(ctx,G,f,t){
   roundRect(ctx,cx-hw2*0.36,hy-hh2*0.74,hw2*0.72,hh2*0.22,hh2*0.11); ctx.fill();
 }
 
-/* 出水管（透明软管：侧孔→水平→圆肘→竖直→下水口） */
+/* ---------- 支点压杆（v4 3-2·纯追加：运动学纯函数+书本插画级绘制） ---------- */
+/* θ>0=手柄下压 → f 增（反相·跷跷板）；f=(1+sinθ/sinθmax)/2 */
+function fOfLever(G,th){
+  return clamp01(0.5*(1+Math.sin(th)/Math.sin(G.leverThMax)));
+}
+function thetaOfF(G,f){
+  var s=Math.max(-1,Math.min(1,clamp01(f)*2-1))*Math.sin(G.leverThMax);
+  return Math.asin(s);
+}
+/* 杆身端点（零状态纯函数）：handle=手柄球心 / rod=杆端销接点（恒在 cx 竖直线·与 rodTopY(f) 同高） */
+function leverEnd(G,th){
+  var c=Math.cos(th), s=Math.sin(th);
+  return {px:G.leverPX,py:G.leverPY,
+    handle:{x:G.leverPX-G.leverDH*c,y:G.leverPY+G.leverDH*s},
+    rod:{x:G.cx,y:G.rtMid-G.rtHalf*(s/Math.sin(G.leverThMax))}};
+}
+/* drawLever(ctx,G,opt) opt:{f 活塞分数 · th 驱动角(拖动中=指针角·否则由 f 导出) · t · alpha}
+ * 层序：高木架立柱(落地) → 斜撑 → 杆身(手柄→支点直线＋支点→杆顶弯臂·锻造曲臂意境) → 支点轴座 → 手柄球 → 杆端销。
+ * 调用侧在 drawPump 之前画：杆身中段从木支架左立柱之后穿过（深度关系自然）。 */
+function drawLever(ctx,G,opt){
+  opt=opt||{};
+  var f=clamp01(opt.f||0);
+  var th=(opt.th!==undefined&&opt.th!==null)?opt.th:thetaOfF(G,f);
+  var E=leverEnd(G,th);
+  var rt=rodTopY(G,f);                      /* 杆端销真实落点（弹簧跟随期与名义点微差=弯臂柔性吸收） */
+  var bw=G.leverBeamW, br=G.leverBallR;
+  var groundY=G.basinBot+G.basinH*0.10;
+  ctx.save();
+  if(opt.alpha!==undefined)ctx.globalAlpha=opt.alpha;
+  /* 落地软影 */
+  ctx.save(); ctx.globalAlpha*=0.16; ctx.fillStyle='#3a4654';
+  ctx.beginPath(); ctx.ellipse(G.leverPX,groundY+G.basinH*0.05,G.postW*2.6,G.basinH*0.07,0,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+  /* 支点高木架立柱（wood 色系同 drawStand） */
+  var pw=G.postW*1.15, px=G.leverPX, py=G.leverPY;
+  var pg=ctx.createLinearGradient(px-pw/2,0,px+pw/2,0);
+  pg.addColorStop(0,'#a87f49'); pg.addColorStop(0.4,'#d9b379'); pg.addColorStop(1,'#8a6739');
+  ctx.fillStyle=pg;
+  roundRect(ctx,px-pw/2,py-pw*0.4,pw,groundY-(py-pw*0.4),pw*0.25); ctx.fill();
+  ctx.strokeStyle='rgba(120,88,48,0.75)'; ctx.lineWidth=Math.max(1,pw*0.12); ctx.stroke();
+  ctx.strokeStyle='rgba(140,100,55,0.35)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(px-pw*0.15,py+pw); ctx.lineTo(px-pw*0.15,groundY-pw); ctx.stroke();
+  /* 斜撑（立柱左下→45°内短撑·禁词表无关纯矢量） */
+  ctx.strokeStyle='#b98d55'; ctx.lineWidth=Math.max(3,pw*0.5); ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(px-pw*0.3,py+G.H*0.10); ctx.lineTo(px-G.postW*2.4,groundY-G.basinH*0.12); ctx.stroke();
+  ctx.strokeStyle='rgba(120,88,48,0.6)'; ctx.lineWidth=Math.max(0.8,pw*0.1);
+  ctx.beginPath(); ctx.moveTo(px-pw*0.3,py+G.H*0.10); ctx.lineTo(px-G.postW*2.4,groundY-G.basinH*0.12); ctx.stroke();
+  /* 杆身：暗描边打底→木纹主梁→高光线（手柄→支点→杆顶销 一段直线+一段弯臂） */
+  function beamPath(){
+    ctx.beginPath();
+    ctx.moveTo(E.handle.x,E.handle.y);
+    ctx.lineTo(px,py);
+    var ctrlX=px+G.leverDR*0.62*Math.cos(th), ctrlY=py-G.leverDR*0.62*Math.sin(th);
+    ctx.quadraticCurveTo(ctrlX,ctrlY,G.cx,rt);
+  }
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  beamPath(); ctx.strokeStyle='rgba(96,68,36,0.85)'; ctx.lineWidth=bw+bw*0.22; ctx.stroke();
+  var bg=ctx.createLinearGradient(E.handle.x,E.handle.y,G.cx,rt);
+  bg.addColorStop(0,'#a87f49'); bg.addColorStop(0.35,'#e2c08a'); bg.addColorStop(0.6,'#d9b379'); bg.addColorStop(1,'#8a6739');
+  beamPath(); ctx.strokeStyle=bg; ctx.lineWidth=bw; ctx.stroke();
+  beamPath(); ctx.strokeStyle='rgba(255,240,210,0.30)'; ctx.lineWidth=Math.max(1,bw*0.18); ctx.stroke();
+  /* 支点轴座（aluminum 双夹板+轴销高光） */
+  var ar=Math.max(6,G.H*0.014);
+  ctx.fillStyle='#9aa2ad';
+  roundRect(ctx,px-ar*1.5,py-ar*0.9,ar*3,ar*1.8,ar*0.4); ctx.fill();
+  ctx.strokeStyle='rgba(70,76,86,0.8)'; ctx.lineWidth=Math.max(0.9,ar*0.14); ctx.stroke();
+  var ag=ctx.createRadialGradient(px-ar*0.3,py-ar*0.3,ar*0.1,px,py,ar*0.72);
+  ag.addColorStop(0,'#f4f6f8'); ag.addColorStop(0.55,'#c9ced5'); ag.addColorStop(1,'#7d848e');
+  ctx.beginPath(); ctx.arc(px,py,ar*0.72,0,Math.PI*2); ctx.fillStyle=ag; ctx.fill();
+  ctx.strokeStyle='rgba(60,66,76,0.85)'; ctx.lineWidth=Math.max(0.8,ar*0.1); ctx.stroke();
+  /* 手柄球（红漆木球·径向渐变+镜面高光·井泵经典红柄） */
+  var hg=ctx.createRadialGradient(E.handle.x-br*0.35,E.handle.y-br*0.4,br*0.12,E.handle.x,E.handle.y,br);
+  hg.addColorStop(0,'#e8836a'); hg.addColorStop(0.4,'#c2523c'); hg.addColorStop(0.85,'#93362a'); hg.addColorStop(1,'#6e251e');
+  ctx.beginPath(); ctx.arc(E.handle.x,E.handle.y,br,0,Math.PI*2); ctx.fillStyle=hg; ctx.fill();
+  ctx.strokeStyle='rgba(90,32,24,0.8)'; ctx.lineWidth=Math.max(0.9,br*0.1); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  ctx.beginPath(); ctx.ellipse(E.handle.x-br*0.32,E.handle.y-br*0.38,br*0.24,br*0.15,-0.6,0,Math.PI*2); ctx.fill();
+  /* 杆端销（铰接活塞杆顶手柄·金属销+高光） */
+  var pr=Math.max(4.5,G.H*0.0085);
+  var rg2=ctx.createRadialGradient(G.cx-pr*0.3,rt-pr*0.3,pr*0.1,G.cx,rt,pr);
+  rg2.addColorStop(0,'#eef1f4'); rg2.addColorStop(0.6,'#b7bec7'); rg2.addColorStop(1,'#787f8a');
+  ctx.beginPath(); ctx.arc(G.cx,rt,pr,0,Math.PI*2); ctx.fillStyle=rg2; ctx.fill();
+  ctx.strokeStyle='rgba(60,66,76,0.85)'; ctx.lineWidth=Math.max(0.8,pr*0.14); ctx.stroke();
+  ctx.restore();
+}
+
+/* 出水管（透明软管：侧孔→水平→圆肘→竖直→下水口）
+ * S3 3-1 接口贯通（锁⑧照 s1 1-4 口径）：管口左端伸入筒内腔（xL=腔内）、开口与侧孔同高范围对齐、
+ * 已连接侧不画端帽（原楔形斜封口切除）、接口带盖住筒壁描边＝内壁贯通、水粒子路径跨接口连续。 */
 function drawOutlet(ctx,G,outFlow,t){
   var r=G.outR;
+  var xL=G.cx+G.innerW*0.10;                /* 管口左端＝内腔里（与 flowPaths.outlet 起点同 x·贯通） */
   function tubePath(inset){
     var rr=r-inset;
     ctx.beginPath();
-    ctx.moveTo(G.portX-rr*0.4,G.portY-rr);
+    ctx.moveTo(xL,G.portY-rr);
     ctx.lineTo(G.elbowX-rr,G.portY-rr);
     ctx.arcTo(G.elbowX+rr,G.portY-rr,G.elbowX+rr,G.portY+rr,rr);
     ctx.lineTo(G.elbowX+rr,G.spoutY);
     ctx.lineTo(G.elbowX-rr,G.spoutY);
     ctx.lineTo(G.elbowX-rr,G.portY+rr);
-    ctx.arcTo(G.elbowX-rr,G.portY+rr,G.portX,G.portY+rr,rr*0.6);
-    ctx.closePath();
+    ctx.arcTo(G.elbowX-rr,G.portY+rr,xL,G.portY+rr,rr*0.6);
+    ctx.closePath();                        /* 封口边＝xL 处竖直边（藏在筒内腔·非楔形端帽） */
   }
+  /* 接口贯通带（先画：盖住筒壁描边与环筋·管腔直入筒腔） */
+  var jg=ctx.createLinearGradient(xL,0,G.portX+r*0.4,0);
+  if(outFlow>0.02){ jg.addColorStop(0,'rgba(96,160,224,0.90)'); jg.addColorStop(1,'rgba(58,116,190,0.92)'); }
+  else { jg.addColorStop(0,'rgba(238,244,249,0.92)'); jg.addColorStop(1,'rgba(214,226,236,0.92)'); }
+  ctx.fillStyle=jg;
+  ctx.fillRect(xL-1,G.portY-r*0.80,G.portX+r*0.4-xL+1,r*1.60);
   /* 管体（半透 PVC） */
   var pg=ctx.createLinearGradient(0,G.portY-r,0,G.spoutY);
   pg.addColorStop(0,'rgba(226,236,244,0.66)');
@@ -537,7 +646,7 @@ function drawOutlet(ctx,G,outFlow,t){
   ctx.fillStyle=wg;
   var wTop=outFlow>0.02?G.portY-r*0.8:G.portY+r*0.6;
   ctx.fillRect(G.elbowX-r*0.66,wTop,r*1.32,G.spoutY-wTop);
-  if(outFlow>0.02)ctx.fillRect(G.portX-r*0.2,G.portY-r*0.66,G.elbowX-G.portX+r*0.2,r*1.32);
+  if(outFlow>0.02)ctx.fillRect(xL,G.portY-r*0.66,G.elbowX-xL,r*1.32);   /* 跨接口连续水柱（3-1） */
   ctx.restore();
   tubePath(0);
   ctx.strokeStyle='rgba(146,164,180,0.85)'; ctx.lineWidth=Math.max(1,r*0.16); ctx.stroke();
@@ -665,6 +774,8 @@ window.PROPS_PUMP={
   pumpGeom:pumpGeom,pistonHeadY:pistonHeadY,rodTopY:rodTopY,
   drawPump:drawPump,partRects:partRects,
   flowPaths:flowPaths,samplePath:samplePath,pathLen:pathLen,corridorR:corridorR,
-  roundRect:roundRect,WATER:WATER
+  roundRect:roundRect,WATER:WATER,
+  /* S3 v4 追加（既有成员签名/语义零改）：支点压杆运动学+绘制 */
+  leverEnd:leverEnd,fOfLever:fOfLever,thetaOfF:thetaOfF,drawLever:drawLever
 };
 })();
