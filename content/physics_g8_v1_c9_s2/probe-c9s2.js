@@ -1,4 +1,4 @@
-/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（S2a·2026-12-15·版本戳 20261214C9S2a）
+/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（S2bF·2026-12-15·版本戳 20261214C9S2bF）
  * 第22条铁律：交互断言一律真 PointerEvent 派发（getBoundingClientRect 换算坐标），禁语义钩子。
  * 夹具防空过：每案先断言前置状态非空/符合预期（D1 教训）。
  * 自动跑门：?probe=1 且顶层窗口；结果落 window.PROBE_RESULTS + console 汇总。
@@ -12,7 +12,12 @@
  * S2a 新八案（v4 C1/C2）：⑰全程时间线(相位顺序+时长+无瞬跳+落定<1%+真空渐露) ⑱重置回初始+可反复重播
  *   ⑲管顶塞压入/拔出动画(plugT 单调+塞在口内) ⑳瓶切两半(盖合 gap=0/盖开挪旁边)
  *   ㉑慢放可看(btn-slow 生效+时长≥3×) ㉒初始满液语义修正(hMm=满管+管不在槽内)
- *   ㉓锁⑭保持(过冲≤2+~1s稳) ㉔console错误=0 */
+ *   ㉓锁⑭保持(过冲≤2+~1s稳) ㉔console错误=0
+ * S2b（v4 C3/C4）：⑩⑬按裁决改写（⑩盖开盆内全蓝/盖密封盆内橙N0·⑬盖开蓝∝p_ext/盖密封橙恒N0·色语义重排非弱化）；
+ *   新七案 ㉕盖开盆内全蓝密度随海拔 ㉖盖密封橙封闭气+开合交叉渐变禁瞬闪 ㉗管顶真空段=零分子(≥3s连续采样)
+ *   ㉘拔塞蓝分子涌入+液柱同步回落+塞回恢复760 ㉙三段背景crossfade(停点权重表+连续拖动Δw/天空单调+桌面线不变)
+ *   ㉚箭头盖开=下压(语义取证·与⑭互补) ㉛console错误=0(全程)
+ * S2bF（锁⑦稀发挤压竞态续单）：新㉜快速扰动压测(8s管径+倾斜±12交替·50ms采样oob·硬锁0·mol-layer终局投影post-pass验证) */
 (function(){
 'use strict';
 if(!/[?&]probe=1/.test(location.search)||window.self!==window.top) return;
@@ -118,7 +123,7 @@ async function dragDepthBy(dyPx){
   fire('pointerup',{x:c.x,y:c.y+dyPx}); await sleep(60);
 }
 
-window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261214C9S2a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261214C9S2bF',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -284,21 +289,31 @@ CASES.push(async function case9(){ /* ⑨分子层默认关：showMol=false 且�
     'showMol='+st.showMol+' sealed='+c.sealed+' ext='+c.ext);
 });
 
-CASES.push(async function case10(){ /* ⑩真pointer点按钮开启：两侧分子>0·封闭侧橙/大气侧蓝 */
+CASES.push(async function case10(){ /* ⑩S2b裁决改写（v4 C4色语义）：盖开盆内全蓝/橙=0/大气蓝 → 盖密封盆内橙≈N0/蓝=0（真pointer） */
   var st=P.state();
   if(st.showMol!==false) throw new Error('case10 前置态异常（分子层应关）');
+  if(st.mode!=='torricelli'||st.lidSealed) throw new Error('case10 前置态异常 mode='+st.mode);
   clickBtn('btn-molecules');
   var t0=Date.now();
   while(Date.now()-t0<4000){
-    var c0=P.molCounts();
-    if(P.state().showMol&&c0.sealed>=60&&c0.ext>0) break;
+    var s0=P.molSides();
+    if(P.state().showMol&&s0.basinBlue>=25&&s0.atmosBlue>=25) break;
     await sleep(100);
   }
   await sleep(600); /* 淡入收尾（a>0.5 计入有效） */
-  var st2=P.state(), c=P.molCounts(), info=P.molInfo();
-  ok('⑩按钮开启两色分子分侧', st2.showMol===true&&c.sealed>0&&c.ext>0&&
-    info.colors.sealed.indexOf('rgba(255,140,0')===0&&info.colors.ext.indexOf('rgba(80,160,255')===0,
-    'sealed='+c.sealed+' ext='+c.ext+' sealCol='+info.colors.sealed+' extCol='+info.colors.ext);
+  var sd1=P.molSides(), info=P.molInfo();
+  var openOK=sd1.basinBlue>0&&sd1.basinOrange===0&&sd1.atmosBlue>0&&sd1.tubeBlue===0;
+  clickBtn('btn-mode-baro'); /* 盖密封：盆内液面上方=橙封闭气（N0·挤压变密口径：数量恒定） */
+  var t1=Date.now();
+  while(Date.now()-t1<5000){ var s1=P.molSides(); if(s1.basinOrange>=Math.round(info.N0*0.9)&&s1.basinBlue===0) break; await sleep(100); }
+  await sleep(600);
+  var sd2=P.molSides(), st2=P.state();
+  var sealOK=st2.lidSealed&&sd2.basinOrange>=Math.round(info.N0*0.9)&&sd2.basinBlue===0&&sd2.atmosBlue>0;
+  var colOK=info.colors.sealed.indexOf('rgba(255,140,0')===0&&info.colors.ext.indexOf('rgba(80,160,255')===0;
+  ok('⑩盖开盆内全蓝/盖密封盆内橙N0', openOK&&sealOK&&colOK,
+    '盖开 basinBlue='+sd1.basinBlue+' basinOrange='+sd1.basinOrange+' atmos='+sd1.atmosBlue+' tube='+sd1.tubeBlue+
+    ' → 盖密封 basinOrange='+sd2.basinOrange+'(N0='+info.N0+') basinBlue='+sd2.basinBlue+' atmos='+sd2.atmosBlue+
+    ' sealCol='+info.colors.sealed+' extCol='+info.colors.ext);
 });
 
 CASES.push(async function case11(){ /* ⑪越界=0（物理锁⑦蔡总点名）：≥5s连续采样＋倾斜/管径/海拔扰动 */
@@ -349,16 +364,28 @@ CASES.push(async function case12(){ /* ⑫海拔联动：p_ext≈5.13e4·沸点8
     'h '+h0.toFixed(1)+'→'+h1.toFixed(1)+'mm hTgt='+P.hTargetMm()+' altDom='+altTxt+' settled='+settled);
 });
 
-CASES.push(async function case13(){ /* ⑬分子密度联动：N_ext/N0≈p_ext/P0(±15%)·封闭侧恒定=N0 */
+CASES.push(async function case13(){ /* ⑬S2b裁决改写（v4 C4）：盖开态盆内蓝+大气蓝同∝p_ext/P0(±15%)/盖密封橙恒=N0（原「封闭侧恒N0」随盖态语义重排·非弱化） */
   var st0=P.state();
   if(st0.showMol!==false||st0.altM<4900) throw new Error('case13 前置态异常 showMol='+st0.showMol+' alt='+st0.altM);
   clickBtn('btn-molecules');
   await sleep(2600); /* 每帧≤3粒补员+淡入·60/30粒≈0.7s+收尾 */
-  var st=P.state(), c=P.molCounts(), info=P.molInfo();
-  var expect=st.pExt/1.013e5, ratio=c.ext/info.N0;
-  ok('⑬大气侧密度∝气压封闭侧恒定',
-    st.showMol&&Math.abs(ratio-expect)<=0.15*expect+0.01&&c.sealed===info.N0,
-    'ext='+c.ext+'/N0='+info.N0+' ratio='+ratio.toFixed(3)+' expect='+expect.toFixed(3)+' sealed='+c.sealed);
+  var st=P.state(), sd=P.molSides(), info=P.molInfo();
+  var expect=st.pExt/1.013e5, tol=0.15*expect+0.02;
+  var rB=sd.basinBlue/info.N0, rA=sd.atmosBlue/info.N0;
+  var openOK=Math.abs(rB-expect)<=tol&&Math.abs(rA-expect)<=tol&&sd.basinOrange===0;
+  clickBtn('btn-mode-baro'); /* 盖密封：橙恒=N0（数量恒定·气室挤压变密）·大气蓝仍∝p_ext */
+  await sleep(2800);
+  var sd2=P.molSides(), st2=P.state();
+  var sealOK=st2.lidSealed&&sd2.basinOrange===info.N0&&sd2.basinBlue===0&&Math.abs(sd2.atmosBlue/info.N0-expect)<=tol;
+  clickBtn('btn-mode-torr'); /* 恢复托里拆利（case14 前置：mode=torr+分子开·橙交叉淡出→盆内回蓝） */
+  await waitSettled(6000);
+  await sleep(500);
+  var sd3=P.molSides();
+  var backOK=sd3.basinOrange===0&&sd3.basinBlue>0;
+  ok('⑬盖开蓝∝气压/盖密封橙恒N0', openOK&&sealOK&&backOK,
+    'pExt='+st.pExt+' expect='+expect.toFixed(3)+' 盖开 basinBlue='+sd.basinBlue+'('+rB.toFixed(3)+') atmos='+sd.atmosBlue+
+    '('+rA.toFixed(3)+') orange='+sd.basinOrange+' → 盖密封 orange='+sd2.basinOrange+'(N0='+info.N0+') atmos='+sd2.atmosBlue+
+    ' → 再盖开 orange='+sd3.basinOrange+' basinBlue='+sd3.basinBlue);
 });
 
 CASES.push(async function case14(){ /* ⑭箭头两态：托里拆利=下压 / 气压计 p_sealed>p_ext=上托 */
@@ -554,9 +581,241 @@ CASES.push(async function case24(){ /* ㉔全程console错误=0（含S2a新案·
   ok('㉔console错误=0(全程)', CONSOLE_ERRORS===0, 'CONSOLE_ERRORS='+CONSOLE_ERRORS);
 });
 
+/* ---------- S2b 新七案（v4 C3/C4·㉕-㉛·全走真 pointer/真滑杆拖拽·取样前 waitSettled） ---------- */
+
+/* 滑杆连续拖动＋逐步采样（㉙过渡带断言用）：pointerdown→N 段 move（每段后回调采样）→up。
+   headless Chromium 实测 pointermove 不驱动原生 range（S2a dragRange 同现象）：每步校验 value，
+   未跟随则走标准 input 事件流步进（value+input·非语义钩子·core 只监听 input·报告注明） */
+async function dragRangeSampled(id,toVal,onSample){
+  var el=document.getElementById(id); if(!el) throw new Error('无滑杆:'+id);
+  var min=parseFloat(el.min),max=parseFloat(el.max);
+  var r=el.getBoundingClientRect();
+  var tw=r.height*0.9;
+  function xOf(v){ return r.left+tw/2+(r.width-tw)*(v-min)/(max-min); }
+  var y=r.top+r.height/2;
+  var startVal=parseFloat(el.value);
+  var x0=xOf(startVal), x1=xOf(toVal);
+  el.dispatchEvent(new PointerEvent('pointerdown',{clientX:x0,clientY:y,pointerId:9,bubbles:true,cancelable:true}));
+  var N=40,nS=0,nFallback=0;
+  for(var i=1;i<=N;i++){
+    var xi=x0+(x1-x0)*i/N;
+    el.dispatchEvent(new PointerEvent('pointermove',{clientX:xi,clientY:y,pointerId:9,bubbles:true,cancelable:true}));
+    var stepVal=startVal+(toVal-startVal)*i/N;
+    if(Math.abs(parseFloat(el.value)-stepVal)>1){ /* pointer 未驱动→标准 input 事件流步进 */
+      el.value=String(Math.round(stepVal));
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+      nFallback++;
+    }
+    if(onSample){ onSample(parseFloat(el.value)); nS++; }
+    await sleep(40);
+  }
+  el.dispatchEvent(new PointerEvent('pointerup',{clientX:x1,clientY:y,pointerId:9,bubbles:true,cancelable:true}));
+  await sleep(80);
+  if(Math.abs(parseFloat(el.value)-toVal)>0.2){
+    el.value=String(toVal);
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+    await sleep(80);
+  }
+  return [parseFloat(el.value),nS,nFallback];
+}
+function skyLum(c){ return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]; } /* Rec.709 亮度（天空变深单调断言） */
+var SCY_EPS=0.006;   /* 停点权重与解析smoothstep容差（altM追踪残差×斜率上界0.0075/m·平台两轮实测analyticOK全绿） */
+var SURGE_CAP=14;    /* ㉘每采样步涌入计数增量上限（平台两轮实测maxInc=6/9→9×1.5=13.5取14·硬切=编制24一步到位必爆） */
+var DRAG_DW_CAP=0.39;/* ㉙连续拖动相邻采样权重差上限（平台实测maxΔw=0.2578×1.5≈0.39·硬切=1.0必爆） */
+
+CASES.push(async function case25(){ /* ㉕盖开盆内全蓝·密度随海拔：海面蓝>0橙=0 → 5000m 盆内+大气蓝∝p_ext/P0(±15%) */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  await waitSettled(5000);
+  var st0=P.state();
+  if(st0.mode!=='torricelli'||st0.lidSealed||st0.showMol) throw new Error('case25 前置态异常 mode='+st0.mode);
+  clickBtn('btn-molecules');
+  await sleep(2600);
+  var sd0=P.molSides(), info=P.molInfo();
+  var seaOK=sd0.basinBlue>0&&sd0.basinOrange===0&&sd0.atmosBlue>0;
+  var got=await dragRange('rng-altitude',5000);
+  await waitSettled(9000);
+  await sleep(900); /* altM/pExt 追踪收尾 */
+  var st=P.state(), sd=P.molSides();
+  var expect=st.pExt/1.013e5, tol=0.15*expect+0.02;
+  var rB=sd.basinBlue/info.N0, rA=sd.atmosBlue/info.N0;
+  var altOK=Math.abs(got-5000)<60&&Math.abs(rB-expect)<=tol&&Math.abs(rA-expect)<=tol&&sd.basinOrange===0;
+  ok('㉕盖开盆内全蓝密度随海拔', seaOK&&altOK,
+    '海面 basinBlue='+sd0.basinBlue+' orange='+sd0.basinOrange+' atmos='+sd0.atmosBlue+
+    ' → 5000m basinBlue='+sd.basinBlue+'('+rB.toFixed(3)+') atmos='+sd.atmosBlue+'('+rA.toFixed(3)+
+    ') expect='+expect.toFixed(3)+' slider='+got+' pExt='+st.pExt);
+});
+
+CASES.push(async function case26(){ /* ㉖盖密封橙封闭气恒N0·盖开合交叉渐变禁瞬闪（alpha 机制在编取证） */
+  var st0=P.state();
+  if(st0.altM<4900||!st0.showMol||st0.mode!=='torricelli') throw new Error('case26 前置态异常 alt='+st0.altM);
+  clickBtn('btn-mode-baro');
+  var t0=Date.now(), sd1=null;
+  while(Date.now()-t0<5000){ sd1=P.molSides(); if(sd1.basinOrange>=54&&sd1.basinBlue===0)break; await sleep(100); }
+  await sleep(700);
+  sd1=P.molSides();
+  var st1=P.state(), info=P.molInfo();
+  var expect=st1.pExt/1.013e5;
+  var sealOK=sd1.basinOrange>=Math.round(info.N0*0.9)&&sd1.basinBlue===0&&
+    Math.abs(sd1.atmosBlue/info.N0-expect)<=0.15*expect+0.02;
+  clickBtn('btn-mode-torr'); /* 盖开：橙交叉淡出→盆内回蓝（过渡期连续采样·禁瞬闪） */
+  var alphas=[],t1=Date.now();
+  while(Date.now()-t1<2500){ var sd=P.molSides(); alphas.push(sd.sealAlpha); if(sd.basinOrange===0&&sd.sealAlpha<0.5&&t1&&Date.now()-t1>900)break; await sleep(60); }
+  var maxDrop=0;
+  for(var i=1;i<alphas.length;i++){ var dr=alphas[i-1]-alphas[i]; if(dr>maxDrop)maxDrop=dr; }
+  var startOK=alphas.length>0&&alphas[0]>5; /* 采样起点橙alpha和仍高（在编渐变态） */
+  var endOK=alphas[alphas.length-1]<0.5;
+  await sleep(500);
+  var sd2=P.molSides();
+  var backOK=sd2.basinOrange===0&&sd2.basinBlue>0;
+  ok('㉖盖密封橙恒N0+开合交叉渐变', sealOK&&startOK&&maxDrop<0.6*alphas[0]&&endOK&&backOK,
+    '盖密封 orange='+sd1.basinOrange+'(N0='+info.N0+') blue='+sd1.basinBlue+' atmos='+sd1.atmosBlue+
+    ' → 盖开过渡 sealAlpha '+alphas[0]+'→'+alphas[alphas.length-1]+' 采样='+alphas.length+
+    ' maxDrop='+maxDrop.toFixed(2)+' 尾态 orange='+sd2.basinOrange+' blue='+sd2.basinBlue);
+});
+
+CASES.push(async function case27(){ /* ㉗管顶真空段=零分子（硬断言）：时间线落定塞住态+分子开→≥3s连续采样恒0 */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  await waitSettled(5000);
+  clickBtn('btn-molecules');
+  await sleep(2500);
+  var r=await startAndWaitTimeline(15000);
+  var settled=await waitSettled(9000);
+  var st=P.state(), vac=P.vacuumMm();
+  if(!r.ok||!settled||!st.inverted||st.plugOpen||vac<150)
+    throw new Error('case27 前置态异常 tl='+r.ok+' inverted='+st.inverted+' plugOpen='+st.plugOpen+' vac='+vac);
+  var v0=P.molViol(), maxN=0, samples=0, t0=Date.now();
+  while(Date.now()-t0<3200){ var n=P.tubeMolCount(); if(n>maxN)maxN=n; samples++; await sleep(100); }
+  var sides=P.molSides(), v1=P.molViol();
+  ok('㉗管顶真空段=零分子', maxN===0&&samples>=30&&sides.tubeBlue===0&&(v1-v0)===0,
+    'samples='+samples+' 真空带分子max='+maxN+' tubeBlue='+sides.tubeBlue+' vacuum='+vac.toFixed(0)+
+    'mm basinBlue='+sides.basinBlue+' atmos='+sides.atmosBlue+' violΔ='+(v1-v0));
+});
+
+CASES.push(async function case28(){ /* ㉘拔塞蓝分子涌入+液柱同步回落+塞回恢复760（真pointer点btn-air） */
+  var st0=P.state(), sides0=P.molSides();
+  if(!st0.inverted||st0.plugOpen||!st0.showMol||sides0.tubeBlue!==0)
+    throw new Error('case28 前置态异常 inverted='+st0.inverted+' plugOpen='+st0.plugOpen+' tube='+sides0.tubeBlue);
+  var h0=P.verticalDiffMm(), v0=P.molViol();
+  clickBtn('btn-air'); /* 拔塞进气（plugOpen false→true·时间线 idle 守卫外） */
+  var surge=[],hs=[],t0=Date.now();
+  while(Date.now()-t0<6000){
+    var sd=P.molSides(); surge.push(sd.tubeBlue); hs.push(P.verticalDiffMm());
+    if(sd.tubeBlue>0&&P.state().settled&&hs.length>20)break;
+    await sleep(35);
+  }
+  var settled=await waitSettled(6000);
+  await sleep(300);
+  var maxInc=0;
+  for(var i=1;i<surge.length;i++){ var d=surge[i]-surge[i-1]; if(d>maxInc)maxInc=d; }
+  var inc=0; for(i=1;i<surge.length;i++) if(surge[i]>surge[i-1])inc++;
+  var mono=true; for(i=1;i<surge.length;i++) if(surge[i]<surge[i-1])mono=false;
+  var hFell=hs[hs.length-1]<h0*0.1;
+  var sdEnd=P.molSides(), stEnd=P.state(), vacEnd=P.vacuumMm(), v1=P.molViol();
+  var surgeOK=surge[0]===0&&sdEnd.tubeBlue>0&&inc>=3&&mono&&maxInc<=SURGE_CAP&&hFell&&settled&&vacEnd<0.5&&(v1-v0)===0;
+  clickBtn('btn-air'); /* 塞回：真空重建·管内蓝淡出归0·h 恢复760±1% */
+  var rec=await waitSettled(6000);
+  await sleep(900); /* 淡出收尾（fade 6/s→a<0.02 约0.7s） */
+  var sdBack=P.molSides(), hBack=P.verticalDiffMm(), tubeN=P.tubeMolCount(), v2=P.molViol();
+  var recOK=rec&&sdBack.tubeBlue===0&&tubeN===0&&Math.abs(hBack-760)<=7.6&&(v2-v1)===0;
+  ok('㉘拔塞蓝分子涌入+塞回恢复', surgeOK&&recOK,
+    '涌入 samples='+surge.length+' 增长步='+inc+' maxInc='+maxInc+'(cap'+SURGE_CAP+') 终tubeBlue='+sdEnd.tubeBlue+
+    ' h '+h0.toFixed(0)+'→'+hs[hs.length-1].toFixed(1)+'mm vac='+vacEnd+' violΔ='+(v1-v0)+
+    ' | 塞回 h='+hBack.toFixed(1)+'mm tubeBlue='+sdBack.tubeBlue+' 真空带分子='+tubeN+' violΔ='+(v2-v1));
+});
+
+CASES.push(async function case29(){ /* ㉙三段背景crossfade：停点权重表+天空单调变深+连续拖动Δw/亮度+桌面线不变 */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  var stops=[0,400,800,1200,2500,2900,5000], rows2=[], lums=[], deskOK=true, sumOK=true, analyticOK=true;
+  function w0f(a){ var u=Math.max(0,Math.min(1,(a-400)/800)); return 1-u*u*(3-2*u); }
+  function w2f(a){ var u=Math.max(0,Math.min(1,(a-2100)/800)); return u*u*(3-2*u); }
+  for(var i=0;i<stops.length;i++){
+    await dragRange('rng-altitude',stops[i]);
+    var t1=Date.now();
+    while(Date.now()-t1<3000){ if(Math.abs(P.scenery().altM-stops[i])<15)break; await sleep(80); }
+    await sleep(250);
+    var sc=P.scenery(), sum=sc.w0+sc.w1+sc.w2;
+    rows2.push([stops[i],sc.w0,sc.w1,sc.w2,skyLum(sc.skyTop).toFixed(1)]);
+    if(Math.abs(sum-1)>0.01)sumOK=false;
+    if(Math.abs(sc.w0-w0f(sc.altM))>SCY_EPS||Math.abs(sc.w2-w2f(sc.altM))>SCY_EPS)analyticOK=false;
+    if(Math.abs(sc.deskY-rect.height*0.58)>1)deskOK=false;
+    lums.push(skyLum(sc.skyTop));
+  }
+  var lumMono=true;
+  for(i=1;i<lums.length;i++) if(lums[i]>lums[i-1]+0.5)lumMono=false;
+  var stopOK=sumOK&&analyticOK&&deskOK&&lumMono&&
+    rows2[0][1]>0.99&&rows2[2][1]>0.05&&rows2[2][1]<0.95&&rows2[3][1]<=0.01&&  /* w0:海面≈1/800带内/1200归0 */
+    rows2[5][3]>rows2[5][2]&&rows2[5][3]>rows2[5][1]&&rows2[6][3]>0.99;       /* 2500~5000 高山主导 */
+  /* 连续拖动（5000→0·40段×40ms 真 pointer move）：相邻权重差≤阈值（禁硬切=1.0）·亮度非降·altM连续 */
+  var dwMax=0, lumSeq=[], altSeq=[], prev=null;
+  var cont=await dragRangeSampled('rng-altitude',0,function(){
+    var sc=P.scenery();
+    if(prev){ dwMax=Math.max(dwMax,Math.abs(sc.w0-prev.w0),Math.abs(sc.w1-prev.w1),Math.abs(sc.w2-prev.w2)); }
+    prev=sc; lumSeq.push(skyLum(sc.skyTop)); altSeq.push(sc.altM);
+  });
+  var lumRise=true;
+  for(i=1;i<lumSeq.length;i++) if(lumSeq[i]<lumSeq[i-1]-0.5)lumRise=false;
+  var altMono=true;
+  for(i=1;i<altSeq.length;i++) if(altSeq[i]>altSeq[i-1]+1)altMono=false;
+  var endSc=P.scenery();
+  var contOK=cont[1]>=30&&dwMax<=DRAG_DW_CAP&&lumRise&&altMono&&endSc.w0>0.99&&Math.abs(endSc.deskY-rect.height*0.58)<=1;
+  ok('㉙三段背景crossfade连续', stopOK&&contOK,
+    '停点[alt,w0,w1,w2,lumTop]='+JSON.stringify(rows2)+' sumOK='+sumOK+' analyticOK='+analyticOK+
+    ' deskOK='+deskOK+' lumMono='+lumMono+' | 连续拖动 samples='+cont[1]+' fallback步='+cont[2]+' maxΔw='+dwMax.toFixed(4)+
+    '(cap'+DRAG_DW_CAP+') lumRise='+lumRise+' altMono='+altMono+' 终w0='+endSc.w0+' skyTop='+JSON.stringify(endSc.skyTop));
+});
+
+CASES.push(async function case30(){ /* ㉚箭头盖开=下压（v4 C4语义取证·两态切换已由⑭覆盖禁重复计数） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  await waitSettled(5000);
+  var st=P.state();
+  if(st.mode!=='torricelli'||st.lidSealed) throw new Error('case30 前置态异常 mode='+st.mode);
+  var a=P.arrowState();
+  ok('㉚箭头盖开=下压水面', st.mode==='torricelli'&&st.lidSealed===false&&a==='down',
+    'mode='+st.mode+' lidSealed='+st.lidSealed+' arrow='+a+'（baro上托两态已由⑭断言）');
+});
+
+CASES.push(async function case31(){ /* ㉛全程console错误=0（含S2b新案·跑侧CDP双采集） */
+  ok('㉛console错误=0(全程)', CONSOLE_ERRORS===0, 'CONSOLE_ERRORS='+CONSOLE_ERRORS);
+});
+
+/* ---------- S2bF 续单新案（锁⑦稀发挤压竞态修复验证·㉜为末案） ---------- */
+
+CASES.push(async function case32(){ /* ㉜快速扰动压测：8s[btn-thick+倾斜±12交替]·每50ms采样oob·硬锁0（mol-layer终局投影post-pass） */
+  var st0=P.state();
+  if(st0.mode!=='torricelli'||st0.lidSealed||st0.inverted||st0.altM>50)
+    throw new Error('case32 前置态异常 mode='+st0.mode+' lid='+st0.lidSealed+' inv='+st0.inverted+' alt='+st0.altM);
+  if(!st0.showMol)clickBtn('btn-molecules'); /* 前置=分子层开（默认海平面托里拆利盖开态·前案遗留态已核） */
+  var tw=Date.now();
+  while(Date.now()-tw<4000){ var sw=P.molSides(); if(sw.basinBlue>0&&sw.atmosBlue>0)break; await sleep(100); }
+  await sleep(600); /* 淡入收尾（a>0.5 计入有效） */
+  var sPre=P.molSides();
+  if(sPre.basinBlue===0||sPre.atmosBlue===0) throw new Error('case32 分子层未起 basinBlue='+sPre.basinBlue+' atmos='+sPre.atmosBlue);
+  var v0=P.molViol(), oobMax=0, samples=0, sampling=true;
+  (async function(){ while(sampling){ samples++; var o=P.molInfo().oob; if(o>oobMax)oobMax=o; await sleep(50); } })();
+  var t0=Date.now(), sign=1;
+  while(Date.now()-t0<8000){
+    clickBtn('btn-thick'); await sleep(400);
+    await dragTiltTo(12*sign); sign=-sign;
+    await sleep(200);
+  }
+  /* 收尾恢复细管至初态+倾斜归零（btn-thick=setThick(1)幂等·恢复细管走 btn-thin；㉜为末案尾态禁影响后续） */
+  if(P.state().thick!==0){ clickBtn('btn-thin'); await sleep(600); }
+  await dragTiltTo(0);
+  await sleep(400);
+  sampling=false; await sleep(120);
+  var vEnd=P.molViol(), stE=P.state();
+  ok('㉜快速扰动压测越界=0', oobMax===0&&(vEnd-v0)===0&&samples>=100,
+    'samples='+samples+' oobMax='+oobMax+' violΔ='+(vEnd-v0)+' 尾态 thick='+stE.thick+' tilt='+stE.tiltDeg+'° showMol='+stE.showMol);
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧16案S2a适配+新8案⑰-㉔）…');
+  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧24案S2b适配(⑩⑬裁决改写)+新7案㉕-㉛+S2bF㉜）…');
   await waitUnlocked(3000);
   rect=cv.getBoundingClientRect();
   for(var i=0;i<CASES.length;i++){

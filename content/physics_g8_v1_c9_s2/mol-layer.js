@@ -1,23 +1,31 @@
 /* ============================================================================
- * mol-layer.js — C9 实验2「两色分子约束模拟器」air_molecule_layer（D4·2026-12-14·版本戳 20261214C9D4）
- * E2-P8：封闭侧橙 rgba(255,140,0,·)＝盆内液面上方封闭气 / 大气侧蓝 rgba(80,160,255,·)＝外部大气。
- * 布朗运动：每帧速度小幅随机扰动＋位置约束在所属区域内、碰边弹性反弹、禁越界（物理锁⑦蔡总点名）：
- *   封闭侧＝盆内气室矩形−管身线段剔除；大气侧＝画布矩形−装置/控制栏/读数面板剔除矩形（任务书口径：矩形碰撞反弹即可）。
- * 数密度∝该侧气压：大气侧 N=round(N0·p_ext/p0)（增删每帧≤3粒·alpha淡入淡出渐变禁瞬闪·锁⑭）；
- *   封闭侧 N 恒=N0（气室随液柱挤压缩小→密度自然变密）。
+ * mol-layer.js — C9 实验2「两色分子约束模拟器」air_molecule_layer（S2bF·2026-12-15·版本戳 20261214C9S2bF）
+ * v4 C4 色语义（蔡总已认可·真空=零分子）：蓝=与大气连通 / 橙=封闭气。四编制（pop）：
+ *   sb 盆内封闭气（橙·仅盖密封时盆内液面上方·数量恒=N0·气室随液柱挤压缩小→密度自然变密）；
+ *   bb 盆内连通气（蓝·盖开时盆内全蓝·数量∝p_ext/p0 随海拔）；
+ *   ba 大气侧（蓝·画布矩形−剔除矩形·数量∝p_ext/p0）；
+ *   bt 管内气室（蓝·拔塞进气后自管顶口定向涌入→随后布朗化·终态受弯月面→管顶胶囊约束；
+ *      塞住时编制=0——管顶真空段=零分子·真空定义禁放任何分子·物理锁⑦硬断言侧）。
+ * 布朗运动：每帧速度小幅随机扰动＋位置约束在所属区域内、碰边弹性反弹、禁越界：
+ *   盆内＝气室矩形−管身线段剔除；大气＝画布矩形−剔除矩形；管内＝胶囊（径向夹取+轴向端帽）。
+ * 增删每编制每帧≤MAX_ADD·alpha淡入淡出渐变禁瞬闪（锁⑭）；盖开合归属切换＝橙/蓝编制交叉淡变。
  * 指示箭头两态：down＝大气下压盆面（蓝）/ up＝封闭气上托（橙），随净压差切换。
  * 零状态：区域每帧由 core molRegions() 现算传入（红线17零像素缓存）；半径/速度/数量=画布H比例单源由 core 下发。
+ * setTargets(t)：S2b 起 t={sb,bb,ba,bt} 目标编制数对象（原 (sealed,ext) 双位参废止·core 两处调用点同步改写）。
+ * S2bF（锁⑦稀发挤压竞态修复）：step() 运动循环末追加终局投影 post-pass——与 checkOOB 共用同源谓词 oobBad，
+ *   bad 粒子交替投影≤4轮，仍 bad 用 randPos/spawnTube 重定位（保 vx/vy/a/aTgt）→ step 返回后 checkOOB(R)=0 确定性成立。
  * 视觉原创矢量自绘：叠加可视层非自发光主体，随器材走亮底。
  * ========================================================================== */
 (function(){
 'use strict';
 if(window.MOL_LAYER)return;
 
-var SEAL_COL='rgba(255,140,0,', EXT_COL='rgba(80,160,255,'; /* 两色单源（设计书：封闭侧橙/大气侧蓝） */
+var SEAL_COL='rgba(255,140,0,', EXT_COL='rgba(80,160,255,'; /* 两色单源（v4：橙=封闭气/蓝=连通大气） */
 var SEAL_A=0.72, EXT_A=0.66;      /* 基alpha（叠加层克制·禁盖住读数） */
 var REST=0.85;                    /* 碰边弹性反弹恢复系数 */
-var MAX_ADD=3;                    /* 每帧增/删粒子上限（滑杆拖动时渐变禁瞬闪） */
+var MAX_ADD=3;                    /* 每编制每帧增/删粒子上限（滑杆拖动/涌入时渐变禁瞬闪） */
 var OOB_TOL=1.0;                  /* 越界判定容差 px（浮点毛刺） */
+var POPS=['sb','bb','ba','bt'];   /* 编制键单源（盆内橙/盆内蓝/大气蓝/管内蓝） */
 
 function distSeg(px,py,s){
   var dx=s.bx-s.ax, dy=s.by-s.ay, ll=dx*dx+dy*dy;
@@ -31,22 +39,39 @@ function MolSys(cfg){
   this.fade=cfg.fade||6;           /* alpha 追踪速率 1/s */
   this.mols=[];
   this.r=4; this.speed=60;         /* 每帧由 core 按画布H比例下发 */
+  this.tgt={sb:0,bb:0,ba:0,bt:0};
   this.colors={sealed:SEAL_COL+SEAL_A+')',ext:EXT_COL+EXT_A+')'};
 }
-MolSys.prototype.setTargets=function(sealed,ext){ this.tgtSeal=sealed; this.tgtExt=ext; };
+MolSys.prototype.setTargets=function(t){ /* S2b：t={sb,bb,ba,bt}（core molTargets() 单源下发） */
+  t=t||{};
+  for(var i=0;i<POPS.length;i++){ var k=POPS[i]; this.tgt[k]=Math.max(0,t[k]||0); }
+};
 MolSys.prototype.alive=function(){ return this.mols.length>0; };
 MolSys.prototype.reset=function(){ this.mols.length=0; };
-MolSys.prototype.counts=function(){ /* 有效粒子＝目标在编且淡入过半（探针⑬口径） */
+MolSys.prototype.counts=function(){ /* 有效粒子＝目标在编且淡入过半（探针⑬口径·按颜色计：sealed=橙/ext=蓝） */
   var s=0,e=0;
   for(var i=0;i<this.mols.length;i++){ var m=this.mols[i];
-    if(m.aTgt===1&&m.a>0.5){ if(m.side==='sealed')s++;else e++; } }
+    if(m.aTgt===1&&m.a>0.5){ if(m.col==='seal')s++;else e++; } }
   return {sealed:s,ext:e};
 };
-function pendingOf(sys,side){
+MolSys.prototype.sideCounts=function(){ /* S2b 探针取证：按编制细分计数＋橙侧alpha和（过渡渐变禁瞬闪断言用） */
+  var o={basinOrange:0,basinBlue:0,atmosBlue:0,tubeBlue:0,sealAlpha:0};
+  for(var i=0;i<this.mols.length;i++){ var m=this.mols[i];
+    if(m.col==='seal')o.sealAlpha+=m.a;
+    if(m.aTgt!==1||m.a<=0.5)continue;
+    if(m.pop==='sb')o.basinOrange++;
+    else if(m.pop==='bb')o.basinBlue++;
+    else if(m.pop==='ba')o.atmosBlue++;
+    else o.tubeBlue++; }
+  o.sealAlpha=+o.sealAlpha.toFixed(2);
+  return o;
+};
+function pendingOf(sys,pop){
   var n=0;
-  for(var i=0;i<sys.mols.length;i++){ var m=sys.mols[i]; if(m.side===side&&m.aTgt===1)n++; }
+  for(var i=0;i<sys.mols.length;i++){ var m=sys.mols[i]; if(m.pop===pop&&m.aTgt===1)n++; }
   return n;
 }
+function regionOf(pop){ return pop==='ba'?'ext':(pop==='bt'?'tube':'sealed'); }
 /* 出生点：所属区域内拒绝采样（避开管身/剔除矩形）·区域过小返回null下帧再试 */
 function randPos(R,side,r){
   if(R.x1-R.x0<2.2*r||R.y1-R.y0<2.2*r)return null;
@@ -63,6 +88,19 @@ function randPos(R,side,r){
     if(!bad)return {x:x,y:y};
   }
   return null;
+}
+/* bt 涌入出生点（v4 C4）：管顶口内侧·初速=轴向指向弯月面（定向涌入感·随后布朗化接管）·胶囊过短返回null */
+function spawnTube(R,r,speed){
+  var C=R.tube; if(!C)return null;
+  var dx=C.ax-C.bx, dy=C.ay-C.by, ll=Math.hypot(dx,dy);
+  if(ll<3*r)return null;
+  var ux=dx/ll, uy=dy/ll;                  /* 管顶口→弯月面 单位向量 */
+  var rr=Math.max(C.r-r,1);
+  var along=r*0.6+Math.random()*rr*0.8;
+  var perp=(Math.random()-0.5)*rr*0.9;
+  var v0=speed*(0.9+Math.random()*0.5);
+  return {x:C.bx+ux*along-uy*perp, y:C.by+uy*along+ux*perp,
+    vx:ux*v0+(Math.random()-0.5)*speed*0.25, vy:uy*v0+(Math.random()-0.5)*speed*0.25};
 }
 /* 区域约束：矩形内含（碰边弹性反弹+位置夹取）/ 剔除矩形推出 / 管身线段推出（物理锁⑦） */
 function clampRect(m,R){
@@ -101,29 +139,46 @@ function avoidSeg(m,s){
   var vn=m.vx*nx+m.vy*ny;
   if(vn<0){ m.vx-=(1+REST)*vn*nx; m.vy-=(1+REST)*vn*ny; }
 }
+/* 管内胶囊约束（S2b bt）：到轴线段距离≤C.r−m.r（含两端球帽）·径向外推+法向速度反弹（液柱回落时区域连续扩张） */
+function clampCapsule(m,C){
+  var dx=C.bx-C.ax, dy=C.by-C.ay, ll=dx*dx+dy*dy;
+  var t=ll<1e-6?0:Math.max(0,Math.min(1,((m.x-C.ax)*dx+(m.y-C.ay)*dy)/ll));
+  var px=C.ax+dx*t, py=C.ay+dy*t;
+  var ox=m.x-px, oy=m.y-py, d=Math.hypot(ox,oy);
+  var need=Math.max(C.r-m.r,0.5);
+  if(d<=need)return;
+  if(d<1e-6){ ox=1; oy=0; d=1; }
+  var nx=ox/d, ny=oy/d;
+  m.x=px+nx*need; m.y=py+ny*need;
+  var vn=m.vx*nx+m.vy*ny;
+  if(vn>0){ m.vx-=(1+REST)*vn*nx; m.vy-=(1+REST)*vn*ny; }
+}
 
 MolSys.prototype.step=function(dt,R,opt){
   opt=opt||{};
   if(opt.r)this.r=opt.r;
   if(opt.speed)this.speed=opt.speed;
-  var i,m;
-  /* 编制调整（每帧≤MAX_ADD·淡入淡出渐变） */
-  var ps=pendingOf(this,'sealed'), pe=pendingOf(this,'ext');
-  var ts=Math.max(0,this.tgtSeal||0), te=Math.max(0,this.tgtExt||0);
-  for(i=0;i<MAX_ADD&&ps<ts;i++,ps++){
-    var p=randPos(R.sealed,'sealed',this.r); if(!p)break;
-    this.mols.push({side:'sealed',x:p.x,y:p.y,vx:(Math.random()-0.5)*this.speed,vy:(Math.random()-0.5)*this.speed,a:0,aTgt:1});
-  }
-  for(i=0;i<MAX_ADD&&pe<te;i++,pe++){
-    var p2=randPos(R.ext,'ext',this.r); if(!p2)break;
-    this.mols.push({side:'ext',x:p2.x,y:p2.y,vx:(Math.random()-0.5)*this.speed,vy:(Math.random()-0.5)*this.speed,a:0,aTgt:1});
-  }
-  var over=(ps-ts)+(pe-te);
-  for(i=this.mols.length-1;i>=0&&over>0&&i>=0;i--){
-    m=this.mols[i];
-    if(m.aTgt===1&&((m.side==='sealed'&&ps>ts)||(m.side==='ext'&&pe>te))){
-      m.aTgt=0; over--;
-      if(m.side==='sealed')ps--;else pe--;
+  var i,m,k;
+  /* 编制调整（每编制每帧≤MAX_ADD·淡入淡出渐变禁瞬闪） */
+  for(k=0;k<POPS.length;k++){
+    var pop=POPS[k], tp=this.tgt[pop], pp=pendingOf(this,pop);
+    for(i=0;i<MAX_ADD&&pp<tp;i++,pp++){
+      if(pop==='bt'){
+        var sp=spawnTube(R,this.r,this.speed); if(!sp)break;
+        this.mols.push({pop:pop,col:'ext',x:sp.x,y:sp.y,vx:sp.vx,vy:sp.vy,a:0,aTgt:1});
+      }else{
+        var reg=regionOf(pop);
+        var p=randPos(R[reg],reg,this.r); if(!p)break;
+        this.mols.push({pop:pop,col:pop==='sb'?'seal':'ext',x:p.x,y:p.y,
+          vx:(Math.random()-0.5)*this.speed,vy:(Math.random()-0.5)*this.speed,a:0,aTgt:1});
+      }
+    }
+    var over=pp-tp;
+    if(over>0){
+      for(i=this.mols.length-1;i>=0&&over>0;i--){
+        m=this.mols[i];
+        if(m.pop===pop&&m.aTgt===1){ m.aTgt=0; over--; }
+      }
     }
   }
   /* 淡出完毕移除 */
@@ -136,39 +191,77 @@ MolSys.prototype.step=function(dt,R,opt){
     m.a+=(m.aTgt-m.a)*Math.min(1,dt*this.fade);
     m.vx+=(Math.random()-0.5)*jit;
     m.vy+=(Math.random()-0.5)*jit;
-    var sp=Math.hypot(m.vx,m.vy);
-    if(sp>hi){ m.vx*=hi/sp; m.vy*=hi/sp; }
-    else if(sp<lo&&sp>1e-6){ m.vx*=lo/sp; m.vy*=lo/sp; }
+    var sp2=Math.hypot(m.vx,m.vy);
+    if(sp2>hi){ m.vx*=hi/sp2; m.vy*=hi/sp2; }
+    else if(sp2<lo&&sp2>1e-6){ m.vx*=lo/sp2; m.vy*=lo/sp2; }
     m.x+=m.vx*dt; m.y+=m.vy*dt;
-    if(m.side==='sealed'){
-      clampRect(m,R.sealed);
-      if(R.sealed.tube)avoidSeg(m,R.sealed.tube);
-      clampRect(m,R.sealed); /* 管身推出后再夹回气室（顺序保证终态在区域内） */
-    }else{
+    if(m.pop==='ba'){
       clampRect(m,R.ext);
       for(var j=0;j<R.ext.holes.length;j++)avoidRect(m,R.ext.holes[j]);
       clampRect(m,R.ext);
+    }else if(m.pop==='bt'){
+      if(R.tube)clampCapsule(m,R.tube);
+    }else{
+      clampRect(m,R.sealed);
+      if(R.sealed.tube)avoidSeg(m,R.sealed.tube);
+      clampRect(m,R.sealed); /* 管身推出后再夹回气室（顺序保证终态在区域内） */
+    }
+  }
+  /* S2bF 终局投影 post-pass（锁⑦稀发挤压竞态修复）：区域快速移动/收缩时上述两约束可同帧暂无公共解或
+     单遍投影不收敛（avoidSeg/avoidRect 推出矩形/推进另一剔除区，第二次 clampRect 又拉回）→
+     用与 checkOOB 同源谓词 oobBad 判 bad，交替投影≤4轮；仍 bad 用 randPos/spawnTube 重定位
+     （只取位置·保 vx/vy/a/aTgt）→ step 返回后对同一 R checkOOB(R)=0 确定性成立。
+     既有运动循环调用顺序/checkOOB 计数口径/OOB_TOL/REST/MAX_ADD/POPS 零改。 */
+  for(i=0;i<this.mols.length;i++){
+    m=this.mols[i];
+    if(!oobBad(m,R))continue;
+    for(k=0;k<4&&oobBad(m,R);k++){
+      if(m.pop==='ba'){
+        clampRect(m,R.ext);
+        for(var j=0;j<R.ext.holes.length;j++)avoidRect(m,R.ext.holes[j]);
+      }else if(m.pop==='bt'){
+        if(R.tube)clampCapsule(m,R.tube); /* 无胶囊＝oobBad 恒 false·与 checkOOB 口径一致 */
+      }else{
+        clampRect(m,R.sealed);
+        if(R.sealed.tube)avoidSeg(m,R.sealed.tube);
+      }
+    }
+    if(oobBad(m,R)){ /* 投影不收敛（约束集近空）→ 既有有效位置采样器重placement */
+      if(m.pop==='bt'){
+        var sp2=spawnTube(R,m.r,this.speed);
+        if(sp2){ m.x=sp2.x; m.y=sp2.y; }
+        else{ var C2=R.tube; m.x=(C2.ax+C2.bx)/2; m.y=(C2.ay+C2.by)/2; } /* 胶囊过短→轴线中点（distSeg=0 恒有效） */
+      }else{
+        var reg2=regionOf(m.pop), p2=null;
+        for(var t2=0;t2<3&&!p2;t2++)p2=randPos(R[reg2],reg2,m.r); /* randPos 内建36次拒绝采样×3 */
+        if(p2){ m.x=p2.x; m.y=p2.y; }
+      }
     }
   }
 };
 
-/* 越界独立几何复检（探针⑪口径：中心点出所属区域/入剔除区/贴管身＝越界） */
+/* 单粒子越界几何谓词（探针⑪口径：中心点出所属区域/入剔除区/贴管身/出胶囊＝越界）
+   S2bF：checkOOB 与 step 终局投影 post-pass 共用单源（禁另抄一份容差） */
+function oobBad(m,R){
+  if(m.pop==='ba'){
+    var E=R.ext;
+    if(m.x<E.x0-OOB_TOL||m.x>E.x1+OOB_TOL||m.y<E.y0-OOB_TOL||m.y>E.y1+OOB_TOL)return true;
+    for(var j=0;j<E.holes.length;j++){ var h=E.holes[j];
+      if(m.x>h.x0+OOB_TOL&&m.x<h.x1-OOB_TOL&&m.y>h.y0+OOB_TOL&&m.y<h.y1-OOB_TOL)return true; }
+    return false;
+  }
+  if(m.pop==='bt'){
+    var C=R.tube;
+    return !!(C&&distSeg(m.x,m.y,C)>C.r+OOB_TOL); /* 无胶囊＝过渡帧（编制已归零淡出中）不计 */
+  }
+  var S2=R.sealed;
+  if(m.x<S2.x0-OOB_TOL||m.x>S2.x1+OOB_TOL||m.y<S2.y0-OOB_TOL||m.y>S2.y1+OOB_TOL)return true;
+  return !!(S2.tube&&distSeg(m.x,m.y,S2.tube)<S2.tube.r-OOB_TOL);
+}
+/* 越界独立几何复检（S2bF：计数口径＝原 checkOOB 本体逐项等价·谓词抽 oobBad 共用） */
 MolSys.prototype.checkOOB=function(R){
   var n=0;
-  for(var i=0;i<this.mols.length;i++){
-    var m=this.mols[i], bad=false;
-    if(m.side==='sealed'){
-      var S2=R.sealed;
-      if(m.x<S2.x0-OOB_TOL||m.x>S2.x1+OOB_TOL||m.y<S2.y0-OOB_TOL||m.y>S2.y1+OOB_TOL)bad=true;
-      else if(S2.tube&&distSeg(m.x,m.y,S2.tube)<S2.tube.r-OOB_TOL)bad=true;
-    }else{
-      var E=R.ext;
-      if(m.x<E.x0-OOB_TOL||m.x>E.x1+OOB_TOL||m.y<E.y0-OOB_TOL||m.y>E.y1+OOB_TOL)bad=true;
-      else for(var j=0;j<E.holes.length;j++){ var h=E.holes[j];
-        if(m.x>h.x0+OOB_TOL&&m.x<h.x1-OOB_TOL&&m.y>h.y0+OOB_TOL&&m.y<h.y1-OOB_TOL){bad=true;break;} }
-    }
-    if(bad)n++;
-  }
+  for(var i=0;i<this.mols.length;i++){ if(oobBad(this.mols[i],R))n++; }
   return n;
 };
 
@@ -176,8 +269,8 @@ MolSys.prototype.draw=function(ctx){
   for(var i=0;i<this.mols.length;i++){
     var m=this.mols[i];
     if(m.a<=0.01)continue;
-    var base=m.side==='sealed'?SEAL_A:EXT_A;
-    ctx.fillStyle=(m.side==='sealed'?SEAL_COL:EXT_COL)+(base*m.a).toFixed(3)+')';
+    var base=m.col==='seal'?SEAL_A:EXT_A;
+    ctx.fillStyle=(m.col==='seal'?SEAL_COL:EXT_COL)+(base*m.a).toFixed(3)+')';
     ctx.beginPath(); ctx.arc(m.x,m.y,m.r,0,Math.PI*2); ctx.fill();
     ctx.fillStyle='rgba(255,255,255,'+(0.45*m.a).toFixed(3)+')';
     ctx.beginPath(); ctx.arc(m.x-m.r*0.32,m.y-m.r*0.34,m.r*0.32,0,Math.PI*2); ctx.fill();

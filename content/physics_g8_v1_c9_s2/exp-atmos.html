@@ -113,7 +113,7 @@
     </span>
     <span class="zgroup" id="grp-alt">
       <span class="zlabel">海拔</span>
-      <input type="range" id="rng-altitude" min="0" max="5000" step="50" value="0" title="海拔 0→5000m：外气压粗算 p_ext=p₀−10h，联动液柱/沸点/分子密度（E2-P7）">
+      <input type="range" id="rng-altitude" min="0" max="5000" step="50" value="0" title="海拔 0→5000m：外气压粗算 p_ext=p₀−10h，联动液柱/沸点/分子密度/三段背景（海边→草地→高山·E2-P7）">
       <span class="readout" id="ro-altitude" title="海拔 m">0</span>
       <span class="readout" id="ro-boil" title="沸点 ℃（气压降低沸点下降）">100.0</span>
     </span>
@@ -123,7 +123,7 @@
       <span class="zlabel">操作</span>
       <button id="btn-start" class="toggle" title="开始实验：塞紧→提管→180°弧线倒转→管口入液→液下拔塞→液柱连续下降到760mm（E2-P1全程时间线·约3s·慢放可看）">开始实验</button>
       <button id="btn-air" class="toggle" title="进空气：拔开管顶塞子→液柱回落变小（唯一变小情形）；塞回→恢复（E2-P4）">拔开塞子</button>
-      <button id="btn-molecules" class="toggle" title="两色分子层：封闭侧橙/大气侧蓝·布朗运动不越界·数密度∝气压·箭头指示净压差（E2-P8·默认关）">显示分子运动</button>
+      <button id="btn-molecules" class="toggle" title="两色分子层：蓝=与大气连通（盖开盆内全蓝·密度随海拔）/橙=封闭气（仅盖密封盆内液面上方）·管顶真空段=零分子空空如也·拔塞时蓝分子自管口涌入液柱同步回落·箭头指示净压差（E2-P8·默认关）">显示分子运动</button>
     </span>
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
@@ -140,10 +140,10 @@
 <script src="../_lib/v1/sfx.js?v=20261214C9D5"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-atmos 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="props-atmos.js?v=20261214C9S2a"></script>
-<script src="mol-layer.js?v=20261214C9S2a"></script>
-<script src="exp-atmos-core.js?v=20261214C9S2a"></script>
-<script src="probe-c9s2.js?v=20261214C9S2a"></script>
+<script src="props-atmos.js?v=20261214C9S2bF"></script>
+<script src="mol-layer.js?v=20261214C9S2bF"></script>
+<script src="exp-atmos-core.js?v=20261214C9S2bF"></script>
+<script src="probe-c9s2.js?v=20261214C9S2bF"></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>
