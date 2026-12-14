@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R1a·2026-12-14·版本戳 20261214C9R1a 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R1b·2026-12-14·版本戳 20261214C9R1b 单源）
  * ## 进行中（断点注释·实时更新）：
  *   [x] D1-1 页面骨架接线（网格布局/托盘/蓝图背景/resize全量重算·红线17）
  *   [x] D1-2 网格拼接引擎（物理锁⑬：拖放吸附偏差=0/拔出重摆/90°旋转变换/弯曲半径滑杆/连通flood-fill/管塞冻结臂）
@@ -15,20 +15,24 @@
  *   [x] R1a-T5 管网接口贯通（已连接端口端帽=0·内壁贯通·粒子跨接口连续·物理锁⑧ v4）
  *   [x] R1a-T6 托盘拖回回收（拖场上件到托盘区高亮→松手回收删除·回收轻响）
  *   [x] R1a-T8 探针电池（⑥⑩夹具重写+⑬~⑱新案·①-⑤⑦-⑨⑪⑫回归原样）
- *   [ ] R1b（本段禁做）：点击旋转/拖动移动·UI三区重构·右面板·格距放大·托盘滚动分组
+ *   [x] R1b-B1 格距放大（CELL_FRAC 0.108→0.16 单源·cols/rows 公式自动减数）＋蓝图网格线/图纸边框视觉弱化（工程图纸风保留）
+ *   [x] R1b-B3 点击器材=旋转90°·按住拖动超过 dwell 阈值=移动（旋转⟳钮删·镜像⇋钮迁右面板随选中件出现）
+ *   [x] R1b-B9 UI三区重构（底部=全局动作+全局视图开关·右侧=选中件专属面板 fixed 右缘垂直居中未选中收干净·
+ *       底部叠压 bug 修复=zgroup 一律 flex:0 0 auto+zone 横向滚动·托盘 side-dock 纵向滚动+分组小标题水源/管件/测量·
+ *       画布布局避让=cols 预留 --panel-w 条带）
  * 设计依据：八下-第9章-设计书.md v4；原创红线：视觉玩法不照搬教材插图。
  * 工程红线：18版本戳单源 / 19矢量绘制件不挂onSprite / 23页内声明SPRITE_BASE / 24禁废弃UI元素 / 25本地禁push / 27他章资产零碰
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261214C9R1a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261214C9R1b'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
 var RT=FLUID.RT, RT_THIN=FLUID.RT_THIN, WALL=FLUID.WALL;
 
 /* ---------- 物理/布局常量（单点定义） ---------- */
-var CELL_FRAC=0.108;        /* 格尺寸=画布高×此单源常数（禁绝对px·格距放大=R1b 范围本段不动） */
+var CELL_FRAC=0.16;         /* 格尺寸=画布高×此单源常数（禁绝对px·R1b-B1 放大 0.108→0.16：cols/rows 由 layout() 公式自动减数） */
 var Q_FILL=0.55;            /* 水龙头开度=1 注水流量（格³/s）：开多久进多少水（v3②） */
 var KO=0.55;                /* 低处开口出流系数（格³/s per √格水深） */
 var OMEGA=7.5, ZETA=0.55;   /* 液面阻尼弹簧：ζ<1 欠阻尼·过冲≤2次·~1s停稳（物理锁⑭） */
@@ -55,9 +59,18 @@ var DEEP_KO=0.42;           /* 深水槽侧孔出流系数（水位占比/s per 
 var DEEP_KJ=1.5;            /* 深水槽喷射初速系数（格/s per √格水深·抛物线弹道） */
 var DEEP_CAP=3.2;           /* 深水槽等效容积（格³·水位占比换算出流量） */
 var DEEP_MIN_L=0.06;        /* 水位低于此占比=孔淹没线以下不再出流（见底） */
+/* ---- R1b 常量（单点定义） ---- */
+/* B3 dwell 阈值：实测平台基线=R1a 真pointer链 moved 判定 4px（探针①-⑱全绿稳定），取 2.0x（≥1.5x 裕度·D1F2教训）
+ * 且随格距微放大（大格大指针位移噪声），下限 8px；点击（位移≤阈值）=旋转90°，按住拖过阈值=移动 */
+function dwellPx(){ return Math.max(8,L.cell*0.07); }
+var PANEL_RESERVE_PAD=10;   /* B9 布局避让：cols 计算预留右面板条带=--panel-w（CSS单源）+此边距 */
 
 /* ---------- 布局（resize/全屏全量重算·红线17：件只存逻辑 col/row/rot/bendR，世界几何每次重建） ---------- */
 var L={W:0,H:0,dpr:1,cell:80,x0:0,y0:0,cols:8,rows:8,trayW:0,floorY:0,tr:0};
+function panelReserve(){ /* B9 布局避让：右面板条带宽度=--panel-w（页内CSS单源·媒体档变窄自动跟随）+边距 */
+  var v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--panel-w'));
+  return (isFinite(v)&&v>0?v:132)+PANEL_RESERVE_PAD;
+}
 function layout(){
   var rect=cv.getBoundingClientRect();
   L.W=Math.max(320,rect.width); L.H=Math.max(240,rect.height);
@@ -67,28 +80,31 @@ function layout(){
   L.trayW=L.cell*1.5;
   L.x0=L.trayW+L.cell*0.55;
   L.y0=L.cell*0.38;
-  L.cols=Math.max(4,Math.min(14,Math.floor((L.W-L.x0-L.cell*0.45)/L.cell)));
+  L.cols=Math.max(4,Math.min(14,Math.floor((L.W-L.x0-L.cell*0.45-panelReserve())/L.cell)));
   L.rows=Math.max(3,Math.floor((L.H-L.y0-L.cell*0.5)/L.cell));
   L.floorY=L.y0+L.rows*L.cell;
   L.tr=Math.max(0,Math.min(L.rows-2,Math.floor(L.rows/2)-TANK_ROW_OFF));
 }
 
 /* ---------- 状态 ---------- */
+/* R1b-B9 托盘分组（水源/管件/测量·side-dock 纵向滚动+分组小标题·10件全登记） */
 var TRAY=[
-  {type:'pipe_straight',     name:'直管·粗'},
-  {type:'pipe_straight_thin',name:'直管·细'},
-  {type:'pipe_bend90', name:'90°弯'},
-  {type:'pipe_tee',    name:'三通'},
-  {type:'pipe_funnel', name:'漏斗'},
-  {type:'faucet_valve',name:'水龙头'},
-  {type:'pipe_plug',   name:'管塞'},
-  {type:'water_source_fan',name:'风机'},
-  {type:'pressure_probe',name:'压强计'},
-  {type:'deep_tank',   name:'深水槽'}
+  {type:'faucet_valve',      name:'水龙头',  group:'水源'},
+  {type:'water_source_fan',  name:'风机',    group:'水源'},
+  {type:'deep_tank',         name:'深水槽',  group:'水源'},
+  {type:'pipe_straight',     name:'直管·粗', group:'管件'},
+  {type:'pipe_straight_thin',name:'直管·细', group:'管件'},
+  {type:'pipe_bend90',       name:'90°弯',   group:'管件'},
+  {type:'pipe_tee',          name:'三通',    group:'管件'},
+  {type:'pipe_funnel',       name:'漏斗',    group:'管件'},
+  {type:'pipe_plug',         name:'管塞',    group:'管件'},
+  {type:'pressure_probe',    name:'压强计',  group:'测量'}
 ];
 var S={
   pieces:[], plugs:[], uidSeq:1,
   sel:null, drag:null, hoverPort:null,
+  pending:null,   /* B3 dwell 待定：pointerdown 落场上件→{uid,x,y}；move 超 dwell 阈值晋升为 drag，up 未晋升=点击旋转90° */
+  trayScroll:0,   /* B9 托盘 side-dock 纵向滚动偏移（内容坐标px） */
   valveOpen:false,
   tank:{frac:1,target:1,h:1,v:0}, /* R1a-T1 持续水源=无限水：frac 恒1（tankFrac() 接口保留恒返1） */
   springs:{}, comps:[], arms:{}, pieceLvl:{},
@@ -1028,8 +1044,8 @@ function presetVessels(){
   if(SFX.windNoise)SFX.windNoise(false);
   S.preset='vessels';
   S.probes.forEach(function(pr){ /* 探头保留供同深对照（位置由用户重拖） */ });
-  S.pieces.push({uid:S.uidSeq++,type:'vessel_wide',col:2,row:L.rows-1,rot:0,mirror:false,bendR:0});
-  S.pieces.push({uid:S.uidSeq++,type:'vessel_tall',col:6,row:Math.max(0,L.rows-3),rot:0,mirror:false,bendR:0});
+  S.pieces.push({uid:S.uidSeq++,type:'vessel_wide',col:Math.max(0,Math.min(2,L.cols-2)),row:L.rows-1,rot:0,mirror:false,bendR:0});
+  S.pieces.push({uid:S.uidSeq++,type:'vessel_tall',col:Math.max(1,Math.min(6,L.cols-1)),row:Math.max(0,L.rows-3),rot:0,mirror:false,bendR:0}); /* R1b：col 随 cols 收敛（布局避让=不入右面板条带） */
   rebuild();
   S.comps.forEach(function(c){ c.V=VESSEL_V; c.routeDirty=true; }); /* 同体积=同质量·弹簧自底连续上升=注入动画（锁⑭） */
   syncAllUi();
@@ -1041,17 +1057,17 @@ function render(){
   ctx.save(); ctx.scale(L.dpr,L.dpr);
   /* R1a-T2 深水槽覆盖场景（沙盒状态保留·渲染分支提前返回·共享 jets/ripples/探头） */
   if(S.deep.on){ renderDeep(); ctx.restore(); return; }
-  /* 浅蓝白工程图纸风背景 */
+  /* 浅蓝白工程图纸风背景（R1b-B1 视觉弱化：格距放大后网格线/边框更淡更细·工程图纸风保留） */
   ctx.fillStyle='#f2f7fb'; ctx.fillRect(0,0,L.W,L.H);
-  ctx.strokeStyle='rgba(110,150,190,0.16)'; ctx.lineWidth=1;
+  ctx.strokeStyle='rgba(110,150,190,0.09)'; ctx.lineWidth=1;
   for(var gx=0;gx<=L.cols;gx++){ var X=L.x0+gx*cell;
     ctx.beginPath();ctx.moveTo(X,L.y0);ctx.lineTo(X,L.floorY);ctx.stroke(); }
   for(var gy=0;gy<=L.rows;gy++){ var Y=L.y0+gy*cell;
     ctx.beginPath();ctx.moveTo(L.x0,Y);ctx.lineTo(L.x0+L.cols*cell,Y);ctx.stroke(); }
-  /* 图纸边框+角标 */
-  ctx.strokeStyle='rgba(70,110,155,0.5)'; ctx.lineWidth=1.5;
+  /* 图纸边框+角标（弱化：更淡颜色/更细线宽） */
+  ctx.strokeStyle='rgba(70,110,155,0.24)'; ctx.lineWidth=1;
   ctx.strokeRect(L.x0-2,L.y0-2,L.cols*cell+4,L.rows*cell+4);
-  ctx.strokeStyle='rgba(70,110,155,0.65)'; ctx.lineWidth=2;
+  ctx.strokeStyle='rgba(70,110,155,0.32)'; ctx.lineWidth=1.5;
   [[L.x0-2,L.y0-2,1,1],[L.x0+L.cols*cell+2,L.y0-2,-1,1],[L.x0-2,L.floorY+2,1,-1],[L.x0+L.cols*cell+2,L.floorY+2,-1,-1]].forEach(function(c){
     ctx.beginPath();ctx.moveTo(c[0]+12*c[2],c[1]);ctx.lineTo(c[0],c[1]);ctx.lineTo(c[0],c[1]+12*c[3]);ctx.stroke();
   });
@@ -1198,16 +1214,45 @@ function wlLineFor(p,h){
   var n=(n1.x*v3.x+n1.y*v3.y>0)?n1:n2; /* 法向指向水侧（深侧） */
   return {a:n.x,b:n.y,c:n.x*p1.x+n.y*p1.y};
 }
+/* R1b-B9 托盘 side-dock：分组小标题（水源/管件/测量）+纵向滚动（滚轮·内容超高可滚）+裁剪绘制+滚动条指示 */
+function trayMetrics(){
+  var cell=L.cell, viewH=L.rows*cell;
+  var titleH=Math.max(20,cell*0.35);
+  var headerH=Math.max(16,cell*0.24);
+  var itemH=cell*0.98;
+  var order=[];
+  TRAY.forEach(function(it){ if(order.indexOf(it.group)<0)order.push(it.group); });
+  var entries=[], content=titleH;
+  order.forEach(function(g){
+    entries.push({kind:'header',title:g,y:content}); content+=headerH;
+    TRAY.forEach(function(it,i){ if(it.group===g){ entries.push({kind:'item',idx:i,y:content}); content+=itemH; } });
+  });
+  var maxScroll=Math.max(0,content-viewH);
+  return {viewH:viewH,titleH:titleH,headerH:headerH,itemH:itemH,entries:entries,contentH:content,maxScroll:maxScroll};
+}
 function drawTray(){
-  var cell=L.cell,w=L.trayW;
+  var cell=L.cell,w=L.trayW,m=trayMetrics();
   ctx.fillStyle='rgba(255,255,255,0.72)';
-  ctx.fillRect(4,L.y0-2,w-10,L.rows*cell+4);
+  ctx.fillRect(4,L.y0-2,w-10,m.viewH+4);
   ctx.strokeStyle='rgba(70,110,155,0.35)';ctx.lineWidth=1;
-  ctx.strokeRect(4,L.y0-2,w-10,L.rows*cell+4);
-  ctx.font='600 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#46688a';
+  ctx.strokeRect(4,L.y0-2,w-10,m.viewH+4);
+  ctx.font='600 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#46688a';
   ctx.fillText('器材托盘',w/2,L.y0+8);
-  TRAY.forEach(function(it,i){
-    var c=trayItemCenter(i);
+  ctx.save();
+  ctx.beginPath();ctx.rect(4,L.y0+m.titleH-8,w-10,m.viewH-m.titleH+8);ctx.clip();
+  m.entries.forEach(function(en){
+    var sy=L.y0+en.y-S.trayScroll;
+    if(en.kind==='header'){
+      if(sy>L.y0-m.headerH&&sy<L.y0+m.viewH){
+        ctx.font='700 10px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+        ctx.fillStyle='#8aa4bc';
+        ctx.fillText('— '+en.title+' —',10,sy+m.headerH/2);
+      }
+      return;
+    }
+    var it=TRAY[en.idx];
+    var c={x:w/2,y:sy+m.itemH/2};
+    if(c.y<L.y0-cell||c.y>L.y0+m.viewH+cell) return;
     /* R1a 托盘缩放适配：深水槽图标略缩·风机轴向偏置·压强计略缩（旧变径管已退役） */
     var sc=it.type==='deep_tank'?cell*0.44:(it.type==='water_source_fan'||it.type==='pressure_probe')?cell*0.46:cell*0.52;
     var ox=it.type==='water_source_fan'?-cell*0.16:0;
@@ -1216,12 +1261,21 @@ function drawTray(){
     ctx.fillStyle='#5a748c';
     ctx.fillText(it.name,c.x,c.y+cell*0.32);
   });
+  ctx.restore();
+  if(m.maxScroll>0){ /* 滚动条指示（细圆条·位置=offset/max） */
+    var trackTop=L.y0+m.titleH, trackH=m.viewH-m.titleH;
+    var barH=Math.max(24,trackH*m.viewH/m.contentH);
+    var barY=trackTop+(trackH-barH)*(S.trayScroll/m.maxScroll);
+    ctx.fillStyle='rgba(70,110,155,0.28)';
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(w-9,barY,4,barH,2):ctx.rect(w-9,barY,4,barH);ctx.fill();
+  }
 }
 function trayItemCenter(i){
-  var cell=L.cell;
-  var top=L.y0+cell*0.35;
-  var step=Math.min(cell*0.98,(L.rows*cell-cell*0.5)/TRAY.length);
-  return {x:L.trayW/2,y:top+step*(i+0.5),type:TRAY[i].type};
+  var m=trayMetrics();
+  var e=null;
+  for(var k=0;k<m.entries.length;k++){ var q=m.entries[k]; if(q.kind==='item'&&q.idx===i){e=q;break;} }
+  if(!e) return {x:L.trayW/2,y:-999,type:TRAY[i]?TRAY[i].type:''};
+  return {x:L.trayW/2,y:L.y0+e.y-S.trayScroll+m.itemH/2,type:TRAY[i].type};
 }
 
 /* ---------- R1a-T2 深水槽覆盖场景（点托盘项进入·退出保沙盒状态·不参与管网拼接·E1-P11） ---------- */
@@ -1386,7 +1440,10 @@ function hitFan(p2){
 }
 function clampProbeXY(p2){ return {x:Math.max(L.trayW+10,Math.min(L.W-16,p2.x)),y:Math.max(14,Math.min(L.H-16,p2.y))}; }
 function hitTray(p2){
+  var m=trayMetrics();
+  var top=L.y0+m.titleH-8, bottom=L.y0+m.viewH;
   for(var i=0;i<TRAY.length;i++){ var c=trayItemCenter(i);
+    if(c.y<top||c.y>bottom) continue; /* R1b：滚出可视带的项不命中 */
     if(Math.abs(p2.x-c.x)<L.trayW/2-4&&Math.abs(p2.y-c.y)<L.cell*0.45) return i; }
   return -1;
 }
@@ -1466,8 +1523,9 @@ cv.addEventListener('pointerdown',function(e){
   }
   var hp=hitPiece(p2);
   if(hp){
+    /* R1b-B3：选中＋dwell 待定（不立即建 drag）——up 时位移≤阈值=点击旋转90°；move 超阈值晋升为拖动=移动 */
     S.sel=hp.uid; syncEditUi();
-    S.drag={type:hp.type,uid:hp.uid,fromTray:false,x:p2.x,y:p2.y,rot:hp.rot,mirror:hp.mirror,bendR:hp.bendR,snap:null};
+    S.pending={uid:hp.uid,x:p2.x,y:p2.y};
     S.pdown={x:p2.x,y:p2.y,moved:false};
     return;
   }
@@ -1477,6 +1535,11 @@ cv.addEventListener('pointerdown',function(e){
 cv.addEventListener('pointermove',function(e){
   var p2=evPos(e);
   if(S.pdown&&Math.hypot(p2.x-S.pdown.x,p2.y-S.pdown.y)>4) S.pdown.moved=true;
+  if(S.pending&&Math.hypot(p2.x-S.pending.x,p2.y-S.pending.y)>dwellPx()){ /* B3 dwell 晋升：待定→拖动 */
+    var pcp=byUid(S.pending.uid);
+    if(pcp) S.drag={type:pcp.type,uid:pcp.uid,fromTray:false,x:p2.x,y:p2.y,rot:pcp.rot,mirror:pcp.mirror,bendR:pcp.bendR,snap:null};
+    S.pending=null;
+  }
   if(S.drag){
     S.drag.x=p2.x; S.drag.y=p2.y;
     if(S.drag.type==='pressure_probe'){
@@ -1511,6 +1574,15 @@ cv.addEventListener('pointermove',function(e){
 });
 cv.addEventListener('pointerup',function(e){
   var p2=evPos(e);
+  if(S.pending){ /* B3：未晋升=短按——位移≤dwell 阈值→点击旋转90°；>阈值（无 move 事件的跳跃指针兜底）→现场晋升走拖动落位 */
+    var pcp=byUid(S.pending.uid);
+    if(pcp&&Math.hypot(p2.x-S.pending.x,p2.y-S.pending.y)<=dwellPx()){
+      rotateSelected(pcp);
+      S.pending=null; S.pdown=null; return;
+    }
+    if(pcp) S.drag={type:pcp.type,uid:pcp.uid,fromTray:false,x:p2.x,y:p2.y,rot:pcp.rot,mirror:pcp.mirror,bendR:pcp.bendR,snap:null};
+    S.pending=null;
+  }
   if(S.drag){
     var d=S.drag;
     /* R1a-T2：点托盘「深水槽」不拖＝进入深水槽覆盖场景（拖了=误拖·松手无事发生） */
@@ -1574,7 +1646,20 @@ cv.addEventListener('pointerup',function(e){
   }
   S.pdown=null;
 });
-cv.addEventListener('pointercancel',function(){ S.drag=null;S.pdown=null;S.hoverPort=null; });
+cv.addEventListener('pointercancel',function(){ S.drag=null;S.pdown=null;S.pending=null;S.hoverPort=null; });
+/* R1b-B9 滚轮：托盘区=side-dock 纵向滚动；底部控制栏带=横向滚动（zone pointer-events:none 滚轮落到画布·窄档可达性） */
+cv.addEventListener('wheel',function(e){
+  var p2=evPos(e);
+  if(!S.deep.on&&p2.x<L.x0-L.cell*0.4){
+    var m=trayMetrics();
+    if(m.maxScroll>0){ S.trayScroll=Math.max(0,Math.min(m.maxScroll,S.trayScroll+e.deltaY)); e.preventDefault(); }
+    return;
+  }
+  if(p2.y>L.H-60){
+    var zb=document.getElementById('zone-bottom');
+    if(zb&&zb.scrollWidth>zb.clientWidth){ zb.scrollLeft+=e.deltaY; e.preventDefault(); }
+  }
+},{passive:false});
 
 function toggleValve(){
   S.valveOpen=!S.valveOpen;
@@ -1596,8 +1681,9 @@ bind('btn-full',function(){
   var req=el.requestFullscreen||el.webkitRequestFullscreen;
   if(req){ try{ var pr=req.call(el); if(pr&&pr.catch)pr.catch(function(err){console.warn('[C9] 全屏失败:',err&&err.message);}); }catch(err){ console.warn('[C9] 全屏失败:',err.message); } }
 });
-bind('btn-rot',function(){
-  var p=S.sel!==null?byUid(S.sel):null; if(!p)return;
+/* R1b-B3：点击场上件=旋转90°（旋转⟳钮已删·原钮逻辑单源提取·越界/重叠回退不变） */
+function rotateSelected(p){
+  if(!p)return;
   var oldRot=p.rot;
   p.rot=(p.rot+1)&3;
   var ci=cellsRel(p.type,p.rot,p.mirror,p.bendR);
@@ -1606,12 +1692,12 @@ bind('btn-rot',function(){
     for(var dr=0;dr<=Math.max(0,L.rows-p.row-ci.sy);dr++){
       if(!occupied(p.col,p.row+dr,ci.sx,ci.sy,p.uid)){p.row+=dr;ok2=true;break;}
     }
-    if(!ok2)p.rot=oldRot; else { if(window.playRotateK)playRotateK(); rebuild(); }
-    if(!ok2)return;
+    if(!ok2){p.rot=oldRot;return;}
+    if(window.playRotateK)playRotateK(); rebuild();
   }else{ if(window.playRotateK)playRotateK(); rebuild(); }
   S.comps.forEach(function(c){c.routeDirty=true;});
-});
-bind('btn-mirror',function(){ /* 现族全件旋转对称：按钮置灰（title 已释因）·保留结构位 */ });
+}
+bind('btn-mirror',function(){ /* 现族全件旋转对称：按钮置灰（title 已释因）·保留结构位（R1b 迁入右侧面板） */ });
 var rngBend=$('rng-bend'),roBend=$('ro-bend');
 if(rngBend) rngBend.addEventListener('input',function(){
   var p=S.sel!==null?byUid(S.sel):null;
@@ -1619,7 +1705,7 @@ if(rngBend) rngBend.addEventListener('input',function(){
 });
 function syncEditUi(){
   var p=S.sel!==null?byUid(S.sel):null;
-  var grp=$('grp-edit'); if(grp)grp.style.display=p?'flex':'none';
+  var panel=$('panel-right'); if(panel)panel.style.display=p?'flex':'none'; /* R1b-B9：右侧面板随选中件出现·未选中收干净 */
   var wrapB=$('wrap-bend');
   if(wrapB)wrapB.style.display=(p&&p.type==='pipe_bend90')?'flex':'none';
   if(p&&p.type==='pipe_bend90'&&rngBend){rngBend.value=p.bendR||0;if(roBend)roBend.textContent=(p.bendR||0).toFixed(2);}
@@ -1676,7 +1762,7 @@ function syncAllUi(){
 
 /* ---------- 重置（全量回初始单源） ---------- */
 function resetAll(){
-  S.pieces=[];S.plugs=[];S.sel=null;S.drag=null;S.uidSeq=1;
+  S.pieces=[];S.plugs=[];S.sel=null;S.drag=null;S.pending=null;S.trayScroll=0;S.uidSeq=1;
   S.springs={};S.comps=[];S.arms={};S.pieceLvl={};
   S.particles=[];S.jets=[];S.spills=[];S.puddles=[];S.ripples=[];
   S.pViol=0;S.snapDev=0;S.overMax=0;S.valveOpen=false;S.flowNoise=false;
@@ -1780,7 +1866,27 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
     deepState:function(){return {on:S.deep.on,level:+S.deep.sp.h.toFixed(4),holes:S.deep.holes.slice(),refill:S.deep.refill};}, /* ⑮ */
     deepHoleXY:function(i){var dg=deepGeom();return {x:dg.right+L.cell*0.55,y:dg.top+(dg.bottom-dg.top)*DEEP_K[i]};}, /* ⑮真pointer孔钮 */
     deepBtnXY:function(which){var dg=deepGeom();return which==='exit'?dg.btnExit:dg.btnRefill;}, /* ⑮回满/退出钮 */
-    deepSampleXY:function(frac){var dg=deepGeom();return {x:(dg.left+dg.right)/2,y:dg.top+(dg.bottom-dg.top)*Math.max(0,Math.min(1,frac))};} /* ⑮槽内水区取样点（锁②探头拖入测深） */
+    deepSampleXY:function(frac){var dg=deepGeom();return {x:(dg.left+dg.right)/2,y:dg.top+(dg.bottom-dg.top)*Math.max(0,Math.min(1,frac))};}, /* ⑮槽内水区取样点（锁②探头拖入测深） */
+    /* ---- R1b 新增暴露（电池⑲-㉖只读采样·既有成员签名零改·只追加） ---- */
+    dwellPx:function(){return +dwellPx().toFixed(2);}, /* B3 点击/拖动区分阈值（px） */
+    panelRect:function(){var el=document.getElementById('panel-right');if(!el)return null;
+      var cs=getComputedStyle(el),r=el.getBoundingClientRect();
+      return {display:cs.display,left:+r.left.toFixed(1),top:+r.top.toFixed(1),right:+r.right.toFixed(1),bottom:+r.bottom.toFixed(1),
+        w:+r.width.toFixed(1),h:+r.height.toFixed(1),cx:+(r.left+r.width/2).toFixed(1),cy:+(r.top+r.height/2).toFixed(1),
+        vw:window.innerWidth,vh:window.innerHeight};}, /* ㉒右侧面板几何（fixed 右缘垂直居中·未选中 display:none） */
+    bottomBtnRects:function(){var zb=document.getElementById('zone-bottom');if(!zb)return [];
+      var out=[];zb.querySelectorAll('button,select,input').forEach(function(el){
+        var r=el.getBoundingClientRect();
+        out.push({id:el.id||el.tagName,left:+r.left.toFixed(1),top:+r.top.toFixed(1),right:+r.right.toFixed(1),bottom:+r.bottom.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1)});});
+      return out;}, /* ㉓底部全局动作/视图开关控件 rect（两两不相交断言用） */
+    trayGroups:function(){var out=[];TRAY.forEach(function(it){
+        var g=null;for(var i=0;i<out.length;i++)if(out[i].title===it.group)g=out[i];
+        if(!g){g={title:it.group,types:[]};out.push(g);}
+        g.types.push(it.type);});
+      return out;}, /* ㉔托盘三分组小标题+成员登记 */
+    trayScrollInfo:function(){var m=trayMetrics();
+      return {contentH:+m.contentH.toFixed(1),viewH:+m.viewH.toFixed(1),offset:+S.trayScroll.toFixed(1),max:+m.maxScroll.toFixed(1),
+        viewTop:+L.y0.toFixed(1),viewBottom:+(L.y0+m.viewH).toFixed(1)};} /* ㉔side-dock 可滚性（contentH>viewH）+真滚轮偏移采样 */
   };
 }
 })();

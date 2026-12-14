@@ -1,16 +1,22 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R1a·2026-12-14·版本戳 20261214C9R1a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R1b·2026-12-14·版本戳 20261214C9R1b）
  * 第22条铁律：电池全部走真 pointer 事件流（PointerEvent 派发·坐标经 getBoundingClientRect 换算），
  *   拖放/旋转/拧阀/塞管全部模拟真人操作路径，禁直改内部状态。
  * 自动跑门：?probe=1 且顶层窗口（iframe 内嵌加载零干扰）；结果落 window.PROBE_RESULTS + console 汇总。
- * R1a 电池十八案：①-⑤⑦-⑨⑪⑫ 原样保留（夹具改非对称连通器：pipe_u/pipe_venturi 已退役——
- *   几何事实：无 mirror 时 bend90 仅 {W,S}/{W,N} 两角态，纯弯管+直管拼不出双上口U形，
- *   故连通器夹具改 tee rot1{N,S,W} 做低臂拐角＋管塞封 S 口；教学点「形状不同液面齐平」保留）；
- *   ⑥改弯管+直管非对称夹具 rot 扫描断言液面差<容差＋水面恒水平；⑩改粗+细直管对接自拼变径（阈值留≥1.5x裕度）；
- *   新案⑬端帽=0 ⑭粒子跨接口连续 ⑮深水槽三孔独立开关+回满连续+overshoot≤2+锁②探头 ⑯持续水源无限水
- *   ⑰托盘拖回回收 ⑱细管接漏斗粗端接口半径=漏斗宽口档（自动变粗） */
+ * R1b 电池二十六案：①-⑱ 断言原样保留（夹具适配：格距放大后 cols 收敛——连通器夹具列号改 grid().cols 相对量；
+ *   旋转操作随 B3 改「点击场上件=旋转90°」真pointer路径，btn-rot 已退役；托盘项拖取前先真滚轮滚动入可视带）；
+ *   新案⑲格距放大+网格减数 ⑳点击旋转90°位置不变 ㉑dwell 拖动移动不误旋转 ㉒右面板几何/收干净/不穿透
+ *   ㉓底部按钮无叠压 ㉔托盘三分组+可滚 ㉕镜像钮迁右面板+旋转钮已删 ㉖console 错误=0 */
 (function(){
 'use strict';
 if(!/[?&]probe=1/.test(location.search)||window.self!==window.top) return;
+/* ㉖ console 错误采集钩子（电池全程·先于用例注册；跑侧 CDP 另有外部双采集） */
+window.__consoleErrors=[];
+(function(){
+  var ce=console.error.bind(console);
+  console.error=function(){ try{window.__consoleErrors.push(Array.prototype.slice.call(arguments).map(String).join(' '));}catch(_){} ce.apply(null,arguments); };
+  window.addEventListener('error',function(e){ window.__consoleErrors.push('window.onerror: '+(e.message||'')); });
+  window.addEventListener('unhandledrejection',function(e){ window.__consoleErrors.push('unhandledrejection: '+String(e.reason)); });
+})();
 var P=window.__probe, X=window.__exp;
 if(!P||!X){ console.error('[PROBE_C9] __probe/__exp 缺失：core 未就绪'); return; }
 var cv=document.getElementById('scene');
@@ -21,10 +27,26 @@ function sleep(ms){ return new Promise(function(r){setTimeout(r,ms);}); }
 function cellXY(c,r){ return P.cellCenterXY(c,r); }
 function cell(){ return P.grid().cell; }
 
-/* 真pointer拖放：托盘→网格 */
+/* 真pointer拖放：托盘→网格（R1b：拖取前先真滚轮把目标项滚入可视带——side-dock 纵向滚动分组） */
 function trayIndexOf(type){ for(var i=0;i<X.tray.length;i++) if(X.tray[i].type===type) return i; return -1; }
-async function dragFromTray(type,col,row){
+function wheelAt(p,dy){
+  cv.dispatchEvent(new WheelEvent('wheel',{clientX:rect.left+p.x,clientY:rect.top+p.y,deltaY:dy,bubbles:true,cancelable:true}));
+}
+async function ensureTrayVisible(type){
   var ti=trayIndexOf(type); if(ti<0) throw new Error('托盘无此件:'+type);
+  var info=P.trayScrollInfo();
+  var wp={x:P.grid().x0*0.5,y:(info.viewTop+info.viewBottom)/2};
+  for(var g=0;g<40;g++){
+    var c=P.trayItemCenter(ti);
+    if(c.y>=info.viewTop+2&&c.y<=info.viewBottom-2) return;
+    wheelAt(wp,c.y>info.viewBottom?140:-140);
+    await sleep(35);
+  }
+  throw new Error('托盘项滚入可视带失败:'+type);
+}
+async function dragFromTray(type,col,row){
+  await ensureTrayVisible(type);
+  var ti=trayIndexOf(type);
   var from=P.trayItemCenter(ti), to=cellXY(col,row);
   fire('pointerdown',from);
   await sleep(30);
@@ -37,13 +59,13 @@ async function dragFromTray(type,col,row){
 }
 /* 真pointer点托盘项不拖（深水槽=模式开关件） */
 async function clickTray(type){
-  var ti=trayIndexOf(type); if(ti<0) throw new Error('托盘无此件:'+type);
+  await ensureTrayVisible(type);
+  var ti=trayIndexOf(type);
   var c=P.trayItemCenter(ti);
   fire('pointerdown',c); await sleep(30); fire('pointerup',c); await sleep(150);
 }
 /* 真pointer点画布钮（孔钮/回满/退出） */
 async function clickXY(p){ fire('pointerdown',p); await sleep(20); fire('pointerup',p); await sleep(120); }
-/* 真pointer选中件+点旋转钮 */
 function btnCenter(id){
   var el=document.getElementById(id); if(!el) throw new Error('无按钮:'+id);
   var r=el.getBoundingClientRect();
@@ -55,11 +77,9 @@ function clickBtn(id){
     b.el.dispatchEvent(new PointerEvent(t,{clientX:b.x,clientY:b.y,pointerId:7,bubbles:true,cancelable:true}));
   });
 }
-async function selectPiece(col,row){ var c=cellXY(col,row); fire('pointerdown',c); await sleep(20); fire('pointerup',c); await sleep(40); }
-async function rotatePiece(col,row,times){
-  await selectPiece(col,row);
-  for(var i=0;i<times;i++){ clickBtn('btn-rot'); await sleep(50); }
-}
+/* R1b-B3：点击场上件=旋转90°（btn-rot 已退役·短按位移<dwell 阈值走点击旋转路径） */
+async function clickCell(col,row){ var c=cellXY(col,row); fire('pointerdown',c); await sleep(25); fire('pointerup',c); await sleep(110); }
+async function rotatePiece(col,row,times){ for(var i=0;i<times;i++) await clickCell(col,row); }
 /* 真pointer拧水龙头手轮（点击=开/关切换） */
 async function toggleValveByHandle(){
   var h=P.faucetHandleXY(); if(!h) throw new Error('找不到水龙头手轮');
@@ -86,6 +106,7 @@ async function waitVol(minV,timeoutMs){
 }
 /* 真pointer拖管塞到指定开放口 */
 async function dragPlugToPort(target){
+  await ensureTrayVisible('pipe_plug');
   var ti=trayIndexOf('pipe_plug'), from=P.trayItemCenter(ti);
   fire('pointerdown',from); await sleep(30);
   fire('pointermove',{x:target.x,y:target.y}); await sleep(30);
@@ -97,33 +118,32 @@ function nearestOpenPort(px,py){
   return target;
 }
 
-/* ---------- 夹具管网（R1a 非对称连通器·照 grid() 行列·水源行 tr） ----------
- * water_source(0,tr) → 出厂龙头(2,tr+1) → 直管A(3,tr+1) → 三通(4,tr+1){W,E,S}
- *   S→竖直管(4,tr+2)rot1 → 弯管(4,tr+3)rot2{E,N}：N接竖管·E→直管(5,tr+3) → 三通(6,tr+3)rot1{N,S,W}
- *     W接横管·N口(6.5,tr+3顶)=低位开放口·S口(底边中点)=管塞封死（排除下支路存根）
- *   E→直管B(5,tr+1) → 弯管(6,tr+1)rot1{W,N}：N口(6.5,tr+1顶)=高位开放口
+/* ---------- 夹具管网（R1b 适配：格距放大 cols 收敛——列号改 grid().cols 相对量 cb=cols-3·行号 tr 相对不变·断言原样） ----------
+ * water_source(0,tr) → 出厂龙头(2,tr+1) → 直管A(cb,tr+1) → 三通(cb+1,tr+1){W,E,S}
+ *   S→竖直管(cb+1,tr+2)rot1 → 弯管(cb+1,tr+3)rot2{E,N}：N接竖管·E→三通(cb+2,tr+3)rot1{N,S,W}
+ *     W接横管·N口(顶边中点)=低位开放口·S口(底边中点)=管塞封死（排除下支路存根）
+ *   E→弯管(cb+2,tr+1)rot1{W,N}：N口(顶边中点)=高位开放口
  * 两开放臂高度不同（tr+1 / tr+3）＝连通器等高检验场（pipe_u 退役替代方案） */
 async function buildFixture(){
-  var tr=P.grid().tankRow;
-  await dragFromTray('pipe_straight',3,tr+1);
-  await dragFromTray('pipe_tee',4,tr+1);
-  await dragFromTray('pipe_straight',4,tr+2); await rotatePiece(4,tr+2,1);
-  await dragFromTray('pipe_bend90',4,tr+3); await rotatePiece(4,tr+3,2);
-  await dragFromTray('pipe_straight',5,tr+3);
-  await dragFromTray('pipe_tee',6,tr+3); await rotatePiece(6,tr+3,1);
-  await dragFromTray('pipe_straight',5,tr+1);
-  await dragFromTray('pipe_bend90',6,tr+1); await rotatePiece(6,tr+1,1);
-  /* 管塞封三通(6,tr+3)S口：低臂只留 N 一个开放口 */
-  var cs=cellXY(6,tr+3);
+  var g=P.grid(), tr=g.tankRow, cb=g.cols-3;
+  if(cb<3||g.rows<tr+4) throw new Error('R1b 夹具需 cols≥6 且 rows≥tr+4：cols='+g.cols+' rows='+g.rows+' tr='+tr);
+  await dragFromTray('pipe_straight',cb,tr+1);
+  await dragFromTray('pipe_tee',cb+1,tr+1);
+  await dragFromTray('pipe_bend90',cb+2,tr+1); await rotatePiece(cb+2,tr+1,1);
+  await dragFromTray('pipe_straight',cb+1,tr+2); await rotatePiece(cb+1,tr+2,1);
+  await dragFromTray('pipe_bend90',cb+1,tr+3); await rotatePiece(cb+1,tr+3,2);
+  await dragFromTray('pipe_tee',cb+2,tr+3); await rotatePiece(cb+2,tr+3,1);
+  /* 管塞封三通(cb+2,tr+3)S口：低臂只留 N 一个开放口 */
+  var cs=cellXY(cb+2,tr+3);
   var sPort=nearestOpenPort(cs.x,cs.y+cell()*0.5);
   if(!sPort) throw new Error('夹具找不到三通S口');
   await dragPlugToPort(sPort);
-  /* 夹具完整性断言：应落位8拖放件+2预置件(water_source+faucet_valve)≥10；不满足即抛错终止电池，防空过 */
-  if(!(X.state.pieces.length>=10)) throw new Error('夹具落位失败 pieces='+X.state.pieces.length);
+  /* 夹具完整性断言：应落位6拖放件+2预置件(water_source+faucet_valve)≥8；不满足即抛错终止电池，防空过 */
+  if(!(X.state.pieces.length>=8)) throw new Error('夹具落位失败 pieces='+X.state.pieces.length);
 }
 
 /* ---------- 电池十八案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261214C9R1a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261214C9R1b',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -160,21 +180,21 @@ CASES.push(async function case4(){ /* ④粒子越界计数=0（流动中校验�
   ok('④粒子越界=0', viol===0, 'violations='+viol+' 在途粒子='+n);
 });
 CASES.push(async function case5(){ /* ⑤液面变化过冲≤2（旋转低臂拐角弯管触发重解算） */
-  var tr=P.grid().tankRow;
+  var tr=P.grid().tankRow, cb=P.grid().cols-3;
   P.resetOver();
-  await rotatePiece(4,tr+3,1); /* 弯管 rot2{E,N}→rot3{S,E}：竖管列断开排水=重解算 */
+  await rotatePiece(cb+1,tr+3,1); /* 弯管 rot2{E,N}→rot3{S,E}：竖管列断开排水=重解算 */
   var settled=await waitSettled(8000,0.03,400);
   var ov=P.overshoots();
   ok('⑤过冲≤2', ov<=2&&settled, 'overshoots='+ov+' settled='+settled);
 });
 CASES.push(async function case6(){ /* ⑥角件旋转90°×4扫描后液面仍齐平且水面恒水平（不随件转·非对称夹具） */
-  var tr=P.grid().tankRow, tol=0.02*cell(), pass=true, det=[];
-  /* 先复原⑤的拐角：弯管(4,tr+3) rot3→rot2（夹具原位{E,N}） */
-  await rotatePiece(4,tr+3,3);
+  var tr=P.grid().tankRow, cb=P.grid().cols-3, tol=0.02*cell(), pass=true, det=[];
+  /* 先复原⑤的拐角：弯管(cb+1,tr+3) rot3→rot2（夹具原位{E,N}） */
+  await rotatePiece(cb+1,tr+3,3);
   await waitSettled(10000,0.05,400);
-  /* 高位臂角件弯管(6,tr+1) rot 扫描一周（rot1→2→3→0→1）：每步水面恒水平 */
+  /* 高位臂角件弯管(cb+2,tr+1) rot 扫描一周（rot1→2→3→0→1）：每步水面恒水平 */
   for(var k=0;k<4;k++){
-    await rotatePiece(6,tr+1,1);
+    await rotatePiece(cb+2,tr+1,1);
     await sleep(900);
     var li=P.levelInfo();
     var horiz=li.every(function(d){ return d.surfaces.every(function(s){return Math.abs(s-d.h)<1e-6;}); });
@@ -190,15 +210,15 @@ CASES.push(async function case6(){ /* ⑥角件旋转90°×4扫描后液面仍�
     det.join(' ')+' diffMax='+diffMax.toFixed(3)+'px horiz='+horiz2);
 });
 CASES.push(async function case7(){ /* ⑦塞口侧液面停高（冻结臂=低臂N口） */
-  var tr=P.grid().tankRow;
+  var tr=P.grid().tankRow, cb=P.grid().cols-3;
   /* 补水：开阀至 ΣV>0.35 关阀停稳（两臂有水） */
   await toggleValveByHandle();
   var got=await waitVol(0.35,15000);
   await toggleValveByHandle();
   await waitSettled(12000,0.03,400);
   var hBefore=P.levelInfo()[0];
-  /* 真pointer拖管塞到低位开放口：三通(6,tr+3) N口（顶边中点） */
-  var c6=cellXY(6,tr+3);
+  /* 真pointer拖管塞到低位开放口：三通(cb+2,tr+3) N口（顶边中点） */
+  var c6=cellXY(cb+2,tr+3);
   var target=nearestOpenPort(c6.x,c6.y-cell()*0.5);
   if(!target) throw new Error('找不到低臂开放口');
   await dragPlugToPort(target);
@@ -237,8 +257,8 @@ async function waitProbeConvge(timeoutMs){ /* 等数显平滑逼近解析值（d
 }
 
 CASES.push(async function case8(){ /* ⑧压强计误差<1%（p=ρgh 解析 vs 数显·锁②） */
-  var tr=P.grid().tankRow, cellv=cell();
-  var c0=cellXY(3,tr+1), yT=c0.y+cellv*0.1;
+  var tr=P.grid().tankRow, cb=P.grid().cols-3, cellv=cell();
+  var c0=cellXY(cb,tr+1), yT=c0.y+cellv*0.1;
   /* 补水抬液面：开阀充至自由臂液位逼近高位开放口（探头上方水深≥0.5cell≈5cm→读数≥490Pa——
    * 收敛容差 max(1Pa,·) 的绝对预算在小读数下超 1%，充深后 <0.21%·断言原样不弱化） */
   await toggleValveByHandle();
@@ -316,6 +336,7 @@ CASES.push(async function case11(){ /* ⑪气体模式：抽水泵入风·风速
   var c5=cellXY(5,tr+1);
   var target=nearestOpenPort(c5.x,c5.y);
   if(!target) throw new Error('case11 找不到风机开放口');
+  await ensureTrayVisible('water_source_fan');
   var ti=trayIndexOf('water_source_fan'), from=P.trayItemCenter(ti);
   fire('pointerdown',from); await sleep(30);
   fire('pointermove',{x:target.x,y:target.y}); await sleep(30);
@@ -342,14 +363,13 @@ CASES.push(async function case11(){ /* ⑪气体模式：抽水泵入风·风速
     'drained='+drained+' samples='+JSON.stringify(samples.map(function(s){return [s.lv,s.n,+s.vbar.toFixed(2)];}))+' viol='+viol);
   clickBtn('btn-gas'); /* 退出气体模式（复原水系统） */
 });
-CASES.push(async function case12(){ /* ⑫多实例同深同读（3探头同水平线·上限3） */
+CASES.push(async function case12(){ /* ⑫多实例同深同读（3探头同水平线·上限3·R1b 夹具适配 cols 收敛：直管3,4+弯管5） */
   X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
   var tr=P.grid().tankRow, cellv=cell();
   await dragFromTray('pipe_straight',3,tr+1);
   await dragFromTray('pipe_straight',4,tr+1);
-  await dragFromTray('pipe_straight',5,tr+1);
-  await dragFromTray('pipe_bend90',6,tr+1); await rotatePiece(6,tr+1,1);
-  if(!(X.state.pieces.length>=6)) throw new Error('case12 夹具落位失败');
+  await dragFromTray('pipe_bend90',5,tr+1); await rotatePiece(5,tr+1,1);
+  if(!(X.state.pieces.length>=5)) throw new Error('case12 夹具落位失败');
   await toggleValveByHandle();
   var got=await waitVol(0.3,15000);
   await sleep(600);
@@ -358,7 +378,7 @@ CASES.push(async function case12(){ /* ⑫多实例同深同读（3探头同水�
   var yT=cellXY(4,tr+1).y+cellv*0.1;
   await dragProbeTo(cellXY(3,tr+1).x,yT);
   await dragProbeTo(cellXY(4,tr+1).x,yT);
-  await dragProbeTo(cellXY(5,tr+1).x,yT);
+  await dragProbeTo(cellXY(5,tr+1).x-cellv*0.35,yT); /* R1b：第三探头落弯管水平段内（角点中心读数退化0·同深同读断言原样） */
   var conv=await waitProbeConvge(6000);
   var ps=probesArr();
   var allSub=ps.length===3&&ps.every(function(p){return p.sub;});
@@ -370,9 +390,9 @@ CASES.push(async function case12(){ /* ⑫多实例同深同读（3探头同水�
 });
 
 /* ---------- R1a 新案⑬-⑱ ---------- */
-CASES.push(async function case13(){ /* ⑬端帽贯通：已连接端口端帽计数=0（锁⑧ v4·构造性恒0） */
+CASES.push(async function case13(){ /* ⑬端帽贯通：已连接端口端帽计数=0（锁⑧ v4·构造性恒0·R1b 夹具件数随 cols 收敛 6→5） */
   var n=X.state.pieces.length, cap=P.cappedConnected();
-  ok('⑬已连接端口端帽=0', n>=6&&cap===0, 'pieces='+n+' cappedConn='+cap);
+  ok('⑬已连接端口端帽=0', n>=5&&cap===0, 'pieces='+n+' cappedConn='+cap);
 });
 CASES.push(async function case14(){ /* ⑭粒子跨接口连续：采样间隔内最近邻位移<阈值（无跳变·⑫夹具通流中） */
   await toggleValveByHandle();
@@ -467,11 +487,12 @@ CASES.push(async function case17(){ /* ⑰托盘拖回回收：真pointer拖场�
   var n1=X.state.pieces.length;
   ok('⑰托盘拖回回收', n1===n0-1, 'pieces '+n0+'→'+n1);
 });
-CASES.push(async function case18(){ /* ⑱细管接漏斗粗端：对接端口半径自动放大到漏斗宽口档0.40格（T3自动匹配） */
-  var tr=P.grid().tankRow;
-  await dragFromTray('pipe_funnel',5,tr+1); await rotatePiece(5,tr+1,1); /* rot1：宽口朝E·窄口朝W */
-  await dragFromTray('pipe_straight_thin',6,tr+1);
-  var fUid=P.pieceUidAt(5,tr+1), tUid=P.pieceUidAt(6,tr+1);
+CASES.push(async function case18(){ /* ⑱细管接漏斗粗端：对接端口半径自动放大到漏斗宽口档0.40格（T3自动匹配·R1b 适配：reset 后落位 cols-2/cols-1） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  var tr=P.grid().tankRow, cols=P.grid().cols;
+  await dragFromTray('pipe_funnel',cols-2,tr+1); await rotatePiece(cols-2,tr+1,1); /* rot1：宽口朝E·窄口朝W */
+  await dragFromTray('pipe_straight_thin',cols-1,tr+1);
+  var fUid=P.pieceUidAt(cols-2,tr+1), tUid=P.pieceUidAt(cols-1,tr+1);
   if(!fUid||!tUid) throw new Error('case18 夹具落位失败');
   var tR=P.portRadii(tUid)||[], fR=P.portRadii(fUid)||[];
   var wOK=false,eOK=false;
@@ -483,9 +504,115 @@ CASES.push(async function case18(){ /* ⑱细管接漏斗粗端：对接端口�
     'thin ports='+JSON.stringify(tR)+' funnel ports='+JSON.stringify(fR));
 });
 
+/* ---------- R1b 新案⑲-㉖（B1格距/B3点击旋转dwell/B9三区+右面板+托盘分组） ---------- */
+CASES.push(async function case19(){ /* ⑲格距放大：cell/H≈CELL_FRAC(0.16)±5% 且 cols<R1a 同视口 cols（网格减数生效） */
+  var g=P.grid(), r=cv.getBoundingClientRect();
+  var frac=g.cell/r.height;
+  var cellA=Math.max(28,r.height*0.108); /* R1a 公式复算（CELL_FRAC=0.108·x0=2.05cell·cols=floor((W-x0-0.45cell)/cell)） */
+  var colsA=Math.max(4,Math.min(14,Math.floor((r.width-2.05*cellA-0.45*cellA)/cellA)));
+  ok('⑲格距放大且网格减数', Math.abs(frac-0.16)<=0.16*0.05&&g.cols<colsA,
+    'cell/H='+frac.toFixed(4)+'（0.16±5%） cell='+g.cell.toFixed(1)+'px cols='+g.cols+'<R1aCols='+colsA+' rows='+g.rows);
+});
+CASES.push(async function case20(){ /* ⑳点击旋转：真pointer down+up 同点（位移<dwell）落场上件→rot+1，col/row 不变 */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  var tr=P.grid().tankRow, col=3;
+  await dragFromTray('pipe_bend90',col,tr+1);
+  var uid=P.pieceUidAt(col,tr+1); if(!uid) throw new Error('case20 夹具落位失败');
+  function pc(){ return X.state.pieces.filter(function(p){return p.uid===uid;})[0]; }
+  var r0=pc().rot;
+  await clickCell(col,tr+1); /* 点击=选中+旋转（dwell 阈值内零位移） */
+  var p1=pc();
+  ok('⑳点击旋转90°位置不变', p1&&p1.rot===(r0+1)%4&&p1.col===col&&p1.row===tr+1&&X.state.sel===uid,
+    'rot '+r0+'→'+(p1?p1.rot:'?')+' col/row '+col+'/'+(tr+1)+'→'+(p1?p1.col+'/'+p1.row:'?')+' sel='+X.state.sel+' dwell='+P.dwellPx()+'px');
+});
+CASES.push(async function case21(){ /* ㉑拖动移动 dwell：down→分步 move 超阈值→up→col/row 变化且 rot 不变（拖动不误触发旋转·B11逐字） */
+  var tr=P.grid().tankRow, col=3, uid=P.pieceUidAt(col,tr+1);
+  if(!uid) throw new Error('case21 无场上件');
+  function pc(){ return X.state.pieces.filter(function(p){return p.uid===uid;})[0]; }
+  var r0=pc().rot;
+  var from=cellXY(col,tr+1), to=cellXY(col,tr+2), dwell=P.dwellPx();
+  var dist=Math.hypot(to.x-from.x,to.y-from.y);
+  if(dist<dwell*1.5) throw new Error('case21 拖动距离不足 1.5x dwell 裕度：dist='+dist+' dwell='+dwell);
+  fire('pointerdown',from); await sleep(25);
+  for(var k=1;k<=6;k++){
+    fire('pointermove',{x:from.x+(to.x-from.x)*k/6,y:from.y+(to.y-from.y)*k/6});
+    await sleep(25);
+  }
+  fire('pointerup',to); await sleep(150);
+  var p1=pc();
+  ok('㉑dwell拖动移动不误旋转', p1&&p1.col===col&&p1.row===tr+2&&p1.rot===r0,
+    'col/row '+col+'/'+(tr+1)+'→'+(p1?p1.col+'/'+p1.row:'?')+' rot '+r0+'→'+(p1?p1.rot:'?')+'（不变） dist='+dist.toFixed(1)+'px≥1.5×dwell('+dwell+'px)');
+});
+CASES.push(async function case22(){ /* ㉒右面板：选中件贴屏幕右缘+垂直居中；点面板不穿透（S.sel 不变）；未选中收干净 */
+  var tr=P.grid().tankRow, col=3, uid=P.pieceUidAt(col,tr+2);
+  if(!uid) throw new Error('case22 无场上件');
+  await clickCell(col,tr+2); /* 点击=选中（附带旋转·本案不断言 rot） */
+  var pr=P.panelRect();
+  var shown=!!pr&&pr.display!=='none'&&pr.w>0;
+  var rightOK=shown&&Math.abs(pr.right-pr.vw)<=2;
+  var midOK=shown&&Math.abs(pr.cy-pr.vh/2)<=4;
+  /* 面板区域 pointerdown/up 不穿透画布：面板上点击后 S.sel 不变/无新拾取 */
+  var el=document.getElementById('panel-right'), rr=el.getBoundingClientRect();
+  ['pointerdown','pointerup'].forEach(function(t){
+    el.dispatchEvent(new PointerEvent(t,{clientX:rr.left+3,clientY:rr.top+3,pointerId:7,bubbles:true,cancelable:true}));
+  });
+  await sleep(80);
+  var selHold=X.state.sel===uid;
+  /* 点空白画布格(0,0)取消选中→面板收干净（display:none 或宽0） */
+  await clickCell(0,0);
+  var pr2=P.panelRect();
+  var hidden=!pr2||pr2.display==='none'||pr2.w===0;
+  var desel=X.state.sel===null;
+  ok('㉒右面板右缘居中+不穿透+收干净', shown&&rightOK&&midOK&&selHold&&hidden&&desel,
+    'shown='+shown+' right='+(pr?pr.right:'-')+'/'+(pr?pr.vw:'-')+' |cy−vh/2|='+(pr?Math.abs(pr.cy-pr.vh/2).toFixed(1):'-')+' selHold='+selHold+' hidden='+hidden+' desel='+desel);
+});
+CASES.push(async function case23(){ /* ㉓底部无叠压：bottomBtnRects() 两两 rect 相交面积=0（当前视口·390×844 由跑侧二次加载复验） */
+  var rs=P.bottomBtnRects(), bad=0, worst='';
+  for(var i=0;i<rs.length;i++)for(var j=i+1;j<rs.length;j++){
+    var a=rs[i],b=rs[j];
+    var ix=Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left));
+    var iy=Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+    if(ix>0.5&&iy>0.5){ bad++; worst=a.id+'×'+b.id+' '+ix.toFixed(1)+'×'+iy.toFixed(1); }
+  }
+  ok('㉓底部按钮无叠压', rs.length>=12&&bad===0,
+    'n='+rs.length+' overlaps='+bad+(worst?' worst='+worst:'')+' vw='+window.innerWidth+'×'+window.innerHeight);
+});
+CASES.push(async function case24(){ /* ㉔托盘分组滚动：三组小标题（水源/管件/测量）·10件全登记·内容超高可滚（真滚轮 offset 变化） */
+  var gs=P.trayGroups(), info=P.trayScrollInfo();
+  var titles=gs.map(function(g){return g.title;});
+  var total=0, uniq={};
+  gs.forEach(function(g){ total+=g.types.length; g.types.forEach(function(t){uniq[t]=(uniq[t]||0)+1;}); });
+  var regOK=Object.keys(uniq).length===X.tray.length&&Object.keys(uniq).every(function(t){return uniq[t]===1;});
+  var scrollable=info.contentH>info.viewH&&info.max>0;
+  var off0=P.trayScrollInfo().offset;
+  var wp={x:P.grid().x0*0.5,y:(info.viewTop+info.viewBottom)/2};
+  wheelAt(wp,200); await sleep(60);
+  var off1=P.trayScrollInfo().offset;
+  wheelAt(wp,-200); await sleep(60);
+  var off2=P.trayScrollInfo().offset;
+  ok('㉔托盘三分组+10件+可滚', titles.length===3&&titles[0]==='水源'&&titles[1]==='管件'&&titles[2]==='测量'&&total===10&&regOK&&scrollable&&off1>off0&&off2===off0,
+    'groups='+titles.join('/')+' total='+total+' regOK='+regOK+' contentH='+info.contentH+'>viewH='+info.viewH+' offset '+off0+'→'+off1+'→'+off2);
+});
+CASES.push(async function case25(){ /* ㉕镜像钮迁移：btn-mirror 在右面板内不在底部 zone·随选中件出现；btn-rot 已从 DOM 删除 */
+  var rotGone=document.querySelector('#btn-rot')===null;
+  var mir=document.getElementById('btn-mirror');
+  var inPanel=!!mir&&!!mir.closest('#panel-right');
+  var notInZone=!!mir&&!mir.closest('.zone');
+  var tr=P.grid().tankRow, col=3;
+  await clickCell(col,tr+2); /* 选中件→面板随选中出现 */
+  var pr=P.panelRect();
+  var visWithSel=!!pr&&pr.display!=='none'&&pr.w>0;
+  ok('㉕镜像钮迁右面板+旋转钮已删', rotGone&&inPanel&&notInZone&&visWithSel,
+    'btn-rot=null:'+rotGone+' mirror∈panel:'+inPanel+' ∉zone:'+notInZone+' 选中随显:'+visWithSel);
+});
+CASES.push(async function case26(){ /* ㉖console 错误=0（全程·页内钩子采集；跑侧 CDP 另有外部双采集） */
+  var errs=window.__consoleErrors||[];
+  ok('㉖console错误=0', errs.length===0, 'n='+errs.length+(errs.length?' first='+errs[0].slice(0,120):''));
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R1a 十八案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R1b 二十六案）…');
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */

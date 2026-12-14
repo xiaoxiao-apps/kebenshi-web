@@ -20,50 +20,54 @@
   /* 场景画布 */
   .scene-wrap{position:fixed;top:38px;left:0;right:0;bottom:0}
   canvas#scene{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
-  /* 控制栏分段药丸式（开发规则⑭基线·类名全出自 ui.css 共享段零手绘）：
-     左簇（右对齐贴锚）＝编辑段 #grp-edit（选中件才显：旋转⟳/镜像⇋置灰/弯曲半径滑杆·弯管选中才显）；
-     右簇（定宽左对齐＝锚源）＝注水段（开始注水·与画布水龙头手轮同语义 v3②）＋系统段（重置/慢放/解说/声音/全屏）；
-     单行硬规则：.zone nowrap；左簇 flex:1 1 auto 右对齐吸收伸缩，右簇 flex:0 0 auto 定宽 */
-  .zone{flex-wrap:nowrap}
-  #zone-left{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-end;flex:1 1 auto;min-width:0}
-  #zone-left .zgroup{flex:0 1 auto;min-width:0}
-  #zone-left .ctl-row,#zone-left .zlabel,#zone-left .readout,#zone-left button,#zone-left select{flex:0 0 auto}
-  #zone-left input[type=range]{flex:0 1 auto;min-width:64px}
-  #zone-right{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-start;flex:0 0 auto}
-  #grp-edit{display:none}
-  #wrap-bend{display:none;align-items:center;gap:5px}
+  /* R1b-B9 UI三区重构（类名全出自 ui.css 共享段零手绘）：
+     底部 #zone-bottom＝全局动作（重置/慢放/解说/声音/全屏）＋全局视图开关（推导/色阶/粒子/对照容器/注水/气体/液体）；
+     右侧 #panel-right＝选中部件专属控制（镜像⇋/弯曲半径滑杆）·fixed 屏幕右缘垂直居中·未选中 display:none 收干净；
+     叠压 bug 修复：.zone nowrap 单行硬规则保留＋zgroup 一律 flex:0 0 auto（禁收缩溢出）＋zone 横向滚动兜底（画布滚轮代滚） */
+  :root{--panel-w:132px}
+  .zone{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .zone::-webkit-scrollbar{display:none}
+  #zone-bottom{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-start}
+  #zone-bottom .zgroup{flex:0 0 auto}
+  #zone-bottom .ctl-row,#zone-bottom .zlabel,#zone-bottom .readout,#zone-bottom button,#zone-bottom select{flex:0 0 auto}
+  #zone-bottom input[type=range]{flex:0 0 auto;width:88px}
+  #panel-right{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:15;display:none;flex-direction:column;align-items:stretch;gap:8px;width:var(--panel-w);
+    background:rgba(255,255,255,.94);border:1px solid #d7dee6;border-right:none;border-radius:12px 0 0 12px;padding:10px 12px;box-shadow:0 2px 8px rgba(20,30,45,.12)}
+  #panel-right .zlabel{text-align:center}
+  #panel-right button{width:100%}
+  #wrap-bend{display:none;flex-direction:column;align-items:stretch;gap:5px}
+  #wrap-bend input[type=range]{width:100%}
   .zone .zgroup{min-width:0}
   .zone .sys{flex:0 0 auto;margin-left:0}
-  .zone .ctl-row{min-width:0;flex:0 1 auto}
+  .zone .ctl-row{min-width:0;flex:0 0 auto}
   .zone .ctl-row input[type=range]{max-width:100%}
   .zone button,.zone select{flex:0 0 auto}
   /* ===== 窄档媒体梯队（与 c8_s1 同口径·只调布局尺寸/显隐·颜色圆角字体族一律走 ui.css token 零碰） ===== */
   @media (max-width:1100px){
     .zone{gap:6px}
     .zone .zgroup{padding:5px 8px}
-    .zone .ctl-row input[type=range]{width:120px}
     .zone button{font-size:12px;padding-left:10px;padding-right:10px}
     .zone .zlabel{font-size:11px}
+    #zone-bottom input[type=range]{width:76px}
   }
   @media (max-width:820px){
     .zone .zlabel{display:none}
     .zone .readout{width:40px;min-width:40px;font-size:11px;padding:2px 4px}
-    #zone-left .ctl-row input[type=range]{min-width:72px}
     .zone select{font-size:11px}
+    #zone-bottom input[type=range]{width:64px}
   }
   @media (max-width:560px){
+    :root{--panel-w:112px}
     .zone .readout{display:none}
-    .zone .ctl-row input[type=range]{width:56px}
-    #zone-left .ctl-row input[type=range]{min-width:56px}
+    #zone-bottom input[type=range]{width:48px}
   }
-  /* ≤430 兜底档（390 竖屏＝mobile-guard 已劝横屏·此档为单行不溢出物理下限） */
+  /* ≤430 兜底档（390 竖屏＝mobile-guard 已劝横屏·横向滚动可达·rect 两两不相交物理保证） */
   @media (max-width:430px){
     .zone{gap:4px}
-    #zone-left,#zone-right{gap:4px}
+    #zone-bottom{gap:4px}
     .zone .zgroup{padding:3px 5px;gap:3px}
     .zone button{font-size:11px;padding-left:7px;padding-right:7px}
-    .zone .ctl-row input[type=range]{width:44px}
-    #zone-left .ctl-row input[type=range]{min-width:40px}
+    #zone-bottom input[type=range]{width:40px}
   }
   /* 触屏命中（pointer:coarse 专属·桌面零变化） */
   @media (pointer:coarse){
@@ -88,18 +92,15 @@
 
 <div class="scene-wrap">
   <canvas id="scene"></canvas>
-  <!-- 控制栏：左簇＝编辑段（选中件才显）；右簇＝注水段＋系统段（定宽锚源） -->
-  <div class="zone">
-    <span id="zone-left">
-    <span class="zgroup" id="grp-edit">
-      <span class="zlabel">编辑</span>
-      <button id="btn-rot" class="secondary" title="旋转90°：件基础形状只画一次，朝向由旋转变换（物理锁⑬）">⟳ 旋转</button>
-      <button id="btn-mirror" class="secondary" disabled title="镜像：现管件族全部旋转对称，镜像=恒等变换，按钮置灰保留结构位">⇋ 镜像</button>
-      <span class="ctl-row" id="wrap-bend">
-        <span class="zlabel">弯曲半径</span>
-        <input type="range" id="rng-bend" min="0" max="1" step="0.02" value="0.5">
-        <span class="readout" id="ro-bend" title="0=直角拐点 · 1=格内四分之一圆弧（接口恒在格边中点·v3①）">0.50</span>
-      </span>
+  <!-- R1b-B9 三区：底部＝全局动作＋全局视图开关（单簇·zgroup 禁收缩·横向滚动兜底） -->
+  <div class="zone" id="zone-bottom">
+    <span class="zgroup" id="grp-view">
+      <span class="zlabel">视图</span>
+      <button id="btn-derive" class="toggle" title="液柱推导：高亮探头正上方液柱·F=G=ρShg→p=F/S=ρgh 逐步动画·解析值=计读数">推导</button>
+      <button id="btn-velcolor" class="toggle on" title="流速色阶：窄处挤密提速转暖 · 粗处稀疏减速转冷">色阶</button>
+      <button id="btn-parts" class="toggle on" title="粒子层开关">粒子</button>
+      <button id="btn-preset" class="secondary" title="异形对照预设：矮宽盘 vs 细高柱·同质量水·液面同高">对照容器</button>
+    </span>
     <span class="zgroup" id="grp-liq">
       <span class="zlabel">液体</span>
       <select id="sel-density" title="预设密度 kg/m³：酒精800 · 水1000 · 盐水1030（读数/推导联动）">
@@ -110,15 +111,6 @@
       <input type="range" id="rng-density" min="800" max="1100" step="10" value="1000" title="密度连续旋钮 800~1100 kg/m³（水色随密度微变）">
       <span class="readout" id="ro-density" title="g/cm³">1.00</span>
     </span>
-    <span class="zgroup" id="grp-view">
-      <span class="zlabel">视图</span>
-      <button id="btn-derive" class="toggle" title="液柱推导：高亮探头正上方液柱·F=G=ρShg→p=F/S=ρgh 逐步动画·解析值=计读数">推导</button>
-      <button id="btn-velcolor" class="toggle on" title="流速色阶：窄处挤密提速转暖 · 粗处稀疏减速转冷">色阶</button>
-      <button id="btn-parts" class="toggle on" title="粒子层开关">粒子</button>
-      <button id="btn-preset" class="secondary" title="异形对照预设：矮宽盘 vs 细高柱·同质量水·液面同高">对照容器</button>
-    </span>
-    </span>
-    <span id="zone-right">
     <span class="zgroup" id="grp-water">
       <span class="zlabel">注水</span>
       <button id="btn-water" class="toggle" title="开始注水＝拧开水龙头（与画布上点击水龙头手轮同语义·开多久进多少水·v3②）">开始注水</button>
@@ -135,25 +127,35 @@
     </span>
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
-      <button id="btn-reset" class="secondary" title="重置：全部回初始（水箱水位/阀关/管网清空/管塞收回/粒子水洼清零·语音引导重开）">重置</button>
+      <button id="btn-reset" class="secondary" title="重置：全部回初始（水源/阀关/管网清空/管塞收回/粒子水洼清零·语音引导重开）">重置</button>
       <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变">慢放0.2×</button>
       <button id="btn-narr" class="secondary" title="解说：语音引导从头重播">解说</button>
       <button id="btn-mute" class="toggle on" title="声音">🔊</button>
       <button id="btn-full" class="secondary" title="全屏">全屏</button>
     </span>
+  </div>
+  <!-- R1b-B9 右侧面板：选中部件专属控制（动态跟随 syncEditUi·fixed 右缘垂直居中·未选中 display:none 收干净；
+       B3：旋转⟳钮已删＝点击器材旋转90°·拖动＝移动；镜像⇋钮自底部迁入此处·保留置灰结构位） -->
+  <div id="panel-right">
+    <span class="zlabel">选中部件</span>
+    <button id="btn-mirror" class="secondary" disabled title="镜像：现管件族全部旋转对称，镜像=恒等变换，按钮置灰保留结构位">⇋ 镜像</button>
+    <span class="ctl-row" id="wrap-bend">
+      <span class="zlabel">弯曲半径</span>
+      <input type="range" id="rng-bend" min="0" max="1" step="0.02" value="0.5">
+      <span class="readout" id="ro-bend" title="0=直角拐点 · 1=格内四分之一圆弧（接口恒在格边中点·v3①）">0.50</span>
     </span>
   </div>
 </div>
 <div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入（歌词式单行字幕） --></div>
 
 <!-- script 顺序基线（任务书 D1：sfx → props-fluid → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core；无 force-overlay/props.js） -->
-<script src="../_lib/v1/sfx.js?v=20261214C9R1a"></script>
+<script src="../_lib/v1/sfx.js?v=20261214C9R1b"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-fluid 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="../_lib/v1/props-fluid.js?v=20261214C9R1a"></script>
-<script src="exp-fluid-core.js?v=20261214C9R1a"></script>
-<script src="probe-c9.js?v=20261214C9R1a"></script>
-<script src="guide-data.js?v=20261214C9R1a"></script>
+<script src="../_lib/v1/props-fluid.js?v=20261214C9R1b"></script>
+<script src="exp-fluid-core.js?v=20261214C9R1b"></script>
+<script src="probe-c9.js?v=20261214C9R1b"></script>
+<script src="guide-data.js?v=20261214C9R1b"></script>
 <script>window.GUIDE_CFG={state:window.MRR,lyric:true,holdUntilIntro:true};/* fluid 单场景页：R.mode='fluid' 恒定（core 每 tick 写 window.MRR）；歌词式单行字幕+欢迎词闸（照 c8_s1 接线，s2 不加） */window.GUIDE_DATA=window.C9S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261206D59"></script>
 <script src="../_lib/guide/vB-core.js?v=20261206D59"></script>
