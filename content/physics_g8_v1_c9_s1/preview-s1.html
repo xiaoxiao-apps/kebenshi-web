@@ -25,7 +25,7 @@
 <script>
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';
 </script>
-<script src="../_lib/v1/props-fluid.js?v=20261214C9D2"></script>
+<script src="../_lib/v1/props-fluid.js?v=20261214C9R1a"></script>
 <script>
 (function(){
 'use strict';
@@ -40,11 +40,11 @@ function draw(){
   for(var y=0;y<=900;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1600,y);ctx.stroke();}
   var cell=150,t=performance.now()/1000;
   var items=[
-    {type:'water_tank',   name:'高位水箱（水源·2×2格）', x:230, y:240, opt:{waterFrac:0.66}},
-    {type:'pipe_straight',name:'直管',                    x:560, y:170, opt:{wlLine:{a:0,b:1,c:0.2}}},
+    {type:'water_source', name:'持续水源（无限水·2×2格）', x:230, y:240, opt:{}},
+    {type:'pipe_straight',name:'直管·粗',                 x:560, y:170, opt:{wlLine:{a:0,b:1,c:0.2}}},
     {type:'pipe_bend90',  name:'90°弯（弯曲半径0.5）',     x:860, y:170, opt:{bendR:0.5,wlLine:{a:0,b:1,c:0.15}}},
     {type:'pipe_bend90',  name:'90°弯（直角拐点 r=0）',    x:1150,y:170, opt:{bendR:0}},
-    {type:'pipe_u',       name:'U形管（2格·连通器主角）',   x:1420,y:170, opt:{wlLine:{a:0,b:1,c:0.1},rot:0}},
+    {type:'pipe_straight_thin',name:'直管·细（自拼变径档）', x:1420,y:170, opt:{wlLine:{a:0,b:1,c:0.1}}},
     {type:'pipe_tee',     name:'三通',                    x:560, y:560, opt:{wlLine:{a:0,b:1,c:0.05}}},
     {type:'pipe_funnel',  name:'漏斗（变径·窄处提速）',     x:860, y:560, opt:{wlLine:{a:0,b:1,c:0.0}}},
     {type:'faucet_valve', name:'水龙头（阀开态）',          x:1150,y:560, opt:{open:1}},
@@ -53,7 +53,7 @@ function draw(){
   items.forEach(function(it){
     PROPS.FLUID.draw(ctx,it.type,it.x,it.y,Object.assign({cell:cell,t:t},it.opt));
     ctx.font='600 17px sans-serif';ctx.textAlign='center';ctx.fillStyle='#46688a';
-    ctx.fillText(it.name,it.x,it.y+cell*(it.type==='water_tank'?1.35:0.92));
+    ctx.fillText(it.name,it.x,it.y+cell*(it.type==='water_source'?1.35:0.92));
   });
   requestAnimationFrame(draw);
 }

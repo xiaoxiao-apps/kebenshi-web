@@ -63,15 +63,15 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../../physics_g8_v1_c7_s1/assets/';
 </script>
 <script src="./props-mech.js?v=20261210D76"></script>
-<!-- c9 流体器材库 props-fluid.js：8件矢量（C9-D1 水管沙盒 pipe_straight/pipe_bend90/pipe_u/pipe_tee/pipe_funnel/faucet_valve/pipe_plug/fluid_water_tank；water_tank 名与 props.js 第六章水槽守卫共存：本库仅在 props.js 未定义时占用标准名，gallery 恒展示别名 fluid_water_tank；物理锁⑬基础形状各画一次朝向靠旋转变换；视觉原创禁照搬教材插图） -->
-<script src="./props-fluid.js?v=20261214C9D2"></script>
+<!-- c9 流体器材库 props-fluid.js：11件矢量（C9-R1a pipe_straight/pipe_straight_thin/pipe_bend90/pipe_tee/pipe_funnel/faucet_valve/pipe_plug/water_source/deep_tank/pressure_probe/water_source_fan；R1a 退役3件：pipe_u/pipe_venturi/water_tank(含fluid_water_tank别名)——U形改弯管+直管拼、变径改粗细直管自拼、水箱改持续水源；物理锁⑬基础形状各画一次朝向靠旋转变换；视觉原创禁照搬教材插图） -->
+<script src="./props-fluid.js?v=20261214C9R1a"></script>
 <!-- c9 实验2 大气压器件库 props-atmos.js：2件矢量（C9-D3 mercury_basin 水银槽两态/glass_tube_1m 1m玻璃管倒置+倾斜+密度色变；s2 器件自绘不入 FLUID.TYPES；倾斜=画布旋转变换禁多朝向副本；视觉原创禁照搬教材插图） -->
 <script src="../../physics_g8_v1_c9_s2/props-atmos.js?v=20261214C9D3"></script>
 <!-- c9 实验3 活塞抽水机器件库 props-pump.js：1件矢量剖面（C9-D5 piston_pump 洗涤液瓶改圆筒/筷子活塞/塑料片阀A+玻璃球阀B/出水管/水盆/接水杯；零状态零像素缓存几何纯函数；视觉原创禁照搬教材插图） -->
 <script src="../../physics_g8_v1_c9_s3/props-pump.js?v=20261214C9D5"></script>
 <!-- C8-E1 第八章UI共享件（ConfettiBurst喝彩粒子/TraceChart增量笔迹；全矢量零sprite零404） -->
 <script src="./ui-c8.js?v=20261123E2"></script>
-<script src="./sfx.js?v=20261214C9D3"></script>
+<script src="./sfx.js?v=20261214C9R1a"></script>
 <script>
 // PROPS.SPRITE_BASE 默认为 'sprites/'，与 gallery.html 同目录，正确无需覆写
 const PROPS_LIST=[
@@ -120,13 +120,13 @@ const PROPS_LIST=[
   {id:'stop_block',name:'梯形挡块(急停触发·hazard条纹)',fn:'stop_block',vector:true,opts:[{},{w:90,h:70},{w:150,h:100}],badge:'C8-E1',desc:'来源 C8 sheet-v1 左下F1提样；锚=底面中心；迎车斜面黄黑hazard条纹+顶面橡胶垫+螺栓shaded；碰撞=页面事件脉冲,件只画本体不变形；opt.w底宽/h高；返回{w,h,faceX迎车斜面底端}'},
   {id:'pipe_straight',name:'直管(格件·水态)',fn:'pipe_straight',vector:true,opts:[{cell:56},{cell:56,wlLine:{a:0,b:1,c:0.05},t:2},{cell:56,rot:1}],badge:'C9-D1',desc:'水管沙盒基础件：1格·接口在格边中点(统一卡扣制)；变体2半管水(wlLine局部水面线·水面恒水平只认世界y=物理锁⑬)；变体3 rot1竖放=同一基础形状旋转变换(禁多朝向副本)'},
   {id:'pipe_bend90',name:'90°弯(弯曲半径可调)',fn:'pipe_bend90',vector:true,opts:[{cell:60,bendR:0},{cell:60,bendR:0.5,wlLine:{a:0,b:1,c:0.1},t:2},{cell:60,bendR:1}],badge:'C9-D1',desc:'bendR滑杆参数：0=直角拐点·0.5=折中·1=格内四分之一圆弧(v3①)；接口恒在格边中点；中心线沿弧参数化(粒子贴线流)'},
-  {id:'pipe_u',name:'U形管(连通器主角)',fn:'pipe_u',size:{w:520,h:260},vector:true,opts:[{cell:66},{cell:66,wlLine:{a:0,b:1,c:-0.05},t:2},{cell:66,rot:2}],badge:'C9-D1',desc:'占2格·两口朝上；变体2两臂水等高(同连通分量自由液面等高=物理锁⑥)；变体3倒置=水面仍世界水平不随件转(物理锁⑬)'},
+  {id:'pipe_straight_thin',name:'直管·细(自拼变径)',fn:'pipe_straight_thin',vector:true,opts:[{cell:56},{cell:56,wlLine:{a:0,b:1,c:0.05},t:2},{cell:56,ends:{w:{r:0.4},e:{r:0.09}}}],badge:'C9-R1a',desc:'R1a-T3 细档基础形状 r=RT_THIN(0.09格) 单画+画布变换(锁⑬)；ends={w:{r},e:{r}} 余弦锥形过渡：对接粗档/漏斗宽口端自动放大(T3自动匹配上一件管径)·粒子过过渡段连续窄段提速；变体3=W端放大到漏斗宽口0.40格'},
   {id:'pipe_tee',name:'三通',fn:'pipe_tee',vector:true,opts:[{cell:60},{cell:60,wlLine:{a:0,b:1,c:0.08},t:2},{cell:60,rot:1}],badge:'C9-D1',desc:'W/E/S三口·中心虚拟节点=支路交汇；管塞冻结臂BFS的汇点边界(deg>2)'},
   {id:'pipe_funnel',name:'漏斗(变径件)',fn:'pipe_funnel',tall:true,vector:true,opts:[{cell:64},{cell:64,wlLine:{a:0,b:1,c:0.0},t:2}],badge:'C9-D1',desc:'宽口→窄管变径：粒子窄处间距变小速度变大(流量守恒定性·物理锁⑩)；口沿高光椭圆'},
   {id:'faucet_valve',name:'水龙头(阀)',fn:'faucet_valve',vector:true,opts:[{cell:60,open:0},{cell:60,open:0.5},{cell:60,open:1}],badge:'C9-D1',desc:'注水总开关(v3②：拧动=注水·开多久进多少水)；手轮转角=open×270°·阀杆升降·状态点开绿关灰；阀关=不导通(拼管时管内为空硬断言)'},
   {id:'pipe_plug',name:'管塞(塞入/挂口两态)',fn:'pipe_plug',vector:true,opts:[{cell:80,plugIn:1},{cell:80,plugIn:0}],badge:'C9-D1',desc:'挂管口件非占格件：plugIn 1=压进口内(盖上「咚」)·0=挂口外(拔出「啵」)；塞入侧液面冻结在塞入时刻高度'},
-  {id:'fluid_water_tank',name:'高位水箱(水源·2×2格)',fn:'fluid_water_tank',size:{w:520,h:460},tall:true,vector:true,opts:[{cell:76,waterFrac:0.72,t:2},{cell:76,waterFrac:0.25,t:2},{cell:76,waterFrac:1,t:2}],badge:'C9-D1',desc:'剖面矩形水箱：金属支架+内壁厚度阴影+水位波纹+刻度线+出水口卡扣法兰(右下E边中点)；与props.js第六章水槽sprite件同名守卫共存(别名恒导出)'},
-  {id:'pipe_venturi',name:'变径管(粗-窄-粗·3格)',fn:'pipe_venturi',size:{w:520,h:160},wide:true,vector:true,opts:[{cell:56},{cell:56,wlLine:{a:0,b:1,c:0.05},t:2},{cell:56,rhoK:1.03,t:2}],badge:'C9-D2',desc:'3格变径件：喉部半径=RT×VENT_K(0.5)·余弦平滑过渡；窄处挤密提速色阶转暖·粗处稀疏减速转冷(锁⑧⑩)；opt.rhoK 密度水色微变(0.8酒精~1.03盐水)'},
+  {id:'water_source',name:'持续水源(无限水·金属支架)',fn:'water_source',size:{w:520,h:460},tall:true,vector:true,opts:[{cell:76,t:2},{cell:76,t:6},{cell:76,rhoK:1.03,t:2}],badge:'C9-R1a',desc:'R1a-T1 替换高位水箱(water_tank退役)：恒满水面+∞铭牌+进水涌波动画；出水口卡扣法兰(E边中点)与旧水箱逐位一致；金属支架金属渐变基线(书本插画级)；core 无限水 tankFrac 恒1'},
+  {id:'deep_tank',name:'深水槽(三侧孔·米深度标尺)',fn:'deep_tank',size:{w:300,h:420},tall:true,vector:true,opts:[{cell:120,level:1,holes:[false,false,false]},{cell:120,level:0.55,holes:[true,false,false],t:2},{cell:120,level:0.2,holes:[true,true,true],rhoK:1.03,t:2}],badge:'C9-R1a',desc:'R1a-T2 图标件(场景实体由 core renderDeep 画)：opt.level 0..1 水位占比/holes 三侧孔开闭(开=绿阀·从顶面往下0.3/0.6/0.9满深)/rhoK 密度水色微变；喷射抛物线深孔更远·回满连续回升(锁⑭)·探头 p=ρgh(锁②)'},
   {id:'pressure_probe',name:'电子压强计(朝向旋钮三态)',fn:'pressure_probe',tall:true,vector:true,opts:[{cell:120,orient:0,press:0.2,memDir:{x:0,y:-1},readText:'196 Pa',t:2},{cell:120,orient:1,press:0.55,memDir:{x:0,y:1},readText:'588 Pa',t:2},{cell:120,orient:2,press:0.9,memDir:{x:1,y:0},readText:'1.02 kPa',t:2}],badge:'C9-D2',desc:'p=ρgh 实时数显(单位Pa·读点=探头中心与朝向无关·同深同读)；橡皮膜可见形变 opt.press 0..1；朝向旋钮三态 opt.orient 上/下/侧；数显属器材自身不算解说条；opt.memDir 膜法向'},
   {id:'water_source_fan',name:'风机(三档风速·气体源)',fn:'water_source_fan',wide:true,vector:true,opts:[{cell:110,level:0,spin:0},{cell:110,level:2,spin:2.2},{cell:110,level:3,spin:5.5}],badge:'C9-D2',desc:'局部原点=安装口·轴+x；蜗壳+五叶叶轮 opt.spin 随档增速+防护格栅+LED三档灯板 opt.level 0..3；挂开放口送风·风声 SFX.windNoise(on,pitch) 随流速变调(锁⑩声画联动)'}
 ];
@@ -544,7 +544,8 @@ const SFX_LIST=[
   {fn:'playTubeInvert',name:'玻璃管倒置',desc:'下行whoosh仪式感＋液柱起步轻咕嘟（C9-D3）'},
   {fn:'playEasterEgg',name:'水版教学彩蛋',desc:'明亮四音上行＋尾音微光（C9-D3）'},
   {fn:'playMolLayerDemo',name:'分子层开关',desc:'开=轻灵三音上行 / 关=下行收敛·E2-P8两色分子层（C9-D4）'},
-  {fn:'playPumpDemo',name:'活塞抽水机提/压',desc:'提=水下咕咚+吸入轻哨 / 压=挤压水声+筒壁摩擦·playPumpStroke两拍连放（C9-D5）'}
+  {fn:'playPumpDemo',name:'活塞抽水机提/压',desc:'提=水下咕咚+吸入轻哨 / 压=挤压水声+筒壁摩擦·playPumpStroke两拍连放（C9-D5）'},
+  {fn:'playDeepDemo',name:'深水槽喷射水声(3s)',desc:'带通噪声·strength 随孔上水深变调变响：弱→强→弱自动停（C9-R1a·同段 playDeepHole侧孔开关/playDeepRefill回满/playRecycle托盘回收）'}
 ];
 function initSfx(){
   const p=document.getElementById('sfx-panel');

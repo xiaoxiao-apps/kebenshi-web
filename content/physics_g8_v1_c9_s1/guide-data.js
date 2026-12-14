@@ -1,4 +1,4 @@
-/* guide-data.js — C9 实验1「水管沙盒+压强计」语音引导数据（D2·2026-12-14·版本戳 20261214C9D2）
+/* guide-data.js — C9 实验1「水管沙盒+压强计」语音引导数据（R1a·2026-12-14·版本戳 20261214C9R1a）
  * 结构照 c8_s1/guide-data.js 契约：window.C9S1_GUIDE={fluid:{intro,steps}}；状态源=window.MRR（core 每 tick 原地 mutate）。
  * 只落文本（禁合成音频）：audios 空表 → vB-core 播放失败自动退化为字幕文本排期（4.2字/秒），零 404 零 console 错；音频待蔡总核定再配。
  * 实验1十步引导链（T9·queue:true 续条）：拼管→注水→塞口→探头方向→深度扫描→换密度→异形对照→液柱推导→变径通流→风机气体。
@@ -12,8 +12,9 @@
  * │ s1-c6  density!==1000&&probeSub             │ 待核
  * │ s1-c7  vesselPreset&&probeN>=2              │ 待核
  * │ s1-c8  deriveOn                             │ 待核
- * │ s1-c9  ventFlow                             │ 待核
+ * │ s1-c9  ventFlow（R1a-T3 改自拼变径口径：细直管在场＋流动中）│ 待核
  * │ s1-c10 gasMode&&fanRun（尾条折入工具玩法P10）│ 待核
+ * │ E1-P11 深水槽（R1a-T7 登记）：语音复用 s1-c4/s1-c5 触发点（探头入水/深度扫描同文案），不新增 clip；水位电平=RS.deepOn/deepHoles/deepRefilling 已接 MRR 备用 │ 待核
  * │ s1-valve/s1-overflow repeat:true 补充条      │ 待核
  * └──────────────────────────────── */
 window.C9S1_GUIDE={
@@ -35,9 +36,9 @@ window.C9S1_GUIDE={
       {id:'s1-c7',queue:true,trigger:'R.s1.vesselPreset===true&&R.s1.probeN>=2',
        say:'两个形状不同的容器，同深度压强计读数相同——液体压强只跟深度和密度有关，跟容器形状无关。接着点「推导」，看 p=ρgh 是怎么一步步来的。'},
       {id:'s1-c8',queue:true,trigger:'R.s1.deriveOn===true',
-       say:'取探头正上方的液柱：重力 G=ρShg，底面压力 F=G，除以底面积 S，得 p=F/S=ρgh——解析值和计读数完全一致。下面拼一段变径管通水，看快慢变化。'},
+       say:'取探头正上方的液柱：重力 G=ρShg，底面压力 F=G，除以底面积 S，得 p=F/S=ρgh——解析值和计读数完全一致。接下来，自己拼一个变窄通道。'},
       {id:'s1-c9',queue:true,trigger:'R.s1.ventFlow===true',
-       say:'窄处水被挤密、流得快、颜色偏暖；粗处稀疏、流得慢、颜色偏冷。最后点「气体模式」：抽掉水，装上风机，研究气体。'},
+       say:'用粗管和细管自己拼出变窄通道，水流过窄的地方，粒子挤得更密跑得更快，而压强计在窄处读数反而更小。在液体中，流速越大的位置压强越小。最后点「气体模式」：抽掉水，装上风机，研究气体。'},
       {id:'s1-c10',queue:true,trigger:'R.s1.gasMode===true&&R.s1.fanRun===true',
        say:'风机把空气送进管道，风越大流速越快，风声音调也越高。你还可以用慢放0.2×看细节、开关色阶和粒子层、放最多三个压强计对比读数。实验1探究完成，随时可以重置再玩。'},
       {id:'s1-valve',repeat:true,trigger:'R.s1.valveOpen===true',

@@ -259,3 +259,78 @@
     setTimeout(function(){window.playPumpStroke('down');},900);
   };
 })();
+
+/* === C9-R1a 深水槽/持续水源打磨音效追加段（2026-12-14·append-only·守卫防重入：既有 play* 名零覆盖） ===
+   清单（任务书 T2/T6＋设计书 v4 音效清单「深水槽喷射水声」）：playDeepHole(open) 侧孔开关轻响 /
+   playDeepRefill() 一键回满启动 / SFX.deepJet(on,strength) 喷射持续水声（strength 0..1 随孔上水深变调变响）/
+   playRecycle() 托盘回收轻响 / playDeepDemo() gallery 二区试听；全部先判 SFX.isOn() */
+(function(){
+  if(window.playDeepHole)return;
+  var tone=window.SFX&&window.SFX.tone?window.SFX.tone:function(){};
+  var isOn=window.SFX&&window.SFX.isOn?window.SFX.isOn:function(){return false;};
+  /* 侧孔开关：open=阀门掀开轻哒+起喷哨 / close=落座闷咔 */
+  window.playDeepHole=function(open){
+    if(!isOn())return;
+    if(open){ tone(760,'square',0.025,0.07); tone(1150,'sine',0.06,0.05,0.02); }
+    else{ tone(380,'square',0.03,0.07); tone(190,'sine',0.06,0.09,0.02); }
+  };
+  /* 一键回满：上行水泡咕嘟三声（水位连续回升启动提示） */
+  window.playDeepRefill=function(){
+    if(!isOn())return;
+    tone(300,'sine',0.09,0.10); tone(420,'sine',0.09,0.10,0.12); tone(560,'triangle',0.12,0.09,0.24);
+  };
+  /* 托盘回收轻响：短促下行双音（区别于 playDrop 放下） */
+  window.playRecycle=function(){
+    if(!isOn())return;
+    tone(520,'triangle',0.05,0.08); tone(330,'sine',0.07,0.09,0.04);
+  };
+  /* 喷射持续水声：白噪buffer循环→带通（中心频率=strength 映射 420..1600Hz·深孔高压更亮更响）→gain·
+     on/off 淡入淡出0.3s·strength 更新=setTargetAtTime 平滑追踪（禁跳变·锁⑭同源理念）；静音态不起噪 */
+  var jctx=null,jSrc=null,jGain=null,jFilter=null,jOn=false,jStr=-1;
+  function jensure(){
+    if(!jctx){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;jctx=new AC();}
+    if(jctx.state==='suspended')jctx.resume();
+    return jctx;
+  }
+  window.SFX=window.SFX||{};
+  window.SFX.deepJet=function(on,strength){
+    if(on){
+      if(!isOn()&&!jOn)return;
+      var c=jensure(); if(!c)return;
+      if(!jSrc){
+        var len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);
+        for(var i=0;i<len;i++)d[i]=(Math.sin(i*57.3)*23511.73%1)*2-1; /* sin伪随机噪声（确定性·与flowNoise/windNoise错相） */
+        jSrc=c.createBufferSource();jSrc.buffer=buf;jSrc.loop=true;
+        jFilter=c.createBiquadFilter();jFilter.type='bandpass';jFilter.frequency.value=700;jFilter.Q.value=0.6;
+        jGain=c.createGain();jGain.gain.value=0;
+        jSrc.connect(jFilter);jFilter.connect(jGain);jGain.connect(c.destination);
+        jSrc.start();
+      }
+      if(!jOn){
+        jOn=true;
+        jGain.gain.cancelScheduledValues(c.currentTime);
+        jGain.gain.linearRampToValueAtTime(0.04,c.currentTime+0.3);
+      }
+      var st=Math.max(0,Math.min(1,strength===undefined?0.5:strength));
+      if(Math.abs(st-jStr)>0.01){ /* 音调/响度随孔上水深平滑追踪（深孔喷得更远=更亮更响） */
+        jStr=st;
+        jFilter.frequency.setTargetAtTime(420+st*1180,c.currentTime,0.2);
+        jGain.gain.setTargetAtTime(isOn()?0.03+st*0.04:0.0001,c.currentTime,0.2);
+      }
+    }else if(jOn){
+      jOn=false; jStr=-1;
+      var c2=jensure(); if(!c2||!jGain)return;
+      jGain.gain.cancelScheduledValues(c2.currentTime);
+      jGain.gain.linearRampToValueAtTime(0.0001,c2.currentTime+0.3);
+    }
+  };
+  /* gallery 二区试听：喷射起（弱→强→弱）3s 自动停（SFX_LIST 无参点击契约适配） */
+  window.playDeepDemo=function(){
+    if(!isOn())return;
+    window.playDeepHole(true);
+    window.SFX.deepJet(true,0.3);
+    setTimeout(function(){window.SFX.deepJet(true,0.9);},800);
+    setTimeout(function(){window.SFX.deepJet(true,0.45);},1700);
+    setTimeout(function(){window.SFX.deepJet(false);},3000);
+  };
+})();
