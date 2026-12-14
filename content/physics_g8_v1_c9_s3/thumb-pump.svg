@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180">
+  <!-- thumb-pump.svg — C9 实验3 段卡缩略（矢量剪影·禁照片：抽水机剖面=圆筒/筷子活塞/双阀/出水管/水盆/接水杯） -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#141a24"/><stop offset="1" stop-color="#0b0e13"/>
+    </linearGradient>
+    <linearGradient id="wat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4da3e8"/><stop offset="1" stop-color="#2b6cb0"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="180" fill="url(#bg)"/>
+  <!-- 工作间桌面线 -->
+  <rect x="0" y="140" width="300" height="40" fill="#1d2530"/>
+  <line x1="0" y1="140" x2="300" y2="140" stroke="#2e3a4a" stroke-width="1.5"/>
+  <!-- 水盆 -->
+  <path d="M78 118 h84 v18 a6 6 0 0 1 -6 6 h-72 a6 6 0 0 1 -6 -6 z" fill="none" stroke="#7fa8c9" stroke-width="3"/>
+  <path d="M84 126 h72 v10 a4 4 0 0 1 -4 4 h-64 a4 4 0 0 1 -4 -4 z" fill="url(#wat)" opacity="0.85"/>
+  <!-- 圆筒（瓶体剖面） -->
+  <rect x="103" y="46" width="34" height="70" rx="5" fill="none" stroke="#9db8cf" stroke-width="3"/>
+  <path d="M112 46 v-6 h16 v6" fill="none" stroke="#9db8cf" stroke-width="2.5"/>
+  <!-- 下腔水 -->
+  <rect x="107" y="86" width="26" height="26" rx="2" fill="url(#wat)" opacity="0.9"/>
+  <!-- 活塞盘+阀A -->
+  <rect x="106" y="78" width="28" height="7" rx="2" fill="#c9d6e2"/>
+  <path d="M112 78 l14 -5" stroke="#e8eef4" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- 筷子杆+手柄 -->
+  <line x1="120" y1="78" x2="120" y2="22" stroke="#d9b379" stroke-width="3"/>
+  <rect x="108" y="16" width="24" height="6" rx="3" fill="#e2c08a"/>
+  <!-- 阀B 玻璃球 -->
+  <circle cx="120" cy="112" r="5" fill="#bfe0f5" opacity="0.9"/>
+  <!-- 出水管+股流 -->
+  <path d="M137 54 h34 a8 8 0 0 1 8 8 v34" fill="none" stroke="#9db8cf" stroke-width="3"/>
+  <line x1="179" y1="98" x2="179" y2="116" stroke="#4da3e8" stroke-width="2.5" stroke-dasharray="4 3"/>
+  <!-- 接水杯 -->
+  <path d="M168 118 h22 v18 a4 4 0 0 1 -4 4 h-14 a4 4 0 0 1 -4 -4 z" fill="none" stroke="#7fa8c9" stroke-width="2.5"/>
+  <rect x="171" y="128" width="16" height="9" rx="1.5" fill="url(#wat)" opacity="0.85"/>
+  <!-- 吸水管 -->
+  <line x1="120" y1="116" x2="120" y2="134" stroke="#8aa4bb" stroke-width="2.5"/>
+  <!-- 标注点（阀门A/B示意） -->
+  <circle cx="146" cy="74" r="6.5" fill="none" stroke="#f0b429" stroke-width="1.6"/>
+  <text x="146" y="77.5" font-size="8.5" fill="#f0b429" text-anchor="middle" font-family="sans-serif">A</text>
+  <circle cx="140" cy="112" r="6.5" fill="none" stroke="#f0b429" stroke-width="1.6"/>
+  <text x="140" y="115.5" font-size="8.5" fill="#f0b429" text-anchor="middle" font-family="sans-serif">B</text>
+  <!-- 提升箭头 -->
+  <path d="M92 100 v-38 m0 0 l-4 6 m4 -6 l4 6" stroke="#5ad7ff" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>

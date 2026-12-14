@@ -221,3 +221,41 @@
     setTimeout(function(){window.playMolLayer(false);},900);
   };
 })();
+
+/* === C9-D5 活塞抽水机音效追加段（2026-12-14·append-only·守卫防重入：既有 play* 名零覆盖） ===
+   清单（任务书 T4）：playPumpStroke(dir) 活塞提/压、playValveFlap(open) 阀门开闭轻响、
+   playPumpFlow() 出水声、playPumpFail() 超高失败提示音、playPumpDemo() gallery 试听；先判 SFX.isOn() */
+(function(){
+  if(window.playPumpStroke)return;
+  var tone=window.SFX&&window.SFX.tone?window.SFX.tone:function(){};
+  var isOn=window.SFX&&window.SFX.isOn?window.SFX.isOn:function(){return false;};
+  /* 活塞行程：up=咕咚（水下闷响+吸入轻哨）/ down=哗（挤压水声+筒壁摩擦） */
+  window.playPumpStroke=function(dir){
+    if(!isOn())return;
+    if(dir==='up'){ tone(180,'sine',0.12,0.14); tone(300,'triangle',0.09,0.08,0.05); tone(520,'sine',0.10,0.05,0.10); }
+    else{ tone(240,'triangle',0.10,0.11); tone(140,'sine',0.16,0.13,0.04); tone(620,'sine',0.08,0.06,0.09); }
+  };
+  /* 阀门开闭轻响：open=塑料片掀开轻哒 / close=落座闷咔 */
+  window.playValveFlap=function(open){
+    if(!isOn())return;
+    if(open){ tone(880,'square',0.022,0.05); tone(1250,'sine',0.03,0.04,0.02); }
+    else{ tone(420,'square',0.025,0.06); tone(210,'sine',0.05,0.07,0.02); }
+  };
+  /* 出水声：股流哗啦（三音错拍如水滴连串） */
+  window.playPumpFlow=function(){
+    if(!isOn())return;
+    tone(700,'sine',0.10,0.07); tone(930,'sine',0.10,0.06,0.09);
+    tone(760,'sine',0.12,0.07,0.18); tone(1050,'sine',0.09,0.05,0.27);
+  };
+  /* 超高失败提示音：低沉两音下行（撞天花板） */
+  window.playPumpFail=function(){
+    if(!isOn())return;
+    tone(392,'triangle',0.16,0.11); tone(294,'triangle',0.20,0.11,0.16); tone(196,'sine',0.26,0.10,0.34);
+  };
+  /* gallery 二区试听：提→压 两拍连放（SFX_LIST 无参点击契约适配） */
+  window.playPumpDemo=function(){
+    if(!isOn())return;
+    window.playPumpStroke('up');
+    setTimeout(function(){window.playPumpStroke('down');},900);
+  };
+})();

@@ -67,6 +67,8 @@
 <script src="./props-fluid.js?v=20261214C9D2"></script>
 <!-- c9 实验2 大气压器件库 props-atmos.js：2件矢量（C9-D3 mercury_basin 水银槽两态/glass_tube_1m 1m玻璃管倒置+倾斜+密度色变；s2 器件自绘不入 FLUID.TYPES；倾斜=画布旋转变换禁多朝向副本；视觉原创禁照搬教材插图） -->
 <script src="../../physics_g8_v1_c9_s2/props-atmos.js?v=20261214C9D3"></script>
+<!-- c9 实验3 活塞抽水机器件库 props-pump.js：1件矢量剖面（C9-D5 piston_pump 洗涤液瓶改圆筒/筷子活塞/塑料片阀A+玻璃球阀B/出水管/水盆/接水杯；零状态零像素缓存几何纯函数；视觉原创禁照搬教材插图） -->
+<script src="../../physics_g8_v1_c9_s3/props-pump.js?v=20261214C9D5"></script>
 <!-- C8-E1 第八章UI共享件（ConfettiBurst喝彩粒子/TraceChart增量笔迹；全矢量零sprite零404） -->
 <script src="./ui-c8.js?v=20261123E2"></script>
 <script src="./sfx.js?v=20261214C9D3"></script>
@@ -485,7 +487,40 @@ function initC9S2Cards(){ /* 实验2 大气压两用装置两件登记卡（merc
     },
     labels:[{text:'变体1:竖直倒置·760mm水银柱+真空段留白',x:150,y:296},{text:'变体2:倾斜24°·斜柱变长竖直高度差恒等·液面水平',x:390,y:296}]}));
   return z1;}
-function initGallery(){const g=document.getElementById('gallery');PROPS_LIST.forEach(function(item){g.appendChild(drawCard(item));});g.appendChild(initBenchCard());g.appendChild(initToolboxCard());g.appendChild(initDeskCard());g.appendChild(initDeskBendCard());initL1Cards().forEach(function(c){g.appendChild(c);});(document.getElementById('rules-grid')||g).appendChild(initPlaceRuleCard());g.appendChild(initRoomCard());var c8c=initC8Cards();c8c.z1.forEach(function(c){g.appendChild(c);});c8c.z3.forEach(function(c){(document.getElementById('rules-grid')||g).appendChild(c);});initC9S2Cards().forEach(function(c){g.appendChild(c);});} // R32：放置规则卡归三区；C7V6-L1：brake_pedal/weight_cyl/spring_helix/meter_side 顶锚自定义卡；C7V6-D1：删 2.5D 桌面自定义卡与插槽组合演示（引用未用件整删）；C7V6-D2：删16件卡+meter/plumb顶锚卡（仅死页引用）；C8-E1：cart_bed/track_slope 一区自定义卡+confetti_burst/trace_chart 三区卡；C9-D3：mercury_basin/glass_tube_1m 一区卡
+function initC9S3Card(cfg){ /* C9-D5 一区卡构造器（照 initC9S2Card 范式·徽章 C9-D5·append-only 零碰既有） */
+  const wrap=document.createElement('div');wrap.className='prop-card';
+  const lab=document.createElement('div');lab.className='prop-label';lab.textContent=cfg.id;
+  const name=document.createElement('div');name.className='prop-name';name.textContent=cfg.name;
+  const b=document.createElement('span');b.className='pill';b.style.marginLeft='8px';b.textContent='C9-D5';name.appendChild(b);
+  const desc=document.createElement('div');desc.textContent=cfg.desc;desc.style.cssText='font-size:11px;color:#999;margin:2px 0';
+  const cvs=document.createElement('canvas');cvs.className='prop-canvas';cvs.width=cfg.w;cvs.height=cfg.h;
+  const ctx0=cvs.getContext('2d');
+  function paint(g){const ctx=(g&&g.canvas)?g:ctx0;ctx.imageSmoothingEnabled=true;
+    ctx.fillStyle='#f5f2ec';ctx.fillRect(0,0,cfg.w,cfg.h);
+    cfg.paint(ctx);
+    ctx.fillStyle='#999';ctx.font='11px sans-serif';ctx.textAlign='center';
+    (cfg.labels||[]).forEach(function(t){ctx.fillText(t.text,t.x,t.y);});}
+  paint();wrap._lbBig=paint;
+  wrap.appendChild(lab);wrap.appendChild(name);wrap.appendChild(desc);wrap.appendChild(cvs);return wrap;
+}
+function initC9S3Cards(){ /* 实验3 活塞抽水机剖面件登记卡（piston_pump 提/压两态变体） */
+  const z1=[];
+  z1.push(initC9S3Card({id:'piston_pump',name:'活塞抽水机剖面(提程B开进水/压程A开上移两态·标注层名牌·零状态纯函数)',w:520,h:300,
+    desc:'C9-D5 新件（exp-pump 页自绘·PROPS_PUMP.drawPump）；几何=pumpGeom(W,H)纯函数每帧现算（零状态零像素缓存）；opt{f活塞位0压底↔1提顶·valveA塑料片铰链掀开只向上·valveB玻璃球顶起只向上·lowFill/upFill上下腔水位·jarFill接水杯·outFlow股流·leakOn/bidirOn故障红虚线·label{on,idx,hot}逐件高亮名牌}；洗涤液瓶改圆筒(肩颈轮廓+卡箍)+筷子杆竹节手柄+透明软管出水管+水盆吸水管；阀A/B互斥由页面状态机保证',
+    paint:function(ctx){
+      var PP=window.PROPS_PUMP;
+      ctx.save();ctx.translate(5,0);
+      var G1=PP.pumpGeom(250,292);
+      PP.drawPump(ctx,G1,{f:1,valveA:0,valveB:1,lowFill:0.6,upFill:0.08,jarFill:0.12,outFlow:0,t:0.8});
+      ctx.restore();
+      ctx.save();ctx.translate(265,0);
+      var G2=PP.pumpGeom(250,292);
+      PP.drawPump(ctx,G2,{f:0,valveA:1,valveB:0,lowFill:0.22,upFill:0.55,jarFill:0.4,outFlow:0.85,label:{on:true,idx:3,hot:3},t:1.6});
+      ctx.restore();
+    },
+    labels:[{text:'变体1:提程·阀B开进水下腔(阀A关)',x:130,y:296},{text:'变体2:压程·阀A开水上移+出水股流·标注层点亮阀B名牌',x:390,y:296}]}));
+  return z1;}
+function initGallery(){const g=document.getElementById('gallery');PROPS_LIST.forEach(function(item){g.appendChild(drawCard(item));});g.appendChild(initBenchCard());g.appendChild(initToolboxCard());g.appendChild(initDeskCard());g.appendChild(initDeskBendCard());initL1Cards().forEach(function(c){g.appendChild(c);});(document.getElementById('rules-grid')||g).appendChild(initPlaceRuleCard());g.appendChild(initRoomCard());var c8c=initC8Cards();c8c.z1.forEach(function(c){g.appendChild(c);});c8c.z3.forEach(function(c){(document.getElementById('rules-grid')||g).appendChild(c);});initC9S2Cards().forEach(function(c){g.appendChild(c);});initC9S3Cards().forEach(function(c){g.appendChild(c);});} // R32：放置规则卡归三区；C7V6-L1：brake_pedal/weight_cyl/spring_helix/meter_side 顶锚自定义卡；C7V6-D1：删 2.5D 桌面自定义卡与插槽组合演示（引用未用件整删）；C7V6-D2：删16件卡+meter/plumb顶锚卡（仅死页引用）；C8-E1：cart_bed/track_slope 一区自定义卡+confetti_burst/trace_chart 三区卡；C9-D3：mercury_basin/glass_tube_1m 一区卡；C9-D5：piston_pump 一区卡
 /* R31 标准音效展示区（蔡总 19:51 点名：音效要在器材库里看得见、听得到） */
 const SFX_LIST=[
   {fn:'playLight',name:'点燃蜡烛',desc:'火苗窜起（低频→高频扫过）'},
@@ -508,7 +543,8 @@ const SFX_LIST=[
   {fn:'playBasinLidDemo',name:'水银槽盖开合',desc:'盖密封落座闷响+卡扣咔 / 拿掉盖轻刮提起（C9-D3）'},
   {fn:'playTubeInvert',name:'玻璃管倒置',desc:'下行whoosh仪式感＋液柱起步轻咕嘟（C9-D3）'},
   {fn:'playEasterEgg',name:'水版教学彩蛋',desc:'明亮四音上行＋尾音微光（C9-D3）'},
-  {fn:'playMolLayerDemo',name:'分子层开关',desc:'开=轻灵三音上行 / 关=下行收敛·E2-P8两色分子层（C9-D4）'}
+  {fn:'playMolLayerDemo',name:'分子层开关',desc:'开=轻灵三音上行 / 关=下行收敛·E2-P8两色分子层（C9-D4）'},
+  {fn:'playPumpDemo',name:'活塞抽水机提/压',desc:'提=水下咕咚+吸入轻哨 / 压=挤压水声+筒壁摩擦·playPumpStroke两拍连放（C9-D5）'}
 ];
 function initSfx(){
   const p=document.getElementById('sfx-panel');
