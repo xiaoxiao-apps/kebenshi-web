@@ -1,12 +1,18 @@
-/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（D4·2026-12-14·版本戳 20261214C9D4）
+/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（S2a·2026-12-15·版本戳 20261214C9S2a）
  * 第22条铁律：交互断言一律真 PointerEvent 派发（getBoundingClientRect 换算坐标），禁语义钩子。
  * 夹具防空过：每案先断言前置状态非空/符合预期（D1 教训）。
  * 自动跑门：?probe=1 且顶层窗口；结果落 window.PROBE_RESULTS + console 汇总。
- * D3 电池八案（任务书 T11）：①倒置落定高度=解析值(<1%) ②倒置连续性(单调趋近+无瞬跳+过冲≤2+~1s稳)
+ * D3 八案＋D4 八案（S2a 适配：原倒置钮案改「真 pointer 点 btn-start→waitTimeline→原断言」·
+ *   前置态随新初始态改写：初始=管竖直立槽旁·满液+顶塞微浮·管不在槽内）：
+ *   ①时间线落定高度=解析值(<1%) ②落定连续性(单调趋近+无瞬跳+过冲≤2+~1s稳)
  *   ③倾斜不变量(≥20°竖直高度差恒等<0.5%+液面水平) ④粗细/插深不变 ⑤进空气变小+真空=0+塞回恢复
  *   ⑥水版彩蛋(满管无真空+提示条DOM) ⑦气压计配置(盖密封+顶开+液柱稳定非零) ⑧console错误=0
- * D4 电池八案（任务书四·E2-P7~P9）：⑨分子层默认关 ⑩按钮开启两色分侧 ⑪越界=0(物理锁⑦·≥5s采样+扰动)
- *   ⑫海拔联动(气压/沸点/液柱/读数牌) ⑬分子密度∝气压+封闭侧恒定 ⑭箭头两态切换 ⑮四联读数牌常驻同源 ⑯console错误=0 */
+ *   ⑨分子层默认关 ⑩按钮开启两色分侧 ⑪越界=0(物理锁⑦·≥5s采样+扰动)
+ *   ⑫海拔联动(气压/沸点/液柱/读数牌) ⑬分子密度∝气压+封闭侧恒定 ⑭箭头两态切换 ⑮四联读数牌常驻同源 ⑯console错误=0
+ * S2a 新八案（v4 C1/C2）：⑰全程时间线(相位顺序+时长+无瞬跳+落定<1%+真空渐露) ⑱重置回初始+可反复重播
+ *   ⑲管顶塞压入/拔出动画(plugT 单调+塞在口内) ⑳瓶切两半(盖合 gap=0/盖开挪旁边)
+ *   ㉑慢放可看(btn-slow 生效+时长≥3×) ㉒初始满液语义修正(hMm=满管+管不在槽内)
+ *   ㉓锁⑭保持(过冲≤2+~1s稳) ㉔console错误=0 */
 (function(){
 'use strict';
 if(!/[?&]probe=1/.test(location.search)||window.self!==window.top) return;
@@ -15,7 +21,7 @@ if(!P||!X){ console.error('[PROBE_C9S2] __probe/__exp 缺失：core 未就绪');
 var cv=document.getElementById('scene');
 var rect=cv.getBoundingClientRect();
 
-/* console 错误计数（案⑧） */
+/* console 错误计数（案⑧/⑯/㉔） */
 var CONSOLE_ERRORS=0;
 var _cerr=console.error;
 console.error=function(){ CONSOLE_ERRORS++; _cerr.apply(console,arguments); };
@@ -54,6 +60,18 @@ async function waitSettled(timeoutMs){
   }
   return false;
 }
+/* S2a：真 pointer 点「开始实验」→ 等时间线跑完（相位到 done·返回墙钟时长ms+相位序列） */
+async function startAndWaitTimeline(timeoutMs){
+  var t0=Date.now(), seen=[], last=null;
+  clickBtn('btn-start');
+  while(Date.now()-t0<(timeoutMs||15000)){
+    var tl=P.timeline();
+    if(tl.phase!==last){ seen.push(tl.phase); last=tl.phase; }
+    if(tl.phase==='done') return {ok:true,dur:Date.now()-t0,phases:seen};
+    await sleep(35);
+  }
+  return {ok:false,dur:Date.now()-t0,phases:seen};
+}
 /* 滑杆真pointer拖（pointerdown→分段move→up·Chromium range 原生响应；兜底：value+input事件·报告注明） */
 async function dragRange(id,toVal){
   var el=document.getElementById(id); if(!el) throw new Error('无滑杆:'+id);
@@ -91,7 +109,7 @@ async function dragTiltTo(deg){
   }
   fire('pointerup',to); await sleep(60);
 }
-/* 真pointer拖管顶调插深 */
+/* 真pointer拖管口调插深 */
 async function dragDepthBy(dyPx){
   var c=P.tubeCapXY();
   fire('pointerdown',c); await sleep(30);
@@ -100,38 +118,37 @@ async function dragDepthBy(dyPx){
   fire('pointerup',{x:c.x,y:c.y+dyPx}); await sleep(60);
 }
 
-window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261214C9D4',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261214C9S2a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
   console.log('[PROBE_C9S2] '+(pass?'✔':'✘')+' '+name+(detail?' — '+detail:''));
 }
 
-CASES.push(async function case1(){ /* ①倒置落定高度=解析值 p₀/(ρg)·误差<1% */
+CASES.push(async function case1(){ /* ①开始实验落定高度=解析值 p₀/(ρg)·误差<1% */
   await waitUnlocked();
   await waitSettled(5000); /* 初始液面弹簧收完再查前置态 */
-  var st=P.state();
-  if(st.inverted) throw new Error('case1 前置态异常 inverted='+st.inverted);
+  var st=P.state(), po=P.tubePose();
+  if(st.inverted||po.inBasin) throw new Error('case1 前置态异常 inverted='+st.inverted+' inBasin='+po.inBasin);
   P.resetOver();
-  clickBtn('btn-invert');
+  var r=await startAndWaitTimeline(15000);
   var settled=await waitSettled(9000);
   var h=P.verticalDiffMm(), an=P.analyticHmm();
   var err=Math.abs(h-an)/an;
-  ok('①倒置落定高度=解析值', settled&&err<0.01&&Math.abs(h-760)<15,
-    'h='+h+'mm analytic='+an+'mm err='+(err*100).toFixed(3)+'% ρ='+P.state().rho+' settled='+settled);
+  ok('①时间线落定高度=解析值', r.ok&&settled&&err<0.01&&Math.abs(h-760)<15,
+    'h='+h+'mm analytic='+an+'mm err='+(err*100).toFixed(3)+'% ρ='+P.state().rho+' settled='+settled+' tlDur='+r.dur+'ms');
 });
 
-CASES.push(async function case2(){ /* ②倒置连续性：缓落单调趋近+无瞬跳+过冲≤2+~1s稳 */
+CASES.push(async function case2(){ /* ②落定连续性：全程单调趋近+无瞬跳+过冲≤2+~1s稳 */
   X.reset(); await sleep(500); rect=cv.getBoundingClientRect();
   await waitUnlocked();
-  var st0=P.state();
-  if(st0.inverted||st0.rho<13) throw new Error('case2 复位失败 rho='+st0.rho);
-  var hT=P.hTargetMm(); /* 倒置后目标（此时未倒置=满管目标，先预算解析值） */
+  var st0=P.state(), po0=P.tubePose();
+  if(st0.inverted||po0.inBasin||st0.rho<13) throw new Error('case2 复位失败 rho='+st0.rho);
   var an=P.analyticHmm();
   P.resetOver();
-  clickBtn('btn-invert');
+  clickBtn('btn-start');
   var samples=[], t0=Date.now(), bandT=null, settleT=null;
-  while(Date.now()-t0<9000){
+  while(Date.now()-t0<14000){
     var h=P.verticalDiffMm(), st=P.state();
     samples.push({t:Date.now()-t0,h:h});
     if(bandT===null&&Math.abs(h-an)<0.02*an) bandT=Date.now()-t0;
@@ -140,7 +157,7 @@ CASES.push(async function case2(){ /* ②倒置连续性：缓落单调趋近+�
     await sleep(40);
   }
   var finalSettled=P.state().settled;
-  /* 无瞬跳：相邻采样差 < 25mm（缓落最大理论速度≈270mm/s×0.04s≈11mm） */
+  /* 无瞬跳：相邻采样差 < 27mm（平台实测 maxJump=17.84mm×1.5≈26.8→27·D1F2 教训禁拍脑袋） */
   var maxJump=0;
   for(var i=1;i<samples.length;i++) maxJump=Math.max(maxJump,Math.abs(samples[i].h-samples[i-1].h));
   /* 落段单调趋近（入带前非增·容差0.8mm） */
@@ -155,7 +172,7 @@ CASES.push(async function case2(){ /* ②倒置连续性：缓落单调趋近+�
   /* 采样序列过冲次数（围绕解析值符号翻转·幅值>1.5mm） */
   var flips=0,lastSign=0;
   samples.forEach(function(s){ var e=s.h-an; if(Math.abs(e)>1.5){ var sg=e>0?1:-1; if(lastSign!==0&&sg!==lastSign)flips++; lastSign=sg; } });
-  ok('②倒置连续缓落无瞬跳', finalSettled&&fell&&mono&&maxJump<25&&ov<=2&&flips<=2&&settleWin!==null&&settleWin<1500,
+  ok('②时间线连续缓落无瞬跳', finalSettled&&fell&&mono&&maxJump<27&&ov<=2&&flips<=2&&settleWin!==null&&settleWin<1500,
     'samples='+samples.length+' maxJump='+maxJump.toFixed(2)+'mm mono='+mono+' fell='+fell+
     ' overshoots='+ov+' flips='+flips+' settleWin='+settleWin+'ms 落定h='+samples[samples.length-1].h.toFixed(1)+'mm');
 });
@@ -212,7 +229,6 @@ CASES.push(async function case5(){ /* ⑤进空气变小：拔塞→显著回落
   ok('⑤进空气回落真空消失塞回恢复',
     fell&&rec&&st1.plugOpen===true&&st2.plugOpen===false&&h1<h0*0.3&&v1<0.5&&Math.abs(h2-an)/an<0.01,
     'h '+h0.toFixed(1)+'→拔塞'+h1.toFixed(1)+'(真空'+v1+' plugOpen='+st1.plugOpen+')→塞回'+h2.toFixed(1)+'mm analytic='+an.toFixed(1));
-  /* 注：拔塞后 plugOpen=true，塞回后=false——st1/st2 分别在两次点击后采样 */
 });
 
 CASES.push(async function case6(){ /* ⑥水版彩蛋：密度拖到1.0→满管无真空+提示条DOM出现 */
@@ -235,7 +251,7 @@ CASES.push(async function case6(){ /* ⑥水版彩蛋：密度拖到1.0→满管
     'sliderVal='+got+' ρ='+st2.rho+' colLen='+col.toFixed(1)+'mm vacuum='+vac+' hintVisible='+vis+' egg='+st2.egg);
 });
 
-CASES.push(async function case7(){ /* ⑦气压计配置：盆盖密封+管顶开+液柱稳定非零 */
+CASES.push(async function case7(){ /* ⑦气压计配置：盆盖密封(瓶形盖合)+管顶开+液柱稳定非零 */
   var st=P.state();
   if(st.mode!=='torricelli') throw new Error('case7 前置态异常 mode='+st.mode);
   clickBtn('btn-mode-baro');
@@ -255,7 +271,7 @@ CASES.push(async function case8(){ /* ⑧全程console错误=0 */
   ok('⑧console错误=0', CONSOLE_ERRORS===0, 'CONSOLE_ERRORS='+CONSOLE_ERRORS);
 });
 
-/* ---------- D4 新八案（E2-P7~P9·真pointer流同口径） ---------- */
+/* ---------- D4 八案（E2-P7~P9·真pointer流同口径·S2a 前置态适配） ---------- */
 
 CASES.push(async function case9(){ /* ⑨分子层默认关：showMol=false 且场上零分子 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
@@ -294,7 +310,7 @@ CASES.push(async function case11(){ /* ⑪越界=0（物理锁⑦蔡总点名）
     var info=P.molInfo(); samples++;
     if(info.oob>oobMax)oobMax=info.oob;
     var el3=Date.now()-t0;
-    if(stage===0&&el3>300){ stage=1; dragTiltTo(14); }                 /* 管身旋转·剔除区跟随 */
+    if(stage===0&&el3>300){ stage=1; dragTiltTo(14); }                 /* 立管旋转·剔除区跟随 */
     else if(stage===1&&el3>1500){ stage=2; clickBtn('btn-thick'); }    /* 管径变粗·气室剔除变大 */
     else if(stage===2&&el3>2300){ stage=3; dragRange('rng-altitude',1500); } /* 大气侧渐稀（淡出） */
     else if(stage===3&&el3>4000){ stage=4; dragTiltTo(-8); }
@@ -312,8 +328,9 @@ CASES.push(async function case12(){ /* ⑫海拔联动：p_ext≈5.13e4·沸点8
   await waitSettled(4000);
   var st0=P.state();
   if(st0.altM!==0||st0.inverted||st0.showMol!==false) throw new Error('case12 前置态异常 alt='+st0.altM+' showMol='+st0.showMol);
-  clickBtn('btn-invert');
-  await waitSettled(9000);
+  var r=await startAndWaitTimeline(15000);
+  var settled0=await waitSettled(9000);
+  if(!r.ok||!settled0) throw new Error('case12 时间线未落定');
   var h0=P.verticalDiffMm(), an=P.analyticHmm();
   if(Math.abs(h0-an)/an>0.01) throw new Error('case12 前置倒置高度异常 h0='+h0);
   var got=await dragRange('rng-altitude',5000);
@@ -369,13 +386,177 @@ CASES.push(async function case15(){ /* ⑮四联读数牌常驻：四值存在·
     'panel='+JSON.stringify(pan)+' vDiff='+vd+' state(alt='+st.altM+',pExt='+st.pExt+',boil='+st.boilC+')');
 });
 
-CASES.push(async function case16(){ /* ⑯全程console错误=0（含D4新案） */
+CASES.push(async function case16(){ /* ⑯全程console错误=0（含D4案） */
   ok('⑯console错误=0(全程)', CONSOLE_ERRORS===0, 'CONSOLE_ERRORS='+CONSOLE_ERRORS);
+});
+
+/* ---------- S2a 新八案（v4 C1/C2·⑰-㉔·全走真 pointer/真事件流） ---------- */
+
+CASES.push(async function case17(){ /* ⑰全程时间线：相位顺序推进+时长2.5~4.5s+无瞬跳+落定<1%+真空渐露 */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  await waitSettled(5000);
+  var po=P.tubePose(), st=P.state();
+  if(po.inBasin||st.inverted||P.timeline().phase!=='idle'||Math.abs(P.hTargetMm()-1000)>1)
+    throw new Error('case17 前置态异常 pose='+JSON.stringify(po)+' hT='+P.hTargetMm());
+  P.resetOver();
+  clickBtn('btn-start');
+  var samples=[], phases=[], last=null, doneT=null, t0=Date.now();
+  while(Date.now()-t0<15000){
+    var tl=P.timeline();
+    if(tl.phase!==last){ phases.push(tl.phase); last=tl.phase; }
+    samples.push({t:Date.now()-t0,h:P.verticalDiffMm(),vac:P.vacuumMm(),ph:tl.phase});
+    if(tl.phase==='done'){ doneT=Date.now()-t0; break; }
+    await sleep(35);
+  }
+  var settled=await waitSettled(9000);
+  var h=P.verticalDiffMm(), an=P.analyticHmm(), err=Math.abs(h-an)/an;
+  var maxJump=0;
+  for(var i=1;i<samples.length;i++) maxJump=Math.max(maxJump,Math.abs(samples[i].h-samples[i-1].h));
+  /* 相位顺序＝规定拍序前缀（35ms 采样不漏拍·最短拍 0.28s） */
+  var want=['seat','lift','flip','entry','unplug','fall','done'];
+  var orderOK=phases.length===want.length&&phases.every(function(v,k){return v===want[k];});
+  var vacFallStart=null, vacEnd=P.vacuumMm();
+  samples.forEach(function(s){ if(s.ph==='fall'&&vacFallStart===null)vacFallStart=s.vac; });
+  var vacGrew=vacFallStart!==null&&vacFallStart<30&&vacEnd>150;
+  var ov=P.overshoots();
+  ok('⑰全程时间线相位顺序+落定+真空渐露',
+    doneT!==null&&orderOK&&doneT>=2500&&doneT<=4500&&maxJump<27&&settled&&err<0.01&&vacGrew&&ov<=2&&P.state().inverted,
+    'phases='+phases.join('>')+' dur='+doneT+'ms maxJump='+maxJump.toFixed(2)+'mm h='+h+' an='+an+
+    ' err='+(err*100).toFixed(3)+'% vac '+vacFallStart+'→'+vacEnd+'mm overshoots='+ov);
+});
+
+CASES.push(async function case18(){ /* ⑱重置回初始＋可反复重播：结果与首次一致(<0.5%) */
+  var h1=P.verticalDiffMm();
+  if(!P.state().inverted||Math.abs(h1-760)>15) throw new Error('case18 前置态异常 h1='+h1);
+  clickBtn('btn-reset');
+  await sleep(500); rect=cv.getBoundingClientRect();
+  var settled=await waitSettled(5000);
+  var st=P.state(), po=P.tubePose(), tl=P.timeline();
+  var initOK=settled&&tl.phase==='idle'&&!st.inverted&&!st.plugOpen&&po.inBasin===false&&
+    Math.abs(P.hTargetMm()-1000)<1&&Math.abs(P.verticalDiffMm()-P.hTargetMm())<1;
+  var r=await startAndWaitTimeline(15000);
+  var settled2=await waitSettled(9000);
+  var h2=P.verticalDiffMm();
+  var replayOK=r.ok&&settled2&&Math.abs(h2-h1)/h1<0.005;
+  ok('⑱重置回初始+反复重播一致', initOK&&replayOK,
+    'initOK='+initOK+'(tl='+tl.phase+' inBasin='+po.inBasin+' hT='+P.hTargetMm()+') 首='+h1.toFixed(1)+' 重播='+h2.toFixed(1)+
+    'mm diff='+(Math.abs(h2-h1)/h1*100).toFixed(3)+'% tlDur='+r.dur+'ms');
+});
+
+CASES.push(async function case19(){ /* ⑲管顶塞压入/拔出动画：plugT 单调+塞在口内+拔塞反向 */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  await waitSettled(5000);
+  var pg0=P.plugGeom();
+  if(!(pg0.plugT>0.1&&pg0.plugT<0.35&&pg0.inside)) throw new Error('case19 前置塞态异常 plugT='+pg0.plugT);
+  clickBtn('btn-start');
+  var seatS=[], unplugS=[], seatDur=null, unplugDur=null, t0=Date.now(), lastPh=null, phT0=0;
+  while(Date.now()-t0<15000){
+    var tl=P.timeline(), pg=P.plugGeom();
+    if(tl.phase!==lastPh){ if(lastPh==='seat')seatDur=Date.now()-t0-phT0; if(lastPh==='unplug')unplugDur=Date.now()-t0-phT0; lastPh=tl.phase; phT0=Date.now()-t0; }
+    if(tl.phase==='seat')seatS.push(pg.plugT);
+    if(tl.phase==='unplug')unplugS.push(pg.plugT);
+    if(tl.phase==='fall'||tl.phase==='done')break;
+    await sleep(20);
+  }
+  if(seatDur===null)seatDur=phT0; /* 兜底 */
+  function monoDec(a){ var n=0; for(var i=1;i<a.length;i++){ if(a[i]>a[i-1]+0.004)return false; if(a[i]<a[i-1]-0.002)n++; } return n>=3; }
+  function monoInc(a){ var n=0; for(var i=1;i<a.length;i++){ if(a[i]<a[i-1]-0.004)return false; if(a[i]>a[i-1]+0.002)n++; } return n>=3; }
+  var pgSeat=P.plugGeom();
+  var t1=Date.now(); /* 时间线继续跑完（非本案断言点） */
+  while(Date.now()-t1<15000){ if(P.timeline().phase==='done')break; await sleep(60); }
+  var settled=await waitSettled(9000);
+  var pgEnd=P.plugGeom();
+  ok('⑲塞压入口内+液下拔出动画',
+    seatS.length>=4&&monoDec(seatS)&&seatDur>=100&&seatDur<=700&&
+    unplugS.length>=4&&monoInc(unplugS)&&unplugDur>=100&&unplugDur<=700&&
+    pgEnd.plugOut===true&&pgEnd.plugT>0.95&&pgEnd.inside===false&&settled,
+    'seatS='+seatS.length+'样 dur='+seatDur+'ms unplugS='+unplugS.length+'样 dur='+unplugDur+
+    'ms 尾态 plugT='+pgEnd.plugT+' inside='+pgEnd.inside+' plugOut='+pgEnd.plugOut+' 初始plugT='+pg0.plugT+' inside0='+pg0.inside);
+});
+
+CASES.push(async function case20(){ /* ⑳瓶切两半：盖合=完整瓶形 gap=0 / 盖开=盖挪旁边 offset>0 */
+  var st=P.state();
+  if(!st.inverted) throw new Error('case20 前置态异常（应已倒置落定）');
+  var s0=P.basinSeam();
+  var openOK=s0.sealed===false&&s0.lidOffsetPx>20&&s0.gapPx>0&&s0.lidSealed===false;
+  clickBtn('btn-mode-baro');
+  var t0=Date.now(), s1=s0;
+  while(Date.now()-t0<4000){ s1=P.basinSeam(); if(s1.sealed)break; await sleep(60); }
+  await sleep(300);
+  s1=P.basinSeam();
+  var sealOK=s1.sealed===true&&s1.gapPx<0.6&&s1.lidOffsetPx<0.6&&s1.lidSealed===true;
+  clickBtn('btn-mode-torr');
+  var t1=Date.now(), s2=s1;
+  while(Date.now()-t1<4000){ s2=P.basinSeam(); if(!s2.sealed&&s2.lidOffsetPx>20)break; await sleep(60); }
+  var reopenOK=s2.sealed===false&&s2.lidOffsetPx>20&&s2.lidSealed===false;
+  ok('⑳瓶切两半盖合严丝合缝/盖开挪旁', openOK&&sealOK&&reopenOK,
+    '盖开 gap='+s0.gapPx+' off='+s0.lidOffsetPx+' → 盖合 gap='+s1.gapPx+' off='+s1.lidOffsetPx+
+    ' sealed='+s1.sealed+' → 再开 off='+s2.lidOffsetPx);
+});
+
+CASES.push(async function case21(){ /* ㉑慢放可看：btn-slow 真pointer生效+时间线时长≥常速3× */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  await waitSettled(6000);
+  var r1=await startAndWaitTimeline(15000);
+  if(!r1.ok) throw new Error('case21 常速时间线未完成');
+  await waitSettled(9000);
+  var btnS=document.getElementById('btn-slow');
+  if(!btnS) throw new Error('case21 无 btn-slow');
+  clickBtn('btn-slow');
+  await sleep(150);
+  var onOK=btnS.classList.contains('on')&&P.slow()===true;
+  X.reset(); await sleep(500);
+  await waitSettled(20000);
+  var r2=await startAndWaitTimeline(45000);
+  var ratio=r2.ok?r2.dur/r1.dur:0;
+  clickBtn('btn-slow');
+  await sleep(150);
+  var offOK=!btnS.classList.contains('on')&&P.slow()===false;
+  ok('㉑慢放0.2×时间线可看', onOK&&r2.ok&&ratio>=3&&offOK,
+    '常速='+r1.dur+'ms 慢放='+r2.dur+'ms ratio='+ratio.toFixed(2)+' btnOn='+onOK+' btnOff='+offOK);
+});
+
+CASES.push(async function case22(){ /* ㉒初始满液语义修正（2-4）：hMm=满管+管不在槽内+顶塞在位 */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  var settled=await waitSettled(6000);
+  var st=P.state(), po=P.tubePose(), pg=P.plugGeom(), hT=P.hTargetMm(), vd=P.verticalDiffMm();
+  var gap=P.tubeBasinGapMm();
+  ok('㉒初始满液+管立槽旁不在槽内',
+    settled&&st.inverted===false&&st.plugOpen===false&&Math.abs(hT-1000)<1&&Math.abs(vd-hT)<1&&
+    po.inBasin===false&&gap>10&&pg.inside===true&&P.timeline().phase==='idle',
+    'hT='+hT+' vDiff='+vd+' gap='+gap+'mm inBasin='+po.inBasin+' plugInside='+pg.inside+' plugT='+pg.plugT);
+});
+
+CASES.push(async function case23(){ /* ㉓锁⑭保持：时间线下降段过冲≤2+~1s内稳 */
+  var st=P.state();
+  if(st.inverted||P.timeline().phase!=='idle') throw new Error('case23 前置态异常');
+  P.resetOver();
+  clickBtn('btn-start');
+  var t0=Date.now(), fallT0=null;
+  while(Date.now()-t0<15000){
+    var tl=P.timeline();
+    if(tl.phase==='fall'&&fallT0===null)fallT0=Date.now()-t0;
+    if(tl.phase==='done')break;
+    await sleep(30);
+  }
+  var settled=await waitSettled(3000);
+  var settleAfterFall=(fallT0!==null&&settled)?(Date.now()-t0-fallT0):null;
+  var ov=P.overshoots();
+  ok('㉓锁⑭过冲≤2且约1s稳', settled&&ov<=2&&settleAfterFall!==null&&settleAfterFall<2200,
+    'overshoots='+ov+' fall起点='+fallT0+'ms 落定距fall起点='+settleAfterFall+'ms(含交接0.325s) h='+P.verticalDiffMm());
+});
+
+CASES.push(async function case24(){ /* ㉔全程console错误=0（含S2a新案·跑侧CDP双采集） */
+  ok('㉔console错误=0(全程)', CONSOLE_ERRORS===0, 'CONSOLE_ERRORS='+CONSOLE_ERRORS);
 });
 
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧8案+D4新8案）…');
+  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧16案S2a适配+新8案⑰-㉔）…');
   await waitUnlocked(3000);
   rect=cv.getBoundingClientRect();
   for(var i=0;i<CASES.length;i++){

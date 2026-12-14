@@ -121,13 +121,14 @@
     <span id="zone-right">
     <span class="zgroup" id="grp-act">
       <span class="zlabel">操作</span>
-      <button id="btn-invert" class="toggle" title="倒置：水银柱从满管连续下落，看它停在多高（E2-P1）">倒置</button>
+      <button id="btn-start" class="toggle" title="开始实验：塞紧→提管→180°弧线倒转→管口入液→液下拔塞→液柱连续下降到760mm（E2-P1全程时间线·约3s·慢放可看）">开始实验</button>
       <button id="btn-air" class="toggle" title="进空气：拔开管顶塞子→液柱回落变小（唯一变小情形）；塞回→恢复（E2-P4）">拔开塞子</button>
       <button id="btn-molecules" class="toggle" title="两色分子层：封闭侧橙/大气侧蓝·布朗运动不越界·数密度∝气压·箭头指示净压差（E2-P8·默认关）">显示分子运动</button>
     </span>
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
-      <button id="btn-reset" class="secondary" title="重置：全部回初始（配置/密度/管型/倾角/插深/液柱）">重置</button>
+      <button id="btn-reset" class="secondary" title="重置：全部回初始（管立槽旁满液顶塞/配置/密度/管型/倾角/插深/液柱）">重置</button>
+      <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变（看清开始实验全程时间线）">慢放0.2×</button>
       <button id="btn-mute" class="toggle on" title="声音">🔊</button>
       <button id="btn-full" class="secondary" title="全屏">全屏</button>
     </span>
@@ -139,10 +140,10 @@
 <script src="../_lib/v1/sfx.js?v=20261214C9D5"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-atmos 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="props-atmos.js?v=20261214C9D4"></script>
-<script src="mol-layer.js?v=20261214C9D4"></script>
-<script src="exp-atmos-core.js?v=20261214C9D4"></script>
-<script src="probe-c9s2.js?v=20261214C9D4"></script>
+<script src="props-atmos.js?v=20261214C9S2a"></script>
+<script src="mol-layer.js?v=20261214C9S2a"></script>
+<script src="exp-atmos-core.js?v=20261214C9S2a"></script>
+<script src="probe-c9s2.js?v=20261214C9S2a"></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>

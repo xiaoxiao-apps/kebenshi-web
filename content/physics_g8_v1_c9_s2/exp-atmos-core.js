@@ -1,17 +1,19 @@
 /* ============================================================================
- * exp-atmos-core.js — C9 实验2「大气压两用装置」核心（D4·2026-12-14·版本戳 20261214C9D4 单源）
- * 玩法：E2-P1 托里拆利倒置丝滑落定（物理锁⑭）/ E2-P2 倾斜不变 / E2-P3 粗细插深不变 /
+ * exp-atmos-core.js — C9 实验2「大气压两用装置」核心（S2a·2026-12-15·版本戳 20261214C9S2a 单源）
+ * 玩法：E2-P1 托里拆利「开始实验」全程倒置时间线（v4 C1：初始=管竖直立槽旁·满液+顶塞微浮→
+ *       塞紧→提管→180°弧线倒转→管口入液→液下拔塞→液柱连续下降→760mm 稳定+真空段渐露·约3s·慢放0.2×可看）/
+ *       E2-P2 倾斜不变 / E2-P3 粗细插深不变 /
  *       E2-P4 管顶进空气（唯一变小）/ E2-P5 密度滑杆+水版彩蛋（物理锁④）/ E2-P6 自制气压计配置 /
  *       D4：E2-P7 海拔滑杆+沸点标牌（粗算 p_ext=p₀−10h·T=100−28(1−p_ext/p₀)）/ E2-P8 两色分子层（mol-layer.js·物理锁⑦越界=0）/
  *       E2-P9 四联读数牌（大气压Pa/液柱mm/海拔m/沸点℃·常驻幽灵化 pickSlot 选空位）。
  * 托里拆利高度差解算器：h=p₀/(ρg)·p₀=1.013×10⁵Pa·g=9.8；倾斜几何=斜柱变长/竖直高度差恒等/液面恒水平（物理锁③）。
  * 工程红线：17分数坐标零像素缓存（几何每帧由 layout+state 现算）/ 18版本戳单源 / 尺寸=画布H比例单点常量 /
  *       rAF 连续动画禁 setInterval / 状态切换全走缓动积分（锁⑭）/ 欠阻尼参数写死常量 / 音效判 SFX.isOn / 真 pointer 事件。
- * 设计依据：八下-第9章-设计书.md v3；视觉玩法原创，教材图仅意境参考。
+ * 设计依据：八下-第9章-设计书.md v4（C1/C2）；视觉玩法原创，教材图仅意境参考。
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261214C9D4'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261214C9S2a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var PA=window.PROPS_ATMOS;
@@ -51,6 +53,14 @@ var MOL_R_FRAC=0.006;             /* 分子半径=画布H比例（尺寸单源�
 var MOL_V_FRAC=0.15;              /* 布朗基础速率=画布H比例/s */
 var MOL_FADE=6;                   /* 分子淡入淡出 alpha 追踪速率（渐变禁瞬闪） */
 var PANEL_TRACK=7;                /* 读数牌 pickSlot 换位连续追踪速率 */
+/* ---- S2a 新增（v4 C1/C2）：「开始实验」全程时间线＋管立槽旁位姿＋慢放·单点常量 ---- */
+var PLUG_LOOSE=0.22;              /* 初始态塞子微浮量（plugT·时间线塞紧拍 ease-in 压到 0） */
+var STAND_GAP_FRAC=0.105;         /* 初始立管位：管轴与槽左缘水平间距=画布H分数（管立槽旁左侧·盖挪放右侧不互扰） */
+var TL_LIFT_FRAC=0.045;           /* 提管拍抬升高度=画布H分数 */
+var TL_SEAT_T=0.28, TL_LIFT_T=0.5, TL_FLIP_T=0.95, TL_ENTRY_T=0.4, TL_UNPLUG_T=0.28; /* 拍时长s（塞紧/提管/弧线倒转/入液/液下拔塞） */
+var TL_FALL_T=1.3, TL_FALL_HANDOFF=0.75; /* 液柱下降拍：FALL_P 缓出节奏复用＋交接弹簧（总时长常速≈3.4s） */
+var TL_ENTRY_ABOVE_MM=12;         /* 弧线拍终点管口悬于槽液面上方高度（mm） */
+var SLOWMO=0.2;                   /* 慢放倍率（照 s1 口径：只缩每帧仿真 dt·物理不变） */
 
 /* ---------- 布局（resize 全量重算·红线17：状态只存分数/物理量，像素每帧现算） ---------- */
 var L={W:0,H:0,dpr:1,tubeLen:0,mmPx:0,basinW:0,basinH:0,basinCX:0,basinTopY:0,deskY:0};
@@ -86,6 +96,9 @@ var S={
   altTgt:0, altM:0, pExt:P0, boilC:100,   /* D4：海拔滑杆目标/追踪值·外气压粗算 Pa·沸点 ℃ */
   showMol:false, arrow:'down', molViol:0, /* D4：分子层开关（默认关 v3⑨）/净压差箭头态/越界累计（物理锁⑦） */
   panX:null, panY:null,                   /* D4：四联读数牌现位（pickSlot 连续追踪·禁跳变） */
+  slow:false,                             /* S2a：慢放0.2×（照 s1 模式·dt 缩放物理不变） */
+  tl:'idle', tlT:0, tlTotal:0,            /* S2a：时间线拍（idle|seat|lift|flip|entry|unplug|fall|done）/拍内时长/累计时长 */
+  plugOut:false,                          /* S2a：塞子已被液下拔出（拔出态视觉保持·plugOpen 语义零改） */
   tickT:0
 };
 var RS={mode:S.mode,lidSealed:false,plugOpen:false,inverted:false,density:RHO_MAX,
@@ -94,6 +107,45 @@ var RS={mode:S.mode,lidSealed:false,plugOpen:false,inverted:false,density:RHO_MA
 window.MRR={mode:'atmos',s2:RS}; /* 原地mutate禁重赋值（engine-core契约·D4接线备用） */
 
 /* ---------- 几何现算（每帧/每次命中都重建·零像素缓存） ---------- */
+function eased(u){ u=Math.max(0,Math.min(1,u)); return u*u*(3-2*u); } /* smoothstep（时间线脚本拍缓动） */
+function lerpN(a,b,t){ return a+(b-a)*t; }
+/* S2a 管位姿单源（v4 C1）：初始=管竖直立槽旁左侧（封闭端立桌面·管口朝上·塞微浮）；
+   时间线脚本拍：塞紧→提管→180°弧线倒转（绕管中心·口端扫弧）→管口入液→液下拔塞→落定；
+   落定/倒置态=原槽内支点（管口端为轴·与既有倾斜/插深玩法几何逐位兼容）。
+   轴端约定：翻转拍前轴端=封闭端（plugAtPivot=false·口在远端）；入液拍起轴端=管口（plugAtPivot=true）——
+   ψ=π 交接瞬间两约定描述同一世界线段（禁跳变·探针⑰逐帧采样验证） */
+function tubePose(g,p){
+  var w2=L.tubeLen/2;
+  var inX=g.basin.cx, inY=g.liqBaseY+g.innerH*(DEPTH_SUB_A+DEPTH_SUB_B*S.depth); /* 槽内支点（管口终位） */
+  var standX=g.basin.cx-g.basin.w/2-L.H*STAND_GAP_FRAC;                          /* 立管位轴x（槽旁左侧） */
+  if(S.tl!=='idle'){
+    if(S.tl==='seat'){
+      p.tubeBotX=standX; p.tubeBotY=g.basin.botY; p.tiltDraw=S.tilt; p.plugAtPivot=false; p.pivotInBasin=false;
+    }else if(S.tl==='lift'){
+      var ul=eased(S.tlT/TL_LIFT_T);
+      p.tubeBotX=standX; p.tubeBotY=g.basin.botY-L.H*TL_LIFT_FRAC*ul; p.tiltDraw=S.tilt; p.plugAtPivot=false; p.pivotInBasin=false;
+    }else if(S.tl==='flip'){
+      var uf=eased(S.tlT/TL_FLIP_T), psi=uf*Math.PI;
+      var entryStartY=g.liqBaseY-TL_ENTRY_ABOVE_MM*g.mmPx;
+      var c0x=standX, c0y=g.basin.botY-L.H*TL_LIFT_FRAC-w2;      /* 提管后管中心 */
+      var c1x=inX,    c1y=entryStartY-w2;                         /* 弧线终点管中心（口悬液面上方） */
+      var ccx=lerpN(c0x,c1x,uf), ccy=lerpN(c0y,c1y,uf);
+      /* 口端=中心+(len/2)(sinψ,−cosψ)·封闭端(轴)=中心−同向量 */
+      p.tubeBotX=ccx-Math.sin(psi)*w2; p.tubeBotY=ccy+Math.cos(psi)*w2;
+      p.tiltDraw=psi; p.plugAtPivot=false; p.pivotInBasin=false;
+    }else if(S.tl==='entry'){
+      var ue=eased(S.tlT/TL_ENTRY_T);
+      var entryStartY2=g.liqBaseY-TL_ENTRY_ABOVE_MM*g.mmPx;
+      p.tubeBotX=inX; p.tubeBotY=lerpN(entryStartY2,inY,ue); p.tiltDraw=S.tilt; p.plugAtPivot=true; p.pivotInBasin=true;
+    }else{ /* unplug/fall/done：落定位姿（槽内支点·既有玩法几何） */
+      p.tubeBotX=inX; p.tubeBotY=inY; p.tiltDraw=S.tilt; p.plugAtPivot=true; p.pivotInBasin=true;
+    }
+  }else if(S.inverted){
+    p.tubeBotX=inX; p.tubeBotY=inY; p.tiltDraw=S.tilt; p.plugAtPivot=true; p.pivotInBasin=true;
+  }else{
+    p.tubeBotX=standX; p.tubeBotY=g.basin.botY; p.tiltDraw=S.tilt; p.plugAtPivot=false; p.pivotInBasin=false;
+  }
+}
 function geom(){
   var g={};
   g.mmPx=L.mmPx;
@@ -106,19 +158,20 @@ function geom(){
   g.liqY=g.liqBaseY-S.lvl*g.mmPx*LVL_AMP;        /* 当前液面（排开微升） */
   g.tubeR=L.H*(S.thick?TUBE_R_THICK:TUBE_R_THIN);
   g.rAnim=S.rCur;
-  g.tubeBotX=g.basin.cx;
-  g.tubeBotY=g.liqBaseY+g.innerH*(DEPTH_SUB_A+DEPTH_SUB_B*S.depth); /* 管底=槽内支点 */
-  g.subPx=g.tubeBotY-g.liqY;                     /* 管底没入深度（竖直px） */
+  /* S2a：管位姿（立槽旁/时间线脚本/槽内支点 三态单源·tubeBotX/Y=轴端动画量） */
+  tubePose(g,g);
+  g.subPx=g.pivotInBasin?Math.max(0,g.tubeBotY-g.liqY):0; /* 管口没入深度（竖直px·管立槽旁=0） */
   g.subMm=g.subPx/g.mmPx;
   g.len=L.tubeLen;
-  g.topX=g.tubeBotX+Math.sin(S.tilt)*g.len;
-  g.topY=g.tubeBotY-Math.cos(S.tilt)*g.len;
-  /* 液柱：竖直高度差 hMm（物理量·锁③不变量）→ 沿管长度（斜柱变长） */
-  g.colLenMm=Math.max(0,Math.min(TUBE_MM,(S.hMm+g.subMm)/Math.cos(S.tilt)));
+  g.topX=g.tubeBotX+Math.sin(g.tiltDraw)*g.len;
+  g.topY=g.tubeBotY-Math.cos(g.tiltDraw)*g.len;
+  /* 液柱：竖直高度差 hMm（物理量·锁③不变量）→ 沿管长度（斜柱变长）；时间线脚本拍=密封满管 */
+  g.tlScript=(S.tl==='seat'||S.tl==='lift'||S.tl==='flip'||S.tl==='entry'||S.tl==='unplug');
+  g.colLenMm=g.tlScript?TUBE_MM:Math.max(0,Math.min(TUBE_MM,(S.hMm+g.subMm)/Math.cos(S.tilt)));
   g.colLenPx=g.colLenMm*g.mmPx;
-  g.vDiffMm=g.colLenMm*Math.cos(S.tilt)-g.subMm; /* 实际竖直高度差（满管封顶时自洽） */
-  g.menX=g.tubeBotX+Math.sin(S.tilt)*g.colLenPx;
-  g.menY=g.tubeBotY-Math.cos(S.tilt)*g.colLenPx;
+  g.vDiffMm=g.pivotInBasin?g.colLenMm*Math.cos(S.tilt)-g.subMm:S.hMm; /* 实际竖直高度差（满管封顶时自洽·管在槽外=满管柱高） */
+  g.menX=g.tubeBotX+Math.sin(g.tiltDraw)*g.colLenPx;
+  g.menY=g.tubeBotY-Math.cos(g.tiltDraw)*g.colLenPx;
   g.vacuumMm=(S.plugOpen||!S.inverted)?0:TUBE_MM-g.colLenMm;
   g.rhoFrac=(S.rhoCur-RHO_MIN)/(RHO_MAX-RHO_MIN);
   return g;
@@ -144,9 +197,10 @@ function stepSim(dt){
   S.t+=dt;
   /* 场景飞入 600ms 锁输入 */
   if(S.flyT<FLY_T){ S.flyT+=dt; S.locked=S.flyT<FLY_T; }
-  /* 动画量连续追踪（600ms 过渡/指数趋近） */
+  /* 动画量连续追踪（600ms 过渡/指数趋近）·S2a 塞子目标量：拔出(手动/液下)=1·时间线脚本拍由 tlStep 覆写·初始=微浮 */
   S.lidT+=((S.lidSealed?1:0)-S.lidT)*Math.min(1,dt/LID_T*3);
-  S.plugT+=((S.plugOpen?1:0)-S.plugT)*Math.min(1,dt/LID_T*3);
+  var plugTgt=(S.plugOpen||S.plugOut)?1:(S.tl==='idle'?PLUG_LOOSE:0);
+  S.plugT+=(plugTgt-S.plugT)*Math.min(1,dt/LID_T*3);
   S.rhoCur+=(S.rhoTgt-S.rhoCur)*Math.min(1,dt*RHO_TRACK);
   S.depth+=(S.depthTgt-S.depth)*Math.min(1,dt*DEP_TRACK);
   var rTgt=L.H*(S.thick?TUBE_R_THICK:TUBE_R_THIN);
@@ -167,34 +221,40 @@ function stepSim(dt){
   /* 倾斜阻尼弹簧（分量感） */
   var ta=TILT_OMEGA*TILT_OMEGA*(S.tiltTgt-S.tilt)-2*TILT_ZETA*TILT_OMEGA*S.tiltV;
   S.tiltV+=ta*dt; S.tilt+=S.tiltV*dt;
-  /* 槽液面弹簧（管插入排开微升→回落平衡） */
-  var lvlTgt=LVL_MM_A+LVL_MM_B*S.depth;
+  /* 槽液面弹簧（管插入排开微升→回落平衡·S2a：管立槽旁/时间线未入液=无排开） */
+  var lvlTgt=S.inverted?LVL_MM_A+LVL_MM_B*S.depth:0;
   var la=LVL_OMEGA*LVL_OMEGA*(lvlTgt-S.lvl)-2*LVL_ZETA*LVL_OMEGA*S.lvlV;
   S.lvlV+=la*dt; S.lvl+=S.lvlV*dt;
-  /* 液柱高度：倒置缓落段（脚本化连续下落·交接速度连续）→ 欠阻尼弹簧段 */
+  /* 液柱高度：S2a 时间线脚本拍=密封满管连续追踪；否则 倒置缓落段（脚本化连续下落·交接速度连续）→ 欠阻尼弹簧段 */
   var g=geom(), hT=hTargetMm(g);
-  if(S.hTgtPrev!==null&&Math.abs(hT-S.hTgtPrev)>2){ S.over=0; if(S.phase==='fall'&&Math.abs(hT-S.fallHT)>2)S.phase='spring'; }
-  S.hTgtPrev=hT;
-  if(S.phase==='fall'){
-    S.fallT+=dt;
-    var u=S.fallT/FALL_T;
-    if(u<FALL_HANDOFF){
-      var D=S.fallH0-S.fallHT;
-      S.hMm=S.fallHT+D*Math.pow(1-u,FALL_P);
-      S.hV=-FALL_P*D*Math.pow(1-u,FALL_P-1)/FALL_T;
-    }else{
-      S.phase='spring';
+  if(g.tlScript){
+    S.hMm=hFullMm(g); S.hV=0; S.phase='hold'; S.settled=true; S.hTgtPrev=hT;
+  }else{
+    if(S.hTgtPrev!==null&&Math.abs(hT-S.hTgtPrev)>2){ S.over=0; if(S.phase==='fall'&&Math.abs(hT-S.fallHT)>2)S.phase='spring'; }
+    S.hTgtPrev=hT;
+    if(S.phase==='fall'){
+      S.fallT+=dt;
+      var u=S.fallT/(S.tl==='fall'?TL_FALL_T:FALL_T);
+      if(u<(S.tl==='fall'?TL_FALL_HANDOFF:FALL_HANDOFF)){
+        var D=S.fallH0-S.fallHT;
+        S.hMm=S.fallHT+D*Math.pow(1-u,FALL_P);
+        S.hV=-FALL_P*D*Math.pow(1-u,FALL_P-1)/(S.tl==='fall'?TL_FALL_T:FALL_T);
+      }else{
+        S.phase='spring';
+      }
+    }
+    if(S.phase==='spring'||S.phase==='hold'){
+      var pe=S.hMm-hT;
+      var a=OMEGA*OMEGA*(hT-S.hMm)-2*ZETA*OMEGA*S.hV;
+      S.hV+=a*dt; S.hMm+=S.hV*dt;
+      var e=S.hMm-hT;
+      if(pe*e<0&&Math.abs(pe)>OVER_MIN_MM){ S.over++; if(S.over>S.overMax)S.overMax=S.over; }
+      S.settled=Math.abs(e)<0.5&&Math.abs(S.hV)<3;
+      if(S.settled&&S.phase==='spring')S.phase='hold';
     }
   }
-  if(S.phase==='spring'||S.phase==='hold'){
-    var pe=S.hMm-hT;
-    var a=OMEGA*OMEGA*(hT-S.hMm)-2*ZETA*OMEGA*S.hV;
-    S.hV+=a*dt; S.hMm+=S.hV*dt;
-    var e=S.hMm-hT;
-    if(pe*e<0&&Math.abs(pe)>OVER_MIN_MM){ S.over++; if(S.over>S.overMax)S.overMax=S.over; }
-    S.settled=Math.abs(e)<0.5&&Math.abs(S.hV)<3;
-    if(S.settled&&S.phase==='spring')S.phase='hold';
-  }
+  /* S2a：时间线拍推进（塞紧/提管/弧线/入液/液下拔塞 脚本·fall 拍交棒既有弹簧机制） */
+  if(S.tl!=='idle'&&S.tl!=='done')tlStep(dt,g,hT);
   /* 水版彩蛋（物理锁④）：密度滑到 1.0 → 满管无真空段 → 教学彩蛋提示条＋音效（边沿触发一次） */
   var eggNow=S.rhoCur<=EGG_RHO&&S.inverted&&!S.plugOpen&&g.colLenMm>=TUBE_MM-1;
   if(eggNow&&!S.eggFired){
@@ -217,6 +277,46 @@ function SFX_ON(){ return window.SFX&&SFX.isOn?SFX.isOn():false; }
 var uiAlt=null, uiBoil=null;      /* D4 读数DOM缓存 */
 var MOL=null;                     /* D4 分子层实例（mol-layer.js·首次开启时创建） */
 
+/* ---------- S2a「开始实验」全程时间线（v4 C1·拍序列脚本·全连续禁赋值跳变） ---------- */
+function tlStep(dt,g,hT){
+  S.tlT+=dt; S.tlTotal+=dt;
+  if(S.tl==='seat'){                       /* 塞紧：plugT ease-in 压到 0（咚声已在 tlStart 播） */
+    var u0=Math.min(1,S.tlT/TL_SEAT_T);
+    S.plugT=PLUG_LOOSE*(1-u0*u0);
+    if(u0>=1){ S.plugT=0; S.tl='lift'; S.tlT=0; }
+  }else if(S.tl==='lift'){                 /* 提管（尾端离桌·倾斜弹簧同步归零） */
+    if(S.tlT>=TL_LIFT_T){ S.tl='flip'; S.tlT=0; if(SFX_ON()&&window.playTubeInvert)playTubeInvert(); }
+  }else if(S.tl==='flip'){                 /* 180°弧线倒转（ψ=0→π·口端扫弧） */
+    if(S.tlT>=TL_FLIP_T){ S.tl='entry'; S.tlT=0; if(SFX_ON()&&window.playDrop)playDrop(); }
+  }else if(S.tl==='entry'){                /* 管口入液：跨过液面瞬间 inverted=true（排开液面弹簧启动） */
+    var ue=eased(Math.min(1,S.tlT/TL_ENTRY_T));
+    var mouthY=lerpN(g.liqBaseY-TL_ENTRY_ABOVE_MM*g.mmPx,
+      g.liqBaseY+g.innerH*(DEPTH_SUB_A+DEPTH_SUB_B*S.depth),ue);
+    if(!S.inverted&&mouthY>=g.liqY)S.inverted=true;
+    if(S.tlT>=TL_ENTRY_T){ S.inverted=true; S.tl='unplug'; S.tlT=0; if(SFX_ON()&&window.playPlugOut)playPlugOut(); }
+  }else if(S.tl==='unplug'){               /* 液下拔塞：plugT ease-in 0→1 → 交棒缓落 */
+    var u1=Math.min(1,S.tlT/TL_UNPLUG_T);
+    S.plugT=u1*u1;
+    if(u1>=1){
+      S.plugT=1; S.plugOut=true;
+      S.fallH0=g.vDiffMm; S.fallHT=hT; S.fallT=0; S.phase='fall'; S.over=0;
+      S.tl='fall'; S.tlT=0;
+    }
+  }else if(S.tl==='fall'){                 /* 液柱连续下降→760mm 稳定：弹簧接手即时间线收官 */
+    if(S.phase!=='fall'){ S.tl='done'; syncUi(); }
+  }
+}
+function tlStart(){ /* E2-P1 开始实验（btn-start·done 态再点=重置后重播） */
+  if(S.locked)return;
+  if(S.tl!=='idle'&&S.tl!=='done')return;
+  if(S.tl==='done')resetAll();
+  S.tl='seat'; S.tlT=0; S.tlTotal=0;
+  S.tiltTgt=0;                             /* 立管若有倾角：弹簧连续归零（seat+lift 拍内收敛·禁跳变） */
+  if(SFX_ON()&&window.playPlugIn)playPlugIn();
+  syncUi();
+}
+function tlActive(){ return S.tl!=='idle'&&S.tl!=='done'; } /* 时间线脚本进行中=锁配置类交互 */
+
 /* ---------- D4 T2 分子区域（每帧现算·零像素缓存）：
    封闭侧＝盆内气室矩形（盆壁内侧×盖下缘(lidT连续插值)×液面）−管身线段剔除；
    大气侧＝画布矩形−剔除矩形（槽含盖/管包络含顶塞/控制栏/读数牌/彩蛋提示条可见时） ---------- */
@@ -236,15 +336,16 @@ function molRegions(){
   var wth=L.basinW*0.028;
   var lh=Math.max(5,L.basinH*0.10);
   var rimY=g.basin.topY+wth*0.5;            /* 盖开：气室顶＝盆沿 */
-  var lidBotY=g.basin.topY-lh*0.35;         /* 盖密封：气室顶＝盖下缘（drawBasin 同源几何） */
+  var lidBotY=g.basin.topY+g.basin.h*0.06;  /* 盖密封：气室顶＝瓶口沿内侧（S2a 瓶剖面视觉同源） */
   var y0=rimY+(lidBotY-rimY)*S.lidT;        /* 盖开合连续过渡（锁⑭） */
   var r=Math.max(2.5,L.H*MOL_R_FRAC);
   var sealed={x0:g.basin.cx-g.basin.w/2+wth+r*0.5,y0:y0+r*0.5,
     x1:g.basin.cx+g.basin.w/2-wth-r*0.5,y1:g.liqY-r*0.5,
     tube:{ax:g.tubeBotX,ay:g.tubeBotY,bx:g.topX,by:g.topY,r:Math.max(g.rAnim,2)}};
   var holes=[];
-  holes.push({x0:g.basin.cx-g.basin.w/2-2,y0:g.basin.topY-lh-2,
-    x1:g.basin.cx+g.basin.w/2+2,y1:g.basin.botY+2});
+  var lp=PA.lidPose(g.basin.cx,g.basin.topY,g.basin.w,g.basin.h,S.lidT); /* S2a：盖挪放位并入剔除区 */
+  holes.push({x0:Math.min(g.basin.cx-g.basin.w/2,lp.x-lp.w/2)-2,y0:g.basin.topY-lh-2,
+    x1:Math.max(g.basin.cx+g.basin.w/2,lp.x+lp.w/2)+2,y1:Math.max(g.basin.botY,lp.y+lp.h)+2});
   holes.push({x0:Math.min(g.topX,g.tubeBotX)-g.rAnim-4,
     y0:Math.min(g.topY,g.tubeBotY)-g.rAnim-L.H*0.04,
     x1:Math.max(g.topX,g.tubeBotX)+g.rAnim+4,
@@ -262,9 +363,10 @@ function molRegions(){
 function panelWH(){ return {w:Math.max(148,Math.min(224,L.W*0.20)),h:Math.max(152,Math.min(238,L.H*0.33))}; }
 function apparatusRect(g){
   var lh=Math.max(5,L.basinH*0.10);
-  return {x0:Math.min(g.basin.cx-g.basin.w/2,g.topX)-g.rAnim-L.H*0.02,
+  var lp=PA.lidPose(g.basin.cx,g.basin.topY,g.basin.w,g.basin.h,S.lidT); /* S2a：含盖挪放位/立管位 */
+  return {x0:Math.min(g.basin.cx-g.basin.w/2,g.topX,g.tubeBotX,lp.x-lp.w/2)-g.rAnim-L.H*0.02,
     y0:Math.min(g.basin.topY-lh,g.topY)-L.H*0.05,
-    x1:Math.max(g.basin.cx+g.basin.w/2,g.topX)+g.rAnim+L.H*0.02,
+    x1:Math.max(g.basin.cx+g.basin.w/2,g.topX,g.tubeBotX,lp.x+lp.w/2)+g.rAnim+L.H*0.02,
     y1:g.basin.botY+L.H*0.02};
 }
 function overlapArea(a,b){
@@ -368,11 +470,11 @@ function render(dt){
     {lidT:S.lidT,liqY:g.liqY+dyB,rhoFrac:g.rhoFrac,t:S.t});
   ctx.restore();
 
-  /* 玻璃管（绕槽内支点旋转=倾斜由画布变换·禁多朝向副本） */
+  /* 玻璃管（S2a：位姿动画量轴端+tiltDraw·翻转=画布旋转变换·禁多朝向副本） */
   ctx.save(); ctx.globalAlpha=e;
   PA.drawTube(ctx,g.tubeBotX,g.tubeBotY+dyB+dyT,{
-    len:g.len,r:Math.max(g.rAnim,1),tilt:S.tilt,colLenPx:g.colLenPx,
-    rhoFrac:g.rhoFrac,plugT:S.plugT,t:S.t,mmPx:g.mmPx,marks:true
+    len:g.len,r:Math.max(g.rAnim,1),tilt:g.tiltDraw,colLenPx:g.colLenPx,
+    rhoFrac:g.rhoFrac,plugT:S.plugT,plugAtPivot:g.plugAtPivot,t:S.t,mmPx:g.mmPx,marks:true
   });
   ctx.restore();
 
@@ -417,7 +519,8 @@ function render(dt){
 var lastT=0,booted=false;
 var SUB_DT=1/120;
 function frame(ts){
-  var dt=Math.min(0.05,(ts-lastT)/1000||0.016); lastT=ts;
+  var dtRaw=Math.min(0.05,(ts-lastT)/1000||0.016); lastT=ts;
+  var dt=dtRaw*(S.slow?SLOWMO:1); /* S2a 慢放0.2×：只缩每帧仿真推进·物理不变（照 s1 口径） */
   var n=Math.min(8,Math.ceil(dt/SUB_DT)), sub=dt/n;
   for(var i=0;i<n;i++) stepSim(sub);
   /* D4：分子层步进＋越界独立复检累计（物理锁⑦·探针⑪读 molViol） */
@@ -453,7 +556,7 @@ function hitTubeShaft(p,g){
   return Math.hypot(qx,qy)<Math.max(g.tubeR*2.4,L.H*0.026);
 }
 cv.addEventListener('pointerdown',function(ev){
-  if(S.locked)return;
+  if(S.locked||tlActive())return; /* S2a：时间线脚本拍锁拖柄 */
   var p=evPos(ev), g=geom();
   try{ cv.setPointerCapture(ev.pointerId); }catch(_){}
   S.pdown={x:p.x,y:p.y,moved:false};
@@ -502,8 +605,9 @@ function syncUi(){
   if(s2)s2.classList.toggle('on',S.thick===1);
   var ba=el('btn-air');
   if(ba){ ba.classList.toggle('on',S.plugOpen); ba.textContent=S.plugOpen?'塞回塞子':'拔开塞子'; }
-  var bi=el('btn-invert');
-  if(bi)bi.textContent=S.inverted?'恢复竖立':'倒置';
+  var bs=el('btn-start'); /* S2a：原倒置钮退役→开始实验（时间线入口·done 态=再跑一次） */
+  if(bs){ bs.classList.toggle('on',tlActive());
+    bs.textContent=tlActive()?'实验中…':(S.tl==='done'?'再跑一次':'开始实验'); }
   var rd=el('ro-density');
   if(rd)rd.textContent=S.rhoTgt.toFixed(2);
   var rg=el('rng-density');
@@ -514,7 +618,7 @@ function syncUi(){
   if(ra0&&parseFloat(ra0.value)!==S.altTgt)ra0.value=String(S.altTgt);
 }
 function setMode(m){
-  if(S.mode===m)return;
+  if(S.mode===m||tlActive())return; /* S2a：时间线拍锁配置切换 */
   S.mode=m;
   if(m==='barometer'){ /* 盆盖密封＋管顶塞子打开＝盆内封闭气 */
     S.lidSealed=true; S.plugOpen=true;
@@ -525,24 +629,17 @@ function setMode(m){
   }
   syncUi();
 }
-function togglePlug(){ /* E2-P4 进空气：拔开管顶塞子/塞回 */
+function togglePlug(){ /* E2-P4 进空气：拔开管顶塞子/塞回（S2a：时间线拍锁·塞子视觉=压进口内动画） */
+  if(tlActive())return;
   S.plugOpen=!S.plugOpen;
   if(SFX_ON()){ S.plugOpen?(window.playPlugOut&&playPlugOut()):(window.playPlugIn&&playPlugIn()); }
   syncUi();
 }
-function toggleInvert(){ /* E2-P1 倒置：满管连续缓落（仪式感）；再点=连续回升复原 */
-  if(!S.inverted){
-    S.inverted=true;
-    S.fallH0=geom().vDiffMm; S.fallHT=hTargetMm(); S.fallT=0; S.phase='fall'; S.over=0;
-    if(SFX_ON()&&window.playTubeInvert)playTubeInvert();
-  }else{
-    S.inverted=false; S.phase='spring';
-    if(SFX_ON()&&window.playClick)playClick();
-  }
-  syncUi();
+function toggleInvert(){ /* S2a 退役说明：原倒置钮 DOM 已删——本函数保留为「开始实验」时间线等价入口（__exp 契约面零改） */
+  tlStart();
 }
 function setThick(k){
-  if(S.thick===k)return;
+  if(S.thick===k||tlActive())return;
   S.thick=k;
   if(SFX_ON()&&window.playClick)playClick();
   syncUi();
@@ -563,9 +660,10 @@ bindClick('btn-mode-baro',function(){setMode('barometer');});
 bindClick('btn-thin',function(){setThick(0);});
 bindClick('btn-thick',function(){setThick(1);});
 bindClick('btn-air',togglePlug);
-bindClick('btn-invert',toggleInvert);
+bindClick('btn-start',function(){ if(SFX_ON()&&window.playClick)playClick(); tlStart(); }); /* S2a：开始实验（原倒置钮位·grp-act 首位） */
 bindClick('btn-molecules',toggleMol);
 bindClick('btn-reset',function(){ if(SFX_ON()&&window.playClick)playClick(); resetAll(); });
+bindClick('btn-slow',function(){ S.slow=!S.slow; var b=el('btn-slow'); if(b)b.classList.toggle('on',S.slow); if(SFX_ON()&&window.playClick)playClick(); }); /* S2a：慢放0.2×（照 s1 样式 toggle） */
 bindClick('btn-full',function(){
   if(SFX_ON()&&window.playClick)playClick();
   try{
@@ -586,11 +684,13 @@ if(ra)ra.addEventListener('input',function(){ /* E2-P7 海拔滑杆 0→5000m �
   syncUi();
 });
 
-/* ---------- 重置（全量回初始单源） ---------- */
+/* ---------- 重置（全量回初始单源·S2a：初始=管竖直立槽旁·满液+顶塞微浮·时间线归零） ---------- */
 function resetAll(){
   S.mode='torricelli';
   S.lidSealed=false; S.lidT=0;
-  S.plugOpen=false; S.plugT=0;
+  S.plugOpen=false; S.plugT=PLUG_LOOSE;   /* 构造初值（非动画赋值）：塞子微浮待塞紧拍压入 */
+  S.plugOut=false;
+  S.tl='idle'; S.tlT=0; S.tlTotal=0;
   S.inverted=false;
   S.rhoTgt=RHO_MAX; S.rhoCur=RHO_MAX;
   S.thick=0; S.rCur=L.H*TUBE_R_THIN;
@@ -689,7 +789,41 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
     },
     panel:function(){var g=geom();return {pExt:Math.round(S.pExt),hMm:+g.vDiffMm.toFixed(1),
       altM:Math.round(S.altM),boilC:+S.boilC.toFixed(1),
-      x:S.panX===null?null:+S.panX.toFixed(1),y:S.panY===null?null:+S.panY.toFixed(1)};}
+      x:S.panX===null?null:+S.panX.toFixed(1),y:S.panY===null?null:+S.panY.toFixed(1)};},
+    /* ---- S2a 新增导出（v4 C1/C2·供探针⑰-㉔引用·只追加既有签名零改） ---- */
+    timeline:function(){return {phase:S.tl,t:+S.tlT.toFixed(3),total:+S.tlTotal.toFixed(3),slow:S.slow};},
+    tubePose:function(){var g=geom();return {botX:+g.tubeBotX.toFixed(1),botY:+g.tubeBotY.toFixed(1),
+      topX:+g.topX.toFixed(1),topY:+g.topY.toFixed(1),tiltDeg:+(g.tiltDraw*180/Math.PI).toFixed(2),
+      plugAtPivot:g.plugAtPivot,inBasin:g.pivotInBasin};},
+    tubeBasinGapMm:function(){ /* 管轴与槽外框最小水平净距(mm)−管半径：初始立槽旁>0·入槽=0（探针㉒） */
+      var g=geom(),best=Infinity;
+      for(var i=0;i<=20;i++){var f=i/20;
+        var x=g.tubeBotX+(g.topX-g.tubeBotX)*f, y=g.tubeBotY+(g.topY-g.tubeBotY)*f;
+        if(y<g.basin.topY||y>g.basin.botY)continue;
+        var dx=0;
+        if(x<g.basin.cx-g.basin.w/2)dx=g.basin.cx-g.basin.w/2-x;
+        else if(x>g.basin.cx+g.basin.w/2)dx=x-(g.basin.cx+g.basin.w/2);
+        if(dx<best)best=dx;}
+      if(!isFinite(best))best=Math.abs(g.tubeBotX-g.basin.cx)-g.basin.w/2;
+      return +((best-g.rAnim)/g.mmPx).toFixed(1);},
+    basinSeam:function(){ /* 瓶切两半接缝（与 drawBasin 同用 PA.lidPose 单源·探针⑳） */
+      var lp=PA.lidPose(L.basinCX,L.basinTopY,L.basinW,L.basinH,S.lidT);
+      return {gapPx:+lp.gapPx.toFixed(2),lidOffsetPx:+lp.offsetPx.toFixed(2),
+        sealed:S.lidT>0.985,lidSealed:S.lidSealed,lidT:+S.lidT.toFixed(3),seamY:+lp.seamY.toFixed(1)};},
+    plugGeom:function(){ /* 塞子世界几何（与 drawTube 同参数式·探针⑲：inside=塞身跨管口平面=压入口内） */
+      var g=geom(),r=Math.max(g.rAnim,1),ckH=r*2.3;
+      var ax=g.plugAtPivot?g.tubeBotX:g.topX, ay=g.plugAtPivot?g.tubeBotY:g.topY;
+      var inv=g.plugAtPivot?1:-1;                       /* 轴向指向管内系数 */
+      var ix=Math.sin(g.tiltDraw)*inv, iy=-Math.cos(g.tiltDraw)*inv;
+      var along=lerpN(0.30,-0.55,S.plugT)*ckH;          /* >0 入口内 · <0 移出口外 */
+      var off=lerpN(0,r*4.6,S.plugT);
+      var cxw=ax+ix*along+Math.cos(g.tiltDraw)*off;
+      var cyw=ay+iy*along+Math.sin(g.tiltDraw)*off;
+      var tipY=cyw+iy*ckH*0.5, baseY=cyw-iy*ckH*0.5;    /* tip=管内端 base=外露端 */
+      return {plugT:+S.plugT.toFixed(3),plugOpen:S.plugOpen,plugOut:S.plugOut,
+        inside:(tipY-ay)*(baseY-ay)<0,x:+cxw.toFixed(1),y:+cyw.toFixed(1),
+        tipY:+tipY.toFixed(1),baseY:+baseY.toFixed(1),anchorY:+ay.toFixed(1),atPivotEnd:g.plugAtPivot};},
+    slow:function(){return S.slow;}
   };
 }
 })();
