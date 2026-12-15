@@ -1,5 +1,5 @@
 /* ============================================================================
- * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（S3·2026-12-14·版本戳 20261214C9S3）
+ * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（R3d·2026-12-15·版本戳 20261215C9R3d）
  * 一件：piston_pump 逼真剖面（洗涤液瓶改圆筒／筷子活塞带手柄／塑料片阀A(活塞阀)／玻璃球阀B(底部进水阀)／出水管／下方水盆／右侧接水杯）
  * S3 v4 追加：支点压杆（leverGeom/leverEnd/fOfLever/thetaOfF/drawLever·纯追加零改既有签名）＋
  *       出水管-主体接口贯通修形（锁⑧：开口同高对齐/已连接侧不画端帽/内壁贯通）＋主体水平居中（3-3·cx=W*0.50）。
@@ -55,7 +55,7 @@ function pumpGeom(W,H){
   G.innerW=G.cylW-2*G.wall;
   G.neckH=G.cylW*0.30;                     /* 瓶颈/肩段高 */
   G.innerTop=G.cylTop+G.neckH;             /* 顶板（杆密封处）下缘 */
-  G.portY=G.innerTop+G.cylH*0.05;          /* 出水口侧孔中心 y */
+  G.portY=G.innerTop+G.cylH*0.16;          /* 出水口侧孔中心 y（R3d 6-2：0.05→0.16 明显下移·仍在上腔 innerTop..strokeTop 内） */
   G.seatY=G.cylBot-G.wall*1.7;             /* 阀B 阀座 y */
   G.headH=G.cylW*0.26;                     /* 活塞盘厚 */
   G.rB=G.cylW*0.155;                       /* 玻璃球半径 */
@@ -153,7 +153,7 @@ function partRects(G,f){
  * drawPump(ctx,G,opt) — 全件绘制（书页插画级：多层渐变+高光+厚度边+材质区分）
  * opt:{f 活塞位置0..1 · valveA 0..1(掀开度·只向上) · valveB 0..1(球顶起·只向上) ·
  *      lowFill 0..1 下腔充水 · upFill 0..1 上腔水位 · jarFill 0..1 接水杯水位 ·
- *      outFlow 0..1 出水强度(股流+粒子由页面画) · leakOn/bidirOn 故障视觉提示 ·
+ *      outFlow 0..1 出水强度(股流+粒子由页面画) · portOpen 上腔水面是否已到出水口(R3d·缺省true) · leakOn/bidirOn 故障视觉提示 ·
  *      label:{on,idx,hot} 标注层 · t 时间(波纹/股流动画) · alpha}
  * ========================================================================== */
 function drawPump(ctx,G,opt){
@@ -268,8 +268,8 @@ function drawPump(ctx,G,opt){
   /* ---- 筷子活塞杆+手柄（筒外段·木纹） ---- */
   drawRod(ctx,G,f,t);
 
-  /* ---- 出水管（透明软管+肘弯+下水口·管内存水随 outFlow） ---- */
-  drawOutlet(ctx,G,outFlow,t);
+  /* ---- 出水管（透明软管+肘弯+下水口·管内存水随 outFlow×portOpen·R3d 6-3 到口才充管） ---- */
+  drawOutlet(ctx,G,outFlow,t,opt.portOpen);
 
   /* ---- 接水杯（玻璃杯+水位 jarFill） ---- */
   drawJar(ctx,G,jarFill,t);
@@ -611,8 +611,11 @@ function drawLever(ctx,G,opt){
 
 /* 出水管（透明软管：侧孔→水平→圆肘→竖直→下水口）
  * S3 3-1 接口贯通（锁⑧照 s1 1-4 口径）：管口左端伸入筒内腔（xL=腔内）、开口与侧孔同高范围对齐、
- * 已连接侧不画端帽（原楔形斜封口切除）、接口带盖住筒壁描边＝内壁贯通、水粒子路径跨接口连续。 */
-function drawOutlet(ctx,G,outFlow,t){
+ * 已连接侧不画端帽、接口带盖住筒壁描边＝内壁贯通、水粒子路径跨接口连续。
+ * R3d 6-2 等径一体：连接段=等径圆管直插筒壁（上下外壁为 portY±outR 水平直边·原底边 arcTo(rr*0.6) 楔形收细删除）、
+ * 接口贯通带=全径高（原 r*1.60 窄于管径→改 2r·管外壁与筒壁外廓直接相接无锥度）、
+ * 管内充水加 portOpen 门控（R3d 6-3：水面未到出水口=管内无水）。 */
+function drawOutlet(ctx,G,outFlow,t,portOpen){
   var r=G.outR;
   var xL=G.cx+G.innerW*0.10;                /* 管口左端＝内腔里（与 flowPaths.outlet 起点同 x·贯通） */
   function tubePath(inset){
@@ -624,29 +627,30 @@ function drawOutlet(ctx,G,outFlow,t){
     ctx.lineTo(G.elbowX+rr,G.spoutY);
     ctx.lineTo(G.elbowX-rr,G.spoutY);
     ctx.lineTo(G.elbowX-rr,G.portY+rr);
-    ctx.arcTo(G.elbowX-rr,G.portY+rr,xL,G.portY+rr,rr*0.6);
-    ctx.closePath();                        /* 封口边＝xL 处竖直边（藏在筒内腔·非楔形端帽） */
+    ctx.lineTo(xL,G.portY+rr);              /* R3d：等径直边到底（原 arcTo 圆角=楔形收细·删） */
+    ctx.closePath();                        /* 封口边＝xL 处竖直边（藏在筒内腔·非端帽） */
   }
-  /* 接口贯通带（先画：盖住筒壁描边与环筋·管腔直入筒腔） */
+  /* 接口贯通带（先画：盖住筒壁描边与环筋·管腔直入筒腔·R3d=全径高与管外壁平齐） */
   var jg=ctx.createLinearGradient(xL,0,G.portX+r*0.4,0);
   if(outFlow>0.02){ jg.addColorStop(0,'rgba(96,160,224,0.90)'); jg.addColorStop(1,'rgba(58,116,190,0.92)'); }
   else { jg.addColorStop(0,'rgba(238,244,249,0.92)'); jg.addColorStop(1,'rgba(214,226,236,0.92)'); }
   ctx.fillStyle=jg;
-  ctx.fillRect(xL-1,G.portY-r*0.80,G.portX+r*0.4-xL+1,r*1.60);
+  ctx.fillRect(xL-1,G.portY-r,G.portX+r*0.4-xL+1,r*2);
   /* 管体（半透 PVC） */
   var pg=ctx.createLinearGradient(0,G.portY-r,0,G.spoutY);
   pg.addColorStop(0,'rgba(226,236,244,0.66)');
   pg.addColorStop(0.5,'rgba(204,218,230,0.52)');
   pg.addColorStop(1,'rgba(186,202,216,0.66)');
   tubePath(0); ctx.fillStyle=pg; ctx.fill();
-  /* 管内存水（出水时满管·平时只存肘弯低位一段） */
+  /* 管内存水（R3d 6-3：portOpen 且出水时满管·水面未到口=管内无水·平时只存肘弯低位一段） */
   ctx.save(); tubePath(0); ctx.clip();
   var wg=ctx.createLinearGradient(G.elbowX-r,0,G.elbowX+r,0);
   wg.addColorStop(0,WATER.deep); wg.addColorStop(0.5,WATER.mid); wg.addColorStop(1,WATER.deep);
   ctx.fillStyle=wg;
-  var wTop=outFlow>0.02?G.portY-r*0.8:G.portY+r*0.6;
+  var wet=portOpen!==false&&outFlow>0.02;
+  var wTop=wet?G.portY-r*0.8:G.portY+r*0.6;
   ctx.fillRect(G.elbowX-r*0.66,wTop,r*1.32,G.spoutY-wTop);
-  if(outFlow>0.02)ctx.fillRect(xL,G.portY-r*0.66,G.elbowX-xL,r*1.32);   /* 跨接口连续水柱（3-1） */
+  if(wet)ctx.fillRect(xL,G.portY-r*0.66,G.elbowX-xL,r*1.32);   /* 跨接口连续水柱（3-1） */
   ctx.restore();
   tubePath(0);
   ctx.strokeStyle='rgba(146,164,180,0.85)'; ctx.lineWidth=Math.max(1,r*0.16); ctx.stroke();
