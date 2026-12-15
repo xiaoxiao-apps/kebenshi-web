@@ -36,7 +36,21 @@
   #panel-right .zlabel{text-align:center}
   #panel-right button{width:100%}
   #wrap-bend{display:none;flex-direction:column;align-items:stretch;gap:5px}
-  #wrap-bend input[type=range]{width:100%}
+  /* R3b-T4 分组卡：折叠钮▸/▾＋标题＋内容区（body.collapsed=display:none）＋◀▶微调步进行＋密度语义锚点 */
+  #panel-right .pcard{border:1px solid #dde4ec;border-radius:8px;padding:6px 7px;background:#fff;display:flex;flex-direction:column;gap:5px}
+  .pcard-head{display:flex;align-items:center;gap:5px}
+  #panel-right .pcard-head .zlabel{flex:1;text-align:left}
+  #panel-right .pcard-tog{width:22px;flex:0 0 auto;padding:1px 0;font-size:11px;line-height:1.2}
+  .pcard-body{display:flex;flex-direction:column;gap:5px}
+  .pcard-body.collapsed{display:none}
+  .step-row{display:flex;align-items:center;gap:4px}
+  #panel-right .step-btn{flex:0 0 auto;width:26px;padding:2px 0;font-size:11px}
+  .step-row input[type=range]{flex:1 1 auto;min-width:0;width:auto}
+  .orient-seg{display:flex;gap:4px}
+  .orient-seg button{flex:1 1 0;min-width:0}
+  .den-anchors{position:relative;display:block;height:12px;margin-top:-2px}
+  .den-anchors b{position:absolute;font-size:8.5px;font-weight:600;color:#7a90a6;transform:translateX(-50%);white-space:nowrap}
+  .den-anchors b:first-child{transform:none}
   .zone .zgroup{min-width:0}
   .zone .sys{flex:0 0 auto;margin-left:0}
   .zone .ctl-row{min-width:0;flex:0 0 auto}
@@ -101,16 +115,6 @@
       <button id="btn-parts" class="toggle on" title="粒子层开关">粒子</button>
       <button id="btn-preset" class="secondary" title="异形对照预设：矮宽盘 vs 细高柱·同质量水·液面同高">对照容器</button>
     </span>
-    <span class="zgroup" id="grp-liq">
-      <span class="zlabel">液体</span>
-      <select id="sel-density" title="预设密度 kg/m³：酒精800 · 水1000 · 盐水1030（读数/推导联动）">
-        <option value="800">酒精</option>
-        <option value="1000" selected>水</option>
-        <option value="1030">盐水</option>
-      </select>
-      <input type="range" id="rng-density" min="800" max="1100" step="10" value="1000" title="密度连续旋钮 800~1100 kg/m³（水色随密度微变）">
-      <span class="readout" id="ro-density" title="g/cm³">1.00</span>
-    </span>
     <span class="zgroup" id="grp-water">
       <span class="zlabel">注水</span>
       <button id="btn-water" class="toggle" title="开始注水＝拧开水龙头（与画布上点击水龙头手轮同语义·开多久进多少水·v3②）">开始注水</button>
@@ -134,28 +138,63 @@
       <button id="btn-full" class="secondary" title="全屏">全屏</button>
     </span>
   </div>
-  <!-- R1b-B9 右侧面板：选中部件专属控制（动态跟随 syncEditUi·fixed 右缘垂直居中·未选中 display:none 收干净；
-       B3：旋转⟳钮已删＝点击器材旋转90°·拖动＝移动；镜像⇋钮自底部迁入此处·保留置灰结构位） -->
+  <!-- R3b-T4 分组卡：部件(镜像⇋/弯曲半径◀滑杆▶) · 压强计(朝向分段钮＝T1拨盘迁入) · 液体密度(自底栏迁入·全局参数右属·1-9 C延伸)；折叠钮▸/▾；未选中任何部件/压强计时 display:none（㉒㊹口径） -->
   <div id="panel-right">
-    <span class="zlabel">选中部件</span>
-    <button id="btn-mirror" class="secondary" disabled title="镜像：现管件族全部旋转对称，镜像=恒等变换，按钮置灰保留结构位">⇋ 镜像</button>
-    <span class="ctl-row" id="wrap-bend">
-      <span class="zlabel">弯曲半径</span>
-      <input type="range" id="rng-bend" min="0" max="1" step="0.02" value="0.5">
-      <span class="readout" id="ro-bend" title="0=直角拐点 · 1=格内四分之一圆弧（接口恒在格边中点·v3①）">0.50</span>
-    </span>
+    <div class="pcard" id="card-part">
+      <div class="pcard-head"><button id="tog-part" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">部件</span></div>
+      <div class="pcard-body" id="body-part">
+        <button id="btn-mirror" class="secondary" disabled title="镜像：现管件族全部旋转对称，镜像=恒等变换，按钮置灰保留结构位">⇋ 镜像</button>
+        <span class="ctl-row" id="wrap-bend">
+          <span class="zlabel">弯曲半径</span>
+          <span class="step-row">
+            <button id="btn-bend-down" class="step-btn secondary" title="弯曲半径微调 −0.02">◀</button>
+            <input type="range" id="rng-bend" min="0" max="1" step="0.02" value="0.5">
+            <button id="btn-bend-up" class="step-btn secondary" title="弯曲半径微调 +0.02">▶</button>
+          </span>
+          <span class="readout" id="ro-bend" title="0=直角拐点 · 1=格内四分之一圆弧（接口恒在格边中点·v3①）">0.50</span>
+        </span>
+      </div>
+    </div>
+    <div class="pcard" id="card-probe">
+      <div class="pcard-head"><button id="tog-probe" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">压强计</span></div>
+      <div class="pcard-body" id="body-probe">
+        <span class="zlabel">探头朝向（同一深度读数不变）</span>
+        <span class="orient-seg">
+          <button id="btn-orient-up" class="toggle" title="膜面朝上">朝上</button>
+          <button id="btn-orient-down" class="toggle" title="膜面朝下">朝下</button>
+          <button id="btn-orient-side" class="toggle" title="膜面朝侧">朝侧</button>
+        </span>
+      </div>
+    </div>
+    <div class="pcard" id="card-density">
+      <div class="pcard-head"><button id="tog-density" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">液体密度</span></div>
+      <div class="pcard-body" id="body-density">
+        <select id="sel-density" title="预设密度 kg/m³：酒精800 · 水1000 · 盐水1030（读数/推导联动）">
+          <option value="800">酒精</option>
+          <option value="1000" selected>水</option>
+          <option value="1030">盐水</option>
+        </select>
+        <span class="step-row">
+          <button id="btn-den-down" class="step-btn secondary" title="密度微调 −10 kg/m³">◀</button>
+          <input type="range" id="rng-density" min="800" max="1100" step="10" value="1000" title="密度连续旋钮 800~1100 kg/m³（水色随密度微变）">
+          <button id="btn-den-up" class="step-btn secondary" title="密度微调 +10 kg/m³">▶</button>
+        </span>
+        <span class="readout" id="ro-density" title="g/cm³">1.00</span>
+        <span class="den-anchors" id="den-anchors"><b style="left:0%">酒精800</b><b style="left:66.7%">水1000</b><b style="left:76.7%">盐水1030</b></span>
+      </div>
+    </div>
   </div>
 </div>
 <div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入（歌词式单行字幕） --></div>
 
 <!-- script 顺序基线（任务书 D1：sfx → props-fluid → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core；无 force-overlay/props.js） -->
-<script src="../_lib/v1/sfx.js?v=20261215C9R3a"></script>
+<script src="../_lib/v1/sfx.js?v=20261215C9R3b"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-fluid 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="../_lib/v1/props-fluid.js?v=20261215C9R3a"></script>
-<script src="exp-fluid-core.js?v=20261215C9R3a"></script>
-<script src="probe-c9.js?v=20261215C9R3a"></script>
-<script src="guide-data.js?v=20261215C9R3a"></script>
+<script src="../_lib/v1/props-fluid.js?v=20261215C9R3b"></script>
+<script src="exp-fluid-core.js?v=20261215C9R3b"></script>
+<script src="probe-c9.js?v=20261215C9R3b"></script>
+<script src="guide-data.js?v=20261215C9R3b"></script>
 <script>window.GUIDE_CFG={state:window.MRR,lyric:true,holdUntilIntro:true};/* fluid 单场景页：R.mode='fluid' 恒定（core 每 tick 写 window.MRR）；歌词式单行字幕+欢迎词闸（照 c8_s1 接线，s2 不加） */window.GUIDE_DATA=window.C9S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261206D59"></script>
 <script src="../_lib/guide/vB-core.js?v=20261206D59"></script>

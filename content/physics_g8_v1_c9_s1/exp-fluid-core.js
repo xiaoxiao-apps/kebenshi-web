@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R3a·2026-12-15·版本戳 20261215C9R3a 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R3b·2026-12-15·版本戳 20261215C9R3b 单源）
  * ## 进行中（断点注释·实时更新）：
  *   [x] D1-1 页面骨架接线（网格布局/托盘/蓝图背景/resize全量重算·红线17）
  *   [x] D1-2 网格拼接引擎（物理锁⑬：拖放吸附偏差=0/拔出重摆/90°旋转变换/弯曲半径滑杆/连通flood-fill/管塞冻结臂）
@@ -30,7 +30,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261215C9R3a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261215C9R3b'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
@@ -52,6 +52,7 @@ var TANK_ROW_OFF=1;         /* 水源锚行 = floor(rows/2)-1 */
 var M_PER_CELL=0.1;         /* 物理标度：1格=0.1m（p=ρgh 换算单源） */
 var G_ACC=9.8;              /* g=9.8 N/kg */
 var RHO_WATER=1000, RHO_SALT=1030, RHO_ALCOHOL=800, RHO_AIR=1.29; /* kg/m³（E1-P5 三预设＋气体模式空气） */
+var ATM_PA=1.013e5;        /* R3b(7-9) 标准大气压单源：探头在空气中主显此值（设计书 v4.1 锁②「水中主显表压不破」＋E1-P3 连续场传感器） */
 var RHO_MIN=800, RHO_MAX=1100; /* 密度旋钮行程 */
 var PROBE_MAX=3;            /* 压强计多实例上限（E1-P10） */
 var VENT_DISC=0.075;        /* 变径流速折减系数：窄处读数定性变小（禁超纲词·T2） */
@@ -810,7 +811,7 @@ function stepSim(dtRaw){
   RS.balanced=levelDiffs().every(function(d){return d.diff<0.02*cell;});
   /* D2 引导链电平（T9） */
   var anySub=false,anyDeep=false;
-  S.probes.forEach(function(pr){ if(pr.sub)anySub=true; if(pr.depthPx>2*L.cell)anyDeep=true; });
+  S.probes.forEach(function(pr){ if(pr.sub&&pr.mode!=='atm')anySub=true; if(pr.depthPx>2*L.cell)anyDeep=true; }); /* R3b：atm=空气读大气压不算「入水」（s1-c4 水压强引导电平只认水/风介质） */
   RS.probeN=S.probes.length;
   RS.probeSub=anySub;
   RS.probeDeep=anyDeep;
@@ -879,14 +880,11 @@ function rrPath(ctx,x,y,w,h,r){
   ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
 }
-function probeDockRect(){ /* 角落缩略坞（左下·多实例拖出/拖回删·E1-P10） */
-  return {x:5,y:L.floorY+3,w:Math.max(60,L.trayW-12),h:Math.max(30,Math.min(52,L.H-L.floorY-7))};
-}
-function probeDockCenter(){ var r=probeDockRect(); return {x:r.x+r.w*0.34,y:r.y+r.h*0.46}; }
+/* R3b(7-7)：压强计单源＝托盘项（左下坞卡已删·probeDockRect/probeDockCenter 退役·拖出=托盘项 fromTray 路径·计数徽标见 drawTray） */
 function addProbe(x,y){
   if(S.probes.length>=PROBE_MAX) return null; /* 上限3静默执行（照 c8 dock 范式·无横幅） */
   var pr={uid:S.probeSeq++,fx:x/L.W,fy:y/L.H,orient:1,disp:0,target:0,press:0,pressT:0,
-    memX:0,memY:1,knobA:Math.PI/2,sub:false,depthPx:0,levelY:null,areaF:1,rPx:RT*L.cell,rho:S.density};
+    memX:0,memY:1,mode:'none',sub:'',depthPx:0,levelY:null,areaF:1,rPx:RT*L.cell,rho:S.density}; /* R3b：knobA 已删（朝向拨盘退役）·新增 mode（连续场介质态 water/air/atm）·sub=介质标签字符串 */
   S.probes.push(pr);
   if(window.playProbePlace)playProbePlace();
   return pr;
@@ -895,7 +893,7 @@ function removeProbe(uid){
   var n=S.probes.length;
   S.probes=S.probes.filter(function(p){return p.uid!==uid;});
   if(S.selProbe===uid)S.selProbe=null;
-  if(S.probes.length<n&&window.playDrop)playDrop();
+  if(S.probes.length<n){ syncEditUi(); if(window.playDrop)playDrop(); } /* R3b：删除选中探头→右面板收干净 */
 }
 function compTopY(comp){
   var ymin=1e9;
@@ -915,7 +913,7 @@ function probeSample(x,y){
     var wy=dgd.bottom-Math.max(0,S.deep.sp.h)*(dgd.bottom-dgd.top);
     if(pointInPoly(dgd.poly,x,y)&&y>wy&&y<=dgd.bottom)
       return {mode:'water',depthPx:y-wy,levelY:wy,areaF:1,rPx:0.2*L.cell,comp:null,d:0};
-    return {mode:'none',depthPx:0,levelY:null,areaF:1,rPx:RT*L.cell,comp:null};
+    return {mode:'atm',depthPx:0,levelY:null,areaF:1,rPx:RT*L.cell,comp:null}; /* R3b(7-9)：槽内水面以上/槽外=空气读大气压（连续场·语义a） */
   }
   var best=null;
   S.comps.forEach(function(comp){
@@ -934,7 +932,7 @@ function probeSample(x,y){
     });
   });
   if(best) return best;
-  return {mode:'none',depthPx:0,levelY:null,areaF:1,rPx:RT*L.cell,comp:null};
+  return {mode:'atm',depthPx:0,levelY:null,areaF:1,rPx:RT*L.cell,comp:null}; /* R3b(7-9)：不在任何水体/风洞气柱内=开放空气读大气压（连续场·语义a·跨介质 disp 由既有平滑承载） */
 }
 function probeTarget(smp){
   if(smp.mode==='water'){
@@ -948,27 +946,31 @@ function probeTarget(smp){
     var discG=Math.max(0.55,1-VENT_DISC*(smp.areaF-1)*flowG);
     return RHO_AIR*G_ACC*(smp.depthPx/L.cell*M_PER_CELL)*discG;
   }
+  if(smp.mode==='atm') return ATM_PA; /* R3b(7-9)：空气主显大气压（锁②水中表压主显不破·两语义并存） */
   return 0;
 }
 function updateProbes(dtReal){
   S.probes.forEach(function(pr){
     var q=probeXY(pr);
     var smp=probeSample(q.x,q.y);
-    pr.sub=smp.mode!=='none';
+    pr.mode=smp.mode; /* R3b(7-9)：连续场介质态 water/air(gasMode风洞梯度)/atm(空气=大气压) */
+    pr.sub=smp.mode==='water'?'水压':(smp.mode==='air'?'气压':(smp.mode==='atm'?'大气压':'')); /* sub=介质标签（㊵断言含「大气压」·旧案真值口径保持） */
     pr.depthPx=smp.depthPx; pr.levelY=smp.levelY; pr.areaF=smp.areaF; pr.rPx=smp.rPx;
-    pr.rho=smp.mode==='air'?RHO_AIR:S.density;
+    pr.rho=(smp.mode==='air'||smp.mode==='atm')?RHO_AIR:S.density;
     pr.target=probeTarget(smp);
-    /* 数显平滑逼近（锁⑭：指数趋近·无过冲·禁赋值跳变；snap 阈值取相对值——浅水深小读数下仍保锁② 1% 精度） */
+    /* 数显平滑逼近（锁⑭：指数趋近·无过冲·禁赋值跳变；snap 阈值取相对值——浅水深小读数下仍保锁② 1% 精度；
+     * R3b(7-9) 跨介质 ρgh↔ATM_PA 由同一平滑承载=连续过渡·无模式开关·无跳变清零（㊶） */
     pr.disp+=(pr.target-pr.disp)*Math.min(1,dtReal*5.5);
     if(Math.abs(pr.target-pr.disp)<Math.min(0.4,Math.abs(pr.target)*0.002)) pr.disp=pr.target;
     pr.pressT=Math.min(1,pr.target/Math.max(1,S.density*G_ACC*0.055)); /* 满偏≈5.5cm液深 */
     pr.press+=(pr.pressT-pr.press)*Math.min(1,dtReal*5.5);
-    /* 橡皮膜法向随朝向旋钮平滑转（朝上/朝下/朝侧三态） */
+    /* 橡皮膜法向随朝向平滑转（朝上/朝下/朝侧三态·R3b(7-5)：本体拨盘已删·朝向入口=右面板分段钮·knobA 退役→memX/memY 现角就地缓动） */
     var tgtA=[-Math.PI/2,Math.PI/2,0][pr.orient%3];
-    var da=tgtA-pr.knobA;
+    var curA=Math.atan2(pr.memY,pr.memX);
+    var da=tgtA-curA;
     while(da>Math.PI)da-=2*Math.PI; while(da<-Math.PI)da+=2*Math.PI;
-    pr.knobA+=da*Math.min(1,dtReal*7);
-    pr.memX=Math.cos(pr.knobA); pr.memY=Math.sin(pr.knobA);
+    curA+=da*Math.min(1,dtReal*7);
+    pr.memX=Math.cos(curA); pr.memY=Math.sin(curA);
   });
 }
 function drawProbes(){
@@ -976,7 +978,7 @@ function drawProbes(){
     if(S.drag&&S.drag.probeUid===pr.uid) return; /* 拖拽期跟手画在拖影支 */
     var q=probeXY(pr);
     FLUID.draw(ctx,'pressure_probe',q.x,q.y,{cell:L.cell,rot:0,orient:pr.orient,press:pr.press,
-      memDir:{x:pr.memX,y:pr.memY},readText:fmtPa(pr.disp),t:S.t,selected:S.selProbe===pr.uid});
+      memDir:{x:pr.memX,y:pr.memY},readText:fmtPa(pr.disp),subText:pr.mode==='atm'?pr.sub:'',t:S.t,selected:S.selProbe===pr.uid}); /* R3b(7-9)：空气铭牌亮「大气压」标签 */
     drawDepthScale(pr,q.x,q.y);
   });
 }
@@ -999,20 +1001,7 @@ function drawDepthScale(pr,px,py){ /* E1-P4 深度标尺：液面→探头中心
   ctx.fillText('h='+cm.toFixed(1)+'cm',px+cell*0.36,(pr.levelY+py)/2);
   ctx.restore();
 }
-function drawProbeDock(){
-  var r=probeDockRect();
-  var hot=S.drag&&S.drag.type==='pressure_probe';
-  ctx.save();
-  ctx.fillStyle='rgba(255,255,255,0.82)'; rrPath(ctx,r.x,r.y,r.w,r.h,8); ctx.fill();
-  ctx.strokeStyle=hot?'rgba(57,192,106,0.9)':'rgba(70,110,155,0.45)';
-  ctx.lineWidth=1.4; ctx.stroke();
-  FLUID.draw(ctx,'pressure_probe',r.x+r.w*0.30,r.y+r.h*0.44,{cell:Math.min(L.cell*0.46,r.h*0.8),rot:0,orient:1,press:0.15,memDir:{x:0,y:1},readText:'',t:0});
-  ctx.font='600 10px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillStyle='#46688a'; ctx.fillText('压强计',r.x+r.w*0.72,r.y+r.h*0.34);
-  ctx.fillStyle=S.probes.length>=PROBE_MAX?'#b06a2a':'#5a748c';
-  ctx.fillText(S.probes.length+'/'+PROBE_MAX,r.x+r.w*0.72,r.y+r.h*0.62);
-  ctx.restore();
-}
+/* R3b(7-7)：drawProbeDock 已删——压强计单源=托盘项（计数徽标见 drawTray） */
 function drawFans(){
   S.fans.forEach(function(f){
     if(S.drag&&S.drag.fromFan===f&&!S.drag.detached) return;
@@ -1213,11 +1202,10 @@ function render(){
   if(S.drag&&S.drag.type){
     var d=S.drag;
     FLUID.draw(ctx,d.type,d.x,d.y,{cell:cell,rot:d.rot||0,mirror:d.mirror,bendR:d.bendR||0,ghost:0.65,t:S.t,open:0,waterFrac:0,level:1,holes:[false,false,false],
-      orient:1,press:0.2,memDir:{x:0,y:1},readText:'',spin:S.t*7,rhoK:S.density/1000});
+      orient:1,press:0.2,memDir:{x:0,y:1},readText:d.type==='pressure_probe'?'--':'',spin:S.t*7,rhoK:S.density/1000}); /* R3b(7-9)：压强计拖拽 ghost 期间='--' 不读数 */
   }
-  /* 压强计多实例＋角落缩略坞＋推导层（D2-T1/T6·顶层） */
+  /* 压强计多实例＋推导层（D2-T1/T6·顶层·R3b：坞卡已删） */
   drawProbes();
-  drawProbeDock();
   drawDerive();
   /* 状态签（右上·教学可见） */
   var st=S.comps.length?S.comps[0].state:'EMPTY';
@@ -1299,7 +1287,7 @@ function drawTray(){
     var trayCell=L.H*TRAY_FRAC;
     var sc=it.type==='deep_tank'?trayCell*0.44:(it.type==='water_source_fan'||it.type==='pressure_probe')?trayCell*0.46:trayCell*0.52;
     var ox=it.type==='water_source_fan'?-cell*0.16:0;
-    FLUID.draw(ctx,it.type,c.x+ox,c.y-4,{cell:sc,rot:0,bendR:0.5,t:S.t,open:0,waterFrac:0,level:1,holes:[false,false,false],spin:0,orient:1,press:0.15,memDir:{x:0,y:1},readText:'',rhoK:S.density/1000});
+    FLUID.draw(ctx,it.type,c.x+ox,c.y-4,{cell:sc,rot:0,bendR:0.5,t:S.t,open:0,waterFrac:0,level:1,holes:[false,false,false],spin:0,orient:1,press:0.15,memDir:{x:0,y:1},readText:it.type==='pressure_probe'?'--':'',rhoK:S.density/1000});
     /* T3(4-3)：深水槽「场景」小角标（静态标签·非toast·红线24） */
     if(it.type==='deep_tank'){
       var bw=22,bh=12,bx=w-bw-3,by=sy+2;
@@ -1546,11 +1534,11 @@ function renderDeep(){ /* 已处于 render 的 dpr 变换内：不再 save/scale
     ctx.strokeStyle='rgba(90,170,235,'+(0.5*(1-k)).toFixed(3)+')';ctx.lineWidth=1.4;
     ctx.beginPath();ctx.ellipse(rp.x,rp.y,r,r*0.24,0,0,7);ctx.stroke();
   });
-  /* 压强计多实例＋角落坞（可拖入测深·p=ρgh 复用锁②）＋拖影 */
+  /* R3b(7-7)：托盘常显（深水槽模式压强计唯一拖出源=托盘项·坞卡已删）＋压强计多实例（p=ρgh 复用锁②）＋拖影（架上'--'·PhET null 语义） */
+  drawTray();
   drawProbes();
-  drawProbeDock();
   if(S.drag&&S.drag.type==='pressure_probe'){
-    FLUID.draw(ctx,'pressure_probe',S.drag.x,S.drag.y,{cell:cell,rot:0,ghost:0.65,t:S.t,orient:1,press:0.2,memDir:{x:0,y:1},readText:''});
+    FLUID.draw(ctx,'pressure_probe',S.drag.x,S.drag.y,{cell:cell,rot:0,ghost:0.65,t:S.t,orient:1,press:0.2,memDir:{x:0,y:1},readText:'--'});
   }
 }
 
@@ -1595,21 +1583,13 @@ function hitPlug(p2){
     if(Math.hypot(p2.x-pl.x,p2.y-pl.y)<L.cell*0.24) return pl; }
   return null;
 }
-/* D2 命中（探头/旋钮/坞/风机·世界坐标现算禁像素缓存·红线17） */
+/* D2 命中（探头/风机·世界坐标现算禁像素缓存·红线17·R3b：拨盘/坞卡命中已删——朝向=右面板分段钮、拖出=托盘项） */
 function probeXY(pr){ return {x:pr.fx*L.W,y:pr.fy*L.H}; }
 function hitProbe(p2){
   for(var i=S.probes.length-1;i>=0;i--){ var pr=S.probes[i],q=probeXY(pr);
     if(Math.abs(p2.x-q.x)<L.cell*0.22&&p2.y>q.y-L.cell*0.38&&p2.y<q.y+L.cell*0.38) return pr; }
   return null;
 }
-function hitProbeKnob(p2){
-  for(var i=0;i<S.probes.length;i++){ var pr=S.probes[i],q=probeXY(pr);
-    var kx=q.x-L.cell*0.215, ky=q.y-L.cell*0.02;
-    if(Math.hypot(p2.x-kx,p2.y-ky)<L.cell*0.13) return pr; }
-  return null;
-}
-function hitProbeDock(p2){ var r=probeDockRect();
-  return p2.x>=r.x&&p2.x<=r.x+r.w&&p2.y>=r.y&&p2.y<=r.y+r.h; }
 function hitFan(p2){
   for(var i=0;i<S.fans.length;i++){ var f=S.fans[i];
     var cx=f.x+f.nx*L.cell*0.52, cy=f.y+f.ny*L.cell*0.52;
@@ -1650,7 +1630,7 @@ function trySnap(drag,px,py){
 cv.addEventListener('pointerdown',function(e){
   var p2=evPos(e);
   try{ cv.setPointerCapture(e.pointerId); }catch(_){}
-  /* R1a/R3a 深水槽模式命中链：槽形缩略图→孔手轮→回满→退出→探头旋钮→探头→坞（不进沙盒分支·沙盒状态保留） */
+  /* R1a/R3a/R3b 深水槽模式命中链：槽形缩略图→孔手轮→回满→退出→探头体→托盘压强计项（坞卡/拨盘已删·托盘常显供拖出·不进沙盒分支·沙盒状态保留） */
   if(S.deep.on){
     var dth=hitDeepThumb(p2);
     if(dth>=0){ setDeepShape(dth); S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
@@ -1659,13 +1639,12 @@ cv.addEventListener('pointerdown',function(e){
     var dbn=hitDeepBtn(p2);
     if(dbn==='refill'){ startDeepRefill(); S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
     if(dbn==='exit'){ exitDeep(); S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
-    var pkd=hitProbeKnob(p2);
-    if(pkd){ pkd.orient=(pkd.orient+1)%3; S.selProbe=pkd.uid; if(window.playProbeKnob)playProbeKnob(); S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
     var ppd=hitProbe(p2);
-    if(ppd){ S.selProbe=ppd.uid;
+    if(ppd){ S.selProbe=ppd.uid; syncEditUi(); /* R3b：选中探头→右面板出朝向分段钮 */
       S.drag={type:'pressure_probe',probeUid:ppd.uid,fromTray:false,x:p2.x,y:p2.y};
       S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
-    if(hitProbeDock(p2)){
+    var tid=hitTray(p2); /* R3b(7-7)：深水槽内拖出源=托盘压强计项（renderDeep 已常显托盘） */
+    if(tid>=0&&TRAY[tid].type==='pressure_probe'){
       S.drag={type:'pressure_probe',fromTray:true,x:p2.x,y:p2.y};
       if(window.playPick)playPick();
       S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
@@ -1673,16 +1652,10 @@ cv.addEventListener('pointerdown',function(e){
   }
   /* 水龙头手轮：真pointer拧动（与「开始注水」钮同语义） */
   if(hitFaucetHandle(p2)){ toggleValve(); S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
-  /* D2 命中链：朝向旋钮→探头体→角落坞→风机→管塞→托盘→网格件 */
-  var pk=hitProbeKnob(p2);
-  if(pk){ pk.orient=(pk.orient+1)%3; S.selProbe=pk.uid; if(window.playProbeKnob)playProbeKnob(); S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
+  /* D2 命中链（R3b：拨盘/坞卡已删·朝向=右面板分段钮·拖出=托盘项）：探头体→风机→管塞→托盘→网格件 */
   var pp=hitProbe(p2);
-  if(pp){ S.selProbe=pp.uid;
+  if(pp){ S.selProbe=pp.uid; syncEditUi(); /* R3b：选中探头→右面板出朝向分段钮 */
     S.drag={type:'pressure_probe',probeUid:pp.uid,fromTray:false,x:p2.x,y:p2.y};
-    S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
-  if(hitProbeDock(p2)){
-    S.drag={type:'pressure_probe',fromTray:true,x:p2.x,y:p2.y};
-    if(window.playPick)playPick();
     S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
   var fh=hitFan(p2);
   if(fh){ S.drag={type:'water_source_fan',fromFan:fh,detached:false,x:p2.x,y:p2.y};
@@ -1774,12 +1747,11 @@ cv.addEventListener('pointerup',function(e){
       S.drag=null; S.pdown=null; return;
     }
     if(d.type==='pressure_probe'){
-      var onDock=hitProbeDock(p2);
       var ti4=hitTray(p2), onTrayProbe=ti4>=0&&TRAY[ti4].type==='pressure_probe';
       if(d.probeUid!==undefined){
-        if(onDock||onTrayProbe||p2.x<L.x0-L.cell*0.4) removeProbe(d.probeUid); /* 拖回坞/托盘＝删（E1-P10） */
+        if(onTrayProbe||p2.x<L.x0-L.cell*0.4) removeProbe(d.probeUid); /* 拖回托盘＝删（E1-P10·R3b 坞已退役） */
       }else{
-        if(!onDock&&!onTrayProbe&&p2.x>=L.x0-L.cell*0.4){ var cp2=clampProbeXY(p2); addProbe(cp2.x,cp2.y); } /* 上限3静默（addProbe内判） */
+        if(!onTrayProbe&&p2.x>=L.x0-L.cell*0.4){ var cp2=clampProbeXY(p2); addProbe(cp2.x,cp2.y); } /* 上限3静默（addProbe内判） */
       }
     }else if(d.type==='pipe_plug'||d.type==='water_source_fan'){
       if(S.hoverPort){
@@ -1833,7 +1805,7 @@ cv.addEventListener('pointercancel',function(){ S.drag=null;S.pdown=null;S.pendi
 /* R1b-B9 滚轮：托盘区=side-dock 纵向滚动；底部控制栏带=横向滚动（zone pointer-events:none 滚轮落到画布·窄档可达性） */
 cv.addEventListener('wheel',function(e){
   var p2=evPos(e);
-  if(!S.deep.on&&p2.x<L.x0-L.cell*0.4){
+  if(p2.x<L.x0-L.cell*0.4){ /* R3b：深水槽内托盘常显（探头唯一来源）·滚轮不挡 */
     var m=trayMetrics();
     if(m.maxScroll>0){ S.trayScroll=Math.max(0,Math.min(m.maxScroll,S.trayScroll+e.deltaY)); e.preventDefault(); }
     return;
@@ -1886,11 +1858,42 @@ if(rngBend) rngBend.addEventListener('input',function(){
 });
 function syncEditUi(){
   var p=S.sel!==null?byUid(S.sel):null;
-  var panel=$('panel-right'); if(panel)panel.style.display=p?'flex':'none'; /* R1b-B9：右侧面板随选中件出现·未选中收干净 */
+  var prb=S.selProbe!==null?probeByUid(S.selProbe):null;
+  var panel=$('panel-right'); if(panel)panel.style.display=(p||prb)?'flex':'none'; /* R3b-T4：部件/压强计任一选中即出卡·都未选收干净（㉒㊹口径） */
+  var cp=$('card-part'); if(cp)cp.style.display=p?'':'none';
+  var cq=$('card-probe'); if(cq)cq.style.display=prb?'':'none';
   var wrapB=$('wrap-bend');
   if(wrapB)wrapB.style.display=(p&&p.type==='pipe_bend90')?'flex':'none';
   if(p&&p.type==='pipe_bend90'&&rngBend){rngBend.value=p.bendR||0;if(roBend)roBend.textContent=(p.bendR||0).toFixed(2);}
+  /* R3b-T1：朝向分段钮 .on 同步（0上/1下/2侧 ↔ memX/memY 目标角） */
+  [['btn-orient-up',0],['btn-orient-down',1],['btn-orient-side',2]].forEach(function(e){
+    var b=$(e[0]); if(b)b.classList.toggle('on',!!prb&&(prb.orient%3)===e[1]);
+  });
 }
+/* R3b-T4：分组卡折叠钮（▸/▾）＋液体密度/弯曲半径 ◀▶ 微调步进（复用既有 input 事件链·零新物理） */
+function bindCard(togId,bodyId){
+  bind(togId,function(){ var b=$(bodyId); if(!b)return;
+    var t=$(togId); var c=b.classList.toggle('collapsed'); if(t)t.textContent=c?'▸':'▾';
+    if(window.playClick)playClick(); });
+}
+bindCard('tog-part','body-part'); bindCard('tog-probe','body-probe'); bindCard('tog-density','body-density');
+var rngDenEl=$('rng-density');
+function stepDensity(k){ if(!rngDenEl)return;
+  var v=Math.max(800,Math.min(1100,Math.round(S.densityTgt+k)));
+  rngDenEl.value=v; rngDenEl.dispatchEvent(new Event('input',{bubbles:true})); }
+bind('btn-den-down',function(){stepDensity(-10);});
+bind('btn-den-up',function(){stepDensity(10);});
+function stepBend(k){ if(!rngBend)return;
+  var p=S.sel!==null?byUid(S.sel):null; if(!p||p.type!=='pipe_bend90')return;
+  var v=Math.max(0,Math.min(1,Math.round(((p.bendR||0)+k)*50)/50));
+  rngBend.value=v; rngBend.dispatchEvent(new Event('input',{bubbles:true})); }
+bind('btn-bend-down',function(){stepBend(-0.02);});
+bind('btn-bend-up',function(){stepBend(0.02);});
+/* R3b-T1：朝向分段钮＝原拨盘语义迁入面板（pr.orient 0/1/2·保留 playProbeKnob 音效·膜向由 updateProbes 平滑追踪） */
+[['btn-orient-up',0],['btn-orient-down',1],['btn-orient-side',2]].forEach(function(e){
+  bind(e[0],function(){ var pr=S.selProbe!==null?probeByUid(S.selProbe):null; if(!pr)return;
+    pr.orient=e[1]; if(window.playProbeKnob)playProbeKnob(); syncEditUi(); });
+});
 function syncWaterBtn(){
   var b=$('btn-water'); if(b)b.classList.toggle('on',S.valveOpen);
 }
@@ -2062,13 +2065,15 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
     valveOpen:function(){return S.valveOpen;},
     /* ---- D2 新增暴露（电池⑧-⑫只读采样·坐标现算） ---- */
     probes:function(){return S.probes.map(function(pr){var q=probeXY(pr);
-      return {uid:pr.uid,x:+q.x.toFixed(2),y:+q.y.toFixed(2),orient:pr.orient,
+      return {uid:pr.uid,x:+q.x.toFixed(2),y:+q.y.toFixed(2),orient:pr.orient,mode:pr.mode,
         disp:+pr.disp.toFixed(2),target:+pr.target.toFixed(2),sub:pr.sub,
         depthPx:+pr.depthPx.toFixed(3),levelY:pr.levelY===null?null:+pr.levelY.toFixed(3),
         rho:+pr.rho.toFixed(1),areaF:+pr.areaF.toFixed(3)};});},
-    probeDockXY:function(){var r=probeDockRect();return {x:r.x+r.w*0.34,y:r.y+r.h*0.46};},
-    probeKnobXY:function(uid){var pr=probeByUid(uid);if(!pr)return null;var q=probeXY(pr);
-      return {x:q.x-L.cell*0.19,y:q.y-L.cell*0.02};}, /* T6：拨盘新坐标（-0.215→-0.19·嵌机身侧面） */
+    probeDockXY:function(){ /* R3b(7-7)：坞已删·拖出源=托盘压强计项（与 trayItemCenter 同源现算·禁复制坐标） */
+      for(var i=0;i<TRAY.length;i++) if(TRAY[i].type==='pressure_probe'){ var c=trayItemCenter(i); return {x:c.x,y:c.y}; }
+      return {x:-999,y:-999};},
+    dragInfo:function(){ return (S.drag&&S.drag.type==='pressure_probe')?{readText:'--'}:null; }, /* R3b-T2 ㊷：拖影 '--' 采样口 */
+    trayProbeBadge:function(){ return {n:S.probes.length,max:PROBE_MAX}; }, /* R3b-T3 ㊸：托盘 n/3 角标真值 */
     density:function(){return S.density;},
     densityTgt:function(){return S.densityTgt;},
     gasMode:function(){return S.gasMode;},
