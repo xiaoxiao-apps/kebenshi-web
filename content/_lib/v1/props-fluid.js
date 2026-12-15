@@ -120,10 +120,11 @@ FLUID.geom = function(type, bendR, ends){
     mkPath([{x:-0.5,y:0},{x:0.5,y:0}]);
     mkPath([{x:0,y:0},{x:0,y:0.5}]);
   }else if(type==='pipe_funnel'){
-    g.ports=[{x:0,y:-0.5,side:'N',wide:true},{x:0,y:0.5,side:'S'}];
+    /* T5(4-5)：漏斗=粗进细出变径件·N口对接半径=RT(0.16)·S口=RT_THIN(0.09)·视觉喇叭外扩保留 FUNNEL_R0 */
+    g.ports=[{x:0,y:-0.5,side:'N',wide:true,r:RT},{x:0,y:0.5,side:'S',r:FLUID.RT_THIN}];
     mkPath([{x:0,y:-0.5},{x:0,y:0.5}],function(p){
-      if(p.y<-0.08) return FLUID.FUNNEL_R0+(RT-FLUID.FUNNEL_R0)*Math.min(1,(p.y+0.5)/0.42);
-      return RT;
+      var t=(p.y+0.5)/1.0;
+      return FLUID.FUNNEL_R0+(FLUID.RT_THIN-FLUID.FUNNEL_R0)*t;
     });
   }else if(type==='pressure_probe'){
     g.ports=[]; /* 自由拖放件：不入管网（页面直管位置/朝向/读数） */
@@ -188,7 +189,7 @@ FLUID.draw = function(ctx,type,x,y,opt){
   else if(type==='faucet_valve') drawPipeBody(ctx,type,opt), drawValve(ctx,opt);
   else drawPipeBody(ctx,type,opt);
   ctx.restore();
-  if(opt.selected) selRing(ctx,x,y,cell*(type==='water_source'?1.5:type==='deep_tank'?0.75:type==='pressure_probe'?0.5:type==='water_source_fan'?0.5:type==='vessel_tall'?1.7:type==='vessel_wide'?1.2:0.62));
+  /* T4(4-4)：选中橙环调用已删（选中反馈=右侧面板跟随·selRing 函数体保留备用） */
 };
 
 function selRing(ctx,x,y,r){
@@ -364,7 +365,7 @@ function drawFunnel(ctx,opt){
   ctx.beginPath(); ctx.ellipse(0,-0.5,FLUID.FUNNEL_R0+W,0.05,0,0,Math.PI*2);
   ctx.fillStyle=C.flangeHi; ctx.fill();
   ctx.strokeStyle='rgba(50,64,78,0.6)'; ctx.lineWidth=0.012; ctx.stroke();
-  drawFlange(ctx,{x:0,y:0.5,side:'S'},RT+W);
+  drawFlange(ctx,{x:0,y:0.5,side:'S'},FLUID.RT_THIN+W); /* T5：S口=细档法兰 */
   ctx.restore();
 }
 
@@ -602,19 +603,16 @@ function drawVesselDev(ctx,type,opt){
   ctx.strokeStyle='rgba(70,90,110,0.6)'; ctx.lineWidth=0.01; ctx.stroke();
   ctx.restore();
 }
-/* 电子压强计（自由拖放件）：数显屏/朝向旋钮/橡皮膜＝opt 驱动可动层（E1-P3~P7·红线19 代码绘制不挂 onSprite）
- * opt={orient(0朝上/1朝下/2朝侧),press(0..1膜鼓包),memDir{x,y}(页面平滑插值的膜法向),readText(数显字符串),t} */
+/* 电子压强计（自由拖放件）：数显屏/朝向拨盘/橡皮膜＝opt 驱动可动层（E1-P3~P7·红线19 代码绘制不挂 onSprite）
+ * opt={orient(0朝上/1朝下/2朝侧),press(0..1膜鼓包),memDir{x,y}(页面平滑插值的膜法向),readText(数显字符串),t}
+ * T6(4-6)：测头=视觉焦点（r 0.088→0.115·探杆加长）·朝向旋钮改嵌机身侧面小拨盘·信号线悬空 bezier 已删 */
 function drawProbeDev(ctx,opt){
   var t=opt.t||0, press=Math.max(0,Math.min(1,opt.press||0));
   var md=opt.memDir||{x:0,y:1};
   var ml=Math.sqrt(md.x*md.x+md.y*md.y)||1; md={x:md.x/ml,y:md.y/ml};
+  var HEAD_R=0.115, HEAD_Y=0.30, KNOB_H=0.044;
   ctx.save();
-  /* 信号线（确定性波动曲线） */
-  ctx.strokeStyle='#3a444e'; ctx.lineWidth=0.026; ctx.lineCap='round';
-  ctx.beginPath(); ctx.moveTo(0.04,-0.32);
-  ctx.bezierCurveTo(0.18,-0.50+Math.sin(t*1.7)*0.012,-0.20,-0.58+Math.sin(t*1.3+1)*0.014,-0.32,-0.44+Math.sin(t*1.1)*0.016);
-  ctx.stroke();
-  /* 机身 */
+  /* 机身（T6：悬空信号线 bezier 已删） */
   var bg=ctx.createLinearGradient(-0.17,0,0.17,0);
   bg.addColorStop(0,C.metalC); bg.addColorStop(0.22,'#cfd8e0'); bg.addColorStop(0.55,C.metalA); bg.addColorStop(0.8,C.metalB); bg.addColorStop(1,C.metalC);
   ctx.fillStyle=bg; rr(ctx,-0.17,-0.32,0.34,0.44,0.07); ctx.fill();
@@ -632,28 +630,27 @@ function drawProbeDev(ctx,opt){
   ctx.textAlign='left'; ctx.fillStyle='#4a90b0'; ctx.font='italic 0.046px serif'; ctx.fillText('p',-0.124,-0.113);
   /* 铭牌条 */
   ctx.fillStyle='rgba(60,74,88,0.7)'; rr(ctx,-0.095,0.048,0.19,0.034,0.012); ctx.fill();
-  /* 朝向旋钮（左侧·三态刻度点＋指针） */
-  ctx.save(); ctx.translate(-0.215,-0.02);
-  var kg=ctx.createRadialGradient(-0.015,-0.02,0.005,0,0,0.062);
-  kg.addColorStop(0,'#d7dee5'); kg.addColorStop(1,C.metalB);
-  ctx.fillStyle=kg; ctx.beginPath(); ctx.arc(0,0,0.062,0,7); ctx.fill();
-  ctx.strokeStyle='rgba(38,48,58,0.7)'; ctx.lineWidth=0.01; ctx.stroke();
+  /* 朝向拨盘（T6：嵌机身左侧·半嵌矩形+刻度点+指针·视觉高度 KNOB_H<HEAD_R/2） */
+  ctx.save(); ctx.translate(-0.19,-0.02);
+  ctx.fillStyle='rgba(90,108,124,0.92)';
+  rr(ctx,-0.048,-KNOB_H/2,0.068,KNOB_H,0.010); ctx.fill();
+  ctx.strokeStyle='rgba(38,48,58,0.65)'; ctx.lineWidth=0.008; ctx.stroke();
   var ka=[-Math.PI/2,Math.PI/2,0][opt.orient===undefined?1:(opt.orient&3)%3];
-  ctx.strokeStyle='#b03a3a'; ctx.lineWidth=0.018; ctx.lineCap='round';
-  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(ka)*0.045,Math.sin(ka)*0.045); ctx.stroke();
-  ctx.fillStyle='rgba(70,88,104,0.85)';
-  [-Math.PI/2,Math.PI/2,0].forEach(function(a){ ctx.beginPath(); ctx.arc(Math.cos(a)*0.085,Math.sin(a)*0.085,0.009,0,7); ctx.fill(); });
+  ctx.strokeStyle='#b03a3a'; ctx.lineWidth=0.014; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(ka)*0.024,Math.sin(ka)*0.024); ctx.stroke();
+  ctx.fillStyle='rgba(200,215,228,0.9)';
+  [-Math.PI/2,Math.PI/2,0].forEach(function(a){ ctx.beginPath(); ctx.arc(Math.cos(a)*0.040,Math.sin(a)*0.040,0.006,0,7); ctx.fill(); });
   ctx.restore();
-  /* 探杆＋测头 */
-  ctx.fillStyle=C.metalB; rr(ctx,-0.032,0.115,0.064,0.10,0.02); ctx.fill();
+  /* 探杆（T6：加长 0.10→0.14）＋测头（T6：放大 r 0.088→0.115·下移到 HEAD_Y） */
+  ctx.fillStyle=C.metalB; rr(ctx,-0.032,0.115,0.064,0.14,0.02); ctx.fill();
   ctx.strokeStyle='rgba(38,48,58,0.6)'; ctx.lineWidth=0.008; ctx.stroke();
-  var hg=ctx.createRadialGradient(-0.025,0.215,0.012,0,0.245,0.10);
+  var hg=ctx.createRadialGradient(-0.030,HEAD_Y-0.03,0.015,0,HEAD_Y,HEAD_R);
   hg.addColorStop(0,'#e6ebf0'); hg.addColorStop(0.6,C.metalA); hg.addColorStop(1,C.metalC);
-  ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(0,0.245,0.088,0,7); ctx.fill();
+  ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(0,HEAD_Y,HEAD_R,0,7); ctx.fill();
   ctx.strokeStyle='rgba(38,48,58,0.75)'; ctx.lineWidth=0.012; ctx.stroke();
-  /* 橡皮膜（法向=memDir·鼓包=press·可见形变 E1-P3） */
+  /* 橡皮膜（法向=memDir·鼓包=press·T6：跟随新测头位置·bulge/memDir/press 形变逻辑零改） */
   var bulge=0.016+press*0.05;
-  ctx.save(); ctx.translate(md.x*(0.088+bulge*0.5),md.y*(0.088+bulge*0.5)); ctx.rotate(Math.atan2(md.y,md.x));
+  ctx.save(); ctx.translate(md.x*(HEAD_R+bulge*0.5),HEAD_Y+md.y*(HEAD_R+bulge*0.5)); ctx.rotate(Math.atan2(md.y,md.x));
   var mg=ctx.createLinearGradient(0,-0.062,0,0.062);
   mg.addColorStop(0,'#e2ac70'); mg.addColorStop(0.5,'#c98a4b'); mg.addColorStop(1,'#8f5f31');
   ctx.fillStyle=mg;
@@ -664,6 +661,7 @@ function drawProbeDev(ctx,opt){
   ctx.restore();
   ctx.restore();
 }
+FLUID.PROBE_VIS={headR:0.115,knobH:0.044}; /* T6：主次分层量化暴露（探针㉛断言 headR>knobH×1.3） */
 /* 风机（挂管口件·局部系：口在原点、轴沿+x，页面按口法向 rotate——同管塞范式）
  * opt={level(0..3),spin(叶轮角rad),ghost} */
 function drawFanDev(ctx,opt){
