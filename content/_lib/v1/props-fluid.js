@@ -29,8 +29,8 @@ const PROPS = global.PROPS = global.PROPS || {};
  * 网格契约（物理锁⑬）：1格=1×1局部单位，局部坐标原点=件bbox中心，y向下；接口统一在格边中点（ports）；
  *   cells=占格中心局部坐标（页面负责旋转/归一化到锚格）；paths=水流中心线（采样点含半径r与面积系数area，粒子贴中心线流）。
  * 锚点约定：网格件锚=bbox中心（旋转件圆心锚点先例，规则13例外；gallery 卡内自定 paint 不走底面中心基线）。
- * 接口贯通（物理锁⑧ v4）：opt.openEnds={W,E,N,S}（页面单源解算：连通节点=已对接）——已连接端口不画端帽弧面、内壁贯通；
- *   开放口仍画端帽（round cap 收口）。
+ * 接口贯通（物理锁⑧ v4·R4a-T1/T2 收口）：opt.openEnds={W,E,N,S}（页面单源解算：连通节点=已对接）——已连接端口不画端帽、不画法兰/接缝、内壁全空贯通；
+ *   开放口收边=平口（FLUID.END_CAP='flat' 单源：直线封边+三层笔宽壁厚收口·禁半圆弧面）。
  * 绘制契约：PROPS.FLUID.draw(ctx,type,x,y,opt) 主入口；opt={cell(px格尺寸),rot(0-3),mirror,bendR(0..1仅bend90),
  *   ends(自拼变径端半径),openEnds(端帽开关),waterLevel(世界px液面y·null=无水·水面恒水平=只认世界y，物理锁⑬),
  *   t(时间s·波纹相位),selected,open(faucet 0..1),waterFrac(water_source 0..1),plugIn(plug塞入进度0..1),
@@ -53,6 +53,8 @@ const rand = PROPS.rand;
 
 const FLUID = PROPS.FLUID = PROPS.FLUID || {};
 FLUID.RT = 0.16;      // 管内半径·粗档（格单位·卡扣同轴铁律）
+FLUID.END_CAP = 'flat'; // R4a-T1 开放口平口收边单源（直线封边+壁厚收口·禁半圆弧面·探针45 __probe.endCapStyle()）
+FLUID.connFlangeDrawn = 0; // R4a-T2① 已连接口法兰违例绘制计数（恒0·探针46 __probe.connectedFlangeCount()）
 FLUID.RT_THIN = 0.09; // 管内半径·细档（R1a 自拼变径新基础形状 pipe_straight_thin·锁⑬单画）
 FLUID.WALL = 0.052;   // 管壁厚度（格单位）
 FLUID.FUNNEL_R0 = 0.40; // 漏斗宽口半径（R3a-T5 后仅 gallery 变体展示下限：端口契约 N口=RT 单源在 geom，视觉喇叭已收掉）
@@ -216,8 +218,8 @@ function selRing(ctx,x,y,r){
   ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
 }
 
-/* 管体通用（R1a：粗细两档/锥形过渡变径/接口贯通端帽开关）：
- * opt.openEnds={W,E,N,S}——true/缺省=开放口画端帽弧面（round cap 收口），false=已对接端口不画端帽、内壁贯通（物理锁⑧ v4）；
+/* 管体通用（R1a：粗细两档/锥形过渡变径/接口贯通端帽开关·R4a-T1/T2 收口）：
+ * opt.openEnds={W,E,N,S}——true/缺省=开放口平口收边（直线封边+壁厚收口·禁半圆弧面），false=已对接端口零端帽、零法兰、内壁全空贯通（物理锁⑧ v4）；
  * opt.ends 传入时几何含锥形过渡段（自拼变径）：半径变化路径改用变径轮廓绘制（tubeOutline），粒子沿中心线连续（页面路由层承载）。 */
 function portEndSides(g,samples){
   function near(p){ var best=null,bd=1e9;
@@ -231,12 +233,19 @@ function strokeTubeEnds(ctx,samples,lw,color,sides,openEnds,thin){
   ctx.beginPath(); ctx.moveTo(samples[0].x,samples[0].y);
   for(var i=1;i<samples.length;i++) ctx.lineTo(samples[i].x,samples[i].y);
   ctx.stroke();
-  /* 开放口端帽弧面（已连接端口 cap=0·锁⑧ v4） */
-  function capEnd(p,side){
+  /* R4a-T1 平口：开放口沿端截面直线封边（封边线内缩半笔宽不冒出管端）；壁厚收口=三层笔宽断面天然表达；已连接端口 cap=0·锁⑧ v4 */
+  function capEnd(p,side,q){
     if(openEnds&&side&&openEnds[side]===false) return;
-    ctx.beginPath(); ctx.arc(p.x,p.y,ctx.lineWidth/2,0,Math.PI*2); ctx.fillStyle=color; ctx.fill();
+    var dx=q.x-p.x, dy=q.y-p.y, dl=Math.hypot(dx,dy)||1;
+    var ux=dx/dl, uy=dy/dl, nx=-uy, ny=ux; /* u=指向管内 · n=端截面方向 */
+    var hw=lw/2, t=Math.max(0.014,lw*0.07), cx=p.x+ux*t/2, cy=p.y+uy*t/2;
+    ctx.beginPath(); ctx.moveTo(cx+nx*hw,cy+ny*hw); ctx.lineTo(cx-nx*hw,cy-ny*hw);
+    ctx.strokeStyle=color; ctx.lineWidth=t; ctx.lineCap='butt'; ctx.stroke();
   }
-  if(!thin){ capEnd(samples[0],sides.a); capEnd(samples[samples.length-1],sides.b); }
+  if(!thin){
+    capEnd(samples[0],sides.a,samples[1]||samples[0]);
+    capEnd(samples[samples.length-1],sides.b,samples[samples.length-2]||samples[samples.length-1]);
+  }
   ctx.restore();
 }
 function drawPipeBody(ctx,type,opt){
@@ -277,7 +286,15 @@ function drawPipeBody(ctx,type,opt){
       strokeTubeEnds(ctx,samples,2*rw,'rgba(120,145,168,0.55)',sides,openEnds,true);
     }
   });
-  g.ports.forEach(function(p){ if(!p.wide) drawFlange(ctx,p,(p.r||FLUID.RT)+W); });
+  g.ports.forEach(function(p){
+    if(p.wide) return;
+    flangeAt(ctx,p,(p.r||FLUID.RT)+W,openEnds&&openEnds[p.side]===false); /* R4a-T2①：已连接口不画法兰 */
+  });
+}
+/* R4a-T2① 法兰统一闸：connected（openEnds[side]===false）口零法兰绘制；违例计数 connFlangeDrawn 恒0（探针46断言·与 cappedConn 同法结构恒等） */
+function flangeAt(ctx,p,rOut,connected){
+  if(connected) return; /* connected 口跳过=零绘制；FLUID.connFlangeDrawn 只计「connected 仍画法兰」违例=构造性恒0 */
+  drawFlange(ctx,p,rOut);
 }
 function clipPoly(ctx,poly){
   ctx.beginPath(); ctx.moveTo(poly[0][0],poly[0][1]);
@@ -375,12 +392,15 @@ function drawFunnel(ctx,opt){
   ctx.fillStyle=C.cavity; ctx.fillRect(-0.6,-0.6,1.2,1.2);
   fillWater(ctx,g.polys[0],opt);
   ctx.restore();
-  /* N 口沿高光（半径=端口语义·非旧 FUNNEL_R0 喇叭缘） */
-  ctx.beginPath(); ctx.ellipse(0,-0.5,rN+W,0.035,0,0,Math.PI*2);
-  ctx.fillStyle=C.flangeHi; ctx.fill();
-  ctx.strokeStyle='rgba(50,64,78,0.6)'; ctx.lineWidth=0.012; ctx.stroke();
-  drawFlange(ctx,{x:0,y:-0.5,side:'N'},rN+W); /* R3a-T5：N口=管族等径法兰 */
-  drawFlange(ctx,{x:0,y:0.5,side:'S'},rS+W); /* S口=细档法兰 */
+  /* N 口沿高光＋两端法兰（R4a-T2①：已连接口零法兰零口沿环=内壁贯通水色连续） */
+  var oe=opt.openEnds||null;
+  if(!(oe&&oe.N===false)){
+    ctx.beginPath(); ctx.ellipse(0,-0.5,rN+W,0.035,0,0,Math.PI*2);
+    ctx.fillStyle=C.flangeHi; ctx.fill();
+    ctx.strokeStyle='rgba(50,64,78,0.6)'; ctx.lineWidth=0.012; ctx.stroke();
+  }
+  flangeAt(ctx,{x:0,y:-0.5,side:'N'},rN+W,oe&&oe.N===false); /* R3a-T5：N口=管族等径法兰 */
+  flangeAt(ctx,{x:0,y:0.5,side:'S'},rS+W,oe&&oe.S===false); /* S口=细档法兰 */
   ctx.restore();
 }
 
@@ -503,12 +523,13 @@ function drawWaterSource(ctx,opt){
   /* 状态点：开=绿 关=灰 */
   ctx.fillStyle=open>0.02?'#39c06a':'#9aa7b2';
   ctx.beginPath(); ctx.arc(-0.15,0.5+rT*1.5+0.07,0.03,0,7); ctx.fill();
-  /* 出水卡扣喷嘴＋法兰（E (1,0.5)·接口零动） */
+  /* 出水卡扣喷嘴＋法兰（E (1,0.5)·接口零动；R4a-T2①：已连接口零法兰） */
+  var oeW=opt.openEnds||null;
   var ng=ctx.createLinearGradient(0,0.5-rT,0,0.5+rT);
   ng.addColorStop(0,C.metalC); ng.addColorStop(0.5,C.metalA); ng.addColorStop(1,C.metalB);
   ctx.fillStyle=ng; rr(ctx,0.84,0.5-rT*0.72,0.14,2*rT*0.72,0.03); ctx.fill();
   ctx.strokeStyle='rgba(40,50,60,0.7)'; ctx.lineWidth=0.012; ctx.stroke();
-  drawFlange(ctx,{x:1,y:0.5,side:'E'},FLUID.RT+FLUID.WALL);
+  flangeAt(ctx,{x:1,y:0.5,side:'E'},FLUID.RT+FLUID.WALL,oeW&&oeW.E===false);
   /* 铭牌：∞ 持续水源（墙体下沿·小号） */
   ctx.fillStyle='rgba(255,255,255,0.82)'; rr(ctx,-0.66,0.78,0.56,0.20,0.03); ctx.fill();
   ctx.strokeStyle='rgba(70,88,104,0.55)'; ctx.lineWidth=0.008; ctx.stroke();

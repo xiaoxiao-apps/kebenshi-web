@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R3b·2026-12-15·版本戳 20261215C9R3b 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R4a·2026-12-15·版本戳 20261215C9R4a 单源）
  * ## 进行中（断点注释·实时更新）：
  *   [x] D1-1 页面骨架接线（网格布局/托盘/蓝图背景/resize全量重算·红线17）
  *   [x] D1-2 网格拼接引擎（物理锁⑬：拖放吸附偏差=0/拔出重摆/90°旋转变换/弯曲半径滑杆/连通flood-fill/管塞冻结臂）
@@ -25,19 +25,24 @@
  *       7-6 直径无关件（PIPE_FAM 全族 ends 端口半径对接·锥形过渡画在小基础半径侧·jointMaxStep=0） /
  *       7-8 water_source=墙接水龙头（FLUID.SRC_WHEEL 手轮单源·faucet_valve 托盘退役） /
  *       7-10 三槽形（方池/梯形池/阶梯腔）左缘缩略图切换·水面形变连续（锁⑭）·同深同读数（锁②））
+ *   [x] R4a-T1~T5 打磨轮4（8-1 开放口平口收边（禁半圆弧面·FLUID.END_CAP='flat' 单源） /
+ *       8-2 已连接口零法兰零接缝内壁全空（flangeAt 统一闸·connFlangeDrawn 恒0）＋管身中段 T-tap 分支（拖件端口吸附宿主中心线→
+ *       宿主注册分支口·节点拓扑/flood-fill/粒子路由自然生效·红线17 世界几何每 rebuild 现算） /
+ *       8-3 拖回回收条件=hitTray 同源 / 8-5 格距 CELL_FRAC 0.16→0.21 单源（cols 自动减数） /
+ *       8-7 托盘常驻名字删·图标+0.14·hover 画布浮标名牌（红线24例外=控件名牌））
  * 设计依据：八下-第9章-设计书.md v4；原创红线：视觉玩法不照搬教材插图。
  * 工程红线：18版本戳单源 / 19矢量绘制件不挂onSprite / 23页内声明SPRITE_BASE / 24禁废弃UI元素 / 25本地禁push / 27他章资产零碰
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261215C9R3b'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261215C9R4a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
 var RT=FLUID.RT, RT_THIN=FLUID.RT_THIN, WALL=FLUID.WALL;
 
 /* ---------- 物理/布局常量（单点定义） ---------- */
-var CELL_FRAC=0.16;         /* 格尺寸=画布高×此单源常数（禁绝对px·R1b-B1 放大 0.108→0.16：cols/rows 由 layout() 公式自动减数） */
+var CELL_FRAC=0.21;         /* 格尺寸=画布高×此单源常数（禁绝对px·R4a-T5(8-5)：0.16→0.21 再放大·cols/rows 由 layout() 公式自动减数） */
 var TRAY_FRAC=0.108;        /* T1(4-1)：托盘格距基准=画布高×此单源（=R1b 前旧格距·器材图标回到原大小·摆放区自动放大） */
 var Q_FILL=0.55;            /* 水龙头开度=1 注水流量（格³/s）：开多久进多少水（v3②） */
 var KO=0.55;                /* 低处开口出流系数（格³/s per √格水深） */
@@ -114,6 +119,8 @@ var S={
   pieces:[], plugs:[], uidSeq:1,
   sel:null, drag:null, hoverPort:null,
   pending:null,   /* B3 dwell 待定：pointerdown 落场上件→{uid,x,y}；move 超 dwell 阈值晋升为 drag，up 未晋升=点击旋转90° */
+  trayHover:-1, trayHoverDrawn:null, /* R4a-T5(8-7)：hover 托盘项 idx＋画布浮标名牌绘制旗（探针50采样·每帧重算） */
+  tapSeq:0,       /* R4a-T3(8-2②)：T-tap 孔口 id 序列（宿主件 taps 注册·分支件 tap 挂靠） */
   trayScroll:0,   /* B9 托盘 side-dock 纵向滚动偏移（内容坐标px） */
   valveOpen:false,
   tank:{frac:1,target:1,h:1,v:0}, /* R1a-T1 持续水源=无限水：frac 恒1（tankFrac() 接口保留恒返1） */
@@ -193,14 +200,49 @@ function rebuild(){
   S.comps.forEach(function(c){ oldVol[c.id]=c.V; oldCap[c.id]=Math.max(1e-6,c.cap); oldCompOf[c.id]=c; });
   S.pieces.forEach(function(p){ if(p._comp!==undefined) oldPieceComp[p.uid]=p._comp; });
 
-  /* 件世界几何·第一遍（基础几何建端口邻接表：位置恒在格边中点·ends 不改位置只改半径） */
+  /* R4a-T3 origin 解算（红线17：tap 挂靠件世界几何每次 rebuild 现算·禁像素缓存）：
+   * ① 网格件 origin=originOf；② 宿主 tap 局部锚点→吸附基础中心线采样→世界点/节点键/法向＋孤儿 tap 剪枝；③ 挂靠件 origin=宿主 tap 世界点−旋转后连接口 */
+  S.pieces.forEach(function(p){ if(!p.tap) p._o=originOf(p); });
+  S.pieces.forEach(function(p){
+    if(!p.taps||!p.taps.length) return;
+    p.taps=p.taps.filter(function(t){ var b=byUid(t.branchUid); return b&&b.tap&&b.tap.host===p.uid&&b.tap.tid===t.id; });
+    var g0=FLUID.geom(p.type,p.bendR);
+    p.taps.forEach(function(t){
+      var best=null,bd=1e9;
+      g0.paths.forEach(function(s,pi){ s.forEach(function(q,si){
+        var d=Math.hypot(q.x-t.lx,q.y-t.ly); if(d<bd){bd=d;best={pi:pi,si:si,x:q.x,y:q.y,r:q.r};} }); });
+      t._d=best;
+      var w=toWorld(p,{x:best.x,y:best.y});
+      t._w=w; t.key=nodeKey(w.x,w.y);
+      var nl=rotMir({x:t.nlx,y:t.nly},p.rot,p.mirror), nln=Math.hypot(nl.x,nl.y)||1;
+      t._n={x:nl.x/nln,y:nl.y/nln};
+    });
+  });
+  S.pieces.forEach(function(p){
+    if(!p.tap) return;
+    var h=byUid(p.tap.host), t=null;
+    if(h&&h.taps) h.taps.forEach(function(q){ if(q.id===p.tap.tid) t=q; });
+    if(!h||!t||!t._w){ p.tap=null; p._o=originOf(p); return; } /* 宿主/tap 失踪：退回普通网格件（col/row=最近同步值） */
+    p.rot=(h.rot+p.tap.relRot)&3;
+    var g=FLUID.geom(p.type,p.bendR);
+    var cp=g.ports[Math.min(p.tap.connPort,g.ports.length-1)];
+    var q=rotMir(cp,p.rot,p.mirror);
+    p._o={x:t._w.x-q.x*L.cell, y:t._w.y-q.y*L.cell};
+  });
+  /* tap 挂靠件 col/row 同步（近似格位·供 occupied/hitPiece 粗判；真实 origin=p._o） */
+  S.pieces.forEach(function(p){ if(p.tap&&p._o){ var ci=cellsRel(p.type,p.rot,p.mirror,p.bendR);
+    p.col=Math.round((p._o.x-L.x0)/L.cell-ci.sx/2); p.row=Math.round((p._o.y-L.y0)/L.cell-ci.sy/2); } });
+
+  /* 件世界几何·第一遍（基础几何建端口邻接表：位置恒在格边中点·ends 不改位置只改半径；R4a-T3：宿主 tap 伪端口 side='T'+id 一并入表→jointR/_open/贯通自然生效） */
   var basePorts={}, nodePortsA={};
   S.pieces.forEach(function(p){
-    p._o=originOf(p);
     var g0=FLUID.geom(p.type,p.bendR);
     basePorts[p.uid]=g0.ports.map(function(pt){
       var w=toWorld(p,pt);
       return {key:nodeKey(w.x,w.y),side:pt.side,wide:!!pt.wide,r:portBaseR(p.type,pt),uid:p.uid};
+    });
+    (p.taps||[]).forEach(function(t){
+      basePorts[p.uid].push({key:t.key,side:'T'+t.id,r:t._d.r,uid:p.uid,isTap:t});
     });
     basePorts[p.uid].forEach(function(bp){ (nodePortsA[bp.key]=nodePortsA[bp.key]||[]).push(bp); });
   });
@@ -246,6 +288,12 @@ function rebuild(){
       return {x:w.x,y:w.y,side:pt.side,wide:!!pt.wide,r:portBaseR(p.type,pt)*L.cell,key:bp.key,
               nx:portNormal(pt.side,p.rot,p.mirror).x,ny:portNormal(pt.side,p.rot,p.mirror).y,uid:p.uid};
     });
+    (p.taps||[]).forEach(function(t){ /* R4a-T3：tap 分支口=真实端口实例（半径随 jointR 对接匹配·法向=局部分支方向旋转现算） */
+      var te=ends&&ends['T'+t.id];
+      var tr2=(te&&te.r)?te.r:t._d.r;
+      p._ports.push({x:t._w.x,y:t._w.y,side:'T'+t.id,wide:false,r:tr2*L.cell,key:t.key,
+                     nx:t._n.x,ny:t._n.y,uid:p.uid,isTap:t});
+    });
     p._paths=g.paths.map(function(s){
       return s.map(function(q){ var w=toWorld(p,q); return {x:w.x,y:w.y,r:q.r*L.cell,area:q.area}; });
     });
@@ -274,32 +322,40 @@ function rebuild(){
   S.pieces.forEach(function(p){
     if(p.type==='water_source'){ p._ports.forEach(regPort); return; } /* 持续水源=水源，不入管网分量 */
     p._ports.forEach(regPort);
+    /* R4a-T3 统一路径切分器：按「tap 切点＋三通虚拟中心」切边（无 tap 时=R3b 三半边/单链行为逐字保留） */
+    function splitChain(samples,pi,ka,kb,cuts){
+      cuts=cuts.slice().sort(function(a,b){return a.si-b.si;});
+      var idxs=[0],keys=[ka];
+      cuts.forEach(function(c){ if(c.si>0&&c.si<samples.length-1){ idxs.push(c.si); keys.push(c.key); } });
+      idxs.push(samples.length-1); keys.push(kb);
+      var totalArc=0,i;
+      for(i=1;i<samples.length;i++) totalArc+=Math.hypot(samples[i].x-samples[i-1].x,samples[i].y-samples[i-1].y);
+      for(i=0;i<keys.length-1;i++){
+        var seg=samples.slice(idxs[i],idxs[i+1]+1);
+        var arc=0; for(var j2=1;j2<seg.length;j2++) arc+=Math.hypot(seg[j2].x-seg[j2-1].x,seg[j2].y-seg[j2-1].y);
+        var e={uid:p.uid,pi:pi,samples:seg,a:keys[i],b:keys[i+1],
+               len:p._cap*(totalArc>1e-9?arc/totalArc:1/Math.max(1,keys.length-1)),conduct:true};
+        S.edges.push(e); S.nodes[e.a].edges.push(S.edges.length-1); S.nodes[e.b].edges.push(S.edges.length-1);
+      }
+    }
+    var gp=p._ports.filter(function(q){return !q.isTap;}); /* 几何端口（tap 伪端口不入链端） */
     p._paths.forEach(function(samples,pi){
-      var conduct=true; /* R3a-T6：faucet_valve 退役，阀控移到 water_source 本体（入流在 stepSim 直接按 S.valveOpen 走） */
+      var cuts=[];
+      (p.taps||[]).forEach(function(t){ if(t._d.pi===pi) cuts.push({si:t._d.si,key:t.key}); });
       if(p.type==='pipe_tee'){
         /* 三通拓扑=三半边：W↔中心、中心↔E、中心↔S（支路必须在中心节点汇入主管，否则分支孤立） */
         var cw=toWorld(p,{x:0,y:0}), ck=nodeKey(cw.x,cw.y);
-        if(!S.nodes[ck]) S.nodes[ck]={x:cw.x,y:cw.y,ports:[{x:cw.x,y:cw.y,key:ck,virtual:true,uid:p.uid,nx:0,ny:0}],edges:[]};
-        function mkEdge(ea,eb,smp){
-          var e={uid:p.uid,pi:pi,samples:smp,a:ea,b:eb,len:p._cap/3,conduct:conduct};
-          S.edges.push(e);
-          S.nodes[ea].edges.push(S.edges.length-1);
-          S.nodes[eb].edges.push(S.edges.length-1);
-        }
         if(pi===0){
+          if(!S.nodes[ck]) S.nodes[ck]={x:cw.x,y:cw.y,ports:[{x:cw.x,y:cw.y,key:ck,virtual:true,uid:p.uid,nx:0,ny:0}],edges:[]};
           var m=0,best=1e9;
           samples.forEach(function(s,i){ var d=Math.abs(s.x-cw.x)+Math.abs(s.y-cw.y); if(d<best){best=d;m=i;} });
-          mkEdge(p._ports[0].key,ck,samples.slice(0,m+1));
-          mkEdge(ck,p._ports[1].key,samples.slice(m));
+          cuts.push({si:m,key:ck});
+          splitChain(samples,pi,gp[0].key,gp[1].key,cuts);
         }else{
-          mkEdge(ck,p._ports[2].key,samples);
+          splitChain(samples,pi,ck,gp[2].key,cuts);
         }
       }else{
-        var e={uid:p.uid,pi:pi,samples:samples,a:p._ports[0].key,b:p._ports[p._ports.length-1].key,
-               len:p._cap/Math.max(1,p._paths.length),conduct:conduct};
-        S.edges.push(e);
-        S.nodes[e.a].edges.push(S.edges.length-1);
-        S.nodes[e.b].edges.push(S.edges.length-1);
+        splitChain(samples,pi,gp[0].key,gp[gp.length-1].key,cuts);
       }
     });
   });
@@ -1138,14 +1194,21 @@ function render(){
       ctx.strokeRect(L.x0+cc[0]*cell+2,L.y0+cc[1]*cell+2,cell-4,cell-4);
     }
   }
+  /* R4a-T3 T-tap 吸附预览（宿主管身 tap 孔位绿圈·与管塞吸附高亮同语言） */
+  if(S.drag&&S.drag.tap){
+    ctx.strokeStyle='rgba(57,192,106,0.9)';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(S.drag.tap.wx,S.drag.tap.wy,cell*0.2,0,7);ctx.stroke();
+  }
   /* 管塞吸附口高亮 */
   if(S.drag&&S.drag.type==='pipe_plug'&&S.hoverPort){
     ctx.strokeStyle='rgba(57,192,106,0.9)';ctx.lineWidth=2.5;
     ctx.beginPath();ctx.arc(S.hoverPort.x,S.hoverPort.y,cell*0.2,0,7);ctx.stroke();
   }
 
-  /* 管件（水面恒水平=只认世界y·物理锁⑬；水色随密度微变 E1-P5） */
-  S.pieces.forEach(function(p){
+  /* 管件（水面恒水平=只认世界y·物理锁⑬；水色随密度微变 E1-P5；R4a-T3：tap 挂靠件后画=分支内腔挖通宿主壁成孔口） */
+  var drawOrder=S.pieces.slice();
+  drawOrder.sort(function(a,b){return (a.tap?1:0)-(b.tap?1:0);});
+  drawOrder.forEach(function(p){
     if(S.drag&&!S.drag.fromTray&&S.drag.uid===p.uid) return; /* 被拖起件原位不画 */
     var lvl=levelForPiece(p);
     var o=p._o;
@@ -1262,6 +1325,7 @@ function trayMetrics(){
 }
 function drawTray(){
   var cell=L.cell,w=L.trayW,m=trayMetrics();
+  S.trayHoverDrawn=null; /* R4a-T5(8-7)：浮标绘制旗每帧重算（探针50采样） */
   ctx.fillStyle='rgba(255,255,255,0.72)';
   ctx.fillRect(4,L.y0-2,w-10,m.viewH+4);
   ctx.strokeStyle='rgba(70,110,155,0.35)';ctx.lineWidth=1;
@@ -1283,9 +1347,9 @@ function drawTray(){
     var it=TRAY[en.idx];
     var c={x:w/2,y:sy+m.itemH/2};
     if(c.y<L.y0-cell||c.y>L.y0+m.viewH+cell) return;
-    /* T1(4-1)：图标缩放基准从 cell 改 trayCell（=H×TRAY_FRAC·器材图标回到 R1a 原大小·三档比例不变） */
+    /* T1(4-1)：图标缩放基准从 cell 改 trayCell；R4a-T5(8-5)：三档各+0.14（常驻名字删后版面归图标） */
     var trayCell=L.H*TRAY_FRAC;
-    var sc=it.type==='deep_tank'?trayCell*0.44:(it.type==='water_source_fan'||it.type==='pressure_probe')?trayCell*0.46:trayCell*0.52;
+    var sc=it.type==='deep_tank'?trayCell*0.58:(it.type==='water_source_fan'||it.type==='pressure_probe')?trayCell*0.60:trayCell*0.66;
     var ox=it.type==='water_source_fan'?-cell*0.16:0;
     FLUID.draw(ctx,it.type,c.x+ox,c.y-4,{cell:sc,rot:0,bendR:0.5,t:S.t,open:0,waterFrac:0,level:1,holes:[false,false,false],spin:0,orient:1,press:0.15,memDir:{x:0,y:1},readText:it.type==='pressure_probe'?'--':'',rhoK:S.density/1000});
     /* T3(4-3)：深水槽「场景」小角标（静态标签·非toast·红线24） */
@@ -1296,9 +1360,17 @@ function drawTray(){
       ctx.font='600 9px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
       ctx.fillText('场景',bx+bw/2,by+bh/2);
     }
-    ctx.font='500 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
-    ctx.fillStyle='#5a748c';
-    ctx.fillText(it.name,c.x,c.y+cell*0.32);
+    /* R4a-T5(8-7)：常驻名字 fillText 已删；hover 托盘项期间画布绘名字浮标（项上方小圆角标签·离开即隐·红线24例外=控件名牌非提示横幅） */
+    if(S.trayHover===en.idx&&c.y>L.y0+m.titleH&&c.y<L.y0+m.viewH){
+      ctx.font='600 11px sans-serif';
+      var tw2=ctx.measureText(it.name).width, lw2=tw2+14, lh2=18;
+      var lx2=Math.max(6,Math.min(w-lw2-6,c.x-lw2/2)), ly2=c.y-m.itemH*0.42-lh2;
+      ctx.fillStyle='rgba(44,62,80,0.9)';
+      ctx.beginPath();ctx.roundRect?ctx.roundRect(lx2,ly2,lw2,lh2,4):ctx.rect(lx2,ly2,lw2,lh2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(it.name,lx2+lw2/2,ly2+lh2/2);
+      S.trayHoverDrawn={idx:en.idx,name:it.name};
+    }
   });
   ctx.restore();
   if(m.maxScroll>0){ /* 滚动条指示（细圆条·位置=offset/max） */
@@ -1564,8 +1636,9 @@ function evPos(e){
 function hitPiece(p2){
   for(var i=S.pieces.length-1;i>=0;i--){
     var p=S.pieces[i]; if(p.type==='water_source')continue;
+    if(!p._o)continue;
     var ci=cellsRel(p.type,p.rot,p.mirror,p.bendR);
-    var x0=L.x0+p.col*cell1(),y0=L.y0+p.row*cell1();
+    var x0=p._o.x-ci.sx/2*cell1(), y0=p._o.y-ci.sy/2*cell1(); /* R4a-T3：bbox 按实际 origin 现算（tap 挂靠件 origin 不在格点上） */
     if(p2.x>=x0&&p2.x<=x0+ci.sx*cell1()&&p2.y>=y0&&p2.y<=y0+ci.sy*cell1()) return p;
   }
   return null;
@@ -1618,6 +1691,103 @@ function occupied(col,row,sx,sy,skipUid){
     }
   }
   return false;
+}
+/* R4a-T3(8-2②A案) T-tap：拖件端口靠近他件管身中段（中心线最近点距离<SNAP_TOL·非端口段）→吸附成分支
+ * 检测用拖影自由位姿（ghost）：网格吸附位端口距他件中心线恒≥0.5格>容差，自由位姿才能落入 0.45 带内 */
+function tryTap(drag,px,py){
+  drag.tap=null;
+  if(!PIPE_FAM[drag.type]) return;
+  var g=FLUID.geom(drag.type,drag.bendR||0);
+  var cell=L.cell, tol=SNAP_TOL*cell, best=null, bd=tol;
+  var rot=drag.rot||0, mir=!!drag.mirror;
+  g.ports.forEach(function(pt,idx){
+    var q=rotMir(pt,rot,mir);
+    var wx=px+q.x*cell, wy=py+q.y*cell;
+    for(var k=0;k<S.pieces.length;k++){
+      var h=S.pieces[k];
+      if(h.uid===drag.uid||h.tap||!PIPE_FAM[h.type]||!h._paths) continue; /* 宿主=网格在位管族件（挂靠件不再挂分支·水源不入） */
+      h._paths.forEach(function(s){
+        for(var i=1;i<s.length;i++){
+          var a=s[i-1],b=s[i];
+          var tx=b.x-a.x,ty=b.y-a.y,tl=Math.hypot(tx,ty);
+          if(tl<1e-6) continue;
+          var t=((wx-a.x)*tx+(wy-a.y)*ty)/(tl*tl);
+          if(t<0||t>1) continue;
+          var cx2=a.x+tx*t, cy2=a.y+ty*t;
+          var dd=Math.hypot(wx-cx2,wy-cy2);
+          if(dd>=bd) continue;
+          var ux=tx/tl, uy=ty/tl;
+          if(Math.abs(ux)<0.9&&Math.abs(uy)<0.9) continue; /* 圆弧段（弯头拐角/锥化过渡）不设 tap */
+          var nearPort=false;
+          h._ports.forEach(function(pp){ if(!pp.isTap&&Math.hypot(pp.x-cx2,pp.y-cy2)<cell*0.42) nearPort=true; });
+          if(nearPort) continue; /* 非端口语义：贴近端口=网格对接职责（8-2② 端口吸附不受影响） */
+          var tooClose=false;
+          (h.taps||[]).forEach(function(tp){ if(tp._w&&Math.hypot(tp._w.x-cx2,tp._w.y-cy2)<cell*0.3) tooClose=true; });
+          if(tooClose) continue; /* 既有 tap 间距≥0.3格 */
+          var nx=-uy, ny=ux;
+          if((wx-cx2)*nx+(wy-cy2)*ny<0){ nx=-nx; ny=-ny; } /* 法向指向拖件侧=分支延伸方向 */
+          bd=dd; best={hostUid:h.uid,wx:cx2,wy:cy2,nx:nx,ny:ny,portIdx:idx};
+        }
+      });
+    }
+  });
+  if(best) drag.tap=best;
+}
+/* R4a-T3 世界→局部（toWorld 逆变换·tap 锚点/分支法向共用） */
+function worldToLocal(p,w){
+  var vx=(w.x-p._o.x)/L.cell, vy=(w.y-p._o.y)/L.cell;
+  var a=-(p.rot&3)*Math.PI/2, ca=Math.cos(a), sa=Math.sin(a);
+  var rx=vx*ca-vy*sa, ry=vx*sa+vy*ca;
+  return p.mirror?{x:-rx,y:ry}:{x:rx,y:ry};
+}
+function worldToLocalDir(p,v){
+  var a=-(p.rot&3)*Math.PI/2, ca=Math.cos(a), sa=Math.sin(a);
+  var rx=v.x*ca-v.y*sa, ry=v.x*sa+v.y*ca;
+  return p.mirror?{x:-rx,y:ry}:{x:rx,y:ry};
+}
+function detachTap(pc){ /* 摘挂靠：分支侧清 tap；宿主健在则剪其孔口记录（孔随分支走·禁孤儿孔） */
+  if(!pc.tap) return;
+  var h=byUid(pc.tap.host);
+  if(h&&h.taps) h.taps=h.taps.filter(function(t){return t.branchUid!==pc.uid;});
+  pc.tap=null;
+}
+function attachTap(d){ /* pointerup 优先级①：宿主注册分支口（几何加孔+贯通绘制）·拖件端口与之成节点（flood-fill 自然连通） */
+  var host=byUid(d.tap.hostUid);
+  if(!host||host.tap) return false;
+  var tid=++S.tapSeq;
+  var loc=worldToLocal(host,{x:d.tap.wx,y:d.tap.wy});
+  var nl=worldToLocalDir(host,{x:d.tap.nx,y:d.tap.ny});
+  var nln=Math.hypot(nl.x,nl.y)||1;
+  host.taps=host.taps||[];
+  var t={id:tid,lx:loc.x,ly:loc.y,nlx:nl.x/nln,nly:nl.y/nln,branchUid:null};
+  host.taps.push(t);
+  var relRot=((d.rot||0)-(host.rot||0))&3;
+  if(d.fromTray){
+    var np={uid:S.uidSeq++,type:d.type,col:0,row:0,rot:(host.rot+relRot)&3,mirror:!!d.mirror,bendR:d.type==='pipe_bend90'?(d.bendR||0):0,open:0,
+      tap:{host:host.uid,tid:tid,relRot:relRot,connPort:d.tap.portIdx}};
+    t.branchUid=np.uid;
+    S.pieces.push(np);
+  }else{
+    var pc=byUid(d.uid);
+    if(!pc){ host.taps.pop(); return false; }
+    detachTap(pc);
+    pc.tap={host:host.uid,tid:tid,relRot:relRot,connPort:d.tap.portIdx};
+    pc.rot=(host.rot+relRot)&3;
+    t.branchUid=pc.uid;
+  }
+  if(window.playSnap)playSnap();
+  rebuild();
+  return true;
+}
+/* R4a-T4(8-3) 件删除单入口：T-tap 清理（删分支→宿主剪孔；删宿主→分支退回普通网格件保留现格位） */
+function removePiece(uid){
+  var pc=byUid(uid);
+  if(pc){
+    detachTap(pc);
+    (pc.taps||[]).forEach(function(t){ var b=byUid(t.branchUid); if(b) b.tap=null; });
+    pc.taps=null;
+  }
+  S.pieces=S.pieces.filter(function(x){return x.uid!==uid;});
 }
 function trySnap(drag,px,py){
   var ci=cellsRel(drag.type,drag.rot,drag.mirror,drag.bendR||0);
@@ -1689,6 +1859,7 @@ cv.addEventListener('pointerdown',function(e){
 });
 cv.addEventListener('pointermove',function(e){
   var p2=evPos(e);
+  S.trayHover=hitTray(p2); /* R4a-T5(8-7)：hover 托盘项→drawTray 画名字浮标（离开即隐） */
   if(S.pdown&&Math.hypot(p2.x-S.pdown.x,p2.y-S.pdown.y)>4) S.pdown.moved=true;
   if(S.pending&&Math.hypot(p2.x-S.pending.x,p2.y-S.pending.y)>dwellPx()){ /* B3 dwell 晋升：待定→拖动 */
     var pcp=byUid(S.pending.uid);
@@ -1723,7 +1894,10 @@ cv.addEventListener('pointermove',function(e){
         });
       });
     }else{
-      if(S.drag.type!=='deep_tank') trySnap(S.drag,p2.x,p2.y); /* R1a-T2 深水槽=模式开关件：不进网格吸附（cells 空） */
+      if(S.drag.type!=='deep_tank'){ /* R1a-T2 深水槽=模式开关件：不进网格吸附（cells 空） */
+        tryTap(S.drag,p2.x,p2.y); /* R4a-T3：管身中段 T-tap 探测优先于网格吸附 */
+        if(S.drag.tap) S.drag.snap=null; else trySnap(S.drag,p2.x,p2.y);
+      }
     }
   }
 });
@@ -1776,23 +1950,25 @@ cv.addEventListener('pointerup',function(e){
       }
       S.hoverPort=null;
     }else{
-      var snap=trySnap(d,p2.x,p2.y);
-      if(snap.ok){
-        if(d.fromTray){
-          S.pieces.push({uid:S.uidSeq++,type:d.type,col:snap.col,row:snap.row,rot:d.rot,mirror:d.mirror,bendR:d.type==='pipe_bend90'?(d.bendR||0):0,open:0});
-        }else{
-          var pc=byUid(d.uid);
-          if(pc){pc.col=snap.col;pc.row=snap.row;}
-        }
-        if(window.playSnap)playSnap();
+      if(d.tap&&byUid(d.tap.hostUid)){
+        attachTap(d); /* R4a-T3：T-tap 吸附落位（宿主管身中段分支·优先于网格吸附/回收） */
+      }else if(!d.fromTray&&d.uid!==undefined&&hitTray(p2)>=0){
+        /* R1a-T6→R4a-T4(8-3)：拖回托盘回收——松手条件=hitTray(p2)>=0 与高亮命中区同源（件删除·回收轻响） */
+        removePiece(d.uid);
+        if(S.sel===d.uid)S.sel=null;
+        syncEditUi();
+        if(window.playRecycle)playRecycle(); else if(window.playDrop)playDrop();
         rebuild();
-      }else if(!d.fromTray&&d.uid!==undefined){
-        /* R1a-T6 拖回托盘区：高亮松手回收（件删除·回收轻响） */
-        if(p2.x<L.x0-L.cell*0.4){
-          S.pieces=S.pieces.filter(function(x){return x.uid!==d.uid;});
-          if(S.sel===d.uid)S.sel=null;
-          syncEditUi();
-          if(window.playRecycle)playRecycle(); else if(window.playDrop)playDrop();
+      }else{
+        var snap=trySnap(d,p2.x,p2.y);
+        if(snap.ok){
+          if(d.fromTray){
+            S.pieces.push({uid:S.uidSeq++,type:d.type,col:snap.col,row:snap.row,rot:d.rot,mirror:d.mirror,bendR:d.type==='pipe_bend90'?(d.bendR||0):0,open:0});
+          }else{
+            var pc=byUid(d.uid);
+            if(pc){ detachTap(pc); pc.col=snap.col; pc.row=snap.row; } /* R4a-T3：网格重落位=摘离旧 tap 挂靠 */
+          }
+          if(window.playSnap)playSnap();
           rebuild();
         }
       }
@@ -1801,7 +1977,8 @@ cv.addEventListener('pointerup',function(e){
   }
   S.pdown=null;
 });
-cv.addEventListener('pointercancel',function(){ S.drag=null;S.pdown=null;S.pending=null;S.hoverPort=null; });
+cv.addEventListener('pointercancel',function(){ S.drag=null;S.pdown=null;S.pending=null;S.hoverPort=null;S.trayHover=-1; });
+cv.addEventListener('pointerleave',function(){ S.trayHover=-1; }); /* R4a-T5(8-7)：离开画布浮标即隐 */
 /* R1b-B9 滚轮：托盘区=side-dock 纵向滚动；底部控制栏带=横向滚动（zone pointer-events:none 滚轮落到画布·窄档可达性） */
 cv.addEventListener('wheel',function(e){
   var p2=evPos(e);
@@ -1837,6 +2014,12 @@ bind('btn-full',function(){
 /* R1b-B3：点击场上件=旋转90°（旋转⟳钮已删·原钮逻辑单源提取·越界/重叠回退不变） */
 function rotateSelected(p){
   if(!p)return;
+  if(p.tap){ /* R4a-T3：tap 挂靠件旋转=绕 tap 点自转（relRot+1·世界锚点不变·origin 由 rebuild 现算） */
+    var ht=byUid(p.tap.host);
+    if(ht){ p.tap.relRot=(p.tap.relRot+1)&3; p.rot=(ht.rot+p.tap.relRot)&3;
+      if(window.playRotateK)playRotateK(); rebuild(); S.comps.forEach(function(c){c.routeDirty=true;}); return; }
+    p.tap=null;
+  }
   var oldRot=p.rot;
   p.rot=(p.rot+1)&3;
   var ci=cellsRel(p.type,p.rot,p.mirror,p.bendR);
@@ -2001,6 +2184,7 @@ function resetAll(){
   S.pViol=0;S.snapDev=0;S.overMax=0;S.valveOpen=false;S.flowNoise=false;
   S.tank={frac:1,target:1,h:1,v:0}; /* R1a-T1 持续水源=无限水 */
   S.cappedConn=0;S.jointStepMax=0;
+  S.tapSeq=0;S.trayHover=-1;S.trayHoverDrawn=null;FLUID.connFlangeDrawn=0; /* R4a：tap 序列/托盘浮标/法兰违例计数归零 */
   S.deep={on:false,sp:{h:1,v:0,over:0,tPrev:1},holes:[false,false,false],refill:false,jetOn:false,jetStr:0,
     shape:0,wheel:[0,0,0],acc:[0,0,0]};
   /* D2 全量回初始（探头/密度/气体/风机/视图/预设） */
@@ -2024,7 +2208,7 @@ function placeFixed(){
 }
 
 /* ---------- resize（红线17：全量重算） ---------- */
-function onResize(){ layout(); S.pieces.forEach(function(p){ p._o=originOf(p); }); rebuild(); }
+function onResize(){ layout(); rebuild(); } /* R4a-T3：origin（含 tap 挂靠现算）统一在 rebuild 内解算·红线17 全量重算 */
 window.addEventListener('resize',onResize);
 document.addEventListener('fullscreenchange',function(){setTimeout(onResize,120);});
 
@@ -2128,7 +2312,14 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
       return out;}, /* ㉔托盘三分组小标题+成员登记 */
     trayScrollInfo:function(){var m=trayMetrics();
       return {contentH:+m.contentH.toFixed(1),viewH:+m.viewH.toFixed(1),offset:+S.trayScroll.toFixed(1),max:+m.maxScroll.toFixed(1),
-        viewTop:+L.y0.toFixed(1),viewBottom:+(L.y0+m.viewH).toFixed(1)};} /* ㉔side-dock 可滚性（contentH>viewH）+真滚轮偏移采样 */
+        viewTop:+(L.y0+m.titleH-8).toFixed(1),viewBottom:+(L.y0+m.viewH).toFixed(1)};}, /* ㉔side-dock 可滚性（contentH>viewH）+真滚轮偏移采样；R4a：viewTop 与 hitTray 命中带同源（标题栏下沿-8）——此前导出 y0 比可点带宽 titleH-8，夹具 ensureTrayVisible 会把项停在「可视但不可点」死区（case11 风机未吸附根因） */
+    /* ---- R4a 新增暴露（电池45-51只读采样·既有成员签名零改·只追加） ---- */
+    endCapStyle:function(){return FLUID.END_CAP;}, /* 45(8-1)：开放口平口收边单源（strokeTubeEnds 圆弧端帽已删·grep 辅证） */
+    connectedFlangeCount:function(){return FLUID.connFlangeDrawn;}, /* 46(8-2①)：已连接口法兰违例绘制计数（构造性恒0·与 cappedConn 同法） */
+    tapNodes:function(){var out=[];S.pieces.forEach(function(p){(p.taps||[]).forEach(function(t){
+      if(t._w)out.push({key:t.key,x:+t._w.x.toFixed(2),y:+t._w.y.toFixed(2),hostUid:p.uid,branchUid:t.branchUid,r:+(t._d?t._d.r:0).toFixed(4)});});});
+      return out;}, /* 47(8-2②)：T-tap 节点表（宿主孔口世界坐标/半径/双侧uid） */
+    trayHoverInfo:function(){return {hover:S.trayHover,name:(S.trayHover>=0&&TRAY[S.trayHover])?TRAY[S.trayHover].name:null,drawn:S.trayHoverDrawn};} /* 50(8-7)：托盘 hover 浮标名牌真值 */
   };
 }
 })();
