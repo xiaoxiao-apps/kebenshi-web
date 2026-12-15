@@ -1,4 +1,4 @@
-/* guide-data.js — C9 实验1「水管沙盒+压强计」语音引导数据（R3b·2026-12-15·版本戳 20261215C9R4a·仅 s1-c4 say 改口径：探头侧面旋钮退役（7-5 单体表计）→「选中压强计·右侧面板朝向分段钮」；其余文案零改动·clip 重合成待蔡总核（门3））
+/* guide-data.js — C9 实验1「水管沙盒+压强计」语音引导数据（R4b·2026-12-16·版本戳 20261216C9R4b·仅文本层：8-6 水源件退役→s1-c1/s1-valve say 改「右侧三档注水拨杆」口径（左档按住注水/中档关/右档卡住常开流水）；clip/trigger 结构零改动·音频待蔡总核（门3·禁合成））
  * 结构照 c8_s1/guide-data.js 契约：window.C9S1_GUIDE={fluid:{intro,steps}}；状态源=window.MRR（core 每 tick 原地 mutate）。
  * 只落文本（禁合成音频）：audios 空表 → vB-core 播放失败自动退化为字幕文本排期（4.2字/秒），零 404 零 console 错；音频待蔡总核定再配。
  * 实验1十步引导链（T9·queue:true 续条）：拼管→注水→塞口→探头方向→深度扫描→换密度→异形对照→液柱推导→变径通流→风机气体。
@@ -22,7 +22,7 @@ window.C9S1_GUIDE={
     intro:{text:'欢迎来到液体压强探究馆。'},
     steps:[
       {id:'s1-c1',queue:true,trigger:'R.s1.netPieces>=3&&R.s1.waterIn===0',
-       say:'管道拼好了，管内还是空的。接下来点「开始注水」，或直接点画布上的水龙头手轮，把水送进管道。'},
+       say:'管道拼好了，管内还是空的。看屏幕右侧的注水拨杆：按住左边这一档，水就进管道，松手它会弹回中间停下；往右拨到底会卡住，水一直流。'},
       {id:'s1-c2',queue:true,trigger:'R.s1.waterIn>0.3&&R.s1.balanced===true',
        say:'注意看：连通的管子里，水面总是一样高，这就是连通器原理。现在从托盘拖一个管塞，把某个开放的管口塞住试试。'},
       {id:'s1-c3',queue:true,trigger:'R.s1.plugged>=1',
@@ -42,7 +42,7 @@ window.C9S1_GUIDE={
       {id:'s1-c10',queue:true,trigger:'R.s1.gasMode===true&&R.s1.fanRun===true',
        say:'风机把空气送进管道，风越大流速越快，风声音调也越高。你还可以用慢放0.2×看细节、开关色阶和粒子层、放最多三个压强计对比读数。实验1探究完成，随时可以重置再玩。'},
       {id:'s1-valve',repeat:true,trigger:'R.s1.valveOpen===true',
-       say:'拧开水龙头，水开始注入管道。开多久，进多少水。'},
+       say:'拨杆离开中间档位，水开始注入管道。开多久，进多少水。'},
       {id:'s1-overflow',repeat:true,trigger:"R.s1.stateMain==='OVERFLOW'",
        say:'水从低处开口溢出来了，沿管壁外侧流下，在地面汇成水洼。'}
     ],

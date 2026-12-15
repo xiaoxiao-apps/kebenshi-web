@@ -25,7 +25,7 @@
 <script>
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';
 </script>
-<script src="../_lib/v1/props-fluid.js?v=20261215C9R4a"></script>
+<script src="../_lib/v1/props-fluid.js?v=20261216C9R4b"></script>
 <script>
 (function(){
 'use strict';
@@ -40,7 +40,6 @@ function draw(){
   for(var y=0;y<=900;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1600,y);ctx.stroke();}
   var cell=150,t=performance.now()/1000;
   var items=[
-    {type:'water_source', name:'持续水源（无限水·2×2格）', x:230, y:240, opt:{}},
     {type:'pipe_straight',name:'直管·粗',                 x:560, y:170, opt:{wlLine:{a:0,b:1,c:0.2}}},
     {type:'pipe_bend90',  name:'90°弯（弯曲半径0.5）',     x:860, y:170, opt:{bendR:0.5,wlLine:{a:0,b:1,c:0.15}}},
     {type:'pipe_bend90',  name:'90°弯（直角拐点 r=0）',    x:1150,y:170, opt:{bendR:0}},
@@ -53,7 +52,7 @@ function draw(){
   items.forEach(function(it){
     PROPS.FLUID.draw(ctx,it.type,it.x,it.y,Object.assign({cell:cell,t:t},it.opt));
     ctx.font='600 17px sans-serif';ctx.textAlign='center';ctx.fillStyle='#46688a';
-    ctx.fillText(it.name,it.x,it.y+cell*(it.type==='water_source'?1.35:0.92));
+    ctx.fillText(it.name,it.x,it.y+cell*0.92); /* R4b-T1(8-6)：水源件退役→2×2 特例因子删 */
   });
   requestAnimationFrame(draw);
 }

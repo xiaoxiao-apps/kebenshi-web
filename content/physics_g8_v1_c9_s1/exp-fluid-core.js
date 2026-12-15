@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R4a·2026-12-15·版本戳 20261215C9R4a 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R4b·2026-12-16·版本戳 20261216C9R4b 单源）
  * ## 进行中（断点注释·实时更新）：
  *   [x] D1-1 页面骨架接线（网格布局/托盘/蓝图背景/resize全量重算·红线17）
  *   [x] D1-2 网格拼接引擎（物理锁⑬：拖放吸附偏差=0/拔出重摆/90°旋转变换/弯曲半径滑杆/连通flood-fill/管塞冻结臂）
@@ -8,7 +8,7 @@
  *   [x] D1-5 连通器液面平衡解算+丝滑锁（物理锁①⑥⑭：同连通分量自由液面等高·水面恒水平只认世界y·阻尼弹簧过冲≤2·禁直接赋值）
  *   [x] D1-6 探针骨架（?probe=1 六量+电池夹具接口·真pointer事件流由 probe-c9.js 驱动·第22条铁律）
  *   [x] D2-T1~T10 压强计多实例/密度/风机气体/异形对照/推导层/工具玩法/探针⑧-⑫（D2 轮存档·戳见 git 史）
- *   [x] R1a-T1 water_source 持续水源（替换 water_tank：预置位(0,tr)不变·faucet_valve 挂载不变·无限水 S.tank.frac 恒1）
+ *   [x] R1a-T1 持续水源件（替换 water_tank：预置位(0,tr)·无限水 S.tank.frac 恒1）——R4b(8-6) 该件整体退役删除，预置归零、tankFrac() 接口保留恒返1
  *   [x] R1a-T2 deep_tank 深水槽（点托盘进覆盖场景：米深度标尺+3侧孔(0.3/0.6/0.9满深)独立开关+一键回满(锁⑭连续回升)+退出保沙盒·喷射抛物线深孔更远·探头可入测 p=ρgh·E1-P11）
  *   [x] R1a-T3 pipe_straight_thin 细直管+自拼变径（对接自动匹配上一件管径：细接漏斗宽端自动变粗/粗接细锥形过渡段·粒子连续窄段提速·pipe_venturi 退役）
  *   [x] R1a-T4 pipe_u 退役（U形由弯管+直管拼）
@@ -23,19 +23,26 @@
  *   [x] R3a-T1~T7 打磨轮3（7-1 深水槽2m标尺+金属边框·DEEP_M_PER_CELL=0.6 单源 / 7-2 连续喷射股流（ribbon 连线） /
  *       7-3 N孔=N倍单孔严格出流（中孔水头共担） / 7-4 真实孔口(暗洞+法兰)+红色手轮阀（「开」字钮删） /
  *       7-6 直径无关件（PIPE_FAM 全族 ends 端口半径对接·锥形过渡画在小基础半径侧·jointMaxStep=0） /
- *       7-8 water_source=墙接水龙头（FLUID.SRC_WHEEL 手轮单源·faucet_valve 托盘退役） /
+ *       7-8 墙接水龙头件（手轮单源常量·faucet_valve 托盘退役；R4b 该件整体退役） /
  *       7-10 三槽形（方池/梯形池/阶梯腔）左缘缩略图切换·水面形变连续（锁⑭）·同深同读数（锁②））
  *   [x] R4a-T1~T5 打磨轮4（8-1 开放口平口收边（禁半圆弧面·FLUID.END_CAP='flat' 单源） /
  *       8-2 已连接口零法兰零接缝内壁全空（flangeAt 统一闸·connFlangeDrawn 恒0）＋管身中段 T-tap 分支（拖件端口吸附宿主中心线→
  *       宿主注册分支口·节点拓扑/flood-fill/粒子路由自然生效·红线17 世界几何每 rebuild 现算） /
  *       8-3 拖回回收条件=hitTray 同源 / 8-5 格距 CELL_FRAC 0.16→0.21 单源（cols 自动减数） /
  *       8-7 托盘常驻名字删·图标+0.14·hover 画布浮标名牌（红线24例外=控件名牌））
- * 设计依据：八下-第9章-设计书.md v4；原创红线：视觉玩法不照搬教材插图。
+ *   [x] R4b-T1~T6 打磨轮4第二段（8-6 水源件整体退役：拼接盘最左水龙头删·预置归零·手轮命中/注水入口钮全删 →
+ *       右侧三档弹簧拨杆＝唯一注水入口（左档 momentary 按住注水松手弹回中/中档 off/右档 latch 卡住常开流水·
+ *       门控=存在≥2件的连通分量否则整杆置灰禁用·lever!==0→valveOpen→既有五态状态机·进水节点=分量最左节点＝左→右粒子流） /
+ *       8-4 压强计仿 PhET 表盘式重绘×1.5（圆表盘刻度环+指针＋数显窗字号加大＋探杆橙膜测头＝全件唯一球体·PROBE_VIS 新增 dialR·零拷贝自绘） /
+ *       8-8 右面板加宽 132→170px＋密度语义锚点两行排布（禁挤一行溢出） /
+ *       8-9 全屏钮改 toggle（exitFullscreen＋fullscreenchange 文案「全屏」⇋「退出全屏」） /
+ *       8-10 ◀▶四步进钮删·弯曲半径/密度滑杆占满卡宽）
+ * 设计依据：八下-第9章-设计书.md v4；原创红线：视觉玩法不照搬教材插图；PhET 参照零拷贝（表盘＝仿样子自绘）。
  * 工程红线：18版本戳单源 / 19矢量绘制件不挂onSprite / 23页内声明SPRITE_BASE / 24禁废弃UI元素 / 25本地禁push / 27他章资产零碰
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261215C9R4a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261216C9R4b'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
@@ -52,7 +59,7 @@ var OVERFLOW_DELAY=1.5;     /* 持续进水+低开口出流 超此时长 → OVE
 var SUB_DT=1/120;           /* 仿真子步 */
 var P_CAP=240, J_CAP=360, SP_CAP=140; /* 粒子/射流/外淌上限（R3a-T2：J_CAP 140→360 容纳三口连续股流） */
 var SNAP_TOL=0.45;          /* 管塞吸附到开口 距离容差（格） */
-var TANK_ROW_OFF=1;         /* 水源锚行 = floor(rows/2)-1 */
+var TANK_ROW_OFF=1;         /* L.tr 基准行 = floor(rows/2)-1（R4b 水源件退役后＝夹具/摆放基准行·探针 grid().tankRow 口径不变） */
 /* ---- D2 常量（单点定义） ---- */
 var M_PER_CELL=0.1;         /* 物理标度：1格=0.1m（p=ρgh 换算单源） */
 var G_ACC=9.8;              /* g=9.8 N/kg */
@@ -122,8 +129,9 @@ var S={
   trayHover:-1, trayHoverDrawn:null, /* R4a-T5(8-7)：hover 托盘项 idx＋画布浮标名牌绘制旗（探针50采样·每帧重算） */
   tapSeq:0,       /* R4a-T3(8-2②)：T-tap 孔口 id 序列（宿主件 taps 注册·分支件 tap 挂靠） */
   trayScroll:0,   /* B9 托盘 side-dock 纵向滚动偏移（内容坐标px） */
-  valveOpen:false,
-  tank:{frac:1,target:1,h:1,v:0}, /* R1a-T1 持续水源=无限水：frac 恒1（tankFrac() 接口保留恒返1） */
+  valveOpen:false,          /* R4b(8-6)：字段保留·语义＝拨杆非中位（三档弹簧拨杆驱动·水源件退役） */
+  lever:0, leverOpen:0,     /* R4b-T2：lever=-1 左档 momentary 注水 / 0 中档 off / 1 右档 latch 常开流水；leverOpen=开度斜坡0..1（锁⑭连续过渡） */
+  tank:{frac:1,target:1,h:1,v:0}, /* R1a-T1 无限水：frac 恒1（tankFrac() 接口保留恒返1·水源件退役后语义不变） */
   springs:{}, comps:[], arms:{}, pieceLvl:{},
   particles:[], jets:[], spills:[], puddles:[], ripples:[],
   pViol:0, snapDev:0, overMax:0, cappedConn:0, jointStepMax:0, /* R1a-T5：已连接端口端帽计数（恒0断言）+接口半径阶跃实测 */
@@ -248,7 +256,7 @@ function rebuild(){
   });
   /* R3a-T5 直径无关对接：共享节点 jointR=参与者基础半径最大值；锥形过渡只画在基础半径较小一侧
    *（较大侧保原径）→ 接口半径阶跃恒0（案㉘/㊲）且窄段提速保留（锁：中段半径=各自基础值）
-   * 排除：漏斗S口（恒 RT_THIN 固定）·water_source（非管族） */
+   * 排除：漏斗S口（恒 RT_THIN 固定） */
   var endsOf={}, cappedConn=0;
   Object.keys(nodePortsA).forEach(function(k){
     var arr=nodePortsA[k];
@@ -297,7 +305,7 @@ function rebuild(){
     p._paths=g.paths.map(function(s){
       return s.map(function(q){ var w=toWorld(p,q); return {x:w.x,y:w.y,r:q.r*L.cell,area:q.area}; });
     });
-    p._cap=(p.type==='water_source')?0:pieceCap(p);
+    p._cap=pieceCap(p);
     /* 端帽开关（单源）：连通节点(≥2端口)=已对接→不画端帽弧面；孤立口→画端帽。渲染层按此执行，探针⑬断言违规计数=0 */
     p._open={};
     basePorts[p.uid].forEach(function(bp){
@@ -320,7 +328,6 @@ function rebuild(){
   S.nodes={}; S.edges=[];
   function regPort(port){ (S.nodes[port.key]=S.nodes[port.key]||{x:port.x,y:port.y,ports:[],edges:[]}).ports.push(port); }
   S.pieces.forEach(function(p){
-    if(p.type==='water_source'){ p._ports.forEach(regPort); return; } /* 持续水源=水源，不入管网分量 */
     p._ports.forEach(regPort);
     /* R4a-T3 统一路径切分器：按「tap 切点＋三通虚拟中心」切边（无 tap 时=R3b 三半边/单链行为逐字保留） */
     function splitChain(samples,pi,ka,kb,cuts){
@@ -401,7 +408,7 @@ function rebuild(){
     newComps.push(comp);
     Object.keys(uids).forEach(function(u){ byUid(Number(u))._comp=id; });
   });
-  S.pieces.forEach(function(p){ if(p.type!=='water_source'&&newComps.every(function(c){return c.id!==p._comp;})) delete p._comp; });
+  S.pieces.forEach(function(p){ if(newComps.every(function(c){return c.id!==p._comp;})) delete p._comp; });
 
   /* 管塞冻结臂（先于开口登记：臂上开口不参与出流/液面差）：BFS 至首个 deg>2 汇点；臂边退出解算，水量冻结 */
   var oldArms=S.arms;
@@ -543,6 +550,14 @@ function stepSpring(sp,tgt,dt){
   if(Math.abs(e)<0.0015*L.cell&&Math.abs(sp.v)<0.02*L.cell){ sp.h=tgt; sp.v=0; }
 }
 
+/* R4b-T2：分量进水节点=最左节点（x 最小·同 x 取 y 最小）→ 粒子左→右（取代旧水源 E 口口径） */
+function leftmostNode(comp){
+  var bk=null,bx=1e9,by=1e9;
+  Object.keys(comp.nodes).forEach(function(k){ var n=S.nodes[k]; if(!n)return;
+    if(n.x<bx-1e-9||(Math.abs(n.x-bx)<1e-9&&n.y<by)){ bx=n.x; by=n.y; bk=k; } });
+  return bk;
+}
+
 /* ---------- 粒子路由（BFS 最短路·源=进水节点·汇=出水开口/最深点） ---------- */
 function buildRoute(comp){
   comp.route=null;
@@ -563,6 +578,7 @@ function buildRoute(comp){
     start=bk;
   }
   if(!start||!adj[start]) { comp.routeDirty=false; return; }
+  if(src) outs=outs.filter(function(p){ return p.key!==start; }); /* R4b-T2(8-6)：进水节点自身不得为汇（tgt===start→无路由→粒子全灭）；滤空则落最深点兜底 */
   /* 目标节点：气体=距风机最远开放口（封闭网兜底=最远端点）；液体=出水开口优先；否则最深端点 */
   var tgt=null;
   if(gasSrc){
@@ -575,11 +591,13 @@ function buildRoute(comp){
         tgt=bk3; }
     }
   }
-  else if(outs.length){ var bo=null; outs.forEach(function(p){ if(!bo||p.y>bo.y)bo=p; }); tgt=bo.key; }
+  else if(outs.length){ var bo=null; /* R4b-T2(8-6)：同高开口取更靠右者为汇（进水节点＝最左节点→粒子左→右流向确定） */
+    outs.forEach(function(p){ if(!bo){bo=p;return;} if(p.y>bo.y+1e-9||(Math.abs(p.y-bo.y)<=1e-9&&p.x>bo.x)) bo=p; }); tgt=bo.key; }
   else{
     var deep=null; comp.edges.forEach(function(e){e.samples.forEach(function(s){ if(!deep||s.y>deep.y)deep=s; });});
     if(deep){ var bk2=null,bd2=1e9;
-      Object.keys(comp.nodes).forEach(function(k){ var d=Math.hypot(S.nodes[k].x-deep.x,S.nodes[k].y-deep.y); if(d<bd2){bd2=d;bk2=k;} });
+      Object.keys(comp.nodes).forEach(function(k){ if(k===start)return; /* R4b：同上·汇≠源 */
+        var d=Math.hypot(S.nodes[k].x-deep.x,S.nodes[k].y-deep.y); if(d<bd2){bd2=d;bk2=k;} });
       tgt=bk2; }
   }
   if(!tgt||tgt===start){ comp.routeDirty=false; return; }
@@ -632,34 +650,24 @@ function stepSim(dtRaw){
   S.density+=(S.densityTgt-S.density)*Math.min(1,dtRaw*4);
   if(S.derive){ S.deriveT+=dtRaw; S.deriveStep=Math.floor(S.deriveT/DERIVE_STEP_T)%4; }
   S.fans.forEach(function(f){ f.spin=(f.spin||0)+dt*(0.7+13*S.fanLevel/3)*(S.gasMode?1:0.3); });
-  /* 水箱弹簧（frac 0..1 同参阻尼） */
+  /* 水箱弹簧（frac 0..1 同参阻尼·R1a 无限水语义保留） */
   stepSpring2(S.tank,dt);
   S.tank.frac=Math.max(0,Math.min(1,S.tank.h));
-  /* R3a-T6 水源手轮开度动画（阀体=water_source 本体·open 0..1） */
-  var src=S.pieces.filter(function(p){return p.type==='water_source';})[0];
-  var openTarget=S.valveOpen?1:0;
-  if(src){
-    src.open=src.open===undefined?0:src.open;
-    src.open+=Math.max(-dt*4,Math.min(dt*4,openTarget-src.open));
-  }
-  var openEff=src?src.open:0;
+  /* R4b-T2(8-6) 拨杆开度斜坡：lever!==0（左/右档）→ 目标开度1；中位→0。连续过渡（锁⑭·禁直赋跳变） */
+  var openTarget=(S.lever!==0)?1:0;
+  S.leverOpen+=Math.max(-dt*4,Math.min(dt*4,openTarget-S.leverOpen));
+  var openEff=S.leverOpen;
 
-  /* 注水：水源手轮→出水E口→对接分量；开多久进多少水（v3②·五态入口零改） */
-  var inflowComp=null, Q=0;
-  if(!S.gasMode&&src&&openEff>0.02){
+  /* 注水（R4b-T2）：拨杆开→全部非冻结管网连通分量直接进水（不再依赖水源件 E 口节点）；
+   * 开多久进多少水（v3②·Q_FILL 沿用·五态入口零改）；进水节点=分量最左节点＝粒子左→右；封闭网既有保护保留 */
+  var inflowSet={}, Q=0;
+  if(!S.gasMode&&openEff>0.02){
     Q=Q_FILL*openEff;
-    var eNode=src._ports[0].key; /* 水源单口=E 出水卡扣 */
-    inflowComp=S.comps.filter(function(c){return c.nodes[eNode];})[0]||null;
     var dq=Q*dt;
-    if(inflowComp&&inflowComp.wholeFrozen){ /* 封闭网：不再注入 */ }
-    else{
-      if(inflowComp) inflowComp.V+=dq;
-      else if(src._ports[0]){ /* 龙头悬空：射流入空气 */
-        var fp=src._ports[0];
-        spawnJet(fp.x,fp.y,fp.nx,fp.ny,1.6,0.06);
-      }
-    }
-    if(inflowComp) inflowComp.inflowNode=eNode;
+    S.comps.forEach(function(c){
+      if(c.wholeFrozen) return; /* 封闭网：不再注入 */
+      c.V+=dq; inflowSet[c.id]=1; c.inflowNode=leftmostNode(c);
+    });
   }
 
   /* 每分量：解算+弹簧+出流+状态机 */
@@ -690,7 +698,7 @@ function stepSim(dtRaw){
     if(Qout>0){ comp.V=Math.max(0,comp.V-Qout); flowAny=true; }
 
     /* 状态机五态（EMPTY/FILLING/FLOWING/HELD/OVERFLOW·连续过渡禁跳变） */
-    var isInflow=(comp===inflowComp&&Q>0);
+    var isInflow=!!(inflowSet[comp.id]&&Q>0); /* R4b-T2：多分量同时进水（拨杆驱动·不再单源 E 口） */
     var hasOut=Qout>0;
     var prev=comp.state;
     if(comp.V<1e-4&&!isInflow){ comp.state=(h===null&&comp.V<1e-4)?'EMPTY':'EMPTY'; comp.flowT=0; }
@@ -859,7 +867,7 @@ function stepSim(dtRaw){
   /* MRR 同步（原地mutate） */
   var totalV=0; S.comps.forEach(function(c){totalV+=c.V;});
   RS.valveOpen=S.valveOpen;
-  RS.netPieces=S.pieces.filter(function(p){return p.type!=='water_source'&&p.type!=='faucet_valve';}).length;
+  RS.netPieces=S.pieces.filter(function(p){return p.type!=='faucet_valve';}).length; /* R4b：水源件退役·过滤项随之删 */
   RS.waterIn=+totalV.toFixed(4);
   RS.stateMain=S.comps.length?S.comps[0].state:'EMPTY';
   RS.plugged=S.plugs.length;
@@ -1125,6 +1133,7 @@ function presetVessels(){
   S.springs={};S.comps=[];S.arms={};S.pieceLvl={};
   S.particles=[];S.jets=[];S.spills=[];S.puddles=[];S.ripples=[];
   S.pViol=0;S.snapDev=0;S.overMax=0;S.valveOpen=false;S.flowNoise=false;
+  S.lever=0;S.leverOpen=0; /* R4b-T2：拨杆回中位 */
   if(SFX.flowNoise)SFX.flowNoise(false);
   S.gasMode=false;S.fanLevel=0;S.windOn=false;
   if(SFX.windNoise)SFX.windNoise(false);
@@ -1621,6 +1630,7 @@ function frame(ts){
   var n=Math.min(8,Math.ceil(dt/SUB_DT)), sub=dt/n;
   for(var i=0;i<n;i++) stepSim(sub);
   render();
+  syncLever(); /* R4b-T2：门控随拼拆实时刷新（≥2件连通分量才可用） */
   if(!booted){ booted=true;
     var bm=document.getElementById('boot-mask');
     if(bm){ bm.classList.add('off'); setTimeout(function(){ bm.parentNode&&bm.parentNode.removeChild(bm); },400); }
@@ -1635,7 +1645,7 @@ function evPos(e){
 }
 function hitPiece(p2){
   for(var i=S.pieces.length-1;i>=0;i--){
-    var p=S.pieces[i]; if(p.type==='water_source')continue;
+    var p=S.pieces[i];
     if(!p._o)continue;
     var ci=cellsRel(p.type,p.rot,p.mirror,p.bendR);
     var x0=p._o.x-ci.sx/2*cell1(), y0=p._o.y-ci.sy/2*cell1(); /* R4a-T3：bbox 按实际 origin 现算（tap 挂靠件 origin 不在格点上） */
@@ -1644,13 +1654,6 @@ function hitPiece(p2){
   return null;
 }
 function cell1(){return L.cell;}
-function hitFaucetHandle(p2){ /* R3a-T6：命中=水源手轮（FLUID.SRC_WHEEL 单源·与探针 faucetHandleXY 同口径） */
-  var s=S.pieces.filter(function(x){return x.type==='water_source';})[0];
-  if(!s)return null;
-  var SW=FLUID.SRC_WHEEL;
-  var hp=toWorld(s,{x:SW.x,y:SW.y-(s.open||0)*SW.lift});
-  return Math.hypot(p2.x-hp.x,p2.y-hp.y)<L.cell*0.30?s:null;
-}
 function hitPlug(p2){
   for(var i=0;i<S.plugs.length;i++){ var pl=S.plugs[i];
     if(Math.hypot(p2.x-pl.x,p2.y-pl.y)<L.cell*0.24) return pl; }
@@ -1658,9 +1661,12 @@ function hitPlug(p2){
 }
 /* D2 命中（探头/风机·世界坐标现算禁像素缓存·红线17·R3b：拨盘/坞卡命中已删——朝向=右面板分段钮、拖出=托盘项） */
 function probeXY(pr){ return {x:pr.fx*L.W,y:pr.fy*L.H}; }
-function hitProbe(p2){
+function hitProbe(p2){ /* R4b-T3(8-4)：命中区随表盘新口径联动（PROBE_VIS 单源·命中区≥视觉区） */
+  var PV=FLUID.PROBE_VIS;
+  var hw=Math.max(PV.dialR,PV.bodyW*0.5)*L.cell*1.06;
+  var top=(PV.dialR+0.18)*L.cell, bot=(PV.dialR*2+0.06)*L.cell;
   for(var i=S.probes.length-1;i>=0;i--){ var pr=S.probes[i],q=probeXY(pr);
-    if(Math.abs(p2.x-q.x)<L.cell*0.22&&p2.y>q.y-L.cell*0.38&&p2.y<q.y+L.cell*0.38) return pr; }
+    if(Math.abs(p2.x-q.x)<hw&&p2.y>q.y-top&&p2.y<q.y+bot) return pr; }
   return null;
 }
 function hitFan(p2){
@@ -1820,8 +1826,6 @@ cv.addEventListener('pointerdown',function(e){
       S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
     S.pdown={x:p2.x,y:p2.y,moved:false}; return;
   }
-  /* 水龙头手轮：真pointer拧动（与「开始注水」钮同语义） */
-  if(hitFaucetHandle(p2)){ toggleValve(); S.pdown={x:p2.x,y:p2.y,moved:false}; return; }
   /* D2 命中链（R3b：拨盘/坞卡已删·朝向=右面板分段钮·拖出=托盘项）：探头体→风机→管塞→托盘→网格件 */
   var pp=hitProbe(p2);
   if(pp){ S.selProbe=pp.uid; syncEditUi(); /* R3b：选中探头→右面板出朝向分段钮 */
@@ -1884,7 +1888,6 @@ cv.addEventListener('pointermove',function(e){
       var best=1e9;
       S.pieces.forEach(function(pc){
         pc._ports.forEach(function(pt){
-          if(pc.type==='water_source')return;
           var nd=S.nodes[pt.key];
           if(nd&&nd.ports.length>1)return; /* 已对接 */
           if(plugAt(pt.key))return;
@@ -1993,25 +1996,87 @@ cv.addEventListener('wheel',function(e){
   }
 },{passive:false});
 
-function toggleValve(){ /* R3a-T6：水源手轮/「开始注水」钮同语义切换（阀体=water_source 本体·五态入口零改·conduct 不再依赖阀件无需 rebuild） */
-  S.valveOpen=!S.valveOpen;
-  if(window.playValve)playValve();
-  syncWaterBtn();
-}
-
 /* ---------- DOM 控制栏 ---------- */
 var $=function(id){return document.getElementById(id);};
 function bind(id,fn){ var el=$(id); if(el)el.addEventListener('click',fn); }
-bind('btn-water',function(){ toggleValve(); });
+
+/* ---------- R4b-T2(8-6) 三档弹簧拨杆＝唯一注水入口（水源件与「开始注水」钮一并退役） ----------
+ * 左档=momentary：按住注水·松手弹簧回正中档；中档=off；右档=latch：卡住常开流水·再拨回中才停（操作方向左→右）。
+ * 门控：存在≥2 件的连通分量才可用，否则整杆置灰禁用（pointer 不响应＋视觉灰）；单件/空场=灰。
+ * 物理接线：lever!==0 → S.valveOpen=true → 既有五态注水状态机走通（锁⑭弹簧连续·溢出/涓流保留）。
+ * 音效：档位切换调既有 playValve()（禁新增音频）。探针只读 leverInfo()/__exp.leverState()·夹具走真 pointer 拨 DOM（禁写钩子）。 */
+function leverEnabled(){
+  for(var i=0;i<S.comps.length;i++){
+    var uids={}; S.comps[i].edges.forEach(function(e){ uids[e.uid]=1; });
+    if(Object.keys(uids).length>=2) return true;
+  }
+  return false;
+}
+function leverSet(pos){
+  pos=Math.max(-1,Math.min(1,pos|0));
+  if(pos===S.lever){ syncLever(); return; }
+  S.lever=pos;
+  S.valveOpen=(pos!==0);
+  if(window.playValve)playValve();
+  syncLever();
+}
+function leverZone(clientX){
+  var el=$('lever-track'); if(!el) return 0;
+  var r=el.getBoundingClientRect(), f=(clientX-r.left)/Math.max(1,r.width);
+  return f<1/3?-1:(f<2/3?0:1);
+}
+var leverHold=false, leverUi={pos:null,dis:null};
+function syncLever(){
+  var el=$('lever-water'); if(!el) return;
+  var en=leverEnabled();
+  if(leverUi.pos!==S.lever){ el.setAttribute('data-pos',String(S.lever)); leverUi.pos=S.lever; }
+  if(leverUi.dis!==!en){ el.classList.toggle('dis',!en); leverUi.dis=!en; }
+  var cap=$('lever-state');
+  if(cap){ var txt=!en?'需≥2件连通':(S.lever===-1?'注水·按住':(S.lever===1?'流水·常开':'关'));
+    if(cap.textContent!==txt) cap.textContent=txt; }
+}
+(function bindLever(){
+  var trk=$('lever-track'); if(!trk) return;
+  function release(){ if(!leverHold) return; leverHold=false;
+    if(S.lever===-1) leverSet(0); /* 左档 momentary：松手弹簧回正中档 */ }
+  trk.addEventListener('pointerdown',function(e){
+    if(!leverEnabled()){ syncLever(); return; } /* 门控：整杆置灰禁用 */
+    leverHold=true;
+    try{ trk.setPointerCapture(e.pointerId); }catch(_){}
+    leverSet(leverZone(e.clientX));
+    e.preventDefault();
+  });
+  trk.addEventListener('pointermove',function(e){
+    if(!leverHold||!leverEnabled()) return;
+    leverSet(leverZone(e.clientX));
+  });
+  trk.addEventListener('pointerup',release);
+  trk.addEventListener('pointercancel',release);
+})();
+
 bind('btn-reset',function(){ resetAll(); if(window.playClick)playClick(); });
 bind('btn-slow',function(){ S.slow=!S.slow; this.classList.toggle('on',S.slow); if(window.playClick)playClick(); });
 bind('btn-narr',function(){ if(window.GUIDE_RESET&&GUIDE_RESET.all)GUIDE_RESET.all(); if(window.playClick)playClick(); });
-bind('btn-full',function(){
+bind('btn-full',function(){ /* R4b-T5(8-9)：全屏 toggle（原只 request 无 exit）·含 webkit 前缀兜底 */
   var el=document.documentElement;
+  var cur=document.fullscreenElement||document.webkitFullscreenElement;
+  if(cur){
+    var ex=document.exitFullscreen||document.webkitExitFullscreen;
+    if(ex){ try{ var pe=ex.call(document); if(pe&&pe.catch)pe.catch(function(err){console.warn('[C9] 退出全屏失败:',err&&err.message);}); }catch(err){ console.warn('[C9] 退出全屏失败:',err.message); } }
+    return;
+  }
   var req=el.requestFullscreen||el.webkitRequestFullscreen;
   if(req){ try{ var pr=req.call(el); if(pr&&pr.catch)pr.catch(function(err){console.warn('[C9] 全屏失败:',err&&err.message);}); }catch(err){ console.warn('[C9] 全屏失败:',err.message); } }
 });
+function syncFullBtn(){ /* R4b-T5(8-9)：fullscreenchange → 文案「全屏」⇋「退出全屏」 */
+  var b=$('btn-full'); if(!b) return;
+  var on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  var txt=on?'退出全屏':'全屏';
+  if(b.textContent!==txt) b.textContent=txt;
+  b.title=txt;
+}
 /* R1b-B3：点击场上件=旋转90°（旋转⟳钮已删·原钮逻辑单源提取·越界/重叠回退不变） */
+function leverState(){ return S.lever; } /* R4b-T2：只读档位 -1=左档注水(momentary) / 0=中档关 / 1=右档流水(latch) */
 function rotateSelected(p){
   if(!p)return;
   if(p.tap){ /* R4a-T3：tap 挂靠件旋转=绕 tap 点自转（relRot+1·世界锚点不变·origin 由 rebuild 现算） */
@@ -2060,26 +2125,13 @@ function bindCard(togId,bodyId){
     if(window.playClick)playClick(); });
 }
 bindCard('tog-part','body-part'); bindCard('tog-probe','body-probe'); bindCard('tog-density','body-density');
-var rngDenEl=$('rng-density');
-function stepDensity(k){ if(!rngDenEl)return;
-  var v=Math.max(800,Math.min(1100,Math.round(S.densityTgt+k)));
-  rngDenEl.value=v; rngDenEl.dispatchEvent(new Event('input',{bubbles:true})); }
-bind('btn-den-down',function(){stepDensity(-10);});
-bind('btn-den-up',function(){stepDensity(10);});
-function stepBend(k){ if(!rngBend)return;
-  var p=S.sel!==null?byUid(S.sel):null; if(!p||p.type!=='pipe_bend90')return;
-  var v=Math.max(0,Math.min(1,Math.round(((p.bendR||0)+k)*50)/50));
-  rngBend.value=v; rngBend.dispatchEvent(new Event('input',{bubbles:true})); }
-bind('btn-bend-down',function(){stepBend(-0.02);});
-bind('btn-bend-up',function(){stepBend(0.02);});
+/* R4b-T6(8-10)：弯曲半径/密度的 ◀ ▶ 四步进钮连同 stepDensity/stepBend 一并删除——
+ * 滑杆占满卡宽为唯一连续调节入口，数值框+语义锚点保留 */
 /* R3b-T1：朝向分段钮＝原拨盘语义迁入面板（pr.orient 0/1/2·保留 playProbeKnob 音效·膜向由 updateProbes 平滑追踪） */
 [['btn-orient-up',0],['btn-orient-down',1],['btn-orient-side',2]].forEach(function(e){
   bind(e[0],function(){ var pr=S.selProbe!==null?probeByUid(S.selProbe):null; if(!pr)return;
     pr.orient=e[1]; if(window.playProbeKnob)playProbeKnob(); syncEditUi(); });
 });
-function syncWaterBtn(){
-  var b=$('btn-water'); if(b)b.classList.toggle('on',S.valveOpen);
-}
 /* ---- D2 控制：气体模式/风速档/视图开关/密度/预设（T3/T4/T5/T7/T8） ---- */
 function cycleFanLevel(){
   S.fanLevel=(S.fanLevel+1)%4;
@@ -2088,7 +2140,7 @@ function cycleFanLevel(){
 }
 function toggleGas(){
   S.gasMode=!S.gasMode;
-  if(S.gasMode){ if(SFX.flowNoise)SFX.flowNoise(false); S.flowNoise=false; S.valveOpen=false; syncWaterBtn(); }
+  if(S.gasMode){ if(SFX.flowNoise)SFX.flowNoise(false); S.flowNoise=false; S.valveOpen=false; S.lever=0; S.leverOpen=0; syncLever(); } /* R4b：气体模式=拨杆回中位 */
   else if(SFX.windNoise)SFX.windNoise(false);
   S.comps.forEach(function(c){c.routeDirty=true;});
   S.particles=S.gasMode?S.particles.filter(function(p){return p.gas;}):S.particles.filter(function(p){return !p.gas;});
@@ -2105,7 +2157,7 @@ function snapshotSandbox(){
     plugs:JSON.parse(JSON.stringify(S.plugs)),
     fans:JSON.parse(JSON.stringify(S.fans)),
     uidSeq:S.uidSeq,
-    valveOpen:S.valveOpen, gasMode:S.gasMode, fanLevel:S.fanLevel,
+    valveOpen:S.valveOpen, lever:S.lever, gasMode:S.gasMode, fanLevel:S.fanLevel,
     density:S.density, densityTgt:S.densityTgt,
     deep:JSON.parse(JSON.stringify(S.deep)),
     velColor:S.velColor, partsOn:S.partsOn, derive:S.derive,
@@ -2118,7 +2170,7 @@ function snapshotSandbox(){
 function restoreVesselSnap(){
   var snap=S.vesselSnap; if(!snap) return;
   S.pieces=snap.pieces; S.plugs=snap.plugs; S.fans=snap.fans; S.uidSeq=snap.uidSeq;
-  S.valveOpen=snap.valveOpen; S.gasMode=snap.gasMode; S.fanLevel=snap.fanLevel;
+  S.valveOpen=snap.valveOpen; S.lever=snap.lever||0; S.leverOpen=S.lever?1:0; S.gasMode=snap.gasMode; S.fanLevel=snap.fanLevel;
   S.density=snap.density; S.densityTgt=snap.densityTgt;
   S.deep=snap.deep; S.velColor=snap.velColor; S.partsOn=snap.partsOn; S.derive=snap.derive;
   S.particles=[]; S.jets=[]; S.spills=[]; S.puddles=[]; S.ripples=[];
@@ -2167,7 +2219,7 @@ if(selFan)selFan.addEventListener('change',function(){
   var v=parseInt(this.value,10); if(!isNaN(v)){ S.fanLevel=Math.max(0,Math.min(3,v)); if(window.playFanCycle)playFanCycle(); }
 });
 function syncAllUi(){
-  syncWaterBtn(); syncEditUi(); syncFanUi(); syncDenRo(); syncDenSel();
+  syncLever(); syncFullBtn(); syncEditUi(); syncFanUi(); syncDenRo(); syncDenSel();
   if(rngDen)rngDen.value=S.densityTgt;
   var b=$('btn-gas'); if(b)b.classList.toggle('on',S.gasMode);
   var d=$('btn-derive'); if(d)d.classList.toggle('on',S.derive);
@@ -2182,7 +2234,8 @@ function resetAll(){
   S.springs={};S.comps=[];S.arms={};S.pieceLvl={};
   S.particles=[];S.jets=[];S.spills=[];S.puddles=[];S.ripples=[];
   S.pViol=0;S.snapDev=0;S.overMax=0;S.valveOpen=false;S.flowNoise=false;
-  S.tank={frac:1,target:1,h:1,v:0}; /* R1a-T1 持续水源=无限水 */
+  S.lever=0;S.leverOpen=0; /* R4b-T2：拨杆回中位·开度斜坡归零 */
+  S.tank={frac:1,target:1,h:1,v:0}; /* R1a-T1 无限水（tankFrac() 恒返1·接口保留） */
   S.cappedConn=0;S.jointStepMax=0;
   S.tapSeq=0;S.trayHover=-1;S.trayHoverDrawn=null;FLUID.connFlangeDrawn=0; /* R4a：tap 序列/托盘浮标/法兰违例计数归零 */
   S.deep={on:false,sp:{h:1,v:0,over:0,tPrev:1},holes:[false,false,false],refill:false,jetOn:false,jetStr:0,
@@ -2196,21 +2249,16 @@ function resetAll(){
   if(SFX.flowNoise)SFX.flowNoise(false);
   if(SFX.windNoise)SFX.windNoise(false);
   if(SFX.deepJet)SFX.deepJet(false);
-  placeFixed();
   rebuild();
   syncAllUi();
 }
-function placeFixed(){
-  /* 持续水源（固定件·col0·R3a-T6=墙接水龙头：手轮即注水控制·阀关=拼管时管内为空；出厂 faucet_valve 已退役·预置位不变） */
-  var tankP={uid:S.uidSeq++,type:'water_source',col:0,row:L.tr,rot:0,mirror:false,bendR:0,open:0,fixed:true};
-  S.pieces.push(tankP);
-  tankP._o=originOf(tankP);
-}
+/* R4b-T1(8-6)：placeFixed() 已删——水源件整体退役，reset 后场上零预置件（拼管时管内为空由「拨杆中位=off」承载） */
 
 /* ---------- resize（红线17：全量重算） ---------- */
 function onResize(){ layout(); rebuild(); } /* R4a-T3：origin（含 tap 挂靠现算）统一在 rebuild 内解算·红线17 全量重算 */
 window.addEventListener('resize',onResize);
-document.addEventListener('fullscreenchange',function(){setTimeout(onResize,120);});
+document.addEventListener('fullscreenchange',function(){syncFullBtn();setTimeout(onResize,120);}); /* R4b-T5(8-9) */
+document.addEventListener('webkitfullscreenchange',function(){syncFullBtn();setTimeout(onResize,120);});
 
 /* ---------- 初始化 ---------- */
 layout();
@@ -2223,16 +2271,17 @@ requestAnimationFrame(frame);
 if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
   window.__exp={
     step:stepSim, reset:resetAll, state:S, layout:L, tray:TRAY,
-    rebuild:rebuild, toggleValve:toggleValve
+    rebuild:rebuild,
+    /* R4b-T2(8-6)：toggleValve（水源手轮/「开始注水」钮语义）随件退役 → 改名 leverSet(pos)（-1左档/0中档/1右档）；
+     * 新增只读 leverState()。电池旧案无一调用 toggleValve（全走真 pointer helper），改名零适配成本·记报告 */
+    leverSet:leverSet, leverState:leverState
   };
   window.__probe={
     /* 布局/夹具坐标（battery 真pointer换算用·屏幕坐标=canvas内坐标+rect由调用侧补） */
     grid:function(){return {cols:L.cols,rows:L.rows,cell:L.cell,x0:L.x0,y0:L.y0,tankRow:L.tr,floorY:L.floorY,trayW:L.trayW};}, /* T1：trayW 追加暴露（㉗断言用） */
     trayItemCenter:function(i){var c=trayItemCenter(i);return {x:c.x,y:c.y,type:c.type};},
     cellCenterXY:function(c,r){return {x:L.x0+(c+0.5)*L.cell,y:L.y0+(r+0.5)*L.cell};},
-    faucetHandleXY:function(){var s=S.pieces.filter(function(p){return p.type==='water_source';})[0];
-      if(!s)return null;var SW=FLUID.SRC_WHEEL;
-      return toWorld(s,{x:SW.x,y:SW.y-(s.open||0)*SW.lift});}, /* R3a-T6 水源手轮（与 hitFaucetHandle 同口径·FLUID.SRC_WHEEL 单源） */
+    leverInfo:function(){return {state:S.lever,enabled:leverEnabled(),gray:!leverEnabled(),open:+S.leverOpen.toFixed(4)};}, /* R4b-T2(8-6)：三档拨杆只读真值（state -1/0/1·enabled=门控≥2件连通分量·gray=置灰·open=开度斜坡） */
     portXY:function(uid,idx){var p=byUid(uid);return p&&p._ports[idx]?p._ports[idx]:null;},
     openPorts:function(){var out=[];S.comps.forEach(function(c){c.openPorts.forEach(function(p){out.push({key:p.key,x:p.x,y:p.y,uid:p.uid});});});return out;},
     /* 任务书六量 */

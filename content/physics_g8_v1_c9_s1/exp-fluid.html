@@ -24,7 +24,7 @@
      底部 #zone-bottom＝全局动作（重置/慢放/解说/声音/全屏）＋全局视图开关（推导/色阶/粒子/对照容器/注水/气体/液体）；
      右侧 #panel-right＝选中部件专属控制（镜像⇋/弯曲半径滑杆）·fixed 屏幕右缘垂直居中·未选中 display:none 收干净；
      叠压 bug 修复：.zone nowrap 单行硬规则保留＋zgroup 一律 flex:0 0 auto（禁收缩溢出）＋zone 横向滚动兜底（画布滚轮代滚） */
-  :root{--panel-w:132px}
+  :root{--panel-w:170px} /* R4b-T4(8-8)：右面板加宽 132→170px（密度语义锚点两行排布＋分段钮自适应卡宽·cols 由 panelReserve() 自动缩减） */
   .zone{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
   .zone::-webkit-scrollbar{display:none}
   #zone-bottom{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-start}
@@ -36,26 +36,45 @@
   #panel-right .zlabel{text-align:center}
   #panel-right button{width:100%}
   #wrap-bend{display:none;flex-direction:column;align-items:stretch;gap:5px}
-  /* R3b-T4 分组卡：折叠钮▸/▾＋标题＋内容区（body.collapsed=display:none）＋◀▶微调步进行＋密度语义锚点 */
+  /* R3b-T4 分组卡：折叠钮▸/▾＋标题＋内容区（body.collapsed=display:none）＋密度语义锚点（R4b-T6：◀▶微调步进行已删·滑杆占满卡宽） */
   #panel-right .pcard{border:1px solid #dde4ec;border-radius:8px;padding:6px 7px;background:#fff;display:flex;flex-direction:column;gap:5px}
   .pcard-head{display:flex;align-items:center;gap:5px}
   #panel-right .pcard-head .zlabel{flex:1;text-align:left}
   #panel-right .pcard-tog{width:22px;flex:0 0 auto;padding:1px 0;font-size:11px;line-height:1.2}
   .pcard-body{display:flex;flex-direction:column;gap:5px}
   .pcard-body.collapsed{display:none}
-  .step-row{display:flex;align-items:center;gap:4px}
-  #panel-right .step-btn{flex:0 0 auto;width:26px;padding:2px 0;font-size:11px}
-  .step-row input[type=range]{flex:1 1 auto;min-width:0;width:auto}
+  /* R4b-T6(8-10)：.step-row/.step-btn 已删（无使用者）——滑杆占满卡宽为唯一连续调节入口 */
+  #panel-right input[type=range]{width:100%;flex:1 1 auto;min-width:0;display:block}
   .orient-seg{display:flex;gap:4px}
   .orient-seg button{flex:1 1 0;min-width:0}
-  .den-anchors{position:relative;display:block;height:12px;margin-top:-2px}
-  .den-anchors b{position:absolute;font-size:8.5px;font-weight:600;color:#7a90a6;transform:translateX(-50%);white-space:nowrap}
+  /* R4b-T4(8-8)：密度语义锚点两行排布（酒精800/水1000 第一行·盐水1030 第二行·禁挤一行溢出） */
+  .den-anchors{position:relative;display:block;height:24px;margin-top:-2px}
+  .den-anchors b{position:absolute;top:0;font-size:9.5px;font-weight:600;color:#7a90a6;transform:translateX(-50%);white-space:nowrap}
   .den-anchors b:first-child{transform:none}
+  .den-anchors b.row2{top:12px}
   .zone .zgroup{min-width:0}
   .zone .sys{flex:0 0 auto;margin-left:0}
   .zone .ctl-row{min-width:0;flex:0 0 auto}
   .zone .ctl-row input[type=range]{max-width:100%}
   .zone button,.zone select{flex:0 0 auto}
+  /* R4b-T2(8-6) 三档弹簧拨杆＝唯一注水入口（水源件与「开始注水」钮退役）：fixed 右缘·#panel-right 上方·
+     未选中部件时也常驻可见（与 panel-right display:none 解耦）；左档按住注水(松手弹回中)/中档关/右档卡住常开流水；
+     门控：存在≥2件的连通分量才可用，否则 .dis 整杆置灰（pointer 不响应） */
+  #lever-water{position:fixed;right:10px;top:46px;z-index:16;width:104px;padding:5px 7px 6px;display:flex;flex-direction:column;gap:3px;
+    background:rgba(255,255,255,.94);border:1px solid #d7dee6;border-radius:10px;box-shadow:0 2px 8px rgba(20,30,45,.12);
+    touch-action:none;-webkit-user-select:none;user-select:none}
+  #lever-water.dis{opacity:.45;filter:grayscale(1)}
+  #lever-water .lever-cap{font-size:10px;font-weight:700;color:#3d5468;text-align:center;line-height:1.2}
+  #lever-track{position:relative;height:22px;border-radius:11px;background:#dfe6ee;border:1px solid #c6d0db;box-sizing:border-box;cursor:pointer}
+  #lever-track .lever-detent{position:absolute;top:4px;bottom:4px;width:1px;background:#b3bfcb}
+  #lever-knob{position:absolute;top:1px;width:26px;height:18px;border-radius:9px;border:1px solid #7e8b98;
+    background:linear-gradient(#f4f7fa,#c2cfdb);box-shadow:0 1px 2px rgba(20,30,45,.25);transition:left .12s}
+  #lever-water[data-pos="-1"] #lever-knob{left:1px;background:linear-gradient(#fdeed6,#e8b877)}
+  #lever-water[data-pos="0"] #lever-knob{left:calc(50% - 13px)}
+  #lever-water[data-pos="1"] #lever-knob{left:calc(100% - 27px);background:linear-gradient(#dcf1e2,#8ed3a5)}
+  #lever-water .lever-scale{display:flex;justify-content:space-between}
+  #lever-water .lever-scale b{font-size:9px;font-weight:600;color:#7a90a6}
+  #lever-water .lever-state{font-size:9px;color:#5c6874;text-align:center;line-height:1.2}
   /* ===== 窄档媒体梯队（与 c8_s1 同口径·只调布局尺寸/显隐·颜色圆角字体族一律走 ui.css token 零碰） ===== */
   @media (max-width:1100px){
     .zone{gap:6px}
@@ -72,6 +91,10 @@
   }
   @media (max-width:560px){
     :root{--panel-w:112px}
+    #lever-water{width:88px;right:6px;top:42px}
+    #lever-knob{width:22px}
+    #lever-water[data-pos="0"] #lever-knob{left:calc(50% - 11px)}
+    #lever-water[data-pos="1"] #lever-knob{left:calc(100% - 23px)}
     .zone .readout{display:none}
     #zone-bottom input[type=range]{width:48px}
   }
@@ -115,10 +138,6 @@
       <button id="btn-parts" class="toggle on" title="粒子层开关">粒子</button>
       <button id="btn-preset" class="secondary" title="异形对照预设：矮宽盘 vs 细高柱·同质量水·液面同高">对照容器</button>
     </span>
-    <span class="zgroup" id="grp-water">
-      <span class="zlabel">注水</span>
-      <button id="btn-water" class="toggle" title="开始注水＝拧开水龙头（与画布上点击水龙头手轮同语义·开多久进多少水·v3②）">开始注水</button>
-    </span>
     <span class="zgroup" id="grp-gas">
       <span class="zlabel">气体</span>
       <button id="btn-gas" class="toggle" title="气体模式：抽掉水改研究气体 · 风机送风 · 风声随流速变调">气体模式</button>
@@ -131,12 +150,23 @@
     </span>
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
-      <button id="btn-reset" class="secondary" title="重置：全部回初始（水源/阀关/管网清空/管塞收回/粒子水洼清零·语音引导重开）">重置</button>
+      <button id="btn-reset" class="secondary" title="重置：全部回初始（拨杆回中位/管网清空/管塞收回/粒子水洼清零·语音引导重开）">重置</button>
       <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变">慢放0.2×</button>
       <button id="btn-narr" class="secondary" title="解说：语音引导从头重播">解说</button>
       <button id="btn-mute" class="toggle on" title="声音">🔊</button>
-      <button id="btn-full" class="secondary" title="全屏">全屏</button>
+      <button id="btn-full" class="secondary" title="全屏">全屏</button><!-- R4b-T5(8-9)：改 toggle·文案随 fullscreenchange 切「退出全屏」 -->
     </span>
+  </div>
+  <!-- R4b-T2(8-6) 三档弹簧拨杆＝唯一注水入口（常驻·与 panel-right 显隐解耦） -->
+  <div id="lever-water" data-pos="0" class="dis" title="注水拨杆：按住左档＝注水（松手弹回中档）·中档＝关·右档＝拨到底卡住常开流水。需先拼好≥2件连通的管道">
+    <span class="lever-cap">注水拨杆</span>
+    <div id="lever-track">
+      <span class="lever-detent" style="left:33.33%"></span>
+      <span class="lever-detent" style="left:66.66%"></span>
+      <div id="lever-knob"></div>
+    </div>
+    <span class="lever-scale"><b>注水</b><b>关</b><b>流水</b></span>
+    <span class="lever-state" id="lever-state">需≥2件连通</span>
   </div>
   <!-- R3b-T4 分组卡：部件(镜像⇋/弯曲半径◀滑杆▶) · 压强计(朝向分段钮＝T1拨盘迁入) · 液体密度(自底栏迁入·全局参数右属·1-9 C延伸)；折叠钮▸/▾；未选中任何部件/压强计时 display:none（㉒㊹口径） -->
   <div id="panel-right">
@@ -146,11 +176,7 @@
         <button id="btn-mirror" class="secondary" disabled title="镜像：现管件族全部旋转对称，镜像=恒等变换，按钮置灰保留结构位">⇋ 镜像</button>
         <span class="ctl-row" id="wrap-bend">
           <span class="zlabel">弯曲半径</span>
-          <span class="step-row">
-            <button id="btn-bend-down" class="step-btn secondary" title="弯曲半径微调 −0.02">◀</button>
-            <input type="range" id="rng-bend" min="0" max="1" step="0.02" value="0.5">
-            <button id="btn-bend-up" class="step-btn secondary" title="弯曲半径微调 +0.02">▶</button>
-          </span>
+          <input type="range" id="rng-bend" min="0" max="1" step="0.02" value="0.5" title="弯曲半径连续旋钮 0=直角拐点~1=格内四分之一圆弧（R4b-T6：◀▶步进钮已删·滑杆占满卡宽）">
           <span class="readout" id="ro-bend" title="0=直角拐点 · 1=格内四分之一圆弧（接口恒在格边中点·v3①）">0.50</span>
         </span>
       </div>
@@ -174,13 +200,9 @@
           <option value="1000" selected>水</option>
           <option value="1030">盐水</option>
         </select>
-        <span class="step-row">
-          <button id="btn-den-down" class="step-btn secondary" title="密度微调 −10 kg/m³">◀</button>
-          <input type="range" id="rng-density" min="800" max="1100" step="10" value="1000" title="密度连续旋钮 800~1100 kg/m³（水色随密度微变）">
-          <button id="btn-den-up" class="step-btn secondary" title="密度微调 +10 kg/m³">▶</button>
-        </span>
+        <input type="range" id="rng-density" min="800" max="1100" step="10" value="1000" title="密度连续旋钮 800~1100 kg/m³（水色随密度微变·R4b-T6：◀▶步进钮已删·滑杆占满卡宽）">
         <span class="readout" id="ro-density" title="g/cm³">1.00</span>
-        <span class="den-anchors" id="den-anchors"><b style="left:0%">酒精800</b><b style="left:66.7%">水1000</b><b style="left:76.7%">盐水1030</b></span>
+        <span class="den-anchors" id="den-anchors"><b style="left:0%">酒精800</b><b style="left:66.7%">水1000</b><b class="row2" style="left:76.7%">盐水1030</b></span>
       </div>
     </div>
   </div>
@@ -188,13 +210,13 @@
 <div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入（歌词式单行字幕） --></div>
 
 <!-- script 顺序基线（任务书 D1：sfx → props-fluid → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core；无 force-overlay/props.js） -->
-<script src="../_lib/v1/sfx.js?v=20261215C9R4a"></script>
+<script src="../_lib/v1/sfx.js?v=20261216C9R4b"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-fluid 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="../_lib/v1/props-fluid.js?v=20261215C9R4a"></script>
-<script src="exp-fluid-core.js?v=20261215C9R4a"></script>
-<script src="probe-c9.js?v=20261215C9R4a"></script>
-<script src="guide-data.js?v=20261215C9R4a"></script>
+<script src="../_lib/v1/props-fluid.js?v=20261216C9R4b"></script>
+<script src="exp-fluid-core.js?v=20261216C9R4b"></script>
+<script src="probe-c9.js?v=20261216C9R4b"></script>
+<script src="guide-data.js?v=20261216C9R4b"></script>
 <script>window.GUIDE_CFG={state:window.MRR,lyric:true,holdUntilIntro:true};/* fluid 单场景页：R.mode='fluid' 恒定（core 每 tick 写 window.MRR）；歌词式单行字幕+欢迎词闸（照 c8_s1 接线，s2 不加） */window.GUIDE_DATA=window.C9S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261206D59"></script>
 <script src="../_lib/guide/vB-core.js?v=20261206D59"></script>
