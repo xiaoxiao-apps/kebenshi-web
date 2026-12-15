@@ -63,15 +63,15 @@
 (window.PROPS=window.PROPS||{}).MECH_SPRITE_BASE='../../physics_g8_v1_c7_s1/assets/';
 </script>
 <script src="./props-mech.js?v=20261210D76"></script>
-<!-- c9 流体器材库 props-fluid.js：11件矢量（C9-R1a pipe_straight/pipe_straight_thin/pipe_bend90/pipe_tee/pipe_funnel/faucet_valve/pipe_plug/water_source/deep_tank/pressure_probe/water_source_fan；R1a 退役3件：pipe_u/pipe_venturi/water_tank(含fluid_water_tank别名)——U形改弯管+直管拼、变径改粗细直管自拼、水箱改持续水源；物理锁⑬基础形状各画一次朝向靠旋转变换；视觉原创禁照搬教材插图） -->
-<script src="./props-fluid.js?v=20261214C9R1b"></script>
+<!-- c9 流体器材库 props-fluid.js：11件矢量在库/10卡展示（C9-R1a pipe_straight/pipe_straight_thin/pipe_bend90/pipe_tee/pipe_funnel/pipe_plug/water_source/deep_tank/pressure_probe/water_source_fan；R3a：water_source 重绘为「墙接水龙头」(手轮=注水控制·FLUID.SRC_WHEEL 坐标单源)、托盘退役2件(阀门水龙头·细直管——type 仍在库中·阀门卡已移除/细直管卡保留标注)、管件全族直径无关对接(ends 大写边键 W/E/N/S·锥形过渡画在基础半径较小一侧·接口阶跃=0)、漏斗 N 口半径=对接邻径(ends 驱动)·S 口恒 RT_THIN=0.09·视觉大喇叭收掉(外壁=端口半径+壁厚·内壁余弦缓变)、deep_tank 金属边框托架+真实孔口(暗洞+法兰圈)+红色手轮阀+2m 深度标尺(DEEP_M_PER_CELL=0.6 单源)+三槽形(方池/梯形池/阶梯腔)切换；R1a 退役3件：pipe_u/pipe_venturi/water_tank(含fluid_water_tank别名)——U形改弯管+直管拼、变径改粗细直管自拼、水箱改持续水源；物理锁⑬基础形状各画一次朝向靠旋转变换；视觉原创禁照搬教材插图） -->
+<script src="./props-fluid.js?v=20261215C9R3a"></script>
 <!-- c9 实验2 大气压器件库 props-atmos.js：2件矢量（C9-D3 mercury_basin 水银槽两态/glass_tube_1m 1m玻璃管倒置+倾斜+密度色变；s2 器件自绘不入 FLUID.TYPES；倾斜=画布旋转变换禁多朝向副本；视觉原创禁照搬教材插图） -->
 <script src="../../physics_g8_v1_c9_s2/props-atmos.js?v=20261214C9S2a"></script>
 <!-- c9 实验3 活塞抽水机器件库 props-pump.js：1件矢量剖面（C9-D5 piston_pump 洗涤液瓶改圆筒/筷子活塞/塑料片阀A+玻璃球阀B/出水管/水盆/接水杯；零状态零像素缓存几何纯函数；视觉原创禁照搬教材插图） -->
 <script src="../../physics_g8_v1_c9_s3/props-pump.js?v=20261214C9D5"></script>
 <!-- C8-E1 第八章UI共享件（ConfettiBurst喝彩粒子/TraceChart增量笔迹；全矢量零sprite零404） -->
 <script src="./ui-c8.js?v=20261123E2"></script>
-<script src="./sfx.js?v=20261214C9R1b"></script>
+<script src="./sfx.js?v=20261215C9R3a"></script>
 <script>
 // PROPS.SPRITE_BASE 默认为 'sprites/'，与 gallery.html 同目录，正确无需覆写
 const PROPS_LIST=[
@@ -120,13 +120,12 @@ const PROPS_LIST=[
   {id:'stop_block',name:'梯形挡块(急停触发·hazard条纹)',fn:'stop_block',vector:true,opts:[{},{w:90,h:70},{w:150,h:100}],badge:'C8-E1',desc:'来源 C8 sheet-v1 左下F1提样；锚=底面中心；迎车斜面黄黑hazard条纹+顶面橡胶垫+螺栓shaded；碰撞=页面事件脉冲,件只画本体不变形；opt.w底宽/h高；返回{w,h,faceX迎车斜面底端}'},
   {id:'pipe_straight',name:'直管(格件·水态)',fn:'pipe_straight',vector:true,opts:[{cell:56},{cell:56,wlLine:{a:0,b:1,c:0.05},t:2},{cell:56,rot:1}],badge:'C9-D1',desc:'水管沙盒基础件：1格·接口在格边中点(统一卡扣制)；变体2半管水(wlLine局部水面线·水面恒水平只认世界y=物理锁⑬)；变体3 rot1竖放=同一基础形状旋转变换(禁多朝向副本)'},
   {id:'pipe_bend90',name:'90°弯(弯曲半径可调)',fn:'pipe_bend90',vector:true,opts:[{cell:60,bendR:0},{cell:60,bendR:0.5,wlLine:{a:0,b:1,c:0.1},t:2},{cell:60,bendR:1}],badge:'C9-D1',desc:'bendR滑杆参数：0=直角拐点·0.5=折中·1=格内四分之一圆弧(v3①)；接口恒在格边中点；中心线沿弧参数化(粒子贴线流)'},
-  {id:'pipe_straight_thin',name:'直管·细(自拼变径)',fn:'pipe_straight_thin',vector:true,opts:[{cell:56},{cell:56,wlLine:{a:0,b:1,c:0.05},t:2},{cell:56,ends:{w:{r:0.4},e:{r:0.09}}}],badge:'C9-R1a',desc:'R1a-T3 细档基础形状 r=RT_THIN(0.09格) 单画+画布变换(锁⑬)；ends={w:{r},e:{r}} 余弦锥形过渡：对接粗档/漏斗宽口端自动放大(T3自动匹配上一件管径)·粒子过过渡段连续窄段提速；变体3=W端放大到漏斗宽口0.40格'},
+  {id:'pipe_straight_thin',name:'直管·细(自拼变径)',fn:'pipe_straight_thin',vector:true,opts:[{cell:56},{cell:56,wlLine:{a:0,b:1,c:0.05},t:2},{cell:56,ends:{W:{r:0.4},E:{r:0.09}}}],badge:'C9-R1a',desc:'细直管（托盘已退役·库内保留）：对接自动锥形过渡，ends 大写边键（W/E/N/S·过渡画在基础半径较小一侧·接口阶跃=0）；变体3=W端放大到0.40格对接粗档'},
   {id:'pipe_tee',name:'三通',fn:'pipe_tee',vector:true,opts:[{cell:60},{cell:60,wlLine:{a:0,b:1,c:0.08},t:2},{cell:60,rot:1}],badge:'C9-D1',desc:'W/E/S三口·中心虚拟节点=支路交汇；管塞冻结臂BFS的汇点边界(deg>2)'},
-  {id:'pipe_funnel',name:'漏斗(变径件)',fn:'pipe_funnel',tall:true,vector:true,opts:[{cell:64},{cell:64,wlLine:{a:0,b:1,c:0.0},t:2}],badge:'C9-D1',desc:'宽口→窄管变径：粒子窄处间距变小速度变大(流量守恒定性·物理锁⑩)；口沿高光椭圆'},
-  {id:'faucet_valve',name:'水龙头(阀)',fn:'faucet_valve',vector:true,opts:[{cell:60,open:0},{cell:60,open:0.5},{cell:60,open:1}],badge:'C9-D1',desc:'注水总开关(v3②：拧动=注水·开多久进多少水)；手轮转角=open×270°·阀杆升降·状态点开绿关灰；阀关=不导通(拼管时管内为空硬断言)'},
+  {id:'pipe_funnel',name:'漏斗(变径件)',fn:'pipe_funnel',tall:true,vector:true,opts:[{cell:64},{cell:64,wlLine:{a:0,b:1,c:0.0},t:2}],badge:'C9-D1',desc:'R3a：N 口半径=对接邻径(ends 大写边键驱动)·S 口恒 RT_THIN=0.09·外壁=端口半径+壁厚(视觉大喇叭收掉·内壁余弦缓变)；宽口→窄管变径：粒子窄处间距变小速度变大(流量守恒定性·物理锁⑩)'},
   {id:'pipe_plug',name:'管塞(塞入/挂口两态)',fn:'pipe_plug',vector:true,opts:[{cell:80,plugIn:1},{cell:80,plugIn:0}],badge:'C9-D1',desc:'挂管口件非占格件：plugIn 1=压进口内(盖上「咚」)·0=挂口外(拔出「啵」)；塞入侧液面冻结在塞入时刻高度'},
-  {id:'water_source',name:'持续水源(无限水·金属支架)',fn:'water_source',size:{w:520,h:460},tall:true,vector:true,opts:[{cell:76,t:2},{cell:76,t:6},{cell:76,rhoK:1.03,t:2}],badge:'C9-R1a',desc:'R1a-T1 替换高位水箱(water_tank退役)：恒满水面+∞铭牌+进水涌波动画；出水口卡扣法兰(E边中点)与旧水箱逐位一致；金属支架金属渐变基线(书本插画级)；core 无限水 tankFrac 恒1'},
-  {id:'deep_tank',name:'深水槽(三侧孔·米深度标尺)',fn:'deep_tank',size:{w:300,h:420},tall:true,vector:true,opts:[{cell:120,level:1,holes:[false,false,false]},{cell:120,level:0.55,holes:[true,false,false],t:2},{cell:120,level:0.2,holes:[true,true,true],rhoK:1.03,t:2}],badge:'C9-R1a',desc:'R1a-T2 图标件(场景实体由 core renderDeep 画)：opt.level 0..1 水位占比/holes 三侧孔开闭(开=绿阀·从顶面往下0.3/0.6/0.9满深)/rhoK 密度水色微变；喷射抛物线深孔更远·回满连续回升(锁⑭)·探头 p=ρgh(锁②)'},
+  {id:'water_source',name:'墙接水龙头',fn:'water_source',size:{w:520,h:460},tall:true,vector:true,opts:[{cell:76,t:2},{cell:76,t:6},{cell:76,rhoK:1.03,t:2}],badge:'C9-R3a',desc:'墙接水龙头：手轮=注水控制（FLUID.SRC_WHEEL 坐标单源）·出水卡扣 E(1,0.5)；R3a 重绘替换旧高位水箱形态(water_tank R1a 已退役)；core 无限水 tankFrac 恒1'},
+  {id:'deep_tank',name:'深水槽(三侧孔·米深度标尺)',fn:'deep_tank',size:{w:300,h:420},tall:true,vector:true,opts:[{cell:120,level:1,holes:[false,false,false]},{cell:120,level:0.55,holes:[true,false,false],t:2},{cell:120,level:0.2,holes:[true,true,true],rhoK:1.03,t:2}],badge:'C9-R3a',desc:'R3a：金属边框托架+真实孔口(暗洞+法兰圈)+红色手轮阀+2m 深度标尺(DEEP_M_PER_CELL=0.6 单源)+三槽形(方池/梯形池/阶梯腔)切换；opt.level 0..1 水位占比/holes 三侧孔开闭/rhoK 密度水色微变；喷射抛物线深孔更远·探头 p=ρgh(锁②)'},
   {id:'pressure_probe',name:'电子压强计(朝向旋钮三态)',fn:'pressure_probe',tall:true,vector:true,opts:[{cell:120,orient:0,press:0.2,memDir:{x:0,y:-1},readText:'196 Pa',t:2},{cell:120,orient:1,press:0.55,memDir:{x:0,y:1},readText:'588 Pa',t:2},{cell:120,orient:2,press:0.9,memDir:{x:1,y:0},readText:'1.02 kPa',t:2}],badge:'C9-D2',desc:'p=ρgh 实时数显(单位Pa·读点=探头中心与朝向无关·同深同读)；橡皮膜可见形变 opt.press 0..1；朝向旋钮三态 opt.orient 上/下/侧；数显属器材自身不算解说条；opt.memDir 膜法向'},
   {id:'water_source_fan',name:'风机(三档风速·气体源)',fn:'water_source_fan',wide:true,vector:true,opts:[{cell:110,level:0,spin:0},{cell:110,level:2,spin:2.2},{cell:110,level:3,spin:5.5}],badge:'C9-D2',desc:'局部原点=安装口·轴+x；蜗壳+五叶叶轮 opt.spin 随档增速+防护格栅+LED三档灯板 opt.level 0..3；挂开放口送风·风声 SFX.windNoise(on,pitch) 随流速变调(锁⑩声画联动)'}
 ];
