@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-atmos-core.js — C9 实验2「大气压两用装置」核心（R3c·2026-12-15·版本戳 20261215C9R3c 单源）
+ * exp-atmos-core.js — C9 实验2「大气压两用装置」核心（R4c·2026-12-16·版本戳 20261216C9R4c 单源）
  * 玩法：E2-P1 托里拆利「开始实验」全程倒置时间线（v4 C1：初始=管竖直立槽旁·满液+顶塞微浮→
  *       塞紧→提管→180°弧线倒转→管口入液→液下自动拔塞→液柱连续下降→760mm 稳定+真空段渐露·约3s·慢放0.2×可看·
  *       托里拆利演到760mm即终点）/
@@ -14,6 +14,11 @@
  * R3c（5-1/5-2a/5-2b/5-3/5-4）：盆=瓶下半截·盖=瓶上半截倒扣挪放（props-atmos SEAM_FRAC=0.30）＋
  *       托里拆利管封口端真半圆弧底/气压计管两端平口无塞＋进空气钮三处全删＋UI三区重构（底部=全局动作·
  *       参数组挪右侧固定面板·R3b s1 同款 pcard 分组可折叠卡+滑杆◀▶步进+语义锚点）＋海面深蓝+桌面段土地面。
+ * R4c（8-8~8-12）：箭头入盆居中（down=盆内水面正上方 x=basin.cx·up=封闭盆顶 x=basin.cx·S.arrow 判定逐字不动）＋
+ *       管顶真空段橙色脉冲「真空」标签（vacuumMm>0 单判据·sin 呼吸 1.75s·拔塞进气/未倒置/水版满管=不显示）＋
+ *       大气压滑杆 rng-pressure 双向联动（p=P0−10h 可逆单源·p<51325Pa 海拔钉 5000m pExt 直驱·切换连续锁⑭）＋
+ *       背景随 pExt/P0 渐暗至黑（sceneryState dim=(pExt/P0)×(1−SKY_DIM·alt/5000)·远景/桌面同暗·装置后绘保持可辨）＋
+ *       面板加宽 138→170px＋全屏钮文案 toggle（s1 R4b 同款）＋◀▶四步进钮及其步进常量删除·滑杆占满卡宽。
  * 托里拆利高度差解算器：h=p₀/(ρg)·p₀=1.013×10⁵Pa·g=9.8；倾斜几何=斜柱变长/竖直高度差恒等/液面恒水平（物理锁③）。
  * 工程红线：17分数坐标零像素缓存（几何每帧由 layout+state 现算）/ 18版本戳单源 / 尺寸=画布H比例单点常量 /
  *       rAF 连续动画禁 setInterval / 状态切换全走缓动积分（锁⑭）/ 欠阻尼参数写死常量 / 音效判 SFX.isOn / 真 pointer 事件。
@@ -21,7 +26,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261215C9R3c'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261216C9R4c'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var PA=window.PROPS_ATMOS;
@@ -79,11 +84,15 @@ var TL_SEAT_T=0.28, TL_LIFT_T=0.5, TL_FLIP_T=0.95, TL_ENTRY_T=0.4, TL_UNPLUG_T=0
 var TL_FALL_T=1.3, TL_FALL_HANDOFF=0.75; /* 液柱下降拍：FALL_P 缓出节奏复用＋交接弹簧（总时长常速≈3.4s） */
 var TL_ENTRY_ABOVE_MM=12;         /* 弧线拍终点管口悬于槽液面上方高度（mm） */
 var SLOWMO=0.2;                   /* 慢放倍率（照 s1 口径：只缩每帧仿真 dt·物理不变） */
-/* ---- R3c 新增（5-3/5-4）：右面板滑杆步进档位＋海面/土地面色值（单源·探针㊱㊲引用） ---- */
-var RHO_STEP=0.25;                /* 密度滑杆 ◀▶ 步进 1档 g/cm³（5×滑杆 step=0.05） */
-var ALT_STEP=250;                 /* 海拔滑杆 ◀▶ 步进 1档 m（5×滑杆 step=50） */
+/* ---- R3c 新增（5-3/5-4）：海面/土地面色值（单源·探针㊱㊲引用；R4c 8-10：◀▶步进钮删除→其步进常量一并退役） ---- */
 var SEA_TOP='#0b3a66', SEA_BOT='#2e86c8';   /* 海面渐变：远海深海蓝→近岸亮蓝（5-4 一眼是海） */
 var LAND_TOP='#b98d5a', LAND_BOT='#8a6238'; /* 土地面渐变：远缘土黄→近缘土棕（5-4 全海拔统一土地基） */
+/* ---- R4c 新增（8-11/8-12）：真空橙脉冲标签＋大气压滑杆钉态阈值（单源·探针㊶㊷引用） ---- */
+var VAC_RGB='255,140,0';        /* 真空标签橙（与 mol-layer SEAL_COL 封闭气橙同色系·协调单源） */
+var VAC_T=1.75;                 /* 脉冲呼吸周期 s（sin 透明度呼吸·约1.5-2s档） */
+var VAC_A0=0.45, VAC_A1=0.40;   /* 标签 alpha=VAC_A0+VAC_A1·sin（[0.05,0.85]·两次采样差>0=脉冲证据） */
+var P_PIN=51325;                /* 大气压滑杆钉态阈值 Pa：p<此→海拔钉 ALT_MAX 趋真空态·pExt 目标=滑杆值直驱（≥此恢复 P0−10h 换算·边界两侧 pExt 目标恒等=连续禁跳变锁⑭） */
+var P_SNAP=50;                  /* rng-pressure 滑杆 step（=html 单源同值·回写 snap 用·锚点 51300/101300 恰落刻度） */
 
 /* ---------- 布局（resize 全量重算·红线17：状态只存分数/物理量，像素每帧现算） ---------- */
 var L={W:0,H:0,dpr:1,tubeLen:0,mmPx:0,basinW:0,basinH:0,basinCX:0,basinTopY:0,deskY:0};
@@ -118,6 +127,7 @@ var S={
   lvl:0, lvlV:0,                    /* 槽液面抬升（mm） */
   egg:false, eggFired:false,
   altTgt:0, altM:0, pExt:P0, boilC:100,   /* D4：海拔滑杆目标/追踪值·外气压粗算 Pa·沸点 ℃ */
+  pPinned:false, pPinTgt:P0, pSrc:'alt',  /* R4c 8-12：大气压滑杆钉态（p<P_PIN）/钉态 pExt 目标 Pa/滑杆回写源（alt=海拔驱动·pres=气压驱动） */
   showMol:false, arrow:'down', molViol:0, /* D4：分子层开关（默认关 v3⑨）/净压差箭头态/越界累计（物理锁⑦） */
   panX:null, panY:null,                   /* D4：四联读数牌现位（pickSlot 连续追踪·禁跳变） */
   slow:false,                             /* S2a：慢放0.2×（照 s1 模式·dt 缩放物理不变） */
@@ -230,19 +240,25 @@ function stepSim(dt){
   S.depth+=(S.depthTgt-S.depth)*Math.min(1,dt*DEP_TRACK);
   var rTgt=L.H*(S.thick?TUBE_R_THICK:TUBE_R_THIN);
   S.rCur+=(rTgt-S.rCur)*Math.min(1,dt*RAD_TRACK);
-  /* D4：海拔→外气压→沸点 连续追踪（粗算单源·alt=0 时 pExt≡P0 逐位不变） */
+  /* D4：海拔→外气压→沸点 连续追踪（粗算单源·alt=0 时 pExt≡P0 逐位不变）
+     R4c 8-12：pExt 目标单源＝钉态(p<P_PIN·气压滑杆直驱 S.pPinTgt)/换算态(P0−10·altM)·
+     边界 p=51325 两侧目标恒等(51325=51325·altTgt 4997.5↔钉5000 由 altM 追踪吸收)＝连续禁跳变锁⑭ */
   S.altM+=(S.altTgt-S.altM)*Math.min(1,dt*ALT_TRACK);
-  var pTgt=Math.max(0,P0-ALT_PA_M*S.altM);
+  var pTgt=S.pPinned?S.pPinTgt:Math.max(0,P0-ALT_PA_M*S.altM);
   S.pExt+=(pTgt-S.pExt)*Math.min(1,dt*ALT_TRACK);
   S.boilC=100-BOIL_K*(1-S.pExt/P0);
   /* D4：净压差箭头态（气压计=sign(p_sealed−p_ext) 上托 / 托里拆利=大气下压盆面） */
   S.arrow=(S.mode==='barometer'&&SEAL_RATIO*P0>S.pExt)?'up':'down';
   /* S2b C4：分子层编制目标单源（橙=仅盖密封盆内恒N0 / 蓝=连通：盖开盆内+大气∝pExt / 管内=拔塞后涌入·塞住真空段=零分子） */
   if(MOL)MOL.setTargets(molTargets());
-  /* D4：海拔/沸点控制栏读数（缓存去抖·仅变化帧写DOM） */
+  /* D4：海拔/沸点控制栏读数（缓存去抖·仅变化帧写DOM）＋R4c 8-12：大气压读数/滑杆回写（海拔驱动相·缓存去抖禁抖） */
   var aStr=String(Math.round(S.altM)), bStr=S.boilC.toFixed(1);
   if(aStr!==uiAlt){ uiAlt=aStr; var eA=el('ro-altitude'); if(eA)eA.textContent=aStr; }
   if(bStr!==uiBoil){ uiBoil=bStr; var eB=el('ro-boil'); if(eB)eB.textContent=bStr; }
+  var pStr=String(Math.round(S.pExt));
+  if(pStr!==uiPres){ uiPres=pStr; var eP=el('ro-pressure'); if(eP)eP.textContent=pStr; }
+  if(S.pSrc==='alt'){ var eR=el('rng-pressure'); if(eR){ var sn=String(Math.round(Math.round(S.pExt)/P_SNAP)*P_SNAP);
+    if(eR.value!==sn)eR.value=sn; } }
   /* 倾斜阻尼弹簧（分量感） */
   var ta=TILT_OMEGA*TILT_OMEGA*(S.tiltTgt-S.tilt)-2*TILT_ZETA*TILT_OMEGA*S.tiltV;
   S.tiltV+=ta*dt; S.tilt+=S.tiltV*dt;
@@ -299,7 +315,7 @@ function stepSim(dt){
   RS.boilC=+S.boilC.toFixed(1); RS.showMol=S.showMol;
 }
 function SFX_ON(){ return window.SFX&&SFX.isOn?SFX.isOn():false; }
-var uiAlt=null, uiBoil=null;      /* D4 读数DOM缓存 */
+var uiAlt=null, uiBoil=null, uiPres=null;      /* D4 读数DOM缓存（R4c：+大气压） */
 var MOL=null;                     /* D4 分子层实例（mol-layer.js·首次开启时创建） */
 /* S2b C4 编制目标单源：sb=盆内橙(盖密封恒N0) / bb=盆内蓝(盖开∝pExt) / ba=大气蓝(∝pExt) /
    bt=管内蓝(倒置+拔塞进气后·真空段塞住时恒=0——真空定义零分子) */
@@ -501,7 +517,8 @@ function sceneryState(){
   var w0=1-eased((alt-800+SCY_BAND)/(2*SCY_BAND));
   var w2=eased((alt-2500+SCY_BAND)/(2*SCY_BAND));
   var w1=1-w0-w2;
-  var dim=1-SKY_DIM*alt/ALT_MAX;
+  /* R4c 8-12：dim 由海拔驱动改 pExt/P0 基底（pExt=P0→1 现状亮度·pExt→0→近纯黑）×SKY_DIM 海拔微修正叠加·严格单调连续禁分档硬切 */
+  var dim=Math.max(0,Math.min(1,S.pExt/P0))*(1-SKY_DIM*alt/ALT_MAX);
   var ws=[w0,w1,w2], top=[0,0,0], bot=[0,0,0];
   for(var k=0;k<3;k++){
     var sg=SKY_SEG[k], w=ws[k];
@@ -509,7 +526,7 @@ function sceneryState(){
     bot[0]+=w*sg[3]; bot[1]+=w*sg[4]; bot[2]+=w*sg[5];
   }
   for(var c=0;c<3;c++){ top[c]=Math.round(top[c]*dim); bot[c]=Math.round(bot[c]*dim); }
-  return {w0:w0,w1:w1,w2:w2,skyTop:top,skyBot:bot,altM:S.altM,deskY:L.deskY};
+  return {w0:w0,w1:w1,w2:w2,skyTop:top,skyBot:bot,altM:S.altM,deskY:L.deskY,dim:dim};
 }
 function rgbCss(c){ return 'rgb('+c[0]+','+c[1]+','+c[2]+')'; }
 function hexRgb(x){ return [parseInt(x.substr(1,2),16),parseInt(x.substr(3,2),16),parseInt(x.substr(5,2),16)]; }
@@ -616,6 +633,32 @@ function drawScenery(){ /* 墙段远景＝天空连续渐变＋三段地物按�
   if(sc.w2>0.004){ ctx.save(); ctx.globalAlpha=sc.w2; drawMountains(hz); ctx.restore(); }
 }
 
+/* ---------- R4c 8-11：净压差箭头落点单源（down=盆内水面正上方居中·up=封闭盆顶居中·S.arrow 判定 L239 逐字不动）
+   ＋管顶真空段橙色脉冲「真空」标签（vacuumMm>0 单判据·弯月面→管顶段中部·sin 呼吸·渲染与探针共用单源） ---------- */
+function arrowSpec(g){
+  return {state:S.arrow,t:S.t,size:L.H*0.055,
+    x:g.basin.cx,
+    y:S.arrow==='down'?g.liqY-L.H*0.085:g.basin.topY-L.H*0.03};
+}
+function vacuumLabelState(g){
+  var vis=g.vacuumMm>0.5; /* 拔塞进气(plugOpen)/未倒置/水版彩蛋满管/时间线脚本满管拍 → vacuumMm=0 → 不显示 */
+  return {visible:vis,text:'真空',
+    alpha:vis?VAC_A0+VAC_A1*Math.sin(S.t*2*Math.PI/VAC_T):0,
+    x:(g.menX+g.topX)/2,y:(g.menY+g.topY)/2};
+}
+function drawVacuumLabel(g,e){
+  var v=vacuumLabelState(g); if(!v.visible)return;
+  var off=Math.max(g.rAnim*2.6,L.H*0.028);           /* 垂直管轴右侧让位（标签不压管身） */
+  var x=v.x+Math.cos(g.tiltDraw)*off, y=v.y+Math.sin(g.tiltDraw)*off;
+  ctx.save();
+  ctx.globalAlpha=e*Math.max(0,v.alpha);
+  ctx.font='700 '+Math.max(10,L.H*0.021).toFixed(0)+'px sans-serif';
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillStyle='rgba('+VAC_RGB+',0.95)';
+  ctx.fillText(v.text,x,y);
+  ctx.restore();
+}
+
 /* ---------- 渲染（亮底：实验室白桌面保留＋S2b 三段背景远景·D4 叠加：分子层+箭头+四联读数牌） ---------- */
 function easeOut(u){ return 1-Math.pow(1-u,3); }
 function render(dt){
@@ -625,6 +668,10 @@ function render(dt){
   /* S2b C3：远景三段 crossfade（墙段替换）＋R3c 5-4：桌面段=土地面（全海拔统一基底·桌面线 deskY 禁动） */
   drawScenery();
   drawLand();
+  /* R4c 8-12：背景随 pExt/P0 渐暗至黑（天空已×dim·此层同暗远景三段/桌面土地·dim=1 时零绘制零视觉变化；
+     装置（管/盆/读数牌/标签）在本层之后绘制＝不暗保持可辨·暗底对比自然增强·口径记报告） */
+  var dk=1-sceneryState().dim;
+  if(dk>0.004){ ctx.save(); ctx.fillStyle='rgba(0,0,0,'+dk.toFixed(3)+')'; ctx.fillRect(0,0,L.W,L.H); ctx.restore(); }
   /* 飞入偏移（600ms·盆自下/管自上·锁输入期间纯视觉） */
   var e=easeOut(Math.min(1,S.flyT/FLY_T));
   var dyB=(1-e)*L.H*0.16, dyT=dyB-(1-e)*L.H*0.22;
@@ -656,9 +703,7 @@ function render(dt){
   if(MOL&&(S.showMol||MOL.alive())){
     ctx.save(); ctx.globalAlpha=e;
     MOL.draw(ctx);
-    MOL.drawArrow(ctx,{state:S.arrow,t:S.t,size:L.H*0.055,
-      x:g.basin.cx+(S.arrow==='down'?1:-1)*g.basin.w*0.68,
-      y:S.arrow==='down'?g.liqY-L.H*0.085:g.basin.topY-L.H*0.03});
+    MOL.drawArrow(ctx,arrowSpec(g)); /* R4c 8-11：落点单源 arrowSpec（down/up 均 x=basin.cx 居中·S.arrow 判定零改） */
     ctx.restore();
   }
 
@@ -684,6 +729,9 @@ function render(dt){
     ctx.fillText('h='+Math.round(g.vDiffMm)+'mm',dx-L.H*0.01,(y1+y2)/2);
     ctx.restore();
   }
+
+  /* R4c 8-11：管顶真空段橙色脉冲「真空」标签（分子层开关无关·vacuumMm 单判据） */
+  drawVacuumLabel(g,e);
 
   /* D4 T3：四联读数牌（常驻·最后绘制=不压分子层） */
   drawPanel(g,e,dt);
@@ -788,6 +836,8 @@ function syncUi(){
   if(bm){ bm.classList.toggle('on',S.showMol); bm.textContent=S.showMol?'隐藏分子运动':'显示分子运动'; }
   var ra0=el('rng-altitude');
   if(ra0&&parseFloat(ra0.value)!==S.altTgt)ra0.value=String(S.altTgt);
+  var rp1=el('rng-pressure'); /* R4c 8-12：海拔驱动相回写大气压滑杆（snap=step 单源·气压拖动相禁写=不打架） */
+  if(rp1&&S.pSrc==='alt'){ var sn1=String(Math.round(Math.round(S.pExt)/P_SNAP)*P_SNAP); if(rp1.value!==sn1)rp1.value=sn1; }
 }
 function setMode(m){
   if(S.mode===m||tlActive())return; /* S2a：时间线拍锁配置切换 */
@@ -835,13 +885,25 @@ bindClick('btn-start',function(){ if(SFX_ON()&&window.playClick)playClick(); tlS
 bindClick('btn-molecules',toggleMol);
 bindClick('btn-reset',function(){ if(SFX_ON()&&window.playClick)playClick(); resetAll(); });
 bindClick('btn-slow',function(){ S.slow=!S.slow; var b=el('btn-slow'); if(b)b.classList.toggle('on',S.slow); if(SFX_ON()&&window.playClick)playClick(); }); /* S2a：慢放0.2×（照 s1 样式 toggle） */
-bindClick('btn-full',function(){
+bindClick('btn-full',function(){ /* R4c 8-9：全屏 toggle（s1 R4b 同款·原只 request 无 exit·含 webkit 前缀兜底） */
   if(SFX_ON()&&window.playClick)playClick();
-  try{
-    if(document.fullscreenElement)document.exitFullscreen();
-    else document.documentElement.requestFullscreen();
-  }catch(_){}
+  var elF=document.documentElement;
+  var cur=document.fullscreenElement||document.webkitFullscreenElement;
+  if(cur){
+    var ex=document.exitFullscreen||document.webkitExitFullscreen;
+    if(ex){ try{ var pe=ex.call(document); if(pe&&pe.catch)pe.catch(function(err){console.warn('[C9S2] 退出全屏失败:',err&&err.message);}); }catch(err){ console.warn('[C9S2] 退出全屏失败:',err.message); } }
+    return;
+  }
+  var req=elF.requestFullscreen||elF.webkitRequestFullscreen;
+  if(req){ try{ var pr=req.call(elF); if(pr&&pr.catch)pr.catch(function(err){console.warn('[C9S2] 全屏失败:',err&&err.message);}); }catch(err){ console.warn('[C9S2] 全屏失败:',err.message); } }
 });
+function syncFullBtn(){ /* R4c 8-9：fullscreenchange → 文案「全屏」⇋「退出全屏」 */
+  var b=el('btn-full'); if(!b) return;
+  var on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  var txt=on?'退出全屏':'全屏';
+  if(b.textContent!==txt) b.textContent=txt;
+  b.title=txt;
+}
 var rg=el('rng-density');
 if(rg)rg.addEventListener('input',function(){ /* E2-P5 密度滑杆 13.6→1.0 连续拖 */
   S.rhoTgt=Math.max(RHO_MIN,Math.min(RHO_MAX,parseFloat(this.value)||RHO_MAX));
@@ -849,12 +911,23 @@ if(rg)rg.addEventListener('input',function(){ /* E2-P5 密度滑杆 13.6→1.0 �
   syncUi();
 });
 var ra=el('rng-altitude');
-if(ra)ra.addEventListener('input',function(){ /* E2-P7 海拔滑杆 0→5000m 连续拖（联动气压/液柱/沸点/分子密度） */
+if(ra)ra.addEventListener('input',function(){ /* E2-P7 海拔滑杆 0→5000m 连续拖（联动气压/液柱/沸点/分子密度·R4c：解钉回海拔驱动相） */
   S.altTgt=Math.max(0,Math.min(ALT_MAX,parseFloat(this.value)||0));
+  S.pSrc='alt'; S.pPinned=false; /* R4c 8-12：海拔驱动→pExt 走 P0−10h 换算链·rng-pressure 每帧回写 */
   if(SFX_ON()&&window.playTick){ if(S.t-S.tickT>0.055){S.tickT=S.t;playTick();} }
   syncUi();
 });
-/* ---------- R3c 5-3：右侧固定面板＝分组可折叠卡（s1 R3b pcard 同款范式）＋滑杆 ◀▶ 步进（复用既有 input 事件链·零新物理） ---------- */
+var rp=el('rng-pressure');
+if(rp)rp.addEventListener('input',function(){ /* R4c 8-12 大气压滑杆 0→101300Pa：双向联动（p=P0−10h 可逆等价换算写既有 altTgt 入口·禁另立驱动链）；
+  p<P_PIN(51325) → 海拔钉 ALT_MAX=5000 趋真空态·pExt 目标=滑杆值直驱（两区间边界目标恒等=连续禁跳变锁⑭） */
+  var p=Math.max(0,Math.min(P0,parseFloat(this.value)||0));
+  S.pSrc='pres';
+  if(p<P_PIN){ S.pPinned=true; S.pPinTgt=p; S.altTgt=ALT_MAX; }
+  else{ S.pPinned=false; S.altTgt=Math.max(0,Math.min(ALT_MAX,(P0-p)/ALT_PA_M)); }
+  if(SFX_ON()&&window.playTick){ if(S.t-S.tickT>0.055){S.tickT=S.t;playTick();} }
+  syncUi();
+});
+/* ---------- R3c 5-3：右侧固定面板＝分组可折叠卡（s1 R3b pcard 同款范式；R4c 8-10：◀▶步进钮删除=滑杆占满卡宽） ---------- */
 function bindCard(togId,bodyId){
   bindClick(togId,function(){ var b=el(bodyId); if(!b)return;
     var t=el(togId); var c=b.classList.toggle('collapsed'); if(t)t.textContent=c?'▸':'▾';
@@ -862,16 +935,6 @@ function bindCard(togId,bodyId){
 }
 bindCard('tog-mode','body-mode'); bindCard('tog-tube','body-tube');
 bindCard('tog-rho','body-rho'); bindCard('tog-alt','body-alt'); bindCard('tog-mol','body-mol');
-function stepRho(k){ var rg2=el('rng-density'); if(!rg2)return;
-  var v=Math.max(RHO_MIN,Math.min(RHO_MAX,Math.round((parseFloat(rg2.value)+k*RHO_STEP)*20)/20));
-  rg2.value=String(v); rg2.dispatchEvent(new Event('input',{bubbles:true})); }
-bindClick('btn-rho-down',function(){stepRho(-1);});
-bindClick('btn-rho-up',function(){stepRho(1);});
-function stepAlt(k){ var ra2=el('rng-altitude'); if(!ra2)return;
-  var v=Math.max(0,Math.min(ALT_MAX,Math.round(parseFloat(ra2.value)+k*ALT_STEP)));
-  ra2.value=String(v); ra2.dispatchEvent(new Event('input',{bubbles:true})); }
-bindClick('btn-alt-down',function(){stepAlt(-1);});
-bindClick('btn-alt-up',function(){stepAlt(1);});
 
 /* ---------- 重置（全量回初始单源·S2a：初始=管竖直立槽旁·满液+顶塞微浮·时间线归零） ---------- */
 function resetAll(){
@@ -890,6 +953,7 @@ function resetAll(){
   S.lvl=0; S.lvlV=0;             /* 液面从基准起振→排开微升回落平衡（连续动画） */
   S.egg=false; S.eggFired=false;
   S.altTgt=0; S.altM=0; S.pExt=P0; S.boilC=100;   /* D4：海拔回海平面（p_ext≡P0=D3 原值） */
+  S.pPinned=false; S.pPinTgt=P0; S.pSrc='alt'; uiPres=null; /* R4c 8-12：大气压滑杆回海拔驱动相（构造初值·非动画赋值） */
   S.showMol=false; S.arrow='down';                 /* D4：分子层回默认关（v3⑨） */
   if(MOL)MOL.reset();
   S.panX=null; S.panY=null;                        /* D4：读数牌回构造初值（下一帧 pickSlot 直设·非动画跳变） */
@@ -901,7 +965,8 @@ function resetAll(){
 /* ---------- resize（红线17：全量重算） ---------- */
 function onResize(){ layout(); }
 window.addEventListener('resize',onResize);
-document.addEventListener('fullscreenchange',function(){setTimeout(onResize,120);});
+document.addEventListener('fullscreenchange',function(){syncFullBtn();setTimeout(onResize,120);}); /* R4c 8-9 */
+document.addEventListener('webkitfullscreenchange',function(){syncFullBtn();setTimeout(onResize,120);});
 
 /* ---------- 初始化 ---------- */
 layout();
@@ -1047,7 +1112,28 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
       var cs=getComputedStyle(elm),r=elm.getBoundingClientRect();
       return {display:cs.display,left:+r.left.toFixed(1),top:+r.top.toFixed(1),right:+r.right.toFixed(1),bottom:+r.bottom.toFixed(1),
         w:+r.width.toFixed(1),h:+r.height.toFixed(1),cx:+(r.left+r.width/2).toFixed(1),cy:+(r.top+r.height/2).toFixed(1),
-        vw:window.innerWidth,vh:window.innerHeight};} /* ㊱右侧固定面板几何（fixed 右缘垂直居中·s2 全局参数常驻） */
+        vw:window.innerWidth,vh:window.innerHeight};}, /* ㊱右侧固定面板几何（fixed 右缘垂直居中·s2 全局参数常驻） */
+    /* ---- R4c 新增导出（8-8~8-12·供探针㊴-㊺取证·只追加既有签名零改·全只读禁写钩子） ---- */
+    arrowInfo:function(){ /* ㊴㊵：箭头落点单源 arrowSpec 直读（与渲染同函数）＋参照几何 */
+      var g=geom(),sp=arrowSpec(g);
+      return {state:sp.state,x:+sp.x.toFixed(1),y:+sp.y.toFixed(1),
+        liqY:+g.liqY.toFixed(1),basinCx:+g.basin.cx.toFixed(1),basinTopY:+g.basin.topY.toFixed(1)};},
+    vacuumLabel:function(){ /* ㊶：真空橙脉冲标签状态（与 drawVacuumLabel 同单源 vacuumLabelState·alpha 两次采样差>0=脉冲证据） */
+      var v=vacuumLabelState(geom()),c=VAC_RGB.split(',').map(Number);
+      return {visible:v.visible,orange:c[0]>c[1]&&c[1]>c[2]&&c[0]>=200,
+        alpha:+Math.max(0,v.alpha).toFixed(4),text:v.text,rgb:c};},
+    skyDim:function(){ /* ㊹：sceneryState 输出直读（dim=pExt/P0 基底×海拔微修正） */
+      var sc=sceneryState();
+      return {dim:+sc.dim.toFixed(4),pExt:Math.round(S.pExt),skyTop:sc.skyTop,skyBot:sc.skyBot};},
+    pressureInfo:function(){ /* ㊷㊸：滑杆目标/追踪值/钉态（pTgt=当前驱动链目标·钉态=S.pPinTgt/换算态=P0−10·altTgt） */
+      return {pTgt:Math.round(S.pPinned?S.pPinTgt:Math.max(0,P0-ALT_PA_M*S.altTgt)),
+        pExt:Math.round(S.pExt),altTgt:+S.altTgt.toFixed(1),altM:Math.round(S.altM),pinned:S.pPinned};},
+    panelInfo:function(){ /* ㊺：面板宽/步进钮存在性(.step-btn 类+四 id 拼接双判)/全屏钮文案 */
+      var bf=el('btn-full');
+      var gone=['rho-d','rho-u','alt-d','alt-u'].map(function(k){return document.getElementById('btn-'+k+'own')||document.getElementById('btn-'+k+'p');});
+      return {panelW:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--panel-w')),
+        hasStepBtns:document.querySelectorAll('.step-btn').length>0||gone.some(Boolean),
+        fullLabel:bf?bf.textContent:null};}
   };
 }
 })();
