@@ -1,4 +1,4 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R4b·2026-12-16·版本戳 20261216C9R4b）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R5a·2026-12-16·版本戳 20261216C9R5a）
  * R4b：电池 51→58 案——51 旧案物理断言表达式逐字不动（仅以下 6 类适配·逐案记报告 §适配映射表）：
  *   (1) toggleValveByHandle()（用已删的水源手轮坐标成员）→ 真 pointer 拨 #lever-water 三档弹簧拨杆：
  *       openLever()＝右档 latch（原「开阀注水」）/ closeLever()＝中档（原「关阀」）/ leverHoldFill()＝左档 momentary；
@@ -212,7 +212,7 @@ async function buildFixture(){
 }
 
 /* ---------- 电池五十一案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261216C9R4b',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261216C9R5a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -673,21 +673,22 @@ CASES.push(async function case23(){ /* ㉓底部无叠压：bottomBtnRects() 两
   ok('㉓底部按钮无叠压', rs.length>=11&&bad===0, /* R4b 适配⑤：控件数门槛随「开始注水」钮删除 12→11 */
     'n='+rs.length+' overlaps='+bad+(worst?' worst='+worst:'')+' vw='+window.innerWidth+'×'+window.innerHeight);
 });
-CASES.push(async function case24(){ /* ㉔托盘分组滚动：三组小标题（水源/管件/测量）·8件全登记（R3aF：faucet_valve+pipe_straight_thin 退役 10→8）·内容超高可滚（真滚轮 offset 变化） */
-  var gs=P.trayGroups(), info=P.trayScrollInfo();
+CASES.push(async function case24(){ /* ㉔R5a-T4(9-4) 托盘去字重排：常驻标题/分组头删（titleH=headerH=0·persistentText=0）·显示序=数组序管件首（groups 登记序 管件/水源/测量）·8件全登记·内容超高可滚（真滚轮 offset 变化） */
+  var gs=P.trayGroups(), info=P.trayScrollInfo(), mi=P.trayMetricsInfo();
   var titles=gs.map(function(g){return g.title;});
   var total=0, uniq={};
   gs.forEach(function(g){ total+=g.types.length; g.types.forEach(function(t){uniq[t]=(uniq[t]||0)+1;}); });
   var regOK=Object.keys(uniq).length===X.tray.length&&Object.keys(uniq).every(function(t){return uniq[t]===1;});
+  var noText=mi.titleH===0&&mi.headerH===0&&P.trayPersistentText()===0;
   var scrollable=info.contentH>info.viewH&&info.max>0;
-  var off0=P.trayScrollInfo().offset;
+  var off0=info.offset;
   var wp={x:P.grid().x0*0.5,y:(info.viewTop+info.viewBottom)/2};
   wheelAt(wp,200); await sleep(60);
   var off1=P.trayScrollInfo().offset;
   wheelAt(wp,-200); await sleep(60);
   var off2=P.trayScrollInfo().offset;
-  ok('㉔托盘三分组+8件+可滚', titles.length===3&&titles[0]==='水源'&&titles[1]==='管件'&&titles[2]==='测量'&&total===8&&regOK&&scrollable&&off1>off0&&off2===off0,
-    'groups='+titles.join('/')+' total='+total+' regOK='+regOK+' contentH='+info.contentH+'>viewH='+info.viewH+' offset '+off0+'→'+off1+'→'+off2);
+  ok('㉔托盘去字+管件首+8件+可滚', noText&&titles.length===3&&titles[0]==='管件'&&titles[1]==='水源'&&titles[2]==='测量'&&X.tray[0].type==='pipe_straight'&&total===8&&regOK&&scrollable&&off1>off0&&off2===off0,
+    'titleH='+mi.titleH+' headerH='+mi.headerH+' persistentText='+P.trayPersistentText()+' groups='+titles.join('/')+' TRAY[0]='+X.tray[0].type+' total='+total+' regOK='+regOK+' contentH='+info.contentH+'>viewH='+info.viewH+' offset '+off0+'→'+off1+'→'+off2);
 });
 CASES.push(async function case25(){ /* ㉕镜像钮迁移：btn-mirror 在右面板内不在底部 zone·随选中件出现；btn-rot 已从 DOM 删除 */
   var rotGone=document.querySelector('#btn-rot')===null;
@@ -1182,7 +1183,7 @@ CASES.push(async function case49(){ /* 49(8-5) 格距单源一行：cell/H≈0.2
   var panelB=(isFinite(pv)&&pv>0?pv:132)+10;
   var colsB=Math.max(4,Math.min(14,Math.floor((r.width-x0B-cellB*0.45-panelB)/cellB)));
   ok('49格距0.21单源+cols缩减', Math.abs(frac-0.21)<=0.21*0.05&&g.cols<colsB,
-    'cell/H='+frac.toFixed(4)+' cell='+g.cell.toFixed(1)+'px cols='+g.cols+'<R3bCols='+colsB+' rows='+g.rows+'(=floor(1/0.21−0.88)=3)');
+    'cell/H='+frac.toFixed(4)+' cell='+g.cell.toFixed(1)+'px cols='+g.cols+'<R3bCols='+colsB+' rows='+g.rows+'(R5a-T1 新边距现算·rows 自动增多)');
 });
 CASES.push(async function case50(){ /* 50(8-7) 托盘无常驻名字+hover浮标：真pointer(无按压)滑入托盘项→drawTray 绘名字浮标（项上方小圆角标签·红线24例外=控件名牌）·离开即隐；
    * 常驻 fillText(it.name) 已删（grep 辅证在报告） */
@@ -1313,7 +1314,7 @@ CASES.push(async function case56(){ /* 56(R4b 新5·8-4) 仿 PhET 表盘压强�
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
   var vis=(window.PROPS&&PROPS.FLUID&&PROPS.FLUID.PROBE_VIS)||{};
   var dialOK=typeof vis.dialR==='number'&&vis.dialR>=0.38;
-  var sphereOK=vis.secondR===0&&typeof vis.headR==='number'&&Math.abs(vis.headR-0.1725)<0.01;
+  var sphereOK=vis.secondR===0&&typeof vis.headR==='number'&&Math.abs(vis.headR-0.172*0.8)<0.005; /* R5a-T2(9-2) 适配：headR=旧0.172×0.8=0.1376（橙膜球单体） */
   var cellv=cell(), tr=P.grid().tankRow, cb=fixtureCb();
   await buildFixture();
   var c0=cellXY(cb,tr+1), yT=c0.y+cellv*0.1;
@@ -1334,7 +1335,7 @@ CASES.push(async function case56(){ /* 56(R4b 新5·8-4) 仿 PhET 表盘压强�
   var err=analytic>0?Math.abs(pr.disp-analytic)/analytic:1;
   await closeLever();
   ok('56表盘dialR+唯一球面+ρgh<1%', dialOK&&sphereOK&&conv&&pr.sub&&err<0.01,
-    'PROBE_VIS='+JSON.stringify(vis)+' dialR≥0.38='+dialOK+' headR=0.115×1.5='+sphereOK+' secondR='+vis.secondR+
+    'PROBE_VIS='+JSON.stringify(vis)+' dialR≥0.38='+dialOK+' headR=0.172×0.8(橙膜球)='+sphereOK+' secondR='+vis.secondR+
     ' disp='+pr.disp+'Pa analytic='+analytic.toFixed(2)+'Pa err='+(err*100).toFixed(3)+'%<1% h='+((pr.y-(pr.levelY||0))/cellv*10).toFixed(1)+'cm');
 });
 CASES.push(async function case57(){ /* 57(R4b 新6·8-8/8-10) 右面板加宽≥170px＋◀▶四步进钮删＋弯曲半径/密度滑杆占满卡宽(≥0.8×卡内容宽)
@@ -1378,9 +1379,96 @@ CASES.push(async function case58(){ /* 58(R4b 新7·8-9) 全屏 toggle 源码结
     ' 文案切换='+hasTxt+' 当前钮文案='+txt0+"(='全屏') srcLen="+src.length);
 });
 
+/* ---------- R5a 新案59-62（9-1画幅最大化 / 9-2探头橙膜球单体 / 9-3拨杆归列 / 9-4托盘去字重排度量） ---------- */
+CASES.push(async function case59(){ /* 59(9-1) 画幅最大化：rows≥R4b 基线+1 或 cols 增 ＋ 四边距实测（顶=GRID_TOP·底=GRID_BOTTOM·右=panelReserve·余量居中容差 cell/2·阈值 1.5x 裕度） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  var g=P.grid(), m=P.layoutMargins();
+  var cellB=Math.max(28,rect.height*0.21), x0B=g.trayW+cellB*0.55;
+  var rowsB=Math.max(3,Math.floor((rect.height-cellB*0.38-cellB*0.5)/cellB));
+  var colsB=Math.max(4,Math.min(14,Math.floor((rect.width-x0B-cellB*0.45-(m.panelReserve+2))/cellB)));
+  var growOK=g.rows>=rowsB+1||g.cols>colsB;
+  var c=g.cell;
+  var topOK=m.top>=m.gridTop-1&&m.top<=m.gridTop+c/2+1;
+  var botOK=m.bottom>=m.bottomPad-1&&m.bottom<=m.bottomPad+c/2+1;
+  var rightOK=m.right<=m.panelReserve+c/2+1;
+  var leftOK=m.left>=g.trayW+0.55*c-0.5;
+  ok('59画幅最大化rows/边距', growOK&&topOK&&botOK&&rightOK&&leftOK,
+    'rows='+g.rows+'(R4b基线='+rowsB+') cols='+g.cols+'(基线='+colsB+') top='+m.top+' bottom='+m.bottom+' right='+m.right+' left='+m.left.toFixed(1)+' zbTop='+m.zbTop+' cell='+c.toFixed(1));
+});
+CASES.push(async function case60(){ /* 60(9-2) 探头=橙膜球单体：headR=旧0.172×0.8=0.1376±0.005·secondR=0·金属球绘制旗恒0·读数锚点=膜球中心单源（probeHeadXY=probeXY+(0,headY·cell)·球心固定形变只scale）·真pointer拖入夹具水体 disp vs 解析ρgh 误差<1%（锁②保持） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  var vis=P.probeVisInfo();
+  var headOK=Math.abs(vis.headR-0.172*0.8)<0.005&&vis.secondR===0;
+  var metal0=P.probeMetalSphere()===0;
+  var cellv=cell(), tr=P.grid().tankRow, cb=fixtureCb();
+  await buildFixture();
+  var c0=cellXY(cb,tr+1), yT=c0.y+cellv*0.1;
+  await openLever();
+  var t8=Date.now();
+  while(Date.now()-t8<25000){
+    var hs=P.levelInfo().map(function(x){return x.h;}).filter(function(x){return x!==null;});
+    if(hs.length&&Math.min.apply(null,hs)<c0.y-cellv*0.4) break;
+    await sleep(200);
+  }
+  await dragProbeTo(c0.x,yT);
+  var conv=await waitProbeConvge(6000);
+  var ps=probesArr(); if(!ps.length) throw new Error('case60 探头未放置');
+  var pr=ps[ps.length-1];
+  var hd=P.probeHeadXY(pr.uid);
+  var anchorOK=!!hd&&Math.abs(hd.x-pr.x)<0.5&&Math.abs(hd.y-(pr.y+vis.headY*cellv))<0.5;
+  var rho=P.density(), analytic=(pr.levelY!==null)?rho*9.8*((pr.y-pr.levelY)/cellv*0.1):0;
+  var err=analytic>0?Math.abs(pr.disp-analytic)/analytic:1;
+  var metal1=P.probeMetalSphere()===0;
+  await closeLever();
+  ok('60橙膜球单体+锚点+ρgh<1%', headOK&&metal0&&metal1&&anchorOK&&conv&&err<0.01,
+    'PROBE_VIS='+JSON.stringify(vis)+' headR=0.172×0.8='+headOK+' 金属球旗='+P.probeMetalSphere()+'(拖前/拖后='+metal0+'/'+metal1+') 锚点='+JSON.stringify(hd)+' disp='+pr.disp+'Pa analytic='+analytic.toFixed(2)+'Pa err='+(err*100).toFixed(3)+'%<1%');
+});
+CASES.push(async function case61(){ /* 61(9-3) 拨杆归列：#lever-water 父=#panel-right·首卡·position≠fixed·宽=面板内容宽±2·与下一可见卡 gap 0..10px（跳过 display:none 兄弟）·门控联动：空场灰+面板收干净（㉒㊹口径）→buildFixture ≥2件连通→面板常驻·真pointer拨右档 lever=1/valveOpen·拨回中 0 */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  var lr0=P.leverRect();
+  var emptyOK=!!lr0&&lr0.parentId==='panel-right'&&lr0.isFirst&&lr0.position!=='fixed'&&lr0.dis;
+  var pr0=P.panelRect();
+  var hiddenEmpty=!pr0||pr0.display==='none';
+  await buildFixture(); await sleep(400);
+  var lr=P.leverRect();
+  var wOK=!!lr&&Math.abs(lr.w-lr.panelContentW)<=2;
+  var gapOK=!!lr&&(lr.gapToNext===null||(lr.gapToNext>=0&&lr.gapToNext<=10));
+  var prRect=P.panelRect();
+  var panelVis=!!prRect&&prRect.display!=='none'&&prRect.w>0;
+  await leverTo(1); await sleep(250);
+  var on1=X.leverState()===1&&P.valveOpen()===true; /* X.leverState()=数值档位（非对象） */
+  await closeLever(); await sleep(250);
+  var off0=X.leverState()===0&&!P.valveOpen();
+  ok('61拨杆归列面板首卡+门控可达', emptyOK&&hiddenEmpty&&wOK&&gapOK&&panelVis&&on1&&off0,
+    'parent='+(lr0&&lr0.parentId)+' 首卡='+(lr0&&lr0.isFirst)+' position='+(lr0&&lr0.position)+' 空场灰='+(lr0&&lr0.dis)+' 空场面板收='+(hiddenEmpty)+' w='+(lr&&lr.w)+'/contentW='+(lr&&lr.panelContentW)+' gap='+(lr&&lr.gapToNext)+' 夹具后面板常驻='+panelVis+' 右档='+on1+' 回中='+off0);
+});
+CASES.push(async function case62(){ /* 62(9-4) 托盘去字重排度量：titleH=headerH=0·itemH=cell×0.78·三档 sc=0.725/0.75/0.825×trayCell（托盘宽钳制单源）·TRAY[0]=pipe_straight·压强计 index=7·groups 登记序管件/水源/测量·常驻文字计数 hover 前后恒0·hover 浮标真pointer in/out */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  var mi=P.trayMetricsInfo(), g=P.grid();
+  var itemOK=Math.abs(mi.itemH-g.cell*0.78)<0.5;
+  var clampW=g.trayW-8;
+  var scOK=Math.abs(mi.scDeep-Math.min(mi.trayCell*0.725,clampW))<0.5
+    &&Math.abs(mi.scFanProbe-Math.min(mi.trayCell*0.75,clampW))<0.5
+    &&Math.abs(mi.scOther-Math.min(mi.trayCell*0.825,clampW))<0.5;
+  var orderOK=X.tray[0].type==='pipe_straight'&&X.tray[7].type==='pressure_probe';
+  var gs=P.trayGroups();
+  var grpOK=gs.length===3&&gs[0].title==='管件'&&gs[1].title==='水源'&&gs[2].title==='测量';
+  var txt0=P.trayPersistentText();
+  await ensureTrayVisible('pipe_bend90');
+  var ti=trayIndexOf('pipe_bend90'), c=P.trayItemCenter(ti);
+  fire('pointermove',{x:c.x,y:c.y}); await sleep(150);
+  var hi=P.trayHoverInfo();
+  var hoverOK=hi.hover===ti&&!!hi.drawn&&hi.drawn.idx===ti;
+  var txt1=P.trayPersistentText();
+  fire('pointermove',{x:c.x+g.x0,y:c.y}); await sleep(150);
+  var txt2=P.trayPersistentText();
+  ok('62托盘度量+序+常驻字0+hover浮标', mi.titleH===0&&mi.headerH===0&&itemOK&&scOK&&orderOK&&grpOK&&txt0===0&&txt1===0&&txt2===0&&hoverOK,
+    'titleH='+mi.titleH+' headerH='+mi.headerH+' itemH='+mi.itemH+'(cell×0.78='+(g.cell*0.78).toFixed(1)+') sc深/风探/其余='+mi.scDeep+'/'+mi.scFanProbe+'/'+mi.scOther+' trayCell='+mi.trayCell+' trayW='+g.trayW.toFixed(1)+' TRAY[0]='+X.tray[0].type+' TRAY[7]='+X.tray[7].type+' groups='+gs.map(function(x){return x.title;}).join('/')+' 常驻字'+txt0+'/'+txt1+'/'+txt2+' hover='+JSON.stringify(hi.drawn));
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R4b 五十八案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R5a 六十二案）…');
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */
