@@ -1,8 +1,9 @@
 /* ============================================================================
- * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（R3d·2026-12-15·版本戳 20261215C9R3d）
+ * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（R4d·2026-12-16·版本戳 20261216C9R4d）
  * 一件：piston_pump 逼真剖面（洗涤液瓶改圆筒／筷子活塞带手柄／塑料片阀A(活塞阀)／玻璃球阀B(底部进水阀)／出水管／下方水盆／右侧接水杯）
  * S3 v4 追加：支点压杆（leverGeom/leverEnd/fOfLever/thetaOfF/drawLever·纯追加零改既有签名）＋
  *       出水管-主体接口贯通修形（锁⑧：开口同高对齐/已连接侧不画端帽/内壁贯通）＋主体水平居中（3-3·cx=W*0.50）。
+ * R4d 追加：8-14 压杆手柄加长（leverDH 系数 0.42→0.55·下限 G.H*0.06→0.085·其余运动学零改）。
  * 纯 canvas 矢量绘制、零状态、零像素缓存（红线17：几何 pumpGeom(W,H) 纯函数、阀态/活塞位置/水量全部由调用侧每次传入）；
  * gallery 一区卡与 exp-pump 页共用同一绘制函数（禁多朝向副本）。
  * 视觉原创（教材图仅意境参考·实验原创红线）；玻璃质感引 cylinder_grad 基线手法、材质谱引 MATS（wood/aluminum/pvc 色系）自绘。
@@ -86,7 +87,7 @@ function pumpGeom(W,H){
   G.leverDR=G.rtHalf/Math.sin(G.leverThMax);                /* 短臂（杆端侧） */
   G.leverPX=Math.max(G.cx-G.leverDR,W*0.05);                /* 支点 x */
   G.leverPY=G.rtMid;                                        /* 支点 y（θ=0 → f=0.5） */
-  G.leverDH=Math.min(G.leverDR*0.42,Math.max(G.H*0.06,G.leverPX-W*0.042)); /* 长臂（手柄侧） */
+  G.leverDH=Math.min(G.leverDR*0.55,Math.max(G.H*0.085,G.leverPX-W*0.042)); /* 长臂（手柄侧·R4d 8-14 加长：0.42→0.55/下限0.06→0.085·运动学零改） */
   G.leverBallR=Math.max(7,G.H*0.018);                       /* 手柄球半径 */
   G.leverBeamW=Math.max(6,G.H*0.020);                       /* 杆身梁宽 */
   return G;

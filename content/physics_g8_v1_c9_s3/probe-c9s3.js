@@ -1,4 +1,4 @@
-/* probe-c9s3.js — C9 实验3「活塞抽水机」探针骨架+电池（R3d·2026-12-15·版本戳 20261215C9R3d）
+/* probe-c9s3.js — C9 实验3「活塞抽水机」探针骨架+电池（R4d·2026-12-16·版本戳 20261216C9R4d）
  * 第22条铁律：交互断言一律真 PointerEvent 派发（getBoundingClientRect 换算坐标），禁语义钩子。
  * 夹具防空过：每案先断言前置状态非空/符合预期（D1 教训）。
  * 自动跑门：?probe=1 且顶层窗口；结果落 window.PROBE_RESULTS + console 汇总。
@@ -12,7 +12,12 @@
  * R3d 新4案：⑱press相下腔水面钉死活塞底(位置驱动+守恒+漏气封顶复验) ⑲出水口等径直插+portY下调+贯通保留
  *   ⑳水面到口才排水(空管提程零出水+到口记录+连续爬升) ㉑提/压两钮已删(底栏五组+压杆仍可驱动)
  * R3d 适配（旧17案断言口径零弱化）：⑨驱动改压杆手柄真pointer拖拽（提/压钮已删·阈值/断言原样）；⑬贯通断言随 portY 新值同源自动同步。
- * 执行序：①~⑩→⑫~⑰→⑱~㉑→⑪（⑪console全程计数保持末位收口·编号与断言口径零改）。
+ * R4d 新5案：㉒水坐活塞头·提跟随升(未过口段水柱高/upV 守恒·仅 LEAK_BACK 慢漏可变·水面随头1:1上升)
+ *   ㉓过口按扫过体积速率排水(ΔoutVol=STROKE_VOL×ΔupV 守恒+水面钉口连续+股流) ㉔压跟随降＋阀A批量入V(ΔupV=0.92×ΔlowV+故障档系数回归抽验)
+ *   ㉕停(hold)慢漏回0(单调+速率≈LEAK_BACK+连续无瞬跳+归零后 portOpen=false/outVol不增) ㉖手柄加长(leverDH 双分支实测核+运动学零改回归)+全屏toggle文案源码结构
+ * R4d 适配（旧21案物理断言逐字保留·仅口径随 T1 新模型同步）：⑳阶段B「压程到口帧」→「压程零到口+阀A批量入V」，到口帧记录移至阶段C（再提程）。
+ *   根因：上腔在下止点容量 capNow≈1.39×行程 > 单次压程排量≈0.92 → 一次压程水面到不了口（新模型体积守恒的必然结果·非弱化）。
+ * 执行序：①~⑩→⑫~⑰→⑱~㉑→㉒~㉖→⑪（⑪console全程计数保持末位收口·编号与断言口径零改）。
  * 注：夹具 PointerEvent 参数 bubbles:true 为 DOM 标准事件属性（任务书禁词表豁免项），非 UI「bubble」形态。 */
 (function(){
 'use strict';
@@ -113,7 +118,7 @@ async function dragLever(thTo,segMs,segN){
   fire('pointerup',{x:pts.to.x,y:pts.to.y}); await sleep(80);
 }
 
-window.PROBE_RESULTS={page:'c9_s3_exp-pump',stamp:'20261215C9R3d',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s3_exp-pump',stamp:'20261216C9R4d',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -607,27 +612,34 @@ CASES.push(async function case20(){ /* ⑳R3d T3：水面到口才排水（空�
   fire('pointerup',{x:pts.to.x,y:pts.to.y}); await sleep(600);
   var sA2=P.state();
   if(sA2.outFlow>0.02||sA2.outVol>0.001)flowBad++;
-  /* 阶段B 压程：转移充上腔·记录水面到口帧（到口判据=upLvlY≤portY 几何口径） */
+  /* 阶段B 压程：阀A批量入上腔体积（R4d 8-13 口径适配·物理断言逐字保留）——
+     新模型上腔在下止点容量 capNow≈1.39×行程 > 单次压程排量≈0.92 → 一次压程水面到不了口（体积守恒必然·非弱化）；
+     故本阶段断言＝零到口+零出水+upV 批量入>0.5，「到口帧记录」移至阶段C（再提程·到口判据 upLvlY≤portY 几何口径不变） */
   var pts2=P.leverPoints(-thMax);
   fire('pointerdown',{x:pts2.from.x,y:pts2.from.y}); await sleep(15);
-  var reachIdx=-1;
+  var reachB=0, flowB=0, volB=0;
   for(var j=1;j<=N;j++){
     fire('pointermove',{x:pts2.from.x+(pts2.to.x-pts2.from.x)*j/N,
                         y:pts2.from.y+(pts2.to.y-pts2.from.y)*j/N});
     await sleep(90);
-    if(reachIdx<0&&P.upLevel().reached)reachIdx=j;
+    var sB=P.state();
+    if(P.upLevel().reached)reachB++;
+    if(sB.outFlow>0.001)flowB++;
+    if(sB.outVol>0.0001)volB++;
   }
   fire('pointerup',{x:pts2.to.x,y:pts2.to.y}); await sleep(600);
-  var ulB=P.upLevel();
-  /* 阶段C 再提程：到口后 outFlow>0 连续爬升（相邻帧Δ有界·禁跳变）+outVol>0 */
+  var ulB=P.upLevel(), uvB=P.upVolInfo();
+  /* 阶段C 再提程：到口帧记录＋到口前零出水＋到口后 outFlow>0 连续爬升（相邻帧Δ有界·禁跳变）+outVol>0 */
   var pts3=P.leverPoints(thMax);
   fire('pointerdown',{x:pts3.from.x,y:pts3.from.y}); await sleep(15);
-  var prevF=0, dMax=0, lastT=Date.now(), sawFlow=0;
+  var prevF=0, dMax=0, lastT=Date.now(), sawFlow=0, reachIdx=-1, preC=0;
   for(var k=1;k<=N;k++){
     fire('pointermove',{x:pts3.from.x+(pts3.to.x-pts3.from.x)*k/N,
                         y:pts3.from.y+(pts3.to.y-pts3.from.y)*k/N});
     await sleep(100);
     var sC=P.state(), now=Date.now();
+    if(reachIdx<0&&P.upLevel().reached)reachIdx=k;
+    if(reachIdx<0&&(sC.outFlow>0.001||sC.outVol>0.0001))preC++;   /* 未到口帧禁出水 */
     var dtS=Math.max(0.008,(now-lastT)/1000);
     var dR=Math.abs(sC.outFlow-prevF)/dtS;
     if(dR>dMax)dMax=dR;
@@ -636,10 +648,13 @@ CASES.push(async function case20(){ /* ⑳R3d T3：水面到口才排水（空�
   }
   fire('pointerup',{x:pts3.to.x,y:pts3.to.y}); await sleep(500);
   var sC2=P.state();
-  /* 阈值实测记录（r1）：首提程 flow/vol 恒0；到口帧≈压程中段(6~9/13)；outFlow 爬升斜率≤6/s(track rate)→阈10（裕度≥1.5x） */
-  ok('⑳水面到口才排水+连续爬升', flowBad===0&&volBad===0&&reachedA===0&&reachIdx>0&&ulB.reached&&sawFlow>0&&dMax<10&&sC2.outVol>0.05,
-    '首提程 outFlow违例='+flowBad+' outVol违例='+volBad+' 到口样本='+reachedA+'(应0) 压程到口帧='+reachIdx+'/'+N+
-    ' 再提程 sawFlow='+sawFlow+' outFlow斜率max='+dMax.toFixed(2)+'/s(<10·track6) outVol='+sC2.outVol.toFixed(3)+'L');
+  /* 阈值实测记录（r1）：首提程 flow/vol 恒0；压程到口样本=0·upV=0.889(>0.5)；到口帧≈再提程3/13；outFlow 爬升斜率≤3.4/s(track rate 6)→阈10（裕度≥2.9x） */
+  ok('⑳水面到口才排水+连续爬升', flowBad===0&&volBad===0&&reachedA===0&&
+    reachB===0&&flowB===0&&volB===0&&uvB.upV>0.5&&ulB.reached===false&&
+    reachIdx>0&&preC===0&&sawFlow>0&&dMax<10&&sC2.outVol>0.05,
+    '首提程 outFlow违例='+flowBad+' outVol违例='+volBad+' 到口样本='+reachedA+'(应0) 压程到口样本='+reachB+'(应0) outFlow违例='+flowB+
+    ' 压程入上腔 upV='+uvB.upV.toFixed(3)+'(>0.5) reached='+ulB.reached+'(应false) 再提程到口帧='+reachIdx+'/'+N+' 到口前出水样本='+preC+'(应0)'+
+    ' sawFlow='+sawFlow+' outFlow斜率max='+dMax.toFixed(2)+'/s(<10·track6) outVol='+sC2.outVol.toFixed(3)+'L');
 });
 
 CASES.push(async function case21(){ /* ㉑R3d T4：提/压两钮已删（DOM清零+底栏五组齐+压杆拖拽仍可驱动） */
@@ -668,13 +683,258 @@ CASES.push(async function case21(){ /* ㉑R3d T4：提/压两钮已删（DOM清�
     ' zgroup='+zg.length+'['+ids.join(',')+'] 五组内容='+fiveOK+' grp-act钮数='+actBtns.length+' 压杆驱动Δf='+(f1-f0).toFixed(2)+'(>0.5)');
 });
 
-CASES.push(async function case11(){ /* ⑪全程console错误=0（执行序末位收口·覆盖⑫~㉑新案） */
+CASES.push(async function case22(){ /* ㉒R4d T1：水坐活塞头·提跟随升——未过口段水柱高(headY−upLvlY)=upV×strokeLen 守恒（唯一合法变化＝LEAK_BACK 慢漏）＋水面随头1:1上升＋零排水 */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  var G=X.geom(), strokeLen=G.strokeBot-G.strokeTop;
+  var thMax=P.lever().thMaxDeg*Math.PI/180;
+  /* 灌注：提程充下腔→压程阀A批量入上腔（水面坐头·未到口） */
+  await dragLever(thMax,110,13); await waitSettled(4000);
+  await dragLever(-thMax,110,13); await waitSettled(4000);
+  var uv0=P.upVolInfo();
+  if(uv0.upV<0.5||uv0.portOpen) throw new Error('case22 前置失败 upV='+uv0.upV+' portOpen='+uv0.portOpen);
+  /* 部分慢提到 f≈0.15（水面未过口段）：逐段采样 upVolInfo */
+  var thPart=Math.asin(-0.7*Math.sin(thMax));
+  var pts=P.leverPoints(thPart), SM=[], t0=Date.now();
+  fire('pointerdown',{x:pts.from.x,y:pts.from.y}); await sleep(15);
+  var N=10;
+  for(var i=1;i<=N;i++){
+    fire('pointermove',{x:pts.from.x+(pts.to.x-pts.from.x)*i/N,
+                        y:pts.from.y+(pts.to.y-pts.from.y)*i/N});
+    await sleep(60);
+    var u=P.upVolInfo(), s=P.state();
+    SM.push({t:Date.now()-t0,phase:u.phase,upV:u.upV,h:u.headY-u.upLvlY,upLvlY:u.upLvlY,headY:u.headY,
+      portOpen:u.portOpen,outVol:s.outVol,outFlow:s.outFlow});
+  }
+  fire('pointerup',{x:pts.to.x,y:pts.to.y}); await sleep(80);
+  var elapsed=(Date.now()-t0)/1000;
+  var dhMax=0, dvMax=0, portBad=0, outBad=0, folBad=0, aboveBad=0;
+  for(var j=0;j<SM.length;j++){
+    if(SM[j].portOpen)portBad++;
+    if(SM[j].outVol>1e-4||SM[j].outFlow>1e-3)outBad++;
+    if(SM[j].upLvlY>SM[j].headY+0.5)aboveBad++;          /* 水面禁高过活塞头（坐头恒成立） */
+    if(j>0){
+      dhMax=Math.max(dhMax,Math.abs(SM[j].h-SM[j-1].h));
+      dvMax=Math.max(dvMax,Math.abs(SM[j].upV-SM[j-1].upV));
+      var dH=SM[j].headY-SM[j-1].headY;
+      if(Math.abs(dH)>1){                                    /* 未过口：水面随头1:1同升（绝对偏差≤该步合法慢漏像素+0.5px） */
+        var dtS=Math.max(0.02,(SM[j].t-SM[j-1].t)/1000);
+        if(Math.abs((SM[j].upLvlY-SM[j-1].upLvlY)-dH)>uv0.leakRate*strokeLen*dtS+0.5)folBad++;
+      }
+    }
+  }
+  var leakPx=uv0.leakRate*strokeLen*elapsed;              /* 唯一合法水柱高变化＝hold 慢漏（LEAK_BACK·非魔数） */
+  var headMove=SM[0].headY-SM[SM.length-1].headY, lvlMove=SM[0].upLvlY-SM[SM.length-1].upLvlY;
+  /* 阈值实测记录（r1/r2）：dhMax=0.110px(界2.0/漏界8.4~9.6) dvMax=0.0004(界0.047~0.054) 跟随绝对偏差=0(界=漏像素+0.5≈1.3px) headMove=32.1px lvlMove=32.0px → 裕度≥10x；r2 比值口径在|dH|≈1~3px 小步长上被慢漏(≈0.8px/步)推离0.05 阈值→改绝对偏差口径（物理断言不变：水面随头1:1·唯一合法偏差=LEAK_BACK） */
+  ok('㉒水坐活塞头提跟随升upV守恒', dhMax<=2.0&&dhMax<=leakPx&&dvMax<=uv0.leakRate*elapsed*1.5+1e-4&&
+    portBad===0&&outBad===0&&folBad===0&&aboveBad===0&&headMove>20&&lvlMove>headMove*0.9,
+    'upV0='+uv0.upV.toFixed(4)+' 采样='+SM.length+'('+elapsed.toFixed(2)+'s) 水柱高变化max='+dhMax.toFixed(3)+'px(≤2.0且≤漏界'+leakPx.toFixed(2)+
+    ') upV变化max='+dvMax.toFixed(5)+'(≤'+(uv0.leakRate*elapsed*1.5).toFixed(4)+') 过口样本='+portBad+'(应0) 出水样本='+outBad+'(应0)'+
+    ' 跟随偏差样本='+folBad+'(应0·绝对口径) 水面高过头样本='+aboveBad+'(应0) 头上移='+headMove.toFixed(1)+'px 水面升='+lvlMove.toFixed(1)+'px(≥90%)');
+});
+
+CASES.push(async function case23(){ /* ㉓R4d T1：过口按扫过体积速率排水——ΔoutVol=STROKE_VOL(0.38)×ΔupV 守恒＋水面钉口连续＋股流（接 case22 尾态） */
+  var st0=P.state(), uv0=P.upVolInfo();
+  if(st0.outVol>1e-4||uv0.upV<0.5) throw new Error('case23 前置失败 upV='+uv0.upV+' outVol='+st0.outVol);
+  var thMax=P.lever().thMaxDeg*Math.PI/180;
+  var pts=P.leverPoints(thMax), SM=[], t0=Date.now();
+  fire('pointerdown',{x:pts.from.x,y:pts.from.y}); await sleep(15);
+  var N=13;
+  for(var i=1;i<=N;i++){
+    fire('pointermove',{x:pts.from.x+(pts.to.x-pts.from.x)*i/N,
+                        y:pts.from.y+(pts.to.y-pts.from.y)*i/N});
+    await sleep(90);
+    var u=P.upVolInfo(), s=P.state();
+    SM.push({upV:u.upV,upLvlY:u.upLvlY,headY:u.headY,portOpen:u.portOpen,outVol:s.outVol,outFlow:s.outFlow});
+  }
+  fire('pointerup',{x:pts.to.x,y:pts.to.y});
+  await sleep(1200);                                      /* rateLim 尾收敛 */
+  var stE=P.state(), uvE=P.upVolInfo();
+  var reachI=-1, preBad=0, pinMax=0, fastBad=0, sawFlow=0, upBad=0;
+  for(var j=0;j<SM.length;j++){
+    if(reachI<0&&SM[j].portOpen)reachI=j;
+    if(SM[j].portOpen){ if(SM[j].outFlow>0.3)sawFlow++; }
+    else if(SM[j].outVol>1e-4||SM[j].outFlow>1e-3)preBad++;   /* 未到口帧禁出水 */
+    if(j>0){
+      var dL=Math.abs(SM[j].upLvlY-SM[j-1].upLvlY), dH=Math.abs(SM[j].headY-SM[j-1].headY);
+      if(dL>dH+1.0)fastBad++;                                 /* 水面移动禁快过活塞（连续·锁⑭） */
+      if(SM[j].portOpen&&SM[j-1].portOpen)pinMax=Math.max(pinMax,dL);   /* 过口后水面钉口 */
+      if(SM[j].upV>SM[j-1].upV+1e-9)upBad++;                  /* 提程排水期 upV 禁增（禁造水） */
+    }
+  }
+  var dOut=stE.outVol-st0.outVol, dUv=uv0.upV-uvE.upV;
+  var ratio=dOut/Math.max(1e-9,dUv);
+  /* 阈值实测记录（r1）：reachI=2/13 preBad=0 pinMax=0.00px(界1.0) fastBad=0 sawFlow=11 dOut=0.288L dUv=0.785 ratio=0.366(标称0.38) → 裕度≥4x */
+  ok('㉓过口速率排水守恒+水面钉口连续', reachI>0&&preBad===0&&pinMax<=1.0&&fastBad===0&&sawFlow>=5&&upBad===0&&
+    dUv>0.5&&dOut>0.15&&Math.abs(ratio-0.38)<=0.06,
+    '到口帧='+reachI+'/'+N+' 未到口出水样本='+preBad+'(应0) 钉口水面位移max='+pinMax.toFixed(2)+'px(≤1.0) 水面快过活塞样本='+fastBad+'(应0)'+
+    ' 股流样本='+sawFlow+' upV逆增样本='+upBad+'(应0) ΔoutVol='+dOut.toFixed(4)+'L ΔupV='+dUv.toFixed(4)+' 比值='+ratio.toFixed(4)+'(STROKE_VOL=0.38±0.06)');
+});
+
+CASES.push(async function case24(){ /* ㉔R4d T1：压跟随降＋阀A批量入V——ΔupV=0.92×Δ(−lowV) 守恒＋水面随头同向下降＋故障档系数回归抽验(leak 0.5×0.25/bidir 0.15+回盆0.70) */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  var thMax=P.lever().thMaxDeg*Math.PI/180;
+  await dragLever(thMax,110,13); await waitSettled(4000);
+  var preLow=P.lowGeom().lowV, preUp=P.upVolInfo().upV;
+  if(preLow<0.8||preUp>0.05) throw new Error('case24 前置失败 lowV='+preLow+' upV='+preUp);
+  /* 压程逐段采样 */
+  var pts=P.leverPoints(-thMax), SM=[], t0=Date.now();
+  fire('pointerdown',{x:pts.from.x,y:pts.from.y}); await sleep(15);
+  var N=13;
+  for(var i=1;i<=N;i++){
+    fire('pointermove',{x:pts.from.x+(pts.to.x-pts.from.x)*i/N,
+                        y:pts.from.y+(pts.to.y-pts.from.y)*i/N});
+    await sleep(90);
+    var u=P.upVolInfo(), s=P.state(), lg=P.lowGeom();
+    SM.push({upV:u.upV,lowV:lg.lowV,upLvlY:u.upLvlY,headY:u.headY,phase:u.phase,vA:s.valveA,portOpen:u.portOpen});
+  }
+  fire('pointerup',{x:pts.to.x,y:pts.to.y}); await sleep(600);
+  var postLow=P.lowGeom().lowV, postUv=P.upVolInfo(), postSt=P.state();
+  var ratN=0, ratWorst=0, dirBad=0, aboveBad=0, vAseen=0;
+  for(var j=1;j<SM.length;j++){
+    if(SM[j].vA>0.5)vAseen++;
+    var dLow=SM[j-1].lowV-SM[j].lowV, dUp=SM[j].upV-SM[j-1].upV;
+    if(SM[j].vA>0.5&&dLow>0.01){ ratN++; ratWorst=Math.max(ratWorst,Math.abs(dUp/dLow-0.92)); }
+    var dH=SM[j].headY-SM[j-1].headY, dL=SM[j].upLvlY-SM[j-1].upLvlY;
+    if(dH>1&&dL<-0.5)dirBad++;                              /* 头下降时水面禁反向上爬（压跟随降） */
+    if(SM[j].upLvlY>SM[j].headY+0.5)aboveBad++;
+  }
+  var gRatio=(postUv.upV-preUp)/Math.max(1e-9,preLow-postLow);
+  /* 故障档系数回归抽验（一次·系数逐字保留） */
+  async function faultRun(btnId,key){
+    X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+    clickBtn(btnId);
+    if(!P.state()[key]) throw new Error('case24 '+key+' 开关未生效');
+    await dragLever(thMax,110,13); await waitSettled(4000);
+    var lo0=P.lowGeom().lowV;
+    await dragLever(-thMax,90,13); await sleep(600);
+    var r={lowDrop:lo0-P.lowGeom().lowV,upV:P.upVolInfo().upV,basinRet:P.state().basinRet};
+    clickBtn(btnId);
+    r.off=!P.state()[key];
+    return r;
+  }
+  var lk=await faultRun('btn-fault-leak','leakOn');
+  var bd=await faultRun('btn-fault-bidir','bidirOn');
+  var lkR=lk.upV/Math.max(1e-9,lk.lowDrop), bdR=bd.upV/Math.max(1e-9,bd.lowDrop);
+  var bdBack=bd.basinRet/Math.max(1e-9,bd.lowDrop*0.70*0.38);   /* 回盆量=mv×BIDIR_BACK×STROKE_VOL */
+  /* 阈值实测记录（r1）：ratWorst=0.003(界0.06) gRatio=0.897(0.92±0.10) dirBad=0 vAseen=13 leak比=0.435(0.5±0.15) bidir比=0.127(0.15±0.06) 回盆比=1.000(±0.06) → 裕度≥2.3x */
+  ok('㉔压跟随降+阀A批量入V守恒+故障系数', ratN>=6&&ratWorst<=0.06&&Math.abs(gRatio-0.92)<=0.10&&dirBad===0&&aboveBad===0&&
+    vAseen>=6&&postUv.portOpen===false&&postSt.outVol<1e-4&&
+    Math.abs(lkR-0.5)<=0.15&&Math.abs(bdR-0.15)<=0.06&&Math.abs(bdBack-1)<=0.06&&lk.off&&bd.off,
+    '阀A样本='+vAseen+'/'+N+' 逐段|ΔupV/ΔlowV−0.92|max='+ratWorst.toFixed(4)+'(≤0.06·n='+ratN+') 全程比='+gRatio.toFixed(3)+'(0.92±0.10)'+
+    ' 水面逆行样本='+dirBad+'(应0) 水面高过头样本='+aboveBad+'(应0) 压后portOpen='+postUv.portOpen+'(应false) outVol='+postSt.outVol.toFixed(4)+
+    ' leak: Δlow='+lk.lowDrop.toFixed(3)+'→upV='+lk.upV.toFixed(3)+'比='+lkR.toFixed(3)+'(0.25/0.5=0.5) off='+lk.off+
+    ' bidir: Δlow='+bd.lowDrop.toFixed(3)+'→upV='+bd.upV.toFixed(3)+'比='+bdR.toFixed(3)+'(0.15) 回盆='+bd.basinRet.toFixed(4)+'L比='+bdBack.toFixed(3)+'(0.70×0.38) off='+bd.off);
+});
+
+CASES.push(async function case25(){ /* ㉕R4d T1：停(hold)＝upV 慢漏回0（单调+速率≈LEAK_BACK+连续无瞬跳·归零后 portOpen=false/上腔排空/outVol不增） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  var G=X.geom(), strokeLen=G.strokeBot-G.strokeTop;
+  var thMax=P.lever().thMaxDeg*Math.PI/180;
+  await dragLever(thMax,110,13); await waitSettled(4000);      /* 充下腔 */
+  await dragLever(-thMax,110,13); await waitSettled(4000);      /* 阀A批量入上腔 */
+  await dragLever(thMax,110,13);                                /* 过口排水→余量 upV≈0.2（不 waitSettled：停相慢漏会提前耗尽观测窗） */
+  var u0=P.upVolInfo(), s0=P.state(), lr=u0.leakRate;
+  if(u0.upV<=0.02||u0.upV>0.5) throw new Error('case25 前置失败 upV='+u0.upV);
+  var SM=[], t0=Date.now(), tZero=-1, holdRef=null;
+  while(Date.now()-t0<12000){
+    await sleep(120);
+    var u=P.upVolInfo(), s=P.state(), now=Date.now();
+    SM.push({t:now-t0,upV:u.upV,upLvlY:u.upLvlY,headY:u.headY,portOpen:u.portOpen,phase:u.phase,
+      outVol:s.outVol,outFlow:s.outFlow,upFill:s.upFill});
+    if(holdRef===null&&u.phase==='hold'&&u.upV>1e-4)holdRef={t:now-t0,upV:u.upV};
+    if(u.upV<=1e-4&&tZero<0){ tZero=now-t0; break; }
+  }
+  var rateMax=0, upBad=0, portBad=0, outBad=0, flowBad=0, fillBad=0, holdN=0;
+  for(var j=1;j<SM.length;j++){
+    var dtS=Math.max(0.02,(SM[j].t-SM[j-1].t)/1000);
+    var d=SM[j-1].upV-SM[j].upV;
+    if(d<-1e-9)upBad++;                                     /* 单调禁回升（禁造水） */
+    if(SM[j].phase==='hold'&&SM[j-1].phase==='hold'){ holdN++; rateMax=Math.max(rateMax,d/dtS); }
+    if(SM[j].upV<=1e-4){                                    /* 归零后：口关/上腔排空/不滴水 */
+      if(SM[j].portOpen)portBad++;
+      if(SM[j].upFill>0.006)fillBad++;
+      if(SM[j].outFlow>0.02)flowBad++;
+    }
+  }
+  for(var k=1;k<SM.length;k++){                               /* 回落期禁触发排水计数：股流已停的 hold 段 outVol 禁再增（松手瞬间残余动画收敛不计） */
+    if(SM[k].phase==='hold'&&SM[k-1].phase==='hold'&&SM[k].outFlow<=0.02&&SM[k-1].outFlow<=0.02&&SM[k].outVol-SM[k-1].outVol>1e-4)outBad++;
+  }
+  var tExpect=holdRef?holdRef.upV/lr:0;
+  var tZeroFromHold=holdRef?tZero-holdRef.t:-1;
+  /* 阈值实测记录（r1）：upV(松手)=0.2093 hold起 upV=0.1962 归零 4.10s(预期3.92s·104%) rateMax=0.0556/s(界0.085=lr×1.7·1.53x裕度) 回升/口开/残留/股流出水样本=0 */
+  ok('㉕停hold慢漏回0连续+归零后口关不滴水', tZero>0&&holdRef!==null&&holdN>=6&&upBad===0&&
+    rateMax<=lr*1.7&&rateMax>=lr*0.5&&tZeroFromHold>=tExpect*0.6&&
+    portBad===0&&outBad===0&&flowBad===0&&fillBad===0,
+    'upV(松手)='+u0.upV.toFixed(4)+' leakRate='+lr+'/s hold起 upV='+(holdRef?holdRef.upV.toFixed(4):'null')+' 归零耗时='+tZero+'ms(hold起'+tZeroFromHold+
+    'ms·预期'+(tExpect*1000).toFixed(0)+'ms·≥60%) 采样='+SM.length+'(hold对'+holdN+') 漏速max='+rateMax.toFixed(4)+'/s(∈['+(lr*0.5).toFixed(3)+','+(lr*1.7).toFixed(3)+'])'+
+    ' 回升样本='+upBad+'(应0) 归零后portOpen样本='+portBad+'(应0) upFill残留样本='+fillBad+'(应0) 股流样本='+flowBad+'(应0) outVol违例='+outBad+'(应0·'+s0.outVol.toFixed(4)+'L)'+
+    ' 水面降='+(holdRef?(holdRef.upV*strokeLen).toFixed(1):'?')+'px(慢·肉眼可辨'+(holdRef?(holdRef.upV*strokeLen/tExpect).toFixed(1):'?')+'px/s)');
+});
+
+CASES.push(async function case26(){ /* ㉖R4d T2+T3：压杆手柄加长（leverDH 双分支实测核·运动学零改回归）＋全屏 toggle 文案源码结构（s2 case44 同口径） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  var G=X.geom(), PP=window.PROPS_PUMP;
+  /* 分支A（长臂上限=leverDR×0.55·当前 1280×800 生效） */
+  var brA=G.leverDR*0.55, brB=Math.max(G.H*0.085,G.leverPX-G.W*0.042);
+  var aOK=Math.abs(G.leverDH-Math.min(brA,brB))<=0.01&&brA<brB&&Math.abs(G.leverDH-brA)<=0.01;
+  /* 分支B（下限=H×0.085·窄屏 390×806 生效·pumpGeom 纯函数直核＝零语义钩子） */
+  var G2=PP.pumpGeom(390,806), brA2=G2.leverDR*0.55, brB2=Math.max(G2.H*0.085,G2.leverPX-G2.W*0.042);
+  var bOK=Math.abs(G2.leverDH-Math.min(brA2,brB2))<=0.01&&brB2<brA2&&Math.abs(G2.leverDH-G2.H*0.085)<=0.01;
+  var longerA=G.leverDH>G.leverDR*0.42+1, longerB=G2.leverDH>G2.H*0.06+1;   /* 较旧系数确实加长 */
+  /* 运动学零改回归：thetaOfF/fOfLever 互逆＋限幅±32°＋lever() 与纯函数同值＋杆端销=活塞杆顶 */
+  var kinBad='', fs=[0,0.25,0.5,0.75,1];
+  for(var i=0;i<fs.length;i++){
+    var th=PP.thetaOfF(G,fs[i]), fb=PP.fOfLever(G,th);
+    if(Math.abs(fb-fs[i])>0.002)kinBad+='[inv f'+fs[i]+'→'+fb.toFixed(4)+']';
+    if(Math.abs(th*180/Math.PI)>G.leverThMax*180/Math.PI+0.001)kinBad+='[lim'+fs[i]+']';
+  }
+  if(Math.abs(G.leverThMax*180/Math.PI-32)>0.001)kinBad+='[thMax'+(G.leverThMax*180/Math.PI).toFixed(3)+']';
+  var lv=P.lever(), hxy=P.handleXY();
+  var thNow=PP.thetaOfF(G,P.state().f), E=PP.leverEnd(G,thNow);
+  if(Math.abs(lv.thDeg-thNow*180/Math.PI)>0.05)kinBad+='[thDeg'+lv.thDeg+'/'+(thNow*180/Math.PI).toFixed(2)+']';
+  if(Math.abs(lv.handleX-E.handle.x)>0.15||Math.abs(lv.handleY-E.handle.y)>0.15)kinBad+='[handle]';
+  if(Math.abs(lv.pivotX-G.leverPX)>0.15||Math.abs(lv.pivotY-G.leverPY)>0.15)kinBad+='[pivot]';
+  if(Math.abs(lv.rodEndY-(hxy.y+G.H*0.010))>0.15)kinBad+='[rodPin'+lv.rodEndY+'/'+(hxy.y+G.H*0.010).toFixed(1)+']';
+  if(Math.abs(lv.handleX-(G.leverPX-G.leverDH*Math.cos(thNow)))>0.15)kinBad+='[dhMap]';   /* 手柄落点用新 leverDH */
+  /* 全屏 toggle 文案：无头环境用源码结构断言（s1 R4b/s2 R4c 同口径）＋现钮文案='全屏'＋派发 fullscreenchange 无副作用 */
+  var bf=document.getElementById('btn-full');
+  var lab0=bf?bf.textContent:null;
+  var src='';
+  try{ var rr=await fetch('exp-pump-core.js?v='+window.PROBE_RESULTS.stamp,{cache:'no-store'}); src=await rr.text(); }catch(e){ src=''; }
+  var hasExit=/document\.exitFullscreen\|\|document\.webkitExitFullscreen/.test(src);
+  var hasCur=/document\.fullscreenElement\|\|document\.webkitFullscreenElement/.test(src);
+  var hasStd=/addEventListener\('fullscreenchange'/.test(src);
+  var hasWk=/addEventListener\('webkitfullscreenchange'/.test(src);
+  var hasFn=/function syncFullBtn\(/.test(src);
+  var hasTxt=/退出全屏/.test(src)&&/textContent!==txt/.test(src);
+  var hasReq=/requestFullscreen\|\|elF\.webkitRequestFullscreen/.test(src);
+  document.dispatchEvent(new Event('fullscreenchange'));
+  await sleep(120);
+  var lab1=bf.textContent;
+  var htmlSrc='';
+  try{ var r2=await fetch('exp-pump.html',{cache:'no-store'}); htmlSrc=await r2.text(); }catch(e){ htmlSrc=''; }
+  var initOK=/id="btn-full"[^>]*>全屏</.test(htmlSrc);
+  /* 阈值实测记录（r1）：leverDH=138.131=0.55×leverDR(251.1) 分支A；390×806→68.51=0.085×H 分支B；kinBad='' 全结构断言 true → 无容差项 */
+  ok('㉖手柄加长双分支+运动学零改+全屏文案结构', aOK&&bOK&&longerA&&longerB&&kinBad===''&&
+    !!src&&hasExit&&hasCur&&hasStd&&hasWk&&hasFn&&hasTxt&&hasReq&&lab0==='全屏'&&lab1==='全屏'&&initOK,
+    'leverDH='+G.leverDH.toFixed(2)+'=0.55×leverDR('+G.leverDR.toFixed(1)+')='+brA.toFixed(2)+'<brB='+brB.toFixed(2)+'(分支A·旧0.42→'+(G.leverDR*0.42).toFixed(1)+')'+
+    ' 窄屏390×806 leverDH='+G2.leverDH.toFixed(2)+'=0.085×H='+brB2.toFixed(2)+'<brA2='+brA2.toFixed(2)+'(分支B·旧0.06→'+(G2.H*0.06).toFixed(1)+')'+
+    ' 运动学违例='+(kinBad===''?'OK':kinBad)+' thMax='+lv.thMaxDeg+'° 手柄=('+lv.handleX+','+lv.handleY+') 支点=('+lv.pivotX+','+lv.pivotY+')'+
+    ' src结构: exitFS='+hasExit+' fsElement='+hasCur+' 监听std/webkit='+hasStd+'/'+hasWk+' syncFullBtn='+hasFn+' 文案切换='+hasTxt+' reqFS='+hasReq+
+    ' 现钮文案='+lab1+"(='全屏') html初始="+initOK+' srcLen='+src.length);
+});
+
+CASES.push(async function case11(){ /* ⑪全程console错误=0（执行序末位收口·覆盖⑫~㉖新案） */
   ok('⑪console错误=0(全程)', CONSOLE_ERRORS===0, 'CONSOLE_ERRORS='+CONSOLE_ERRORS);
 });
 
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9S3] 电池开跑（真pointer事件流·E3-P1~P4+R3d·21案）…');
+  console.log('[PROBE_C9S3] 电池开跑（真pointer事件流·E3-P1~P4+R3d+R4d·26案）…');
   await waitUnlocked(3000);
   rect=cv.getBoundingClientRect();
   for(var i=0;i<CASES.length;i++){

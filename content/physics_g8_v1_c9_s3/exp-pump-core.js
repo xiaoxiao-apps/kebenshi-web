@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-pump-core.js — C9 实验3「活塞抽水机」核心（R3d·2026-12-15·版本戳 20261215C9R3d 单源）
+ * exp-pump-core.js — C9 实验3「活塞抽水机」核心（R4d·2026-12-16·版本戳 20261216C9R4d 单源）
  * 玩法：E3-P1 三态循环（提A关B开进水/压B关A开上移/再提出水+再进水·阀门水流全程跟随·物理锁⑨）/
  *       E3-P2 目标高度滑杆0→15m·≤约10m正常·超高抽不上弹提示条+音效（p₀/ρg≈10.3m）/
  *       E3-P3 故障归因（活塞缝隙漏气→抽不满 / 阀门双向可开→压活塞水回盆）/
@@ -10,6 +10,8 @@
  *       3-5 吸水扬程瞬态尺寸标注（拖滑杆期间·松手约1s淡出）/ 3-6 深水井科普句（egg-hint+引导文本层）。
  * R3d 追加：6-1 水量交换位置驱动（press 相下腔水面钉死活塞底·转移量=活塞扫过体积/帧·FILL/TRANSFER/DRAIN_RATE 解耦常量退役）/
  *       6-2 portY 下调+等径直插（props 侧）/ 6-3 水面到口才排水（几何判据 upLvlY≤portY·出水量=口高以上扫过体积）。
+ * R4d 追加：8-13 上腔「水坐活塞头」模型（体积单源 S.upV=水柱高/行程·upLvlY=headY−upV×strokeLen·提跟随升/过口按扫过体积速率排水/
+ *       压跟随降＋阀A批量入V/停=V 慢漏回 0·LEAK_BACK 单源）/ 8-9 全屏 toggle 文案「全屏」⇋「退出全屏」（s1 R4b·s2 R4c 同款范式）。
  * 工程红线：17分数/逻辑量零像素缓存（几何每帧 pumpGeom+flowPaths 现算）/ 18版本戳单源 / 尺寸=画布H比例单点常量 /
  *       rAF 连续动画禁 setInterval / 一切位置液面水量走阻尼积分器（物理锁⑭·grep 直接赋值=0·过冲≤2）/
  *       音效判 SFX.isOn / 真 pointer 事件（第22条）。
@@ -17,7 +19,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261215C9R3d'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261216C9R4d'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var PP=window.PROPS_PUMP;
@@ -48,6 +50,7 @@ var RETURN_RATE=0.05;                    /* 3-4 闲置慢回落：liftTgt 绝对
 var IDLE_GRACE=1.2;                      /* 停压→回落起步宽限 s（防冲程间隙误判闲置） */
 var DIM_FADE=1.0;                        /* 3-5 扬程标注松手淡出时长 s */
 var DIM_TRACK=9;                         /* 标注 alpha 追踪速率 1/s（连续禁跳变） */
+var LEAK_BACK=0.05;                      /* R4d 8-13：停（hold）相上腔体积慢漏回速率（归一化体积/s·极慢肉眼可辨·连续禁瞬跳·实测定） */
 
 /* ---------- 布局（resize 全量重算·红线17：状态只存逻辑量，像素每帧现算） ---------- */
 var L={W:0,H:0,dpr:1};
@@ -66,8 +69,9 @@ var S={
   phase:'hold',                          /* raise/press/hold（每帧由 fTgt-f 与 fV 推导） */
   autoOn:false, autoT:0,
   vA:0, vATgt:0, vB:0, vBTgt:0,          /* 阀A塑料片掀开度 / 阀B玻璃球顶起度（0..1·只向上） */
-  low:0, lowTgt:0, up:0, upTgt:0,        /* 下腔充水分数 / 上腔水位分数（R3d：low=lowV几何导出钉死·up=upTgt同源） */
+  low:0, lowTgt:0, up:0, upTgt:0,        /* 下腔充水分数 / 上腔水位分数（R3d：low=lowV几何导出钉死·R4d：up=upTgt=upV/capNow 换算导出·渲染接口签名零改） */
   lowV:0,                                /* R3d 6-1：下腔水柱体积（归一化=水柱高/行程·无量纲单源·禁存像素） */
+  upV:0,                                 /* R4d 8-13：上腔水柱体积（归一化=水柱高/行程·与 lowV 同范式单源·水面坐活塞头 upLvlY=headY−upV×strokeLen·禁存像素） */
   portOpen:false,                        /* R3d 6-3：上腔水面已到出水口（几何判据 upLvlY≤portY） */
   jar:0, outVol:0, outTgt:0,             /* 接水杯水位 / 出水量 L（追踪值/目标值） */
   basinRet:0,                            /* 故障②被压回盆的水量 L（量化断言源） */
@@ -118,6 +122,7 @@ function stepSim(dt){
   var G0=geom(), strokeLen=G0.strokeBot-G0.strokeTop;
   var headY0=PP.pistonHeadY(G0,S.f), upHpx=Math.max(1,headY0-G0.innerTop);
   var hcNow=Math.max(1e-6,(G0.seatY-headY0-G0.headH)/strokeLen); /* 下腔归一化高度（含下止点死区体积 seatY-headH-strokeBot） */
+  var capNow=Math.max(1e-6,upHpx/strokeLen);                     /* R4d 8-13：上腔当前容量（归一化=innerTop..headY 高/行程·截面恒 innerW） */
   var capV=fillCap()*hcNow;
   var vacancy=Math.max(0,capV-S.lowV);                            /* 下腔可吸水空缺（充水体积守恒上限） */
   /* 相位与阀门目标（物理锁⑨：提=A关B开 / 压=B关A开 / 停=双关·A/B严禁同开——目标层即互斥）
@@ -143,43 +148,47 @@ function stepSim(dt){
   if(S.errPrev*err<0&&Math.abs(S.errPrev)>OVER_MIN_F){ S.over++; if(S.over>S.overMax)S.overMax=S.over; }
   S.errPrev=err;
   /* R3d 6-1 位置驱动水量交换（转移量=活塞扫过体积/帧·守恒 mv≤lowV＝旧 mv≤lowTgt 语义·禁滞后造水）
-     press：下腔水柱随扫过体积减→水面钉死活塞底（low≡1·零空隙）；raise：经阀B按扫过体积速率充水（漏气封顶35%） */
+     press：下腔水柱随扫过体积减→水面钉死活塞底（low≡1·零空隙）；raise：经阀B按扫过体积速率充水（漏气封顶35%）
+     R4d 8-13：压相阀A批量入上腔体积单源 upV（水坐活塞头·故障档系数逐字保留 0.92/0.5×0.25/0.15+回盆0.70） */
   if(S.phase==='press'&&df<0){
     var swept=-df;
     if(S.lowV>0.008){
       var mv=Math.min(swept,S.lowV);
-      var upHn=Math.max(0.05,upHpx/strokeLen);
       if(S.bidirOn){
         S.lowV-=mv;
-        S.upTgt=Math.min(1,S.upTgt+mv*BIDIR_UP/upHn);
+        S.upV=Math.min(capNow,S.upV+mv*BIDIR_UP);
         S.basinRet+=mv*BIDIR_BACK*STROKE_VOL;   /* 量化：回盆水量 */
       }else if(S.leakOn){
         S.lowV-=mv*0.5;                          /* 漏气：半数漏回下腔（水面仍钉活塞底·仅25%上移·R3d 位置驱动后故障降级加深标定） */
-        S.upTgt=Math.min(1,S.upTgt+mv*0.25/upHn);
+        S.upV=Math.min(capNow,S.upV+mv*0.25);
       }else{
         S.lowV-=mv;
-        S.upTgt=Math.min(1,S.upTgt+mv*0.92/upHn);
+        S.upV=Math.min(capNow,S.upV+mv*0.92);
       }
     }
   }else if(S.phase==='raise'&&df>0){
     S.lowV+=Math.min(df,vacancy);
   }
+  /* R4d 8-13：停（hold）＝上腔体积慢漏回 0（LEAK_BACK 单源·连续禁瞬跳锁⑭·回落期禁触发排水计数 outTgt/drained 不增） */
+  if(S.phase==='hold'&&S.upV>0)S.upV=Math.max(0,S.upV-LEAK_BACK*dt);
   S.lowV=Math.min(S.lowV,capV);                  /* 封顶（漏气35%·切换故障档即时生效） */
   /* 下腔水位分数=几何单源导出（零跟踪滞后·水面=f(lowV,活塞位)·raise 相 partial vacuum 合法=吸水侧物理正确） */
   S.lowTgt=clamp01(S.lowV/hcNow);
   S.low=S.lowTgt;
-  /* R3d 6-3：水面到口才排水——portOpen=几何判据 upLvlY≤portY（y轴向下·upLvl=lerp(headY,innerTop,up) 与渲染同源）
-     出水量=活塞在口高以上扫过体积（vExp·到口后上腔保持满管连续排出·锁⑭禁跳变） */
-  var upLvlY=headY0-S.upTgt*upHpx;
+  /* R4d 8-13 上腔「水坐在活塞头上」：upLvlY=headY−upV×strokeLen（截面恒 innerW·水柱直接坐活塞头顶面）
+     → 提未过口 upV 不变＝水面随头同步上升（水被一点点带上去）；压＝水面跟随头下降＋阀A批量入 V。
+     R3d 6-3 到口才排水保留——portOpen=几何判据 upLvlY≤portY（y轴向下·与渲染 upLvl=lerp(headY,innerTop,up) 同源）；
+     过口后排出具积=活塞在口高以上扫过体积（vExp 守恒范式·水面钉在口高·DRAIN_REF/STROKE_VOL 标定不动·锁⑭禁跳变） */
+  var upLvlY=headY0-S.upV*strokeLen;
   S.portOpen=upLvlY<=G0.portY;
-  if(S.phase==='raise'&&S.portOpen&&df>0&&S.upTgt>0.004){
-    var sweptPx=df*strokeLen;                    /* 活塞上行扫过（px·截面积恒定） */
-    var vExp=Math.min(S.upTgt*upHpx,sweptPx);    /* 排出水柱体积 ≤ 上腔实存（守恒） */
-    S.upTgt=clamp01((S.upTgt*upHpx-vExp)/Math.max(1,upHpx-sweptPx));
-    var dVol=vExp/strokeLen;                     /* 满行程排量归一（DRAIN_REF 标定口径不变） */
-    S.drained+=dVol;
-    S.outTgt+=dVol*STROKE_VOL;
+  if(S.phase==='raise'&&S.portOpen&&df>0&&S.upV>0.004){
+    var vExp=Math.min(S.upV,df);                 /* 排出体积（归一化）≤ 上腔实存（守恒·禁造水） */
+    S.upV-=vExp;
+    S.drained+=vExp;                             /* 满行程排量归一（DRAIN_REF 标定口径不变） */
+    S.outTgt+=vExp*STROKE_VOL;
   }
+  /* 渲染/探针接口换算（drawPump·flowPaths 的 st.upFill 签名零改）：上腔水位分数=水柱高/当前腔高 */
+  S.upTgt=clamp01(S.upV/capNow);
   S.up=S.upTgt;                                  /* 上腔水面同源钉死（位置驱动天然连续·无需指数追踪） */
   /* 股流强度（到口+排水活跃=1·停排淡出）＋出水声（边沿） */
   var flowTgt=(S.phase==='raise'&&S.portOpen&&S.up>0.01)?clamp01(S.up*6):0;
@@ -643,13 +652,25 @@ bindClick('btn-fault-leak',function(){toggleFault('leak');});
 bindClick('btn-fault-bidir',function(){toggleFault('bidir');});
 bindClick('btn-labels',toggleLabels);
 bindClick('btn-reset',function(){ if(SFX_ON()&&window.playClick)playClick(); resetAll(); });
-bindClick('btn-full',function(){
+bindClick('btn-full',function(){ /* R4d 8-9：全屏 toggle（s1 R4b·s2 R4c 同款·含 webkit 前缀兜底） */
   if(SFX_ON()&&window.playClick)playClick();
-  try{
-    if(document.fullscreenElement)document.exitFullscreen();
-    else document.documentElement.requestFullscreen();
-  }catch(_){}
+  var elF=document.documentElement;
+  var cur=document.fullscreenElement||document.webkitFullscreenElement;
+  if(cur){
+    var ex=document.exitFullscreen||document.webkitExitFullscreen;
+    if(ex){ try{ var pe=ex.call(document); if(pe&&pe.catch)pe.catch(function(err){console.warn('[C9S3] 退出全屏失败:',err&&err.message);}); }catch(err){ console.warn('[C9S3] 退出全屏失败:',err.message); } }
+    return;
+  }
+  var req=elF.requestFullscreen||elF.webkitRequestFullscreen;
+  if(req){ try{ var pr=req.call(elF); if(pr&&pr.catch)pr.catch(function(err){console.warn('[C9S3] 全屏失败:',err&&err.message);}); }catch(err){ console.warn('[C9S3] 全屏失败:',err.message); } }
 });
+function syncFullBtn(){ /* R4d 8-9：fullscreenchange → 文案「全屏」⇋「退出全屏」 */
+  var b=el('btn-full'); if(!b) return;
+  var on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  var txt=on?'退出全屏':'全屏';
+  if(b.textContent!==txt) b.textContent=txt;
+  b.title=txt;
+}
 var rg=el('rng-target');
 var dimTimer=null;                                     /* 3-5 松手判定的输入去抖计时器（一次性·非动画循环） */
 if(rg)rg.addEventListener('input',function(){ /* E3-P2 目标高度滑杆 0→15m */
@@ -668,7 +689,7 @@ function resetAll(){
   S.autoOn=false; S.autoT=0;
   S.vA=0; S.vATgt=0; S.vB=0; S.vBTgt=0;
   S.low=0; S.lowTgt=0; S.up=0; S.upTgt=0;
-  S.lowV=0; S.portOpen=false;            /* R3d：下腔体积单源/到口判据回初始 */
+  S.lowV=0; S.upV=0; S.portOpen=false;   /* R3d 下腔体积单源/R4d 上腔体积单源/到口判据回初始 */
   S.jar=0; S.outVol=0; S.outTgt=0; S.basinRet=0;
   S.outFlow=0; S.drained=0;
   S.targetH=TARGET_DEF; S.liftedH=0; S.liftTgt=0;
@@ -689,7 +710,8 @@ function resetAll(){
 /* ---------- resize（红线17：全量重算） ---------- */
 function onResize(){ layout(); }
 window.addEventListener('resize',onResize);
-document.addEventListener('fullscreenchange',function(){setTimeout(onResize,120);});
+document.addEventListener('fullscreenchange',function(){syncFullBtn();setTimeout(onResize,120);}); /* R4d 8-9 */
+document.addEventListener('webkitfullscreenchange',function(){syncFullBtn();setTimeout(onResize,120);});
 
 /* ---------- 初始化 ---------- */
 layout();
@@ -754,9 +776,17 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
         deadPx:+(G0.seatY-G0.headH-G0.strokeBot).toFixed(2), /* 下止点余隙体积（几何常量·间隙容差基准） */
         headBotY:+headBot.toFixed(1),lowTopY:+lowTopY.toFixed(1),hc:+hc.toFixed(4)};},
     upLevel:function(){var G0=geom();var headY=PP.pistonHeadY(G0,S.f);
-      var upLvlY=headY-S.up*(headY-G0.innerTop);
+      var s=G0.strokeBot-G0.strokeTop;
+      var upLvlY=headY-S.upV*s;                       /* R4d 8-13：水面坐活塞头（体积单源 upV 直算·与渲染 upFill 换算同源） */
       return {upLvlY:+upLvlY.toFixed(1),portY:+G0.portY.toFixed(1),
         reached:upLvlY<=G0.portY,upFill:+S.up.toFixed(4),portOpen:S.portOpen};},
+    /* ---- R4d 8-13 追加只读取证面（既有成员签名零改·禁写钩子）：上腔「水坐活塞头」体积单源 ---- */
+    upVolInfo:function(){var G0=geom();var s=G0.strokeBot-G0.strokeTop;
+      var headY=PP.pistonHeadY(G0,S.f);
+      var upLvlY=headY-S.upV*s;
+      return {upV:+S.upV.toFixed(4),upLvlY:+upLvlY.toFixed(2),headY:+headY.toFixed(2),
+        portY:+G0.portY.toFixed(2),capNow:+((headY-G0.innerTop)/s).toFixed(4),
+        portOpen:S.portOpen,leakRate:LEAK_BACK,phase:S.phase};},
     outletInfo:function(){var G0=geom();var r=G0.outR;
       var openHalf=r-0.15*r;                           /* 开口同高对齐口径（outletSeam 同源·L722-726） */
       return {portY:+G0.portY.toFixed(1),innerTop:+G0.innerTop.toFixed(1),
