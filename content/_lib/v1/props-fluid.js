@@ -584,17 +584,16 @@ function drawVesselDev(ctx,type,opt){
   ctx.restore();
 }
 /* 电子压强计（自由拖放件）：R4b(8-4) 仿 PhET under-pressure「表盘式」重绘×1.5（零拷贝自绘·禁搬 PhET 代码/资源）——
- * 圆表盘（金属 bezel＋270° 刻度环＋红色指针随 press 摆动＋末段红区）＋数显窗（读数 Pa·字号 0.086→0.135 加大）
- * ＋探杆直连橙膜测头。R5a-T2(9-2)：金属球体已删——测头＝橙色橡皮膜球单体（HEAD_R=旧×0.8 经 PROBE_VIS 单源），
- * 膜形变逻辑零改（bulge=0.024+press*0.075·方向=memDir）：球体沿膜法向鼓胀，球心恒 (0,headY)＝页面读数锚点同源。
- * opt 契约零改：opt={orient(0朝上/1朝下/2朝侧),press(0..1 膜鼓包＋指针偏转),memDir{x,y}(页面平滑插值的膜法向),readText(数显字符串),subText(介质标签·空气=「大气压」),t}
- * 尺寸单源=FLUID.PROBE_VIS（dialR 表盘外圆半径·headR 橙膜测头球半径·headY 球心纵位·bodyW 数显窗宽）；secondR===0 语义保持＝表盘/指针/刻度均非球状元素。 */
+ * 圆表盘（金属 bezel＋270° 刻度环＋红色指针随 press 摆动＋末段红区）＋数显窗（读数 Pa·字号 0.086→0.135 加大）。
+ * R6a-T1(10-1)：橙膜测头球→针状探杆（细杆＋锥形针尖＋尖端小橙点）——采样点/读数/深度 h 全按针尖；
+ * 针尖本地纵位 TIP_Y=PROBE_VIS.tipLen 末端单源（页面 probeTipXY 同源现算·红线17）；形变读数由表盘指针承载（膜球已删）。
+ * opt 契约零改：opt={orient(0朝上/1朝下/2朝侧·仅语义保留),press(0..1 指针偏转),memDir{x,y}(参数保留·针状探头无膜向形变),readText(数显字符串),subText(介质标签·空气=「大气压」),t}
+ * 尺寸单源=FLUID.PROBE_VIS（dialR 表盘外圆半径·tipLen 探杆长(针尖纵位)·tipR 针尖橙点半径·bodyW 数显窗宽）；secondR===0 语义保持＝针尖橙点=全件唯一球状小点（表盘/指针/刻度/锥形针尖均非球状）。 */
 function drawProbeDev(ctx,opt){
   var press=Math.max(0,Math.min(1,opt.press||0));
-  var md=opt.memDir||{x:0,y:1};
-  var ml=Math.sqrt(md.x*md.x+md.y*md.y)||1; md={x:md.x/ml,y:md.y/ml};
   var PV=FLUID.PROBE_VIS;
-  var DIAL_R=PV.dialR, DIAL_Y=-0.14, HEAD_R=PV.headR, HEAD_Y=PV.headY, BODY_W=PV.bodyW, W2=BODY_W*0.5;
+  var DIAL_R=PV.dialR, DIAL_Y=-0.14, BODY_W=PV.bodyW, W2=BODY_W*0.5;
+  var TIP_Y=PV.tipLen, TIP_R=PV.tipR; /* R6a-T1(10-1)：针尖纵位单源=tipLen 末端 */
   var DY=0.20, DH=0.22; /* 数显窗（表盘正下沿·与 bezel 下缘轻叠＝一体机身） */
   ctx.save();
   /* 表盘外壳（金属 bezel·线性渐变＝平面金属非球面高光） */
@@ -640,8 +639,8 @@ function drawProbeDev(ctx,opt){
   ctx.font='600 0.066px sans-serif'; ctx.textAlign='right'; ctx.fillStyle='#3fae6c';
   ctx.fillText('Pa',W2-0.022,DY+DH*0.80);
   ctx.textAlign='left'; ctx.fillStyle='#4a90b0'; ctx.font='italic 0.072px serif'; ctx.fillText('p',-W2+0.022,DY+DH*0.80);
-  /* 探杆（数显窗底→测头·铭牌条为杆上轴环） */
-  ctx.fillStyle=C.metalB; rr(ctx,-0.046,DY+DH-0.02,0.092,HEAD_Y-(DY+DH)+0.02,0.028); ctx.fill();
+  /* 探杆（数显窗底→针尖·铭牌条为杆上轴环·R6a-T1(10-1)：细杆＋锥形针尖＋尖端小橙点） */
+  ctx.fillStyle=C.metalB; rr(ctx,-0.038,DY+DH-0.02,0.076,TIP_Y-0.10-(DY+DH)+0.02,0.024); ctx.fill();
   ctx.strokeStyle='rgba(38,48,58,0.6)'; ctx.lineWidth=0.011; ctx.stroke();
   /* 铭牌条（R3b：subText=介质标签位·空气读大气压时亮「大气压」·设计书 v4.1 E1-P3） */
   if(opt.subText){
@@ -649,24 +648,25 @@ function drawProbeDev(ctx,opt){
     ctx.fillStyle='#f0a850'; ctx.font='700 0.044px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText(String(opt.subText),0,DY+DH+0.036);
   }
-  /* 测头＝橙色橡皮膜球单体（R5a-T2(9-2)：金属球体绘制已删·FLUID.probeMetalSphereDrawn 恒0·膜即球·球即膜）：
-   * 形变逻辑零改＝bulge=0.024+press*0.075 沿 memDir 法向鼓胀（rotate 到膜向后 x 轴拉伸/y 轴微收）；
-   * 球心恒 (0,HEAD_Y)＝读数锚点单源（页面 probeXY/拖拽命中/深水槽读数同源·锁②不破） */
-  var bulge=0.024+press*0.075;
-  ctx.save(); ctx.translate(0,HEAD_Y); ctx.rotate(Math.atan2(md.y,md.x));
-  ctx.scale(1+bulge/HEAD_R*0.5,1-bulge/HEAD_R*0.2);
-  var hg=ctx.createRadialGradient(-HEAD_R*0.3,-HEAD_R*0.3,HEAD_R*0.08,0,0,HEAD_R);
+  /* 锥形针尖（杆端→针尖收束·线性渐变金属＝非球状） */
+  var ng2=ctx.createLinearGradient(-0.038,0,0.038,0);
+  ng2.addColorStop(0,'#8fa1b0'); ng2.addColorStop(0.45,C.metalA); ng2.addColorStop(1,'#7d8d9c');
+  ctx.fillStyle=ng2;
+  ctx.beginPath(); ctx.moveTo(-0.038,TIP_Y-0.115); ctx.lineTo(0.038,TIP_Y-0.115);
+  ctx.lineTo(0.007,TIP_Y-TIP_R*0.55); ctx.lineTo(-0.007,TIP_Y-TIP_R*0.55); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(38,48,58,0.6)'; ctx.lineWidth=0.010; ctx.stroke();
+  /* 针尖小橙点＝全件唯一球状小点（采样点/读数锚点单源·球心恒 (0,TIP_Y)·页面 probeTipXY 同源；
+   * 膜球已删＝形变读数由表盘指针承载·FLUID.probeMetalSphereDrawn 恒0） */
+  var hg=ctx.createRadialGradient(-TIP_R*0.3,TIP_Y-TIP_R*0.3,TIP_R*0.1,0,TIP_Y,TIP_R);
   hg.addColorStop(0,'#f2c489'); hg.addColorStop(0.5,'#dd9448'); hg.addColorStop(1,'#96592a');
-  ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(0,0,HEAD_R,0,7); ctx.fill();
-  ctx.strokeStyle='rgba(80,50,20,0.6)'; ctx.lineWidth=0.013; ctx.stroke();
-  /* 膜面高光弧（原橡皮膜高光语言保留·随球体形变） */
-  ctx.strokeStyle='rgba(255,236,206,0.5)'; ctx.lineWidth=0.011;
-  ctx.beginPath(); ctx.ellipse(bulge*0.15,-HEAD_R*0.38,HEAD_R*0.5,HEAD_R*0.2,0,Math.PI*1.08,Math.PI*1.82); ctx.stroke();
-  ctx.restore();
+  ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(0,TIP_Y,TIP_R,0,7); ctx.fill();
+  ctx.strokeStyle='rgba(80,50,20,0.6)'; ctx.lineWidth=0.010; ctx.stroke();
+  FLUID.probeTipDotDrawn=1;
   ctx.restore();
 }
-FLUID.PROBE_VIS={headR:0.1376,headY:0.60,bodyW:0.51,secondR:0,dialR:0.38}; /* R5a-T2(9-2)：headR=0.172×0.8（橙膜测头球单体·金属球已删·全件唯一球体）·headY=球心纵位（读数锚点同源单源·旧绘制内联 0.60 收入）·dialR/bodyW=R4b(8-4) 表盘口径不变·secondR=除测头外最大球状元素半径（表盘/指针/刻度环均非球状＝0·探针㉛断言 headR>secondR×1.5 且 secondR===0） */
+FLUID.PROBE_VIS={tipLen:0.55,tipR:0.045,bodyW:0.51,secondR:0,dialR:0.38}; /* R6a-T1(10-1)：换口径——头球参数（旧口径）已删；tipLen=探杆长（针尖本地纵位 TIP_Y 单源·页面 probeTipXY=原点+(0,tipLen·cell) 同源现算）·tipR=针尖橙点半径（全件唯一球状小点）·dialR/bodyW=R4b(8-4) 表盘口径不变·secondR=除针尖橙点外最大球状元素半径（表盘/指针/刻度环/锥形针尖均非球状＝0·探针㉛断言 secondR===0） */
 FLUID.probeMetalSphereDrawn=0; /* R5a-T2(9-2)：金属球绘制旗——drawProbeDev 金属球绘制点已删＝恒0（探针案60断言·grep 辅证） */
+FLUID.probeTipDotDrawn=0; /* R6a-T1(10-1)：针尖橙点绘制旗——drawProbeDev 每帧置1（探针案64断言·resetAll 归零） */
 /* 风机（挂管口件·局部系：口在原点、轴沿+x，页面按口法向 rotate——同管塞范式）
  * opt={level(0..3),spin(叶轮角rad),ghost} */
 function drawFanDev(ctx,opt){
