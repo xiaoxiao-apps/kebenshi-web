@@ -1,4 +1,7 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R9a·2026-12-17·版本戳 20261217C9R9a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R10a·2026-12-17·版本戳 20261217C9R10a）
+ * R10a：电池 87→89 案——87 旧案全保留（绘制窗口/布局改动·案85 一处夹具适配：坞右下→左下·拖出目标由向左改向右入场·断言口径零弱化·记报告）＋新案：
+ *   88(14-1) 股流全量绘制（三孔开2s：jetDrawInfo().win='full'＋drawnMaxY≥floorY−cell×1.2 水线画到近地＋关孔后三孔落点 jetLands 齐）；
+ *   89(14-2) 面板限高+坞左下+圆钮避让（深水：panel rect.bottom≤vh−56＋scrollHeight≥clientHeight−1＋probeDockXY().x<L.W×0.4＋坞rect∩panel rect=∅＋坞rect∩FAB rect=∅）。
  * R9a：电池 79→87 案——79 旧案物理断言口径零弱化（夹具适配逐案记报告）：
  *   T2(13-2) 默认深水槽→全部沙盒案开头 ensureSandbox()（deepOn 则 setDeepOn(false)）·深水案经 ensureSandbox 后仍走 clickTray('deep_tank') 真pointer进入（进入路径覆盖保留）；
  *   T4/T8 ⑮回满 clickXY(deepBtnXY('refill'))→clickBtn('btn-deep-refill')（槽上圆钮已删=面板开关·deepRefillFull 同源改）；
@@ -229,7 +232,7 @@ async function buildFixture(){
 }
 
 /* ---------- 电池七十一案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261217C9R9a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261217C9R10a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -2128,7 +2131,7 @@ CASES.push(async function case85(){ /* 85(13-6) 深水去托盘+压强计坞：d
   var d=P.probeDockXY();
   var inVp=d.x>=0&&d.y>=0&&d.x<=rect.width&&d.y<=rect.height;
   var n0=P.probes().length;
-  var tx=d.x-cell()*2.2, ty=d.y-cell()*1.4;
+  var tx=d.x+cell()*2.2, ty=d.y-cell()*1.4; /* R10a-T2(14-2) 夹具适配：坞右下→左下——拖出目标由向左改向右入场（建实例门槛 x≥L.x0−0.4cell·旧目标 x0−1.4cell 落门槛左致未建成·断言口径零改·记报告） */
   await dragProbeTo(tx,ty); /* 坞=拖出源（probeDockXY 深水指坞单源·dragProbeTo 同路径） */
   var n1=P.probes().length;
   var ps=P.probes(); var uid=ps.length?ps[ps.length-1].uid:null;
@@ -2189,10 +2192,58 @@ CASES.push(async function case87(){ /* 87(13-8) 深水面板换血：深水→le
     ' prLast='+(prLast?(prLast.mode+'/'+prLast.disp.toFixed(1)+'/'+prLast.sub):'none')+
     ' lvlLow='+lvlLow.toFixed(3)+' refill='+refOn+'/'+refFull+' atmBack='+atmBack+' restore='+restoreOK+'(lever:'+lwD2+',deepcard:'+cdD2+')');
 });
+CASES.push(async function case88(){ /* 88(14-1) 股流全量：三孔开2s——jetDrawInfo().win='full'＋drawnMaxY≥floorY−cell×1.2（水线画到近地·旧26粒截断窗口已删）＋关孔后三孔落点 jetLands 齐（落地剔除/水洼涟漪零改） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→先退出再走真pointer进入路径 */
+  await clickTray('deep_tank');
+  if(!P.deepOn()) throw new Error('case88 未进入深水槽模式');
+  for(var i=0;i<3;i++) await clickXY(P.deepWheelXY(i));
+  await sleep(2000);
+  var jd=P.jetDrawInfo(), g=P.grid();
+  var winOK=jd.win==='full';
+  var thr=g.floorY-g.cell*1.2;
+  var deepOK=jd.drawnMaxY>=thr;
+  var inFlight=P.deepJets().length;
+  for(var i2=0;i2<3;i2++) await clickXY(P.deepWheelXY(i2)); /* 关孔·在飞全部自然落地 */
+  var t0=Date.now();
+  while(Date.now()-t0<6000&&P.deepJets().length>0) await sleep(100);
+  var jl=P.jetLandInfo(), m=jl.byHole;
+  var landsOK=!!(m[0]&&m[1]&&m[2]);
+  ok('88 股流全量:win=full+drawnMaxY近地+三孔落点齐', winOK&&deepOK&&inFlight>0&&landsOK,
+    'jd='+JSON.stringify(jd)+' thr='+(thr).toFixed(1)+'(floorY−cell×1.2) inFlight(2s)='+inFlight+' lands n='+jl.n+' 三孔='+m.map(function(b){return b?b.n:'-';}).join('/'));
+});
+CASES.push(async function case89(){ /* 89(14-2) 面板限高+坞左下+圆钮避让：深水模式——panel rect.bottom≤vh−56＋scrollHeight≥clientHeight−1（限高滚动不破版）＋
+   * probeDockXY().x<L.W×0.4（左下）＋坞rect∩panel rect=∅＋坞rect∩FAB(.gvb-fab) rect=∅ */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await sleep(250);
+  if(!P.deepOn()) throw new Error('case89 未在深水模式（默认深水）');
+  var pr=P.panelRect();
+  var shown=!!pr&&pr.display!=='none'&&pr.w>0;
+  var el=document.getElementById('panel-right');
+  var bottomOK=shown&&pr.bottom<=pr.vh-56;
+  var scrollOK=shown&&el.scrollHeight>=el.clientHeight-1;
+  var d=P.probeDockXY(), g=P.grid(), Lw=rect.width;
+  var leftOK=d.x<Lw*0.4;
+  /* 坞rect：命中带半径 cell×0.45（hitProbeDock 同源）世界→视口 */
+  var dr=g.cell*0.45;
+  var dL=rect.left+d.x-dr,dR=rect.left+d.x+dr,dT=rect.top+d.y-dr,dB=rect.top+d.y+dr;
+  var pw=Math.min(dR,pr.right)-Math.max(dL,pr.left), ph=Math.min(dB,pr.bottom)-Math.max(dT,pr.top);
+  var noPanel=!(pw>0&&ph>0);
+  var fab=document.querySelector('.gvb-fab');
+  if(!fab) throw new Error('case89 解说圆钮 .gvb-fab 不存在');
+  var fr=fab.getBoundingClientRect();
+  var fw=Math.min(dR,fr.right)-Math.max(dL,fr.left), fh=Math.min(dB,fr.bottom)-Math.max(dT,fr.top);
+  var noFab=!(fw>0&&fh>0);
+  ok('89 面板限高+坞左下+panel/FAB零交叠', shown&&bottomOK&&scrollOK&&leftOK&&noPanel&&noFab,
+    'pr.bottom='+(pr?pr.bottom:'-')+'≤vh−56='+(pr?pr.vh-56:'-')+' scrollH='+el.scrollHeight+'/clientH='+el.clientHeight+
+    ' dock=('+d.x.toFixed(0)+','+d.y.toFixed(0)+') x<0.4Lw='+(Lw*0.4).toFixed(0)+
+    ' panelOverlap='+pw.toFixed(1)+'×'+ph.toFixed(1)+
+    ' fab=['+fr.left.toFixed(0)+','+fr.top.toFixed(0)+'~'+fr.right.toFixed(0)+','+fr.bottom.toFixed(0)+'] fabOverlap='+fw.toFixed(1)+'×'+fh.toFixed(1));
+});
 
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R9a 八十七案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R10a 八十九案）…');
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */
