@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R6a·2026-12-16·版本戳 20261216C9R6a 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R7a·2026-12-17·版本戳 20261217C9R7a 单源）
  * ## 进行中（断点注释·实时更新）：
  *   [x] D1-1 页面骨架接线（网格布局/托盘/蓝图背景/resize全量重算·红线17）
  *   [x] D1-2 网格拼接引擎（物理锁⑬：拖放吸附偏差=0/拔出重摆/90°旋转变换/弯曲半径滑杆/连通flood-fill/管塞冻结臂）
@@ -46,7 +46,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261216C9R6a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261217C9R7a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
@@ -1081,23 +1081,29 @@ function drawProbes(){
     drawDepthScale(pr,q.x,probeTipXY(pr).y); /* R6a-T1(10-1)：深度标尺液面→针尖（h=针尖深度） */
   });
 }
-function drawDepthScale(pr,px,py){ /* E1-P4 深度标尺：液面→探头中心竖直虚线+cm刻度（深度≠高度·从液面向下量） */
+function drawDepthScale(pr,px,py){ /* E1-P4 深度标尺：液面→针尖竖直虚线+cm刻度（深度≠高度·从液面向下量）
+  * R7a-T1(11-1)：标记整体外移单源 mkX=px+(dialR+0.25)*cell（表盘外0.25格·不再压表缘）＋两端横向端帽短线（长0.18*cell·实线同色）·三角箭头/文字随移（文字 mkX+0.06cell）·红线17 PV/cell 现算 */
   if(!pr.sub||pr.levelY===null||pr.depthPx<L.cell*0.06) return;
   var cell=L.cell;
+  var mkX=px+(FLUID.PROBE_VIS.dialR+0.25)*cell;
+  S.mkVis={offFrac:+((mkX-px)/cell).toFixed(4),capLenFrac:0.18,capOn:true}; /* 70(11-1)：markInfo 实测单源（绘制帧置位） */
   ctx.save();
   ctx.strokeStyle='rgba(230,120,60,0.7)'; ctx.lineWidth=1.3; ctx.setLineDash([4,3]);
-  ctx.beginPath(); ctx.moveTo(px+cell*0.30,pr.levelY); ctx.lineTo(px+cell*0.30,py); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mkX,pr.levelY); ctx.lineTo(mkX,py); ctx.stroke();
   ctx.setLineDash([]);
+  [pr.levelY,py].forEach(function(yy){ /* R7a-T1(11-1)：两端横向端帽短线（以 mkX 为中心·长0.18cell·lineWidth 同虚线·实线不 dash·同色） */
+    ctx.beginPath(); ctx.moveTo(mkX-cell*0.09,yy); ctx.lineTo(mkX+cell*0.09,yy); ctx.stroke();
+  });
   ctx.fillStyle='rgba(230,120,60,0.85)';
   [[pr.levelY,1],[py,-1]].forEach(function(e2){
-    ctx.beginPath(); ctx.moveTo(px+cell*0.30,e2[0]);
-    ctx.lineTo(px+cell*0.30-3.5,e2[0]+e2[1]*7); ctx.lineTo(px+cell*0.30+3.5,e2[0]+e2[1]*7);
+    ctx.beginPath(); ctx.moveTo(mkX,e2[0]);
+    ctx.lineTo(mkX-3.5,e2[0]+e2[1]*7); ctx.lineTo(mkX+3.5,e2[0]+e2[1]*7);
     ctx.closePath(); ctx.fill();
   });
   var cm=pr.depthPx/cell*M_PER_CELL*100;
   ctx.font='600 11px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
   ctx.fillStyle='rgba(180,80,30,0.95)';
-  ctx.fillText('h='+cm.toFixed(1)+'cm',px+cell*0.36,(pr.levelY+py)/2);
+  ctx.fillText('h='+cm.toFixed(1)+'cm',mkX+cell*0.06,(pr.levelY+py)/2);
   ctx.restore();
 }
 /* R3b(7-7)：drawProbeDock 已删——压强计单源=托盘项（计数徽标见 drawTray） */
@@ -2421,6 +2427,7 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
       var pr=probeByUid(uid); if(!pr)return false;
       pr.orient=((o%3)+3)%3; return true;},
     probeTipDot:function(){return FLUID.probeTipDotDrawn;}, /* 64(10-1)：针尖橙点绘制旗（drawProbeDev 每帧置1） */
+    markInfo:function(){return S.mkVis?{offFrac:S.mkVis.offFrac,capLenFrac:S.mkVis.capLenFrac,capOn:S.mkVis.capOn}:null;}, /* R7a 70(11-1)：深度标记外移实测单源（drawDepthScale 绘制帧置位·未绘制=null·offFrac=(mkX-px)/cell=dialR+0.25·capLenFrac=端帽半长×2/cell） */
     stateBadgeDrawn:function(){return S.stBadgeDrawn||0;}, /* 69(10-7)：右上状态徽标绘制旗（渲染块已删＝构造性恒0） */
     spillCount:function(){return S.spills.length;}, /* 66(10-6)：spill 粒子在场计数（放水/溢出共用粒子路径） */
     leverRect:function(){ /* 61(9-3)：拨杆归列几何——parent=panel-right·首卡·宽=面板内容宽·与下卡 gap（跳过 display:none 兄弟） */

@@ -64,7 +64,7 @@
   #lever-track .lever-detent{position:absolute;top:4px;bottom:4px;width:1px;background:#b3bfcb}
   #lever-vtrack{position:absolute;left:calc(50% - 7px);top:17px;width:14px;height:30px;border-radius:7px;background:#dfe6ee;border:1px solid #c6d0db;box-sizing:border-box;cursor:pointer}
   #lever-water .lever-vlabel{position:absolute;left:calc(50% + 11px);top:33px;font-size:9px;font-weight:600;color:#7a90a6}
-  #lever-knob{position:absolute;top:1px;width:26px;height:18px;border-radius:9px;border:1px solid #7e8b98;
+  #lever-knob{position:absolute;top:1px;width:26px;height:18px;border-radius:9px;border:1px solid #7e8b98;pointer-events:none; /* R7a-T2(11-2)：圆钮指针透明——命中穿透至下层 #lever-track（轨道事件零改·knob 视觉零改） */
     background:linear-gradient(#f4f7fa,#c2cfdb);box-shadow:0 1px 2px rgba(20,30,45,.25);transition:left .12s,top .12s}
   #lever-water[data-pos="-1"] #lever-knob{left:1px;background:linear-gradient(#fdeed6,#e8b877)}
   #lever-water[data-pos="0"] #lever-knob{left:calc(50% - 13px)}
@@ -201,13 +201,13 @@
 <div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入（歌词式单行字幕） --></div>
 
 <!-- script 顺序基线（任务书 D1：sfx → props-fluid → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core；无 force-overlay/props.js） -->
-<script src="../_lib/v1/sfx.js?v=20261216C9R6a"></script>
+<script src="../_lib/v1/sfx.js?v=20261217C9R7a"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-fluid 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="../_lib/v1/props-fluid.js?v=20261216C9R6a"></script>
-<script src="exp-fluid-core.js?v=20261216C9R6a"></script>
-<script src="probe-c9.js?v=20261216C9R6a"></script>
-<script src="guide-data.js?v=20261216C9R6a"></script>
+<script src="../_lib/v1/props-fluid.js?v=20261217C9R7a"></script>
+<script src="exp-fluid-core.js?v=20261217C9R7a"></script>
+<script src="probe-c9.js?v=20261217C9R7a"></script>
+<script src="guide-data.js?v=20261217C9R7a"></script>
 <script>window.GUIDE_CFG={state:window.MRR,lyric:true,holdUntilIntro:true};/* fluid 单场景页：R.mode='fluid' 恒定（core 每 tick 写 window.MRR）；歌词式单行字幕+欢迎词闸（照 c8_s1 接线，s2 不加） */window.GUIDE_DATA=window.C9S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261206D59"></script>
 <script src="../_lib/guide/vB-core.js?v=20261206D59"></script>

@@ -1,4 +1,6 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R6a·2026-12-16·版本戳 20261216C9R6a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R7a·2026-12-17·版本戳 20261217C9R7a）
+ * R7a：电池 69→71 案——69 旧案全保留（本段零逻辑改动·预期零适配）＋新案 70(11-1) 深度标记外移端帽（markInfo().offFrac≥dialR+0.2 且 capOn=true·真pointer拖探头入水已知深度后读）
+ *   71(11-2) 圆钮可拖（computed pointerEvents==='none'＋elementFromPoint@knob中心=轨道＋真pointer从 knob 中心按住拖左档→-1 松手→0 momentary·拖右档→1 latch）。
  * R6a：电池 62→69 案——62 旧案物理断言口径零弱化（适配记录逐案进报告）：⑧⑮㊱㊵(56)60 解析式 pr.y→pr.tipY（针尖采样口径）·
  *   ⑨ 朝向分段钮点击→__probe.setOrient 程序化扫描（朝向卡已删·断言口径原样）·㉛ 头球口径→tipLen/tipR/secondR 针尖口径·
  *   ㊹(44) 选中探头示面板→选中场件示面板（探头选中面板恒隐）·锚点/朝向断言→gone 断言·57 锚点两行→锚点行=0·46 零改动（该案不置探头·针尖不参与·像素阈值维持 R4aF B案 50）·
@@ -215,8 +217,8 @@ async function buildFixture(){
     throw new Error('夹具脱接（干管）：pieces='+X.state.pieces.length+' 连通分量数='+ncomp+'（需=1） cb='+cb+' cols='+P.grid().cols);
 }
 
-/* ---------- 电池六十九案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261216C9R6a',results:[],summary:''};
+/* ---------- 电池七十一案 ---------- */
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261217C9R7a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -1659,10 +1661,79 @@ CASES.push(async function case69(){ /* 69(10-7) 状态徽标=0：渲染旗恒0�
   ok('69状态徽标=0+stateMain保留', flag0&&flag1&&noBadge&&mainOK&&mainDyn&&compsOK,
     '旗(reset后/迁移后)='+P.stateBadgeDrawn()+'/'+flag1+' 源码无徽标变量='+noBadge+' MRR.s1.stateMain='+mainOK+'('+JSON.stringify(window.MRR&&window.MRR.s1&&window.MRR.s1.stateMain)+') comps='+X.state.comps.length);
 });
+CASES.push(async function case70(){ /* 70(11-1) 深度标记外移端帽：真pointer拖探头入水已知深度（案63同夹具同钳位几何）后读 markInfo()——
+   * offFrac≥dialR+0.2（实测=dialR+0.25=0.63·阈值0.58）且 capOn=true 且 capLenFrac=0.18（端帽绘制随帧置位）＋深度已知性交叉验证 disp vs ρgh(针尖)<1%（锁②口径·零改辅证） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  var cellv=cell(), tr=P.grid().tankRow, cb=fixtureCb();
+  await buildFixture();
+  var c0=cellXY(cb,tr+1);
+  await openLever(); /* 右档卡住常开流水→V 饱和→液面静止（案63口径） */
+  var t0=Date.now(), hPrev=null, stillMs=0, hNow=null;
+  while(Date.now()-t0<20000){
+    var hs=P.levelInfo().map(function(x){return x.h;}).filter(function(x){return x!==null;});
+    if(hs.length){
+      var hMin=Math.min.apply(null,hs);
+      if(hPrev!==null&&Math.abs(hMin-hPrev)<0.4){ stillMs+=150; if(stillMs>=1000){ hNow=hMin; break; } }
+      else stillMs=0;
+      hPrev=hMin;
+    }
+    await sleep(150);
+  }
+  if(hNow===null){ hPrev!==null&&(hNow=hPrev); }
+  if(hNow===null) throw new Error('case70 充水失败');
+  var vis=P.probeVisInfo();
+  var tipY=Math.min(Math.max(hNow+cellv*0.30,c0.y-cellv*0.10),c0.y+cellv*0.10); /* 针尖没入≈0.16cell（案63同钳位） */
+  var bodyY=tipY-vis.tipLen*cellv;
+  await dragProbeTo(c0.x,bodyY);
+  var conv=await waitProbeConvge(6000);
+  var ps=probesArr(); if(!ps.length) throw new Error('case70 探头未放置');
+  var pr=ps[ps.length-1];
+  var rho=P.density(), analytic=(pr.levelY!==null)?rho*9.8*((pr.tipY-pr.levelY)/cellv*0.1):0;
+  var err=analytic>0?Math.abs(pr.disp-analytic)/analytic:1;
+  var mi=P.markInfo();
+  var offOK=!!mi&&mi.offFrac>=vis.dialR+0.2&&mi.offFrac<=vis.dialR+0.3; /* 实测=dialR+0.25·上下夹逼防漂移 */
+  var capOK=!!mi&&mi.capOn===true&&mi.capLenFrac===0.18;
+  await closeLever();
+  ok('70标记外移offFrac≥dialR+0.2+端帽capOn', conv&&offOK&&capOK&&analytic>100&&err<0.01,
+    'mi='+JSON.stringify(mi)+' dialR='+vis.dialR+' offFrac阈=['+(vis.dialR+0.2)+','+(vis.dialR+0.3)+'] capOn='+(mi&&mi.capOn)+' capLenFrac='+(mi&&mi.capLenFrac)+
+    ' 深度交叉:disp='+pr.disp+'Pa analytic='+analytic.toFixed(2)+'Pa err='+(err*100).toFixed(3)+'%');
+});
+CASES.push(async function case71(){ /* 71(11-2) 圆钮指针透明可拖：getComputedStyle(#lever-knob).pointerEvents==='none'＋elementFromPoint@knob中心=#lever-track（命中穿透实证）＋
+   * 真pointer从 knob 中心按住拖到左分区→lever=-1（hold中）、松手→0（momentary 弹簧回中）＋再拖到右分区→lever=1（latch 松手保持）·轨道事件零改（走页面真实 handler） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await buildFixture(); /* 5件单连通系统→leverEnabled=true */
+  var gsl=document.querySelector('.gvb-'+'start'); /* 语音启动层（一次性·真实用户先点它才触到拨杆）：真 click 关掉再命中检测 */
+  if(gsl){ gsl.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); await sleep(200); }
+  var knob=document.getElementById('lever-knob'), trk=document.getElementById('lever-track');
+  if(!knob||!trk) throw new Error('case71 无 #lever-knob/#lever-track');
+  var pe=getComputedStyle(knob).pointerEvents, peOK=(pe==='none');
+  var kr=knob.getBoundingClientRect();
+  var kc={x:kr.left+kr.width/2,y:kr.top+kr.height/2};
+  var hit=document.elementFromPoint(kc.x,kc.y);
+  var hitOK=(hit===trk)||(!!hit&&trk.contains(hit)&&hit!==knob); /* 透明实证=knob 中心命中穿透到轨道（R7a 诊断：语音启动层 .gvb-start 曾遮挡→先真 click 关闭·测得 hit=#lever-track） */
+  var trr=trk.getBoundingClientRect();
+  function tpev(t,x,y){ trk.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,pointerId:7,bubbles:true,cancelable:true})); }
+  /* 左档拖拽：knob 中心按住→拖到左分区（轨道 f<1/3）→hold 中 state=-1→松手弹回 0 */
+  tpev('pointerdown',kc.x,kc.y); await sleep(30);
+  tpev('pointermove',trr.left+trr.width*0.14,kc.y); await sleep(60);
+  var sL=X.leverState();
+  tpev('pointerup',trr.left+trr.width*0.14,kc.y); await sleep(150);
+  var sL0=X.leverState();
+  /* 右档拖拽：knob 已回中→再按住拖到右分区（f≥2/3）→state=1 latch（松手保持） */
+  tpev('pointerdown',kc.x,kc.y); await sleep(30);
+  tpev('pointermove',trr.left+trr.width*0.86,kc.y); await sleep(60);
+  var sR=X.leverState();
+  tpev('pointerup',trr.left+trr.width*0.86,kc.y); await sleep(150);
+  var sR1=X.leverState();
+  await closeLever(); /* latch 复位中档（尾态干净） */
+  var sEnd=X.leverState();
+  ok('71圆钮pointerEvents=none+knob中心可拖三档', peOK&&hitOK&&sL===-1&&sL0===0&&sR===1&&sR1===1&&sEnd===0,
+    'pointerEvents='+pe+' elementFromPoint@knob中心='+(hit&&hit.id)+' 左拖hold='+sL+' 松手='+sL0+'(momentary回中) 右拖hold='+sR+' 松手='+sR1+'(latch保持) 复位='+sEnd);
+});
 
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R6a 六十九案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R7a 七十一案）…');
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */
