@@ -627,12 +627,14 @@ function drawProbeDev(ctx,opt){
   /* 末段红区（超压警示·纯弧段非球） */
   ctx.strokeStyle='rgba(190,70,60,0.7)'; ctx.lineWidth=0.026;
   ctx.beginPath(); ctx.arc(0,0,DIAL_R*0.72,A0+SW2*0.8,A0+SW2); ctx.stroke();
-  /* R8a-T8(12-9) 两档自动量程刻度数字：五主位（i=0/10/20/30/40）·档0=0/0.5/1/1.5/2 kPa·档1=0/5/10/15/20 kPa（横排小字·刻度环内侧） */
+  /* R8a-T8(12-9) 两档自动量程刻度数字：五主位（i=0/10/20/30/40）·档0=0/0.5/1/1.5/2 kPa·档1=0/5/10/15/20 kPa（横排小字·刻度环内侧）
+   * R11a-T4(15-4) 气流档（rangeIdx===2）：opt.rangeMaxPa 单源（页面 RANGE_AIR=100Pa）→刻度 0/25/50/75/100 Pa（旧调用缺省=水路两档·契约零改） */
   var limK=(opt.rangeIdx===1)?20:2;
   ctx.font='600 0.05px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='rgba(40,54,68,0.85)';
   [0,10,20,30,40].forEach(function(k){
     var aa=A0+SW2*(k/40), rr2=DIAL_R*0.46;
-    var v=limK*k/40, vs=(v%1===0?String(v):v.toFixed(1));
+    var v=(opt.rangeIdx===2&&opt.rangeMaxPa>0)?opt.rangeMaxPa*k/40:limK*k/40;
+    var vs=(v%1===0?String(v):v.toFixed(1));
     ctx.fillText(vs,Math.cos(aa)*rr2,Math.sin(aa)*rr2);
   });
   /* R8a-T8 量程标签（opt.rangeLabel 可选·表盘中轴下方小字「2kPa」/「20kPa」） */
