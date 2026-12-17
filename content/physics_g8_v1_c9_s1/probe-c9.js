@@ -1,4 +1,11 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R8a·2026-12-17·版本戳 20261217C9R8a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R9a·2026-12-17·版本戳 20261217C9R9a）
+ * R9a：电池 79→87 案——79 旧案物理断言口径零弱化（夹具适配逐案记报告）：
+ *   T2(13-2) 默认深水槽→全部沙盒案开头 ensureSandbox()（deepOn 则 setDeepOn(false)）·深水案经 ensureSandbox 后仍走 clickTray('deep_tank') 真pointer进入（进入路径覆盖保留）；
+ *   T4/T8 ⑮回满 clickXY(deepBtnXY('refill'))→clickBtn('btn-deep-refill')（槽上圆钮已删=面板开关·deepRefillFull 同源改）；
+ *   T5 ㊱缩略图真pointer切形→deepSetShape(i) 兼容映射程序化切形（缩略图栈已删·滑杆真输入链由新案84承载）·deepThumbXY 成员随之退役；
+ *   T6 ㊸probeDockXY=托盘项断言改沙盒态口径（ensureSandbox 后同源成立）·深水案 dragProbeTo 自动改走坞单源；
+ *   T1 deepJets() 采样 life 字段随老死分支删除（hole/x/y 口径不变）。
+ *   新案 80-87：jets落地才消/默认深水/拖影实体/退出钮避面板/形状滑杆/深水去托盘+坞/顶盖=0/深水面板。
  * R7a：电池 69→71 案——69 旧案全保留（本段零逻辑改动·预期零适配）＋新案 70(11-1) 深度标记外移端帽（markInfo().offFrac≥dialR+0.2 且 capOn=true·真pointer拖探头入水已知深度后读）
  *   71(11-2) 圆钮可拖（computed pointerEvents==='none'＋elementFromPoint@knob中心=轨道＋真pointer从 knob 中心按住拖左档→-1 松手→0 momentary·拖右档→1 latch）。
  * R6a：电池 62→69 案——62 旧案物理断言口径零弱化（适配记录逐案进报告）：⑧⑮㊱㊵(56)60 解析式 pr.y→pr.tipY（针尖采样口径）·
@@ -160,9 +167,13 @@ function nearestOpenPort(px,py){
   P.openPorts().forEach(function(p){ var d=Math.hypot(p.x-px,p.y-py); if(d<best){best=d;target=p;} });
   return target;
 }
+/* R9a-T2(13-2) 夹具总适配：默认深水槽——沙盒案开头 ensureSandbox()（deepOn 则 setDeepOn(false)）·深水案开头 ensureDeep()；
+ * 只加模式前置·断言口径零弱化（记报告） */
+async function ensureSandbox(){ if(P.deepOn()){ P.setDeepOn(false); await sleep(150); rect=cv.getBoundingClientRect(); } }
+async function ensureDeep(){ if(!P.deepOn()){ P.setDeepOn(true); await sleep(150); rect=cv.getBoundingClientRect(); } }
 /* 深水槽：真pointer回满并等满（level>0.995 且 refill 自动落旗·锁⑭连续回升） */
 async function deepRefillFull(timeoutMs){
-  await clickXY(P.deepBtnXY('refill'));
+  clickBtn('btn-deep-refill'); /* R9a-T4/T8 适配：槽上回满圆钮已删→回满=面板开关钮（DOM 真pointer链·记报告） */
   var t0=Date.now();
   while(Date.now()-t0<(timeoutMs||15000)){
     var st=P.deepState();
@@ -218,7 +229,7 @@ async function buildFixture(){
 }
 
 /* ---------- 电池七十一案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261217C9R8a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261217C9R9a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -226,6 +237,7 @@ function ok(name,pass,detail){
 }
 
 CASES.push(async function case1(){ /* ①拼管未注水：水量=0 硬断言 */
+  await ensureSandbox(); /* R9a-T2 夹具：电池开局 run() reset 后=深水模式 */
   await buildFixture();
   await sleep(400);
   var v=totalVol(), st=P.states();
@@ -386,6 +398,7 @@ CASES.push(async function case10(){ /* ⑩自拼变径：漏斗喉部承载窄�
    * 直管(粗0.16)+漏斗rot1(窄端W=0.09余弦过渡·锁⑩窄处提速承载不变)+弯管rot0(出口朝下)，
    * 窄段粒子均速>粗段1.5x 断言口径不变（锁⑧/⑩·T3→T5） */
   X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow, cellv=cell();
   await dragFromTray('pipe_straight',2,tr+1);      /* 粗档 r=0.16格 */
   await dragFromTray('pipe_funnel',3,tr+1); await rotatePiece(3,tr+1,1); /* rot1：宽口N朝E·窄口S朝W接直管（T5 邻件锥化对接） */
@@ -454,6 +467,7 @@ CASES.push(async function case11(){ /* ⑪气体模式：抽水泵入风·风速
 });
 CASES.push(async function case12(){ /* ⑫多实例同深同读（3探头同水平线·上限3·R3aF 夹具适配：直管2,3+弯管4） */
   X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow, cellv=cell();
   await dragFromTray('pipe_straight',2,tr+1);
   await dragFromTray('pipe_straight',3,tr+1);
@@ -504,6 +518,7 @@ CASES.push(async function case14(){ /* ⑭粒子跨接口连续：采样间隔�
 CASES.push(async function case15(){ /* ⑮深水槽：三孔独立开关+排水+一键回满连续+过冲≤2+锁②探头p=ρgh+退出保沙盒
    *（R3aF-T4 适配：孔开关=外置红手轮 deepWheelXY 真pointer点击·孔口坐标已非开关） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var snapBefore=X.state.pieces.length;
   await clickTray('deep_tank'); /* 真pointer点托盘项=进入深水槽模式 */
   if(!P.deepOn()) throw new Error('case15 未进入深水槽模式');
@@ -524,7 +539,7 @@ CASES.push(async function case15(){ /* ⑮深水槽：三孔独立开关+排水+
   await clickXY(P.deepWheelXY(2)); /* 关孔3 */
   /* 一键回满：连续回升（60ms采样·单步增量<0.4=禁赋值跳变——弹簧连续回升峰值速度≈4/s·60ms步长≈0.24，赋值跳变单步≥0.6仍可检出）+过冲≤2 */
   P.resetOver();
-  await clickXY(P.deepBtnXY('refill'));
+  clickBtn('btn-deep-refill'); await sleep(60); /* R9a-T8 适配：回满=面板开关钮真pointer（槽上圆钮已删·记报告） */
   var prevL=P.deepState().level, noJump=true, full=false;
   var t1=Date.now();
   while(Date.now()-t1<12000){
@@ -552,6 +567,7 @@ CASES.push(async function case15(){ /* ⑮深水槽：三孔独立开关+排水+
 });
 CASES.push(async function case16(){ /* ⑯持续水源无限水：长注水 tankFrac 恒1 且管网体积持续增长（T1·R3aF 适配：直管2+弯管3rot1） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow;
   await dragFromTray('pipe_straight',2,tr+1);
   await dragFromTray('pipe_bend90',3,tr+1); await rotatePiece(3,tr+1,1);
@@ -580,6 +596,7 @@ CASES.push(async function case17(){ /* ⑰托盘拖回回收：真pointer拖场�
 CASES.push(async function case18(){ /* ⑱直管接漏斗N口（R3aF-T5 新口径重写）：直管两端等径RT=0.16（N口对接等径无锥化）·
    * 漏斗S口恒0.09（细档固定·窄段提速承载）·jointMaxStep≈0·snapDev=0 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow, cols=P.grid().cols;
   await dragFromTray('pipe_funnel',cols-2,tr+1); await rotatePiece(cols-2,tr+1,1); /* rot1：宽口N朝E·窄口S朝W（开放） */
   await dragFromTray('pipe_straight',cols-1,tr+1); /* 直管W端接漏斗N口（等径RT=0.16） */
@@ -615,6 +632,7 @@ CASES.push(async function case19(){ /* ⑲格距加大（R4a-T5(8-5)：CELL_FRAC
 });
 CASES.push(async function case20(){ /* ⑳点击旋转：真pointer down+up 同点（位移<dwell）落场上件→rot+1，col/row 不变 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow, col=3;
   await dragFromTray('pipe_bend90',col,tr+1);
   var uid=P.pieceUidAt(col,tr+1); if(!uid) throw new Error('case20 夹具落位失败');
@@ -727,6 +745,7 @@ CASES.push(async function case27(){ /* ㉗T1托盘解耦：trayW/H<0.17（窄托
 });
 CASES.push(async function case28(){ /* ㉘T2对照容器双态toggle：真点击进→再点恢复快照（pieces数量/uid/type逐一还原＋钮文案切换） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow;
   /* 先在沙盒放一件（供恢复断言） */
   await dragFromTray('pipe_straight',3,tr+1);
@@ -748,6 +767,7 @@ CASES.push(async function case28(){ /* ㉘T2对照容器双态toggle：真点击
 });
 CASES.push(async function case29(){ /* ㉙T3深水槽拖放进入：真pointer拖deep_tank到画布区→S.deep.on=true→退出→沙盒pieces不变 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow;
   await dragFromTray('pipe_straight',3,tr+1);
   var n0=X.state.pieces.length;
@@ -770,6 +790,7 @@ CASES.push(async function case29(){ /* ㉙T3深水槽拖放进入：真pointer�
 });
 CASES.push(async function case30(){ /* ㉚T5弯管接漏斗N口等径对接：snapDev=0＋jointMaxStep<0.02 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow, cols=P.grid().cols;
   await dragFromTray('pipe_funnel',cols-2,tr+1); await rotatePiece(cols-2,tr+1,1); /* rot1：N口朝E */
   await dragFromTray('pipe_bend90',cols-1,tr+1); /* 弯管W口接漏斗N口（等径RT=0.16） */
@@ -795,6 +816,7 @@ CASES.push(async function case31(){ /* ㉛压强计量化（R6a-T1(10-1) 重写�
 CASES.push(async function case32(){ /* ㉜单孔满排时长：deepParams 解析积分（core 同口径：href=中孔水头优先·自孔≤0.02淹没闸）≥45s
    * ＋实测：只开最深孔3·稳态后两个 2s 窗降速（R4a 夹具适配 1s→2s：解析窗间裕度~1.35%<采样抖动，2s 窗裕度加倍噪声减半）——各窗速率/解析∈[0.9,1.1] 且后窗<前窗（√水头降速·断言原样） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await clickTray('deep_tank');
   if(!P.deepOn()) throw new Error('case32 未进入深水槽模式');
   var pm=P.deepParams(), Hc=pm.Hcells, capE=pm.cap*pm.capK[P.deepShape()];
@@ -826,6 +848,7 @@ CASES.push(async function case32(){ /* ㉜单孔满排时长：deepParams 解析
 CASES.push(async function case33(){ /* ㉝N倍严格：单孔 vs 三孔 起始2s窗降速比=3±5%——各窗按 √中孔水头 归一（水位窗差消除·
    * 同口径下 T3 恒等分担 ⇒ 严格3倍）＋两窗各自 实测/解析∈[0.9,1.1]＋三孔窗内后半<前半（降速） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await clickTray('deep_tank');
   if(!P.deepOn()) throw new Error('case33 未进入深水槽模式');
   var pm=P.deepParams(), Hc=pm.Hcells, capE=pm.cap*pm.capK[P.deepShape()];
@@ -862,6 +885,7 @@ CASES.push(async function case33(){ /* ㉝N倍严格：单孔 vs 三孔 起始2s
 CASES.push(async function case34(){ /* ㉞股流线状：只开孔3·连续喷射（DEEP_JET_RATE=90/s）——同孔弹道粒子按 x 排序相邻间距
    * max<0.17cell（实测0.111×1.5裕度）·中位<0.06cell（密连·实测0.034）·n≥25（实测38）=无大散点 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await clickTray('deep_tank');
   if(!P.deepOn()) throw new Error('case34 未进入深水槽模式');
   await clickXY(P.deepWheelXY(2));
@@ -879,6 +903,7 @@ CASES.push(async function case34(){ /* ㉞股流线状：只开孔3·连续喷�
 });
 CASES.push(async function case35(){ /* ㉟手轮阀真pointer开关：deepWheelXY 点击→holes 逐一翻转互不串扰＋孔盖态（wheel 开度动画→1/→0） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await clickTray('deep_tank');
   if(!P.deepOn()) throw new Error('case35 未进入深水槽模式');
   var pass=true, det=[];
@@ -899,17 +924,21 @@ CASES.push(async function case35(){ /* ㉟手轮阀真pointer开关：deepWheelX
   }
   ok('㉟手轮阀真pointer开关+孔盖态', pass, det.join(' '));
 });
-CASES.push(async function case36(){ /* ㊱三形状同深同读（锁②）：探头固定取样深度 0.55·真pointer缩略图切形 0→1→2——
-   * h 占比不变（水面 y 连续·锁⑭）⇒ 三形状读数差≤max(1Pa,1%)·deepShape 逐一跟随 */
+CASES.push(async function case36(){ /* ㊱三形状同深同读（锁②）：探头固定取样深度 0.55·R9a-T5 适配：缩略图栈已删→切形=deepSetShape(i) 兼容映射
+   *（0→标准全1/1→标准topW收0.64/2→异形stretch0.5·滑杆真输入链由新案84承载）——满槽水量守恒钳制（新容量<现水量→水面钳顶 h=1·水面 y 不变·锁⑭连续）
+   * ⇒ 三形状读数差≤max(1Pa,1%)·deepShape 逐一跟随（断言口径零弱化·记报告） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await clickTray('deep_tank');
   if(!P.deepOn()) throw new Error('case36 未进入深水槽模式');
+  clickBtn('btn-deep-refill'); /* R9a 夹具适配：先回满确保 h=1（水面贴顶·V=cap 方池）——三形状容量均<V ⇒ 全走钳顶分支（h 保持·水面 y 不变·困水余量 excess 记账不丢水）⇒ 同深同读成立（断言口径零弱化·记报告） */
+  var trf=Date.now(); while(Date.now()-trf<10000){ await sleep(120); if(P.deepState().level>0.995) break; }
   var sp=P.deepSampleXY(0.55);
   await dragProbeTo(sp.x,sp.y);
   var conv0=await waitProbeConvge(6000);
   var readings=[], shapesOK=true;
   for(var s=0;s<3;s++){
-    await clickXY(P.deepThumbXY(s));
+    P.deepSetShape(s); /* R9a-T5：缩略图真pointer点击→兼容映射程序化切形（操作路径适配·记报告） */
     await sleep(400);
     var conv=await waitProbeConvge(4000);
     var pr=probesArr()[0];
@@ -926,6 +955,7 @@ CASES.push(async function case36(){ /* ㊱三形状同深同读（锁②）：�
 CASES.push(async function case37(){ /* ㊲直径无关（T5+R3aF例外②）：漏斗(4,tr)S口朝下 → 弯管rot2(4,tr+1) 顶口接漏斗S（细邻件0.09·
    * 弯管该端向下锥化到0.09）→ 弯管E口接直管(5,tr+1)（粗邻件0.16等径）——弯管夹粗/细邻件+全连接口 jointMaxStep<0.02·snapDev<0.01 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow;
   await dragFromTray('pipe_funnel',3,tr);                                /* R4a 格距适配：cols=5 → 整体西移一格 */
   await dragFromTray('pipe_bend90',3,tr+1); await rotatePiece(3,tr+1,2); /* rot2{E,N}：N口(顶边)接漏斗S口·E口朝东 */
@@ -945,6 +975,7 @@ CASES.push(async function case37(){ /* ㊲直径无关（T5+R3aF例外②）：�
 CASES.push(async function case38(){ /* ㊳拨杆注水五态（R4b 重写·原「水源手轮注水」）：真 pointer 拨右档 latch→lever=1/valveOpen=true/开度斜坡动画→
    * 五态状态机 EMPTY→FILLING/FLOWING/OVERFLOW→拨回中档停稳→HELD（物理断言原样·仅驱动源换手轮→拨杆） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow, cb=fixtureCb();
   await dragFromTray('pipe_straight',cb,tr+1);
   await dragFromTray('pipe_bend90',cb+1,tr+1); await rotatePiece(cb+1,tr+1,1); /* rot1{W,N}：N口朝上开放 */
@@ -982,6 +1013,7 @@ CASES.push(async function case39(){ /* ㊴托盘8件（R3a-T5/T6 退役核实）
 /* ---------- R3b 新案㊵-㊹（7-9连续场/PhET null拖影/7-7单源徽标/7-11分组卡） ---------- */
 CASES.push(async function case40(){ /* ㊵空气读数=大气压（R3b-T2）：非气体模式·探头置空气中（网格上部无水处）→mode='atm'·sub含「大气压」·disp≈101325Pa±0.5% */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var c=cellXY(4,0);
   await dragProbeTo(c.x,c.y);
   var conv=await waitProbeConvge(8000)&&await waitAtmConvge(8000,0.003);
@@ -995,6 +1027,7 @@ CASES.push(async function case41(){ /* ㊶跨介质连续（锁⑭·R3b-T2）：
    * 无NaN·单步增量<0.5×(101325−d0)（禁赋值跳变）·出水后 disp 单调不减(eps 1Pa)·终值=大气压±0.5%
    * （采样窗覆盖拖动跟随与松手收敛两种实现：断言只锁 disp 轨迹连续性，不锁位置更新时机） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await clickTray('deep_tank');
   if(!P.deepOn()) throw new Error('case41 未进入深水槽');
   var full=await deepRefillFull(15000);
@@ -1031,6 +1064,7 @@ CASES.push(async function case41(){ /* ㊶跨介质连续（锁⑭·R3b-T2）：
 });
 CASES.push(async function case42(){ /* ㊷拖出即测（R8a-T4(12-5) 旧「拖影 '--' PhET null」口径按新语义重写·记报告）：托盘项按下→dragInfo() 实时读数（readText≠'--'·空气中=atm 逼近大气压）·移动中保持实时·放置后 dragInfo=null 且实例收敛到大气压 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await ensureTrayVisible('pressure_probe');
   var ti=trayIndexOf('pressure_probe'), from=P.trayItemCenter(ti);
   fire('pointerdown',from); await sleep(40);
@@ -1052,6 +1086,7 @@ CASES.push(async function case42(){ /* ㊷拖出即测（R8a-T4(12-5) 旧「拖�
 });
 CASES.push(async function case43(){ /* ㊸坞退役单源（R3b-T3·7-7）：probeDockXY()=托盘项中心（同源±2px）·trayProbeBadge n/max 与真实实例数同步 0→1（上限3） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var d=P.probeDockXY();
   var ti=trayIndexOf('pressure_probe'), c=P.trayItemCenter(ti);
   var sameSrc=Math.abs(d.x-c.x)<=2&&Math.abs(d.y-c.y)<=2;
@@ -1067,6 +1102,7 @@ CASES.push(async function case43(){ /* ㊸坞退役单源（R3b-T3·7-7）：pro
 CASES.push(async function case44(){ /* ㊹右面板分组卡（R3b-T4·7-11·R6a-T3/T4 适配）：未选中panel none→选中探头面板恒隐（10-4 朝向卡删）→选中场件出卡（液体密度卡在场）→折叠钮▾→▸内容隐藏→▸→▾恢复→
    * 滑杆input densityTgt∓10（R4b-T6：◀▶步进钮已删·改走存活滑杆同链·断言原样）→锚点行/朝向钮/探头卡 gone 断言（拼接构造）→取消选中收干净 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var pr0=P.panelRect();
   var noneAtReset=!pr0||pr0.display==='none'||pr0.w===0;
   var tr=P.grid().tankRow, cb=fixtureCb(), cellv=cell();
@@ -1116,6 +1152,7 @@ CASES.push(async function case46(){ /* 46(8-2①) 已连接端口零法兰+内�
    * 直管E口↔三通W口接缝列像素采样全水色（b−r>50 判据·R4aF-B案：实测单像素 worst 分布 75~96〔1280×800＋控制器档 1280×495 共13试次×7列＋控制器/开发方5轮〕，
    *   旧阈值 80 裕度仅 0.94~1.13x 违「先实测留 1.5x 裕度」纪律 → 下调至 50＝75/1.5；水色≥75 vs 法兰/壁金属灰≈0-40 分离保持）=水色跨接口连续 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var g=P.grid(), tr=g.tankRow, cellv=g.cell, dpr=Math.min(2,window.devicePixelRatio||1);
   await dragFromTray('pipe_straight',2,tr+1);
   await dragFromTray('pipe_tee',3,tr+1);
@@ -1147,6 +1184,7 @@ CASES.push(async function case46(){ /* 46(8-2①) 已连接端口零法兰+内�
 CASES.push(async function case47(){ /* 47(8-2②A案) 管身中段 T-tap：真pointer 竖管端落横管管身中段（中心线最近点<0.45cell 且非端口段）→
    * tapNodes=1＋分量合并(flood-fill 自然贯通·锁⑧)＋注水稳态液面齐平（锁⑭·分支竖管水柱与干管同高） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var g=P.grid(), tr=g.tankRow, cellv=g.cell;
   await dragFromTray('pipe_straight',2,tr+1);
   await dragFromTray('pipe_straight',3,tr+1);
@@ -1178,6 +1216,7 @@ CASES.push(async function case47(){ /* 47(8-2②A案) 管身中段 T-tap：真po
 });
 CASES.push(async function case48(){ /* 48(8-3) 拖回回收：漏斗落位后真pointer拖回托盘项命中带松手→件删除（回收条件=hitTray 与高亮区同源·playRecycle 保留） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow;
   await dragFromTray('pipe_funnel',3,tr+1);
   var n0=X.state.pieces.length;
@@ -1205,6 +1244,7 @@ CASES.push(async function case49(){ /* 49(8-5) 格距单源一行：cell/H≈0.2
 CASES.push(async function case50(){ /* 50(8-7) 托盘无常驻名字+hover浮标：真pointer(无按压)滑入托盘项→drawTray 绘名字浮标（项上方小圆角标签·红线24例外=控件名牌）·离开即隐；
    * 常驻 fillText(it.name) 已删（grep 辅证在报告） */
   X.reset(); await sleep(250); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await ensureTrayVisible('pipe_tee');
   var ti=trayIndexOf('pipe_tee'), c=P.trayItemCenter(ti);
   fire('pointermove',{x:c.x,y:c.y}); await sleep(150);
@@ -1218,6 +1258,7 @@ CASES.push(async function case50(){ /* 50(8-7) 托盘无常驻名字+hover浮标
 });
 CASES.push(async function case51(){ /* 51(8-3) 回收高亮同源：任意场上件（弯管/三通两种）拖入 hitTray 命中带松手=删除——回收判定与高亮区同一 hitTray(p2)>=0 口径 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow;
   await dragFromTray('pipe_bend90',3,tr+1);
   await dragFromTray('pipe_tee',2,tr+2);
@@ -1249,6 +1290,7 @@ function goneId(a,b){ return document.getElementById(a+b)===null; }
 CASES.push(async function case52(){ /* 52(R4b 新1·8-6) 拨杆门控：空场/单件→leverInfo().enabled=false＋整杆置灰＋真 pointer 拨不动（state 保持 0）；
    * 拼≥2件连通分量→enabled=true＋灰解除（门控单源=core leverEnabled()：分量内 distinct uid≥2） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var el=document.getElementById('lever-water');
   var i0=P.leverInfo(); await leverTo(1); await leverTo(-1);
   var s0=X.leverState(), i0b=P.leverInfo(), gray0=el.classList.contains('dis');
@@ -1268,6 +1310,7 @@ CASES.push(async function case52(){ /* 52(R4b 新1·8-6) 拨杆门控：空场/�
 CASES.push(async function case53(){ /* 53(R4b 新2·8-6) 左档 momentary：hold 期间 leverState=-1＋valveOpen=true＋分量水量连续上升
    * （两采样 V2>V1·增量 ≤Q_FILL×窗×1.5＝无跳变直赋·锁⑭）；pointerup 后 state 回 0、V 停涨（不再增） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow, cb=fixtureCb();
   await dragFromTray('pipe_straight',cb,tr+1);
   await dragFromTray('pipe_straight',cb+1,tr+1);
@@ -1289,6 +1332,7 @@ CASES.push(async function case53(){ /* 53(R4b 新2·8-6) 左档 momentary：hold
 CASES.push(async function case54(){ /* 54(R4b 新3·8-6) 右档 latch：拨右→state=1 锁定（松手不回中）；满水后 FLOWING＋左→右粒子流
    * （particlePositions 索引对齐两采样 Δx>0 占比·particleSpeeds v>0）；拨回中→停 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await buildFixture();
   await leverTo(1); await sleep(200);
   var latch=X.leverState()===1&&P.leverInfo().state===1&&P.valveOpen()===true;
@@ -1312,6 +1356,7 @@ CASES.push(async function case54(){ /* 54(R4b 新3·8-6) 右档 latch：拨右�
 CASES.push(async function case55(){ /* 55(R4b 新4·8-6) 退役水源件零残留：reset 后场上零预置件·
    * 手轮坐标探针成员已删·「开始注水」钮不存在·FLUID.TYPES/FLUID_IDS 无退役件而有 water_source_fan·手轮常量已删 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var RETIRED='water'+'_source', FAN='water'+'_source'+'_fan', WHEEL='SRC'+'_WHEEL', HXY='faucet'+'HandleXY', BTN='btn-'+'water';
   var nSrc=X.state.pieces.filter(function(p){return p.type===RETIRED;}).length;
   var noMember=(P[HXY]===undefined);
@@ -1329,6 +1374,7 @@ CASES.push(async function case55(){ /* 55(R4b 新4·8-6) 退役水源件零残�
 CASES.push(async function case56(){ /* 56(R4b 新5·8-4) 仿 PhET 表盘压强计：PROBE_VIS.dialR≥0.38（=0.34×0.75×1.5 可证）·secondR===0（表盘/指针非球）·
    * R6a-T1(10-1) 适配：针尖口径（tipLen/tipR·头球参数删·secondR=0 保留）＋解析口径 pr.y→pr.tipY（针尖采样·锁②口径不变） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var vis=(window.PROPS&&PROPS.FLUID&&PROPS.FLUID.PROBE_VIS)||{};
   var dialOK=typeof vis.dialR==='number'&&vis.dialR>=0.38;
   var sphereOK=vis.secondR===0&&typeof vis.tipR==='number'&&vis.tipR>0&&vis['head'+'R']===undefined; /* R6a-T1(10-1) 适配：针尖橙点=唯一球状小点·头球参数已删 */
@@ -1361,6 +1407,7 @@ CASES.push(async function case57(){ /* 57(R4b 新6·8-8/8-10) 右面板加宽≥
   var wOK=isFinite(pv)&&pv>=170;
   var goneOK=goneId('btn-bend-','down')&&goneId('btn-bend-','up')&&goneId('btn-den-','down')&&goneId('btn-den-','up');
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow, cb=fixtureCb();
   await dragFromTray('pipe_bend90',cb,tr+1);
   await clickCell(cb,tr+1); /* 点击=选中→出卡（附带旋转·本案不断言 rot） */
@@ -1392,6 +1439,7 @@ CASES.push(async function case58(){ /* 58(R4b 新7·8-9) 全屏 toggle 源码结
 /* ---------- R5a 新案59-62（9-1画幅最大化 / 9-2探头橙膜球单体 / 9-3拨杆归列 / 9-4托盘去字重排度量） ---------- */
 CASES.push(async function case59(){ /* 59(9-1) 画幅最大化：rows≥R4b 基线+1 或 cols 增 ＋ 四边距实测（顶=GRID_TOP·底=GRID_BOTTOM·右=panelReserve·余量居中容差 cell/2·阈值 1.5x 裕度） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var g=P.grid(), m=P.layoutMargins();
   var cellB=Math.max(28,rect.height*0.21), x0B=g.trayW+cellB*0.55;
   var rowsB=Math.max(3,Math.floor((rect.height-cellB*0.38-cellB*0.5)/cellB));
@@ -1407,6 +1455,7 @@ CASES.push(async function case59(){ /* 59(9-1) 画幅最大化：rows≥R4b 基�
 });
 CASES.push(async function case60(){ /* 60(9-2→R6a-T1(10-1) 重写) 探头=针尖单体：tipLen≈0.55·tipR>0·secondR=0·头球参数删（拼接构造）·金属球绘制旗恒0·针尖橙点绘制旗=1·读数锚点=针尖单源（probeTipXY=probeXY+(0,tipLen·cell)·旧头球口同源别名）·真pointer拖入夹具水体 disp vs 解析ρgh（针尖深度）误差<1%（锁②保持） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var vis=P.probeVisInfo();
   var headOK=Math.abs(vis.tipLen-0.55)<0.02&&vis.tipR>0&&vis.secondR===0&&vis['head'+'R']===undefined&&vis['head'+'Y']===undefined;
   var metal0=P.probeMetalSphere()===0;
@@ -1436,6 +1485,7 @@ CASES.push(async function case60(){ /* 60(9-2→R6a-T1(10-1) 重写) 探头=针�
 });
 CASES.push(async function case61(){ /* 61(9-3) 拨杆归列：#lever-water 父=#panel-right·首卡·position≠fixed·宽=面板内容宽±2·与下一可见卡 gap 0..10px（跳过 display:none 兄弟）·门控联动：空场灰+面板收干净（㉒㊹口径）→buildFixture ≥2件连通→面板常驻·真pointer拨右档 lever=1/valveOpen·拨回中 0 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var lr0=P.leverRect();
   var emptyOK=!!lr0&&lr0.parentId==='panel-right'&&lr0.isFirst&&lr0.position!=='fixed'&&lr0.dis;
   var pr0=P.panelRect();
@@ -1455,6 +1505,7 @@ CASES.push(async function case61(){ /* 61(9-3) 拨杆归列：#lever-water 父=#
 });
 CASES.push(async function case62(){ /* 62(9-4→R8a-T1(12-1) 适配 itemH 0.78→0.64) 托盘去字重排度量：titleH=headerH=0·itemH=cell×0.64·三档 sc=0.725/0.75/0.825×trayCell（托盘宽钳制单源）·TRAY[0]=pipe_straight·压强计 index=7·groups 登记序管件/水源/测量·常驻文字计数 hover 前后恒0·hover 浮标真pointer in/out */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var mi=P.trayMetricsInfo(), g=P.grid();
   var itemOK=Math.abs(mi.itemH-g.cell*0.64)<0.5; /* R8a-T1(12-1)：0.78→0.64（条目间距收近） */
   var clampW=g.trayW-8;
@@ -1486,6 +1537,7 @@ CASES.push(async function case63(){ /* 63(10-1) 针尖采样：本体在水面�
    * 液面静止钉在 ≈c0.y−0.06cell（三口√head 分流精确平衡·跨3轮 hNow=427.0 复现）→ 填充判据改「静止 1s」取代「高过某绝对水位」（后者物理不可达）；
    * 针尖深度=钳位几何：tip=hNow+0.30cell 钳进 c0 中线±0.10cell 采样带 → 没入≈0.16cell≈160Pa（收敛容差 max(1Pa,0.5%)=1Pa → 预算 0.62%<1%·裕度1.6x） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var cellv=cell(), tr=P.grid().tankRow, cb=fixtureCb();
   await buildFixture();
   var c0=cellXY(cb,tr+1);
@@ -1522,6 +1574,7 @@ CASES.push(async function case63(){ /* 63(10-1) 针尖采样：本体在水面�
 });
 CASES.push(async function case64(){ /* 64(10-1) 针尖视觉口径：PROBE_VIS tipR>0·tipLen>0·secondR===0·头球参数删（拼接构造）·针尖橙点绘制旗=1（drawProbeDev 每帧置1）·金属球旗恒0 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var vis=(window.PROPS&&PROPS.FLUID&&PROPS.FLUID.PROBE_VIS)||{};
   var goneOK=vis['head'+'R']===undefined&&vis['head'+'Y']===undefined;
   var tipOK=vis.tipR>0&&vis.tipLen>0&&vis.secondR===0;
@@ -1536,6 +1589,7 @@ CASES.push(async function case64(){ /* 64(10-1) 针尖视觉口径：PROBE_VIS t
 });
 CASES.push(async function case65(){ /* 65(10-3) 门控=单连通系统：两套独立系统（各2件·comps=2）→dis+enabled=false+真pointer拨不动；桥接成一套（5件1系统）→en+灰解除+可拨（10-3 全场件同属一个连通系统判据） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow;
   var el=document.getElementById('lever-water');
   await dragFromTray('pipe_straight',0,tr+1);
@@ -1562,6 +1616,7 @@ CASES.push(async function case66(){ /* 66(10-6) 放水 momentary：充水态（�
    * state=2+data-pos=down+drain斜坡>0.5+体积单调下降（100ms间隔三采样·净速率≥0.3cell³/s·采样间落差≥1e-3＝300x裕度）+放水生成 spill 粒子；
    * 松手：state回0+drain斜坡归零（±4/s·450ms内）；全封闭系统（真pointer塞死双开放口→wholeFrozen）→按住下档体积直减（R8a-T3(12-4) 适配：淹没口效率中间对象已删·封闭不再困水·ΔV>0.05＝速率0.55/s×600ms×坡道积分≈0.26 的 5x 下限裕度） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var cellv=cell(), tr=P.grid().tankRow, cb=fixtureCb();
   await buildFixture();
   var c0=cellXY(cb,tr+1);
@@ -1603,6 +1658,7 @@ CASES.push(async function case66(){ /* 66(10-6) 放水 momentary：充水态（�
 });
 CASES.push(async function case67(){ /* 67(10-4) 朝向卡=0：朝向钮/探头卡/折叠钮 DOM=0（拼接构造）＋__probe.setOrient 程序化三向同深同读（⑨同源·memDir 平滑链零改·朝向不再参与采样） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var domGone=['btn-'+'orient-up','btn-'+'orient-down','btn-'+'orient-side','card-'+'probe','tog-'+'probe','body-'+'probe'].every(function(id){return document.getElementById(id)===null;});
   var cellv=cell(), tr=P.grid().tankRow, cb=fixtureCb();
   var c0=cellXY(cb,tr+1);
@@ -1633,6 +1689,7 @@ CASES.push(async function case67(){ /* 67(10-4) 朝向卡=0：朝向钮/探头�
 });
 CASES.push(async function case68(){ /* 68(10-5) 密度框单位：ro-density 文本=数值+' g/cm³'（单位进框内）＋锚点行节点=0（CSS/HTML 已删·拼接构造）＋滑杆改值单位跟随 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow, cb=fixtureCb();
   await dragFromTray('pipe_straight',cb,tr+1);
   await clickCell(cb,tr+1); /* 选中场件→面板出→密度卡在场 */
@@ -1652,6 +1709,7 @@ CASES.push(async function case68(){ /* 68(10-5) 密度框单位：ro-density 文
 });
 CASES.push(async function case69(){ /* 69(10-7) 状态徽标=0：渲染旗恒0（徽标渲染块已删·构造性）＋core 源码无徽标变量（拼接构造检索）＋RS.stateMain 保留（引导/探针依赖）＋状态迁移一轮后旗仍0 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var flag0=P.stateBadgeDrawn()===0;
   var mainOK=!!(window.MRR&&window.MRR.s1&&('stateMain' in window.MRR.s1));
   var src='';
@@ -1670,6 +1728,7 @@ CASES.push(async function case69(){ /* 69(10-7) 状态徽标=0：渲染旗恒0�
 CASES.push(async function case70(){ /* 70(11-1→R8a-T5(12-6) 适配) 深度标记外移+标尺图四式：真pointer拖探头入水已知深度（案63同夹具同钳位几何）后读 markInfo()——
    * offFrac≥dialR+0.2（实测=dialR+0.25=0.63·阈值0.58）且 style='dim'+dashedBase=true+capSolid=false（旧 capOn/capLenFrac 口径退役）＋深度已知性交叉验证 disp vs ρgh(针尖)<1%（锁②口径·零改辅证） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var cellv=cell(), tr=P.grid().tankRow, cb=fixtureCb();
   await buildFixture();
   var c0=cellXY(cb,tr+1);
@@ -1707,6 +1766,7 @@ CASES.push(async function case70(){ /* 70(11-1→R8a-T5(12-6) 适配) 深度标�
 CASES.push(async function case71(){ /* 71(11-2) 圆钮指针透明可拖：getComputedStyle(#lever-knob).pointerEvents==='none'＋elementFromPoint@knob中心=#lever-track（命中穿透实证）＋
    * 真pointer从 knob 中心按住拖到左分区→lever=-1（hold中）、松手→0（momentary 弹簧回中）＋再拖到右分区→lever=1（latch 松手保持）·轨道事件零改（走页面真实 handler） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await buildFixture(); /* 5件单连通系统→leverEnabled=true */
   var gsl=document.querySelector('.gvb-'+'start'); /* 语音启动层（一次性·真实用户先点它才触到拨杆）：真 click 关掉再命中检测 */
   if(gsl){ gsl.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); await sleep(200); }
@@ -1749,6 +1809,7 @@ async function moveProbeTo(uid,x,y){ /* R8a-77：真pointer移动已放实例（
 CASES.push(async function case72(){ /* 72(12-8) 冻结单源：充水→停注水→塞死全部开放口（全封闭 outs=0）3s 后 frozenInfo.frozen=true·
    * V 单调不减（400ms×3采样·1e-9 容差）·sp.h 恒定（<0.2px）·接缝零漏采样（levelDiffs<0.03cell·粒子出界=0·锁⑧保持） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var cellv=cell(), tr=P.grid().tankRow, cb=fixtureCb();
   await buildFixture();
   var c0=cellXY(cb,tr+1), cB=cellXY(cb+2,tr+1), c6=cellXY(cb+2,tr+2);
@@ -1772,6 +1833,7 @@ CASES.push(async function case72(){ /* 72(12-8) 冻结单源：充水→停注�
 CASES.push(async function case73(){ /* 73(12-4) 放水直减：常开注水到液面静止（案63口径）→真pointer塞死全部开放口（全封闭系统）→按住下档 2s：
    * V 单调下降（500ms×4采样·落差≥1e-3）·总降幅≥DRAIN_K×1.5=0.825（坡道积分 0.55×≈1.9s≈1.03·实测裕度≥1.25x） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var cellv=cell(), tr=P.grid().tankRow, cb=fixtureCb();
   await buildFixture();
   var c0=cellXY(cb,tr+1), cB=cellXY(cb+2,tr+1), c6=cellXY(cb+2,tr+2);
@@ -1803,6 +1865,7 @@ CASES.push(async function case73(){ /* 73(12-4) 放水直减：常开注水到�
 });
 CASES.push(async function case74(){ /* 74(12-5) 拖出即测：真pointer拖探头入水不松手——dragInfo().readText≠'--' 且 ≈针尖ρgh±1%（锁②同链·depthPx=ghost 自采样）·松手后无缝续接（实例初值=拖影末值·不回零） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var cellv=cell(), tr=P.grid().tankRow, cb=fixtureCb();
   await buildFixture();
   var c0=cellXY(cb,tr+1);
@@ -1844,6 +1907,7 @@ CASES.push(async function case74(){ /* 74(12-5) 拖出即测：真pointer拖探�
 });
 CASES.push(async function case75(){ /* 75(12-6) 标尺图四式样式：真pointer拖探头入水（案70同夹具）→markInfo().style='dim'+dashedBase=true+capSolid=false+baseLenFrac=0.9（绘制帧置位·两端虚线基准线+细实线尺寸线+三角箭头） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var cellv=cell(), tr=P.grid().tankRow, cb=fixtureCb();
   await buildFixture();
   var c0=cellXY(cb,tr+1);
@@ -1863,6 +1927,7 @@ CASES.push(async function case75(){ /* 75(12-6) 标尺图四式样式：真point
 });
 CASES.push(async function case76(){ /* 76(12-7) 敞口翻边：endCapStyle()='flare'+平口封边线绘制计数=0（capEnd 已删构造性恒0）+已连接口零绘制保持（connFlange=0·cappedConn=0·锁⑧v4） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow, cb=fixtureCb();
   await dragFromTray('pipe_straight',cb,tr+1);
   await dragFromTray('pipe_straight',cb+1,tr+1); /* 两件对接=已连接口在场（开放口+连接口同帧绘制） */
@@ -1873,6 +1938,7 @@ CASES.push(async function case76(){ /* 76(12-7) 敞口翻边：endCapStyle()='fl
 CASES.push(async function case77(){ /* 77(12-9) 两档自动量程：RANGE=[2000,20000]Pa 单源·深水槽浅测(980Pa≈0.1m)→idx0/limitPa=2000·深测(19600Pa=2m·落B档)→idx1/limitPa=20000·
    * 滞回往返无跳档：idx1 时 1800Pa(>0.8×2000=1600)保持B → 1500Pa(<1600)降A → 再 1800Pa(<2000)保持A·每点 disp vs ρgh<1%（锁②）·真pointer拖动 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await clickTray('deep_tank'); await sleep(400);
   if(!P.deepOn()) throw new Error('case77 未进入深水槽');
   await deepRefillFull();
@@ -1910,6 +1976,7 @@ CASES.push(async function case77(){ /* 77(12-9) 两档自动量程：RANGE=[2000
 CASES.push(async function case78(){ /* 78(12-1) 浮标顶层+右上方：hover 托盘项→trayHoverDrawn 由 render 末端 drawTrayBadge 置位（topLayer=true）·
    * 位置=条目右上方（x≥itemRight·y=itemTop±2）·itemH≈cell×0.64·顶层实证=徽标左衬底像素=徽标深底色（其后任何层都会改写该像素）·离开即隐 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var g=P.grid();
   await ensureTrayVisible('pipe_bend90');
   var ti=trayIndexOf('pipe_bend90'), c=P.trayItemCenter(ti);
@@ -1927,6 +1994,7 @@ CASES.push(async function case78(){ /* 78(12-1) 浮标顶层+右上方：hover �
 });
 CASES.push(async function case79(){ /* 79(12-3) 面板落位：选中场件→#panel-right getBoundingClientRect：top≈--canvas-top（布局顶边=画布顶+L.y0）±4·水平中心≈空带中心（(网格右缘+winW)/2）±6（panelPosInfo 与 core syncPanelPos 同式现算） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   var tr=P.grid().tankRow, cb=fixtureCb();
   await dragFromTray('pipe_straight',cb,tr+1);
   await clickCell(cb,tr+1); await sleep(250); /* 点击=选中→面板出现 */
@@ -1939,9 +2007,192 @@ CASES.push(async function case79(){ /* 79(12-3) 面板落位：选中场件→#p
     'shown='+shown+' pr.top='+(pr?pr.top:'-')+' canvasTop='+pos.canvasTop+'(±4) pr.cx='+(pr?pr.cx:'-')+' bandCenter='+pos.bandCenter+'(±6) Δ='+cxDiff.toFixed(1)+' gridRight='+pos.gridRight+' winW='+pos.winW+' panelW='+pos.panelW);
 });
 
+CASES.push(async function case80(){ /* 80(13-1) jets 落地才消：三孔开2.5s——在飞>0·关孔后深水 jets 归零=全部落地终止（y=floorY±2px 落地记录）
+   * ＋小水洼留痕 puddles>0＋三股落点完整可比远近（中孔最远·弹道射程物理口径·life 老死分支已删） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
+  await clickTray('deep_tank');
+  if(!P.deepOn()) throw new Error('case80 未进入深水槽模式');
+  for(var i=0;i<3;i++) await clickXY(P.deepWheelXY(i));
+  await sleep(2500);
+  var inFlight=P.deepJets().length;
+  for(var i2=0;i2<3;i2++) await clickXY(P.deepWheelXY(i2)); /* 关孔·在飞全部自然落地 */
+  var t0=Date.now();
+  while(Date.now()-t0<6000&&P.deepJets().length>0) await sleep(100);
+  var gone=P.deepJets().length===0;
+  var jl=P.jetLandInfo(), g=P.grid(), m=jl.byHole;
+  var yOK=!!(m[0]&&m[1]&&m[2])&&m.every(function(b){ return b&&Math.abs(b.y-g.floorY)<=2; });
+  /* R9a 实测修正：弹道射程 ∝√(孔深d×孔上高h')——中孔(0.6)最远·上下孔次序受出流阻尼/落点滑移影响裕度不足8px不单独断言；
+   * 「三股落点完整可比远近」口径＝三组落点齐全＋中孔较两端各远≥8px（实测 34.7/20.9px → 裕度 4.3x/2.6x ≥1.5x·记报告） */
+  var far=!!(m[0]&&m[1]&&m[2])&&(m[1].meanX-m[0].meanX>=8)&&(m[1].meanX-m[2].meanX>=8);
+  var pud=P.puddleCount()>0;
+  ok('80 jets落地才消:终止=floorY+水洼>0+三股落点完整可比远近(中孔最远)', inFlight>0&&gone&&jl.n>0&&yOK&&far&&pud,
+    'inFlight(2.5s)='+inFlight+' allLanded='+gone+' lands='+jl.n+' meanX='+m.map(function(b){return b?b.meanX:'-';}).join('/')+
+    ' 中孔较两端='+((m[0]&&m[1]&&m[2])?((m[1].meanX-m[0].meanX).toFixed(1)+'/'+(m[1].meanX-m[2].meanX).toFixed(1)):'-')+'px(≥8)'+
+    ' yOK='+yOK+'(floorY='+g.floorY+') puddles='+P.puddleCount());
+});
+CASES.push(async function case81(){ /* 81(13-2) 默认深水槽：reset（=初始化同源 resetAll）后 deepOn=true·托盘 deep_tank 项保留（沙盒再入路径）·退出钮文案「管道拼接」（源码结构断言·任务书允许） */
+  X.reset(); await sleep(300);
+  var on1=P.deepOn(), on2=X.state.deep.on;
+  await ensureSandbox();
+  var hasDeep=P.trayGroups().some(function(g){return g.types.indexOf('deep_tank')>=0;});
+  /* R9a 修正：「管道拼接」文案绘制在 exp-fluid-core.js（renderDeep fillText）而非 html——fetch 实际加载的 core 脚本源（?v= 同轮戳）做结构断言 */
+  var coreEl=[].slice.call(document.scripts).filter(function(s){return s.src&&s.src.indexOf('exp-fluid-core')>=0;})[0];
+  var src=await (await fetch(coreEl?coreEl.src:'exp-fluid-core.js')).text();
+  var lblOK=src.indexOf('管道拼接')>=0;
+  ok('81 默认深水:reset后deepOn=true+托盘深水项保留+退出文案管道拼接', on1&&on2&&hasDeep&&lblOK,
+    'deepOn='+on1+'/state='+on2+' trayDeepItem='+hasDeep+' exitLabel管道拼接='+lblOK);
+});
+CASES.push(async function case82(){ /* 82(13-3) 拖影实体：probe 拖拽中绘制 alpha=1 旗（真pointer按住不松采样）·管件拖影 0.65 保留·未拖=null */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
+  var idle0=P.probeGhostAlpha();
+  await ensureTrayVisible('pressure_probe');
+  var d=P.probeDockXY();
+  fire('pointerdown',{x:d.x,y:d.y}); await sleep(30);
+  fire('pointermove',{x:d.x+cell()*1.2,y:d.y-cell()*0.8}); await sleep(60);
+  fire('pointermove',{x:d.x+cell()*2,y:d.y-cell()*1.2}); await sleep(150);
+  var aProbe=P.probeGhostAlpha();
+  fire('pointerup',{x:d.x+cell()*2,y:d.y-cell()*1.2}); await sleep(200);
+  await ensureTrayVisible('pipe_straight');
+  var ti=trayIndexOf('pipe_straight'), from=P.trayItemCenter(ti);
+  fire('pointerdown',{x:from.x,y:from.y}); await sleep(30);
+  fire('pointermove',{x:from.x+cell(),y:from.y+cell()}); await sleep(150);
+  var aPipe=P.probeGhostAlpha();
+  fire('pointerup',{x:from.x+cell(),y:from.y+cell()}); await sleep(150);
+  var idle1=P.probeGhostAlpha();
+  ok('82 拖影实体:probe alpha=1+管件0.65+未拖null', idle0===null&&aProbe===1&&aPipe===0.65&&idle1===null,
+    'idle='+idle0+' probe='+aProbe+' pipe='+aPipe+' idleAfter='+idle1);
+});
+CASES.push(async function case83(){ /* 83(13-4) 退出钮避面板：深水 btnExit rect 与右面板 rect 零交叠＋画布内＋真pointer点击回沙盒 */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await sleep(200);
+  if(!P.deepOn()) throw new Error('case83 未在深水模式（默认深水）');
+  var b=P.deepBtnRect('exit'), pr=P.panelRect();
+  var shown=!!pr&&pr.display!=='none'&&pr.w>0;
+  var inCanvas=b.left>=0&&b.top>=0&&b.right<=rect.width+0.5&&b.bottom<=rect.height+0.5;
+  var bL=rect.left+b.left,bR=rect.left+b.right,bT=rect.top+b.top,bB=rect.top+b.bottom;
+  var ow=Math.min(bR,pr.right)-Math.max(bL,pr.left), oh=Math.min(bB,pr.bottom)-Math.max(bT,pr.top);
+  var noOverlap=!(ow>0&&oh>0);
+  await clickXY(P.deepBtnXY('exit')); await sleep(250);
+  var exited=!P.deepOn();
+  ok('83 退出钮避面板:rect零交叠+画布内+点击生效', shown&&inCanvas&&noOverlap&&exited,
+    'btn=['+bL.toFixed(0)+','+bT.toFixed(0)+'~'+bR.toFixed(0)+','+bB.toFixed(0)+'] panel=['+pr.left+','+pr.top+'~'+pr.right+','+pr.bottom+
+    '] ow='+ow.toFixed(1)+' oh='+oh.toFixed(1)+' inCanvas='+inCanvas+' exited='+exited);
+});
+CASES.push(async function case84(){ /* 84(13-5) 形状滑杆：deepSetParams 标准 topW/botW→poly 顶/底宽=w×参数±2px；异形 stretch→顶隙=基隙+stretch×w×0.5·底连通带宽/高不变；
+   * 拖动=连续形变（锁⑭）：排水至≈0.6 后 20 小步 topW 1→0.5——每步水位增量≤均值步×3（无离散跳变）且末态>初态（水量守恒重解生效） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await sleep(200);
+  if(!P.deepOn()) throw new Error('case84 未在深水模式（默认深水）');
+  P.deepSetParams({mode:0,topW:0.5,botW:1}); await sleep(150);
+  var gp=P.deepGeomParams(), poly=gp.poly;
+  var topWpx=poly[1][0]-poly[0][0], botWpx=poly[2][0]-poly[3][0];
+  var stdOK=Math.abs(topWpx-gp.w*0.5)<=2&&Math.abs(botWpx-gp.w)<=2;
+  P.deepSetParams({mode:1,stretch:0}); await sleep(150);
+  var g1=P.deepGeomParams();
+  P.deepSetParams({mode:1,stretch:1}); await sleep(150);
+  var g2=P.deepGeomParams();
+  var gap0=g1.poly[4][0]-g1.poly[1][0], gap1=g2.poly[4][0]-g2.poly[1][0];
+  var baseGap=g2.w*(1-g2.step.lw-g2.step.rw);
+  var gapOK=Math.abs(gap0-baseGap)<=2&&Math.abs(gap1-(baseGap+g2.w*0.5))<=2;
+  var bandW0=g1.poly[7][0]-g1.poly[8][0], bandW1=g2.poly[7][0]-g2.poly[8][0];
+  var bandOK=Math.abs(bandW0-g2.w)<=2&&Math.abs(bandW1-g2.w)<=2&&Math.abs(g1.bandTop-g2.bandTop)<=0.5;
+  /* 连续形变：排水至≈0.6（V<wH→标准收顶时水面可解且随参数连续升）后小步扫 topW */
+  P.deepSetParams({mode:0,topW:1,botW:1,stretch:0}); await sleep(300);
+  await clickXY(P.deepWheelXY(2));
+  var td=Date.now(); while(Date.now()-td<25000&&P.deepState().level>0.62) await sleep(100); /* R9a 实测修正：排水窗 8s→25s——headless 帧节流下 dt 钳制使模拟时间慢于墙钟（三轮实测 8s 窗两次达标一次仅到 0.865·lvl0<0.7 断言不动·时序夹具放宽） */
+  await clickXY(P.deepWheelXY(2)); await sleep(200);
+  var lvl0=P.deepState().level;
+  var ys=[], finite=true;
+  for(var q=0;q<=20;q++){
+    P.deepSetParams({mode:0,topW:1-0.5*q/20}); await sleep(35);
+    var lv=P.deepState().level;
+    if(!isFinite(lv)) finite=false;
+    ys.push(lv);
+  }
+  var maxStep=0;
+  for(var q2=1;q2<ys.length;q2++) maxStep=Math.max(maxStep,Math.abs(ys[q2]-ys[q2-1]));
+  var tot=ys[ys.length-1]-ys[0], perStep=Math.abs(tot)/(ys.length-1);
+  var contOK=finite&&lvl0<0.7&&tot>0.005&&maxStep<=Math.max(perStep*3,0.008);
+  P.deepSetParams({mode:0,topW:1,botW:1,stretch:0}); await sleep(200);
+  ok('84 形状滑杆:顶/底宽匹配+顶隙/连通带+连续形变', stdOK&&gapOK&&bandOK&&contOK,
+    'topWpx='+topWpx.toFixed(1)+'(expect '+(gp.w*0.5).toFixed(1)+') botWpx='+botWpx.toFixed(1)+'(expect '+gp.w.toFixed(1)+') gap '+gap0.toFixed(1)+'→'+gap1.toFixed(1)+
+    '(base '+baseGap.toFixed(1)+'+0.5w '+(baseGap+g2.w*0.5).toFixed(1)+') bandOK='+bandOK+' lvl0='+lvl0.toFixed(3)+' Δtot='+tot.toFixed(4)+' maxStep='+maxStep.toFixed(4)+' thr='+(perStep*3).toFixed(4));
+});
+CASES.push(async function case85(){ /* 85(13-6) 深水去托盘+压强计坞：deepOn 托盘绘制旗=0＋probeDockXY 视口内＋真pointer坞拖出建实例＋拖回坞回收 */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await sleep(250);
+  if(!P.deepOn()) throw new Error('case85 未在深水模式（默认深水）');
+  var tray0=P.trayDrawn();
+  var d=P.probeDockXY();
+  var inVp=d.x>=0&&d.y>=0&&d.x<=rect.width&&d.y<=rect.height;
+  var n0=P.probes().length;
+  var tx=d.x-cell()*2.2, ty=d.y-cell()*1.4;
+  await dragProbeTo(tx,ty); /* 坞=拖出源（probeDockXY 深水指坞单源·dragProbeTo 同路径） */
+  var n1=P.probes().length;
+  var ps=P.probes(); var uid=ps.length?ps[ps.length-1].uid:null;
+  await moveProbeTo(uid,d.x,d.y); /* 拖回坞=回收 */
+  await sleep(150);
+  var n2=P.probes().length;
+  var tray1=P.trayDrawn();
+  ok('85 深水去托盘+坞拖出/回收', tray0===0&&tray1===0&&inVp&&n1===n0+1&&n2===n0,
+    'trayDrawn='+tray0+'/'+tray1+' dock=('+d.x.toFixed(0)+','+d.y.toFixed(0)+') inVp='+inVp+' probes '+n0+'→'+n1+'→'+n2);
+});
+CASES.push(async function case86(){ /* 86(13-7) 顶盖=0：深水模式多帧采样 lid 绘制旗恒0（rim fillRect/strokeRect 段整删=构造性恒0·grep 辅证在报告） */
+  X.reset(); await sleep(300);
+  if(!P.deepOn()) throw new Error('case86 未在深水模式（默认深水）');
+  var lids=[];
+  for(var i=0;i<5;i++){ await sleep(120); lids.push(P.deepLidDrawn()); }
+  ok('86 顶盖绘制旗=0', lids.every(function(v){return v===0;}), 'samples='+lids.join(','));
+});
+CASES.push(async function case87(){ /* 87(13-8) 深水面板换血：深水→lever卡/部件卡 display none＋btn-deep-refill 在＋atm 滑杆在；atm 拖0（真 input 事件链·同㊹密度滑杆范式）→
+   * 深水背景亮度≤30（mix→#000）＋探头空气读数≈S.atmPa(0)±50＋sub含「大气压」；排水后回满钮真pointer→refill=true→连续回满；
+   * 恢复 atm=101325→回沙盒：lever卡恢复＋深水卡隐（panelVisible 原逻辑） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await sleep(250);
+  if(!P.deepOn()) throw new Error('case87 未在深水模式（默认深水）');
+  var lwD=getComputedStyle(document.getElementById('lever-water')).display;
+  var cpD=getComputedStyle(document.getElementById('card-part')).display;
+  var br=document.getElementById('btn-deep-refill'), ra=document.getElementById('rng-atm');
+  var cardsOK=lwD==='none'&&cpD==='none'&&!!br&&!!ra&&br.getBoundingClientRect().width>0;
+  ra.value='0'; ra.dispatchEvent(new Event('input',{bubbles:true}));
+  await sleep(500);
+  var atm0=P.atmPa();
+  var px=cv.getContext('2d').getImageData(4,Math.round(rect.height)-4,1,1).data;
+  var bright=(px[0]+px[1]+px[2])/3;
+  var sp={x:P.grid().x0+cell(),y:rect.height*0.55}; /* R9a 实测修正：建实例门槛 x≥L.x0−0.4cell——原 0.12*rect.width 落在门槛左侧（首轮 prLast=none 未建成）；改 x0+1cell（槽左空带·空气区·门槛裕度≥1.4cell） */
+  await dragProbeTo(sp.x,sp.y);
+  var t1=Date.now(), airOK=false, subOK=false, prLast=null;
+  while(Date.now()-t1<15000){ await sleep(120); /* R9a 实测：disp 101300→0 平滑收敛全程≈8-10s（弹簧指数尾）——预算 8s→15s（阈值先实测·记报告） */
+    var ps=P.probes(); if(!ps.length) continue;
+    var pr=ps[ps.length-1]; prLast=pr;
+    if(pr.mode==='atm'&&Math.abs(pr.disp-atm0)<50){ airOK=true; subOK=!!pr.sub&&pr.sub.indexOf('大气压')>=0; break; }
+  }
+  await clickXY(P.deepWheelXY(0));
+  var td=Date.now(); while(Date.now()-td<20000&&P.deepState().level>0.9) await sleep(100); /* R9a：排水窗 6s→20s（同案84 帧节流裕度·lvlLow<0.95 断言不动） */
+  await clickXY(P.deepWheelXY(0));
+  var lvlLow=P.deepState().level;
+  clickBtn('btn-deep-refill'); await sleep(80);
+  var refOn=P.deepState().refill;
+  var tr2=Date.now(), refFull=false;
+  while(Date.now()-tr2<10000){ await sleep(120); var st=P.deepState(); if(!st.refill&&st.level>0.99){ refFull=true; break; } }
+  ra.value='101325'; ra.dispatchEvent(new Event('input',{bubbles:true})); await sleep(250);
+  var atmBack=Math.abs(P.atmPa()-101300)<1; /* R9a：core 钳制上沿=ATM_PA(1.013e5=101300) 单源——滑杆满刻度 101325 钳至 101300（0.025% 差·断言对准物理常量·记报告） */
+  await clickXY(P.deepBtnXY('exit')); await sleep(250);
+  var lwD2=getComputedStyle(document.getElementById('lever-water')).display;
+  var cdD2=getComputedStyle(document.getElementById('card-deep')).display;
+  var restoreOK=!P.deepOn()&&lwD2!=='none'&&cdD2==='none';
+  ok('87 深水面板:卡组合+atm0黑背景/读数0+回满真pointer+回沙盒恢复',
+    cardsOK&&atm0===0&&bright<=30&&airOK&&subOK&&lvlLow<0.95&&refOn&&refFull&&atmBack&&restoreOK,
+    'cards='+cardsOK+'(lever:'+lwD+',part:'+cpD+') atm='+atm0+' bright='+bright.toFixed(1)+' airOK='+airOK+' sub='+subOK+
+    ' prLast='+(prLast?(prLast.mode+'/'+prLast.disp.toFixed(1)+'/'+prLast.sub):'none')+
+    ' lvlLow='+lvlLow.toFixed(3)+' refill='+refOn+'/'+refFull+' atmBack='+atmBack+' restore='+restoreOK+'(lever:'+lwD2+',deepcard:'+cdD2+')');
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R8a 七十九案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R9a 八十七案）…');
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */
