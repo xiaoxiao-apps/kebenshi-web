@@ -32,7 +32,7 @@ const PROPS = global.PROPS = global.PROPS || {};
  *   cells=占格中心局部坐标（页面负责旋转/归一化到锚格）；paths=水流中心线（采样点含半径r与面积系数area，粒子贴中心线流）。
  * 锚点约定：网格件锚=bbox中心（旋转件圆心锚点先例，规则13例外；gallery 卡内自定 paint 不走底面中心基线）。
  * 接口贯通（物理锁⑧ v4·R4a-T1/T2 收口）：opt.openEnds={W,E,N,S}（页面单源解算：连通节点=已对接）——已连接端口不画端帽、不画法兰/接缝、内壁全空贯通；
- *   开放口收边=平口（FLUID.END_CAP='flat' 单源：直线封边+三层笔宽壁厚收口·禁半圆弧面）。
+ *   开放口收边=翻边（FLUID.END_CAP='flare' 单源·R8a-T6(12-7)：管壁末端向外翻小喇叭≈0.06格+端头圆润收尾·内腔开放贯通·平口封边线已删）。
  * 绘制契约：PROPS.FLUID.draw(ctx,type,x,y,opt) 主入口；opt={cell(px格尺寸),rot(0-3),mirror,bendR(0..1仅bend90),
  *   ends(自拼变径端半径),openEnds(端帽开关),waterLevel(世界px液面y·null=无水·水面恒水平=只认世界y，物理锁⑬),
  *   t(时间s·波纹相位),selected,open(faucet 0..1·R4b 后无使用者),plugIn(plug塞入进度0..1),
@@ -55,8 +55,9 @@ const rand = PROPS.rand;
 
 const FLUID = PROPS.FLUID = PROPS.FLUID || {};
 FLUID.RT = 0.16;      // 管内半径·粗档（格单位·卡扣同轴铁律）
-FLUID.END_CAP = 'flat'; // R4a-T1 开放口平口收边单源（直线封边+壁厚收口·禁半圆弧面·探针45 __probe.endCapStyle()）
+FLUID.END_CAP = 'flare'; // R8a-T6(12-7) 开放口翻边单源（平口封边线已删·管壁末端向外翻小喇叭≈0.06格+端头圆润收尾·内腔开放贯通至内壁；探针45/76 __probe.endCapStyle()）
 FLUID.connFlangeDrawn = 0; // R4a-T2① 已连接口法兰违例绘制计数（恒0·探针46 __probe.connectedFlangeCount()）
+FLUID.flatCapDrawn = 0; // R8a-T6(12-7) 平口封边线绘制计数——capEnd 已删＝构造性恒0（探针76 __probe.flatCapCount()）
 FLUID.RT_THIN = 0.09; // 管内半径·细档（R1a 自拼变径新基础形状 pipe_straight_thin·锁⑬单画）
 FLUID.WALL = 0.052;   // 管壁厚度（格单位）
 FLUID.FUNNEL_R0 = 0.40; // 漏斗宽口半径（R3a-T5 后仅 gallery 变体展示下限：端口契约 N口=RT 单源在 geom，视觉喇叭已收掉）
@@ -214,8 +215,8 @@ function selRing(ctx,x,y,r){
   ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
 }
 
-/* 管体通用（R1a：粗细两档/锥形过渡变径/接口贯通端帽开关·R4a-T1/T2 收口）：
- * opt.openEnds={W,E,N,S}——true/缺省=开放口平口收边（直线封边+壁厚收口·禁半圆弧面），false=已对接端口零端帽、零法兰、内壁全空贯通（物理锁⑧ v4）；
+/* 管体通用（R1a：粗细两档/锥形过渡变径/接口贯通端帽开关·R8a-T6(12-7) 开放口翻边）：
+ * opt.openEnds={W,E,N,S}——true/缺省=开放口外翻小喇叭（封边线已删·内腔贯通），false=已对接端口零端帽、零法兰、零翻边、内壁全空贯通（物理锁⑧ v4）；
  * opt.ends 传入时几何含锥形过渡段（自拼变径）：半径变化路径改用变径轮廓绘制（tubeOutline），粒子沿中心线连续（页面路由层承载）。 */
 function portEndSides(g,samples){
   function near(p){ var best=null,bd=1e9;
@@ -223,24 +224,32 @@ function portEndSides(g,samples){
     return (best&&best.side)||null; }
   return {a:near(samples[0]),b:near(samples[samples.length-1])};
 }
-function strokeTubeEnds(ctx,samples,lw,color,sides,openEnds,thin){
+function strokeTubeEnds(ctx,samples,lw,color,sides,openEnds,thin,flare){
   ctx.save(); ctx.lineWidth=lw; ctx.strokeStyle=color; ctx.lineJoin='round'; ctx.lineCap='butt';
   if(thin) ctx.lineWidth=Math.max(0.012,lw*0.02);
   ctx.beginPath(); ctx.moveTo(samples[0].x,samples[0].y);
   for(var i=1;i<samples.length;i++) ctx.lineTo(samples[i].x,samples[i].y);
   ctx.stroke();
-  /* R4a-T1 平口：开放口沿端截面直线封边（封边线内缩半笔宽不冒出管端）；壁厚收口=三层笔宽断面天然表达；已连接端口 cap=0·锁⑧ v4 */
-  function capEnd(p,side,q){
+  /* R8a-T6(12-7) 翻边：开放口平口封边线已删（flatCapDrawn 构造性恒0）——只在外壁层（flare=true）沿端截面两侧向外翻小喇叭
+   * （外翻≈0.06格+壁缘外扩·lineCap=round 端头圆润收尾）；内腔层不再封口＝开放贯通至内壁；已连接端口（openEnds[side]===false）零绘制保持（锁⑧ v4） */
+  function flareEnd(p,side,q){
     if(openEnds&&side&&openEnds[side]===false) return;
     var dx=q.x-p.x, dy=q.y-p.y, dl=Math.hypot(dx,dy)||1;
-    var ux=dx/dl, uy=dy/dl, nx=-uy, ny=ux; /* u=指向管内 · n=端截面方向 */
-    var hw=lw/2, t=Math.max(0.014,lw*0.07), cx=p.x+ux*t/2, cy=p.y+uy*t/2;
-    ctx.beginPath(); ctx.moveTo(cx+nx*hw,cy+ny*hw); ctx.lineTo(cx-nx*hw,cy-ny*hw);
-    ctx.strokeStyle=color; ctx.lineWidth=t; ctx.lineCap='butt'; ctx.stroke();
+    var ux=dx/dl, uy=dy/dl, nx=-uy, ny=ux; /* u=指向管内 · -u=外翻方向 · n=端截面方向 */
+    var hw=lw/2, fL=0.06, fW=0.045, t=Math.max(0.018,lw*0.085);
+    ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=t; ctx.lineCap='round';
+    [-1,1].forEach(function(s){
+      var bx=p.x+nx*hw*s, by=p.y+ny*hw*s;                       /* 端截面壁缘点 */
+      var ex=p.x-ux*fL+nx*(hw+fW)*s, ey=p.y-uy*fL+ny*(hw+fW)*s; /* 外翻喇叭尖端 */
+      ctx.beginPath(); ctx.moveTo(bx,by);
+      ctx.quadraticCurveTo(bx-ux*fL*0.55+nx*fW*0.5*s, by-uy*fL*0.55+ny*fW*0.5*s, ex,ey);
+      ctx.stroke();
+    });
+    ctx.restore();
   }
-  if(!thin){
-    capEnd(samples[0],sides.a,samples[1]||samples[0]);
-    capEnd(samples[samples.length-1],sides.b,samples[samples.length-2]||samples[samples.length-1]);
+  if(!thin&&flare){
+    flareEnd(samples[0],sides.a,samples[1]||samples[0]);
+    flareEnd(samples[samples.length-1],sides.b,samples[samples.length-2]||samples[samples.length-1]);
   }
   ctx.restore();
 }
@@ -269,7 +278,7 @@ function drawPipeBody(ctx,type,opt){
       ctx.strokeStyle='rgba(120,145,168,0.55)'; ctx.lineWidth=0.012; ctx.stroke();
     }else{
       var rw=rMax;
-      strokeTubeEnds(ctx,samples,2*(rw+W),C.wallOut,sides,openEnds);
+      strokeTubeEnds(ctx,samples,2*(rw+W),C.wallOut,sides,openEnds,false,true); /* R8a-T6：外壁层携翻边（唯一喇叭绘制层） */
       strokeTubeEnds(ctx,samples,2*(rw+W)*0.82,C.wallMid,sides,openEnds);
       strokeTubeEnds(ctx,samples,2*rw,C.cavity,sides,openEnds);
       /* 内腔顶部阴影（立体感） */
@@ -587,7 +596,8 @@ function drawVesselDev(ctx,type,opt){
  * 圆表盘（金属 bezel＋270° 刻度环＋红色指针随 press 摆动＋末段红区）＋数显窗（读数 Pa·字号 0.086→0.135 加大）。
  * R6a-T1(10-1)：橙膜测头球→针状探杆（细杆＋锥形针尖＋尖端小橙点）——采样点/读数/深度 h 全按针尖；
  * 针尖本地纵位 TIP_Y=PROBE_VIS.tipLen 末端单源（页面 probeTipXY 同源现算·红线17）；形变读数由表盘指针承载（膜球已删）。
- * opt 契约零改：opt={orient(0朝上/1朝下/2朝侧·仅语义保留),press(0..1 指针偏转),memDir{x,y}(参数保留·针状探头无膜向形变),readText(数显字符串),subText(介质标签·空气=「大气压」),t}
+ * opt 契约零改：opt={orient(0朝上/1朝下/2朝侧·仅语义保留),press(0..1 指针偏转·R8a 起页面传表压/量程上限),memDir{x,y}(参数保留·针状探头无膜向形变),readText(数显字符串),subText(介质标签·空气=「大气压」),t}
+ * R8a-T8(12-9) 可选新增（旧调用缺省=档0/无标签·契约零改）：opt.rangeIdx(0=2kPa档/1=20kPa档·刻度数字 0/0.5/1/1.5/2 或 0/5/10/15/20 kPa)·opt.rangeLabel(量程标签小字·表盘中轴下方)
  * 尺寸单源=FLUID.PROBE_VIS（dialR 表盘外圆半径·tipLen 探杆长(针尖纵位)·tipR 针尖橙点半径·bodyW 数显窗宽）；secondR===0 语义保持＝针尖橙点=全件唯一球状小点（表盘/指针/刻度/锥形针尖均非球状）。 */
 function drawProbeDev(ctx,opt){
   var press=Math.max(0,Math.min(1,opt.press||0));
@@ -617,6 +627,16 @@ function drawProbeDev(ctx,opt){
   /* 末段红区（超压警示·纯弧段非球） */
   ctx.strokeStyle='rgba(190,70,60,0.7)'; ctx.lineWidth=0.026;
   ctx.beginPath(); ctx.arc(0,0,DIAL_R*0.72,A0+SW2*0.8,A0+SW2); ctx.stroke();
+  /* R8a-T8(12-9) 两档自动量程刻度数字：五主位（i=0/10/20/30/40）·档0=0/0.5/1/1.5/2 kPa·档1=0/5/10/15/20 kPa（横排小字·刻度环内侧） */
+  var limK=(opt.rangeIdx===1)?20:2;
+  ctx.font='600 0.05px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='rgba(40,54,68,0.85)';
+  [0,10,20,30,40].forEach(function(k){
+    var aa=A0+SW2*(k/40), rr2=DIAL_R*0.46;
+    var v=limK*k/40, vs=(v%1===0?String(v):v.toFixed(1));
+    ctx.fillText(vs,Math.cos(aa)*rr2,Math.sin(aa)*rr2);
+  });
+  /* R8a-T8 量程标签（opt.rangeLabel 可选·表盘中轴下方小字「2kPa」/「20kPa」） */
+  if(opt.rangeLabel){ ctx.font='700 0.048px sans-serif'; ctx.fillStyle='rgba(90,110,128,0.95)'; ctx.fillText(String(opt.rangeLabel),0,DIAL_R*0.33); }
   /* 指针（press 0..1＝全行程·三角薄片＋轴心小圆环） */
   ctx.save(); ctx.rotate(A0+SW2*press);
   ctx.fillStyle='#c0392b';
