@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R11a·2026-12-18·版本戳 20261218C9R11a 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R12a·2026-12-18·版本戳 20261218C9R12a 单源）
  * ## 进行中（断点注释·实时更新）：
  *   [x] D1-1 页面骨架接线（网格布局/托盘/蓝图背景/resize全量重算·红线17）
  *   [x] D1-2 网格拼接引擎（物理锁⑬：拖放吸附偏差=0/拔出重摆/90°旋转变换/弯曲半径滑杆/连通flood-fill/管塞冻结臂）
@@ -45,12 +45,18 @@
  *       12-4 放水直减：淹没口效率中间对象删·V-=DRAIN_K·drainOpen·dt（坡道保留） / 12-5 拖出即测：拖影每帧针尖采样·松手无缝续接 /
  *       12-6 深度标记标尺图四式（两端虚线基准线+细实线竖直尺寸线+三角箭头+h=侧中） / 12-7 开放口翻边（END_CAP='flare'·封边线删·小喇叭外翻） /
  *       12-8 冻结单源 frozenOf（拨杆中档+无淹没开放口+V>0→V钉死·显示零回落·溢出概率0.35→0.8更醒目） / 12-9 两档自动量程 RANGE=[2000,20000]Pa 滞回·指针=表压·刻度数字/量程标签随档）
+ *   [x] R12a-T1~T3 打磨轮12（16-1 出流连续：出流死区 head>0.02→head>1e-6（√在0连续单调→平衡点稳定钉住·锯齿消除；spawnJet 视觉阈值 head>0.02 保留仅视觉） /
+ *       16-2 无尖峰+连续冻结+口沿即冻：①满溢顶切换点(volSolveFullTop 单源=b.ymin−0.5cell)/注水中大目标追逐(|Δ|>0.5cell)→stepSpring 限速档 sp.v 钳±1.2cell/s＋ζ临时=1 临界阻尼（禁冲高尖峰·过冲断言口径保持）；
+ *       ②冻结一帧钉 sp.h=tgt/sp.v=0 → convergeSpring 连续滑（指数 dt×10≈0.3s＋速率限 1.1cell/s＝60fps 单帧≤0.02cell·到位钉平收敛口径同源·松手冻住语义保留）；
+ *       ③拨杆回中斜坡尾(leverOpen/drainOpen>0 递减)且水位高于最低敞口沿→rimFreezeLevel 单源：冻目标=最低敞口沿水位＋V 连续收敛钳到口沿体积＋进水抑制（无进水）＝排水尾在口沿收住不再多排·满=平口沿语义 /
+ *       16-3 静压偏差定性＋气样隐标尺：air 读数 Δp_s=−K_VENT×(max(areaF,1)²−1)×档系数（窄口负偏差更大·宽口=0·无风/静止=0·K_VENT/RANGE_AIR 单源保留）＋数显带符号整数 Pa（fmtPa 钳0删）＋sub='静压·定性'＋
+ *       风吹采样不绘 h 深度标尺（drawProbes 每帧 mkVis 清零→markInfo()=null·水样标尺零改））
  * 设计依据：八下-第9章-设计书.md v4；原创红线：视觉玩法不照搬教材插图；PhET 参照零拷贝（表盘＝仿样子自绘）。
  * 工程红线：18版本戳单源 / 19矢量绘制件不挂onSprite / 23页内声明SPRITE_BASE / 24禁废弃UI元素 / 25本地禁push / 27他章资产零碰
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261218C9R11a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261218C9R12a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
@@ -78,7 +84,7 @@ var ATM_PA=1.013e5;        /* R3b(7-9) 标准大气压单源：探头在空气�
 var RHO_MIN=800, RHO_MAX=1100; /* 密度旋钮行程 */
 var PROBE_MAX=3;            /* 压强计多实例上限（E1-P10） */
 var VENT_DISC=0.075;        /* 变径流速折减系数：窄处读数定性变小（禁超纲词·T2） */
-var K_VENT=2.5;             /* R11a-T4(15-4)：风压差定性系数单源——Δp=K_VENT×max(areaF,1)²×档系数（窄处Δp大·宽段=基值·设计书注定性不标度） */
+var K_VENT=2.5;             /* R12a-T3(16-3)：静压偏差定性系数单源——Δp_s=−K_VENT×(max(areaF,1)²−1)×档系数（窄口Δp_s负偏差更大·宽口areaF=1→0·设计书注定性不标度；R11a 旧风压差正值式已删） */
 var FAN_DP=[0,1/3,2/3,1];   /* R11a-T4：fanLevel 0..3 档系数（风0=0→无风/静止空气 Δp=0·atm 语义不变） */
 var RANGE_AIR=100;          /* R11a-T4：气流专用小量程（Pa）——表盘指针 pressT=Δp/RANGE_AIR（刻度 0/25/50/75/100·rangeIdx=2 档） */
 var WIND_RATE=[5,13,27,45]; /* 风机档位0..3 粒子生成率（个/s·密度单调·T3/案⑪） */
@@ -577,18 +583,51 @@ function volSolve(V,comp){
 }
 
 /* ---------- 弹簧积分（丝滑锁⑭：一切液面变化经此·过冲计数） ---------- */
-function stepSpring(sp,tgt,dt){
+function stepSpring(sp,tgt,dt,lim){ /* R12a-T2①(16-2) lim 可选限速档{vmax,zeta}：满溢顶切换点/注水中大目标追逐→临界阻尼+v钳（显示水面平滑逼近管口禁冲高尖峰·过冲计数断言口径保持） */
   if(tgt===null||!isFinite(tgt))return;
   /* 移动目标（持续进出水）＝新整定回合：过冲计数清零重计，只对静止目标收敛过程计过冲（≤2 断言口径） */
   if(sp.tPrev!==undefined&&Math.abs(tgt-sp.tPrev)>0.01*L.cell) sp.over=0;
   sp.tPrev=tgt;
-  var a=OMEGA*OMEGA*(tgt-sp.h)-2*ZETA*OMEGA*sp.v;
+  var zeta=(lim&&lim.zeta!==undefined)?lim.zeta:ZETA;
+  var a=OMEGA*OMEGA*(tgt-sp.h)-2*zeta*OMEGA*sp.v;
   sp.v+=a*dt;
+  if(lim&&lim.vmax!==undefined){ if(sp.v>lim.vmax)sp.v=lim.vmax; else if(sp.v<-lim.vmax)sp.v=-lim.vmax; }
   var prev=sp.h;
   sp.h+=sp.v*dt;
   var e=sp.h-tgt, pe=prev-tgt;
   if(pe*e<0&&Math.abs(pe)>0.006*L.cell){ sp.over++; if(sp.over>S.overMax)S.overMax=sp.over; }
   if(Math.abs(e)<0.0015*L.cell&&Math.abs(sp.v)<0.02*L.cell){ sp.h=tgt; sp.v=0; }
+}
+/* R12a-T2①(16-2) 满溢顶单源：volSolve 满溢顶返回式=b.ymin−0.5cell 同口径现算（切换点限速判定同源·__probe.fullTopY 暴露） */
+function volSolveFullTop(comp){
+  var edges=edgesOf(comp,true);
+  if(!edges.length||comp.cap<=1e-9) return null;
+  return compBounds(edges).ymin-0.5*L.cell;
+}
+/* R12a-T2②(16-2) 冻结连续收敛（取代旧一帧钉 sp.h=tgt/sp.v=0）：指数滑 dt×10（≈0.3s 到体积水位）＋速率限 1.1cell/s（60fps 单帧≤0.02cell·锁⑭禁跳变）＋到位钉平（收敛口径与 stepSpring 同源） */
+function convergeSpring(sp,tgt,dt){
+  if(tgt===null||!isFinite(tgt))return;
+  var e=tgt-sp.h;
+  var step=e*Math.min(1,dt*10);
+  var lim=1.1*L.cell*dt;
+  if(step>lim)step=lim; else if(step<-lim)step=-lim;
+  sp.h+=step;
+  sp.v*=Math.max(0,1-dt*10);
+  if(Math.abs(tgt-sp.h)<0.0015*L.cell&&Math.abs(sp.v)<0.02*L.cell){ sp.h=tgt; sp.v=0; }
+}
+/* R12a-T2③(16-2) 口沿即冻单源（__probe.rimFreezeInfo 同源）：拨杆中档＋回中斜坡尾(leverOpen/drainOpen>0 递减)＋水位高于最低敞口沿(h<rimY·y向下)＋V>0＋非全封闭
+ * → 返回最低敞口沿 y（=冻结目标水位·满=平口沿语义）；否则 null=常规冻结路径（frozenOf 语义零改：松手冻住） */
+function rimFreezeLevel(comp,h){
+  if(S.gasMode) return null;
+  if(S.lever!==0) return null;
+  if(!(S.leverOpen>1e-4||S.drainOpen>1e-4)) return null;
+  if(!(comp.V>0)||comp.wholeFrozen) return null;
+  if(h===null||h===undefined) return null;
+  var rim=null;
+  comp.openPorts.forEach(function(p){ if(!rim||p.y>rim.y) rim=p; }); /* 最低敞口沿=y 最大（位置最低）开口 */
+  if(!rim) return null;
+  if(!(h<rim.y-1e-9)) return null; /* 水位未高于最低敞口沿：常规路径 */
+  return rim.y;
 }
 
 /* R4b-T2：分量进水节点=最左节点（x 最小·同 x 取 y 最小）→ 粒子左→右（取代旧水源 E 口口径） */
@@ -684,7 +723,7 @@ function routePos(route,s){
 
 /* ---------- 仿真步 ---------- */
 /* R8a-T7(12-8) 冻结判定单源（探针72 __probe.frozenInfo() 同源）：lever∉{-1,1,2}（非注水/流水/放水档）＋无淹没开放口（outs=0·严格 p.y>h 无 ≥ 误判）＋V>0 → frozen；
- * 风机抽气（gasMode）刻意抽走不冻结；注水期过冲不管（Q_FILL 零改）；frozen 效果=V 钉死（跳过全部减量项）＋sp.h=sp.tgt/sp.v=0（显示零回落） */
+ * 风机抽气（gasMode）刻意抽走不冻结；注水期过冲不管（Q_FILL 零改）；frozen 效果=V 钉死（跳过全部减量项）＋显示连续收敛到目标（R12a-T2②：convergeSpring 取代一帧钉·松手冻住语义保留） */
 function frozenOf(comp,h){
   if(S.gasMode) return false;
   if(S.lever===-1||S.lever===1||S.lever===2) return false;
@@ -715,11 +754,14 @@ function stepSim(dtRaw){
   /* 注水（R4b-T2）：拨杆开→全部非冻结管网连通分量直接进水（不再依赖水源件 E 口节点）；
    * 开多久进多少水（v3②·Q_FILL 沿用·五态入口零改）；进水节点=分量最左节点＝粒子左→右；封闭网既有保护保留 */
   var inflowSet={}, Q=0;
+  /* R12a-T2③(16-2) 口沿即冻预判（rimFreezeLevel 单源·用上一步 h·同帧内进水抑制与逐分量分支一致） */
+  S.comps.forEach(function(c){ c._rim=rimFreezeLevel(c,c.h); });
   if(!S.gasMode&&openEff>0.02){
     Q=Q_FILL*openEff;
     var dq=Q*dt;
     S.comps.forEach(function(c){
       if(c.wholeFrozen) return; /* 封闭网：不再注入 */
+      if(typeof c._rim==='number') return; /* R12a-T2③：口沿即冻分量不再进水（无进水·V 单调不增·案98） */
       c.V+=dq; inflowSet[c.id]=1; c.inflowNode=leftmostNode(c);
     });
   }
@@ -734,25 +776,42 @@ function stepSim(dtRaw){
     comp.frozenV=frozenV; comp.wholeFrozen=wholeFrozen;
     if(S.gasMode&&comp.V>0){ comp.V*=Math.max(0,1-dt*1.8); if(comp.V<1e-4)comp.V=0; } /* 抽掉水：V 指数衰减→液面经弹簧连续下沉（E1-P9·禁跳变） */
     var Vfree=Math.max(0,comp.V-frozenV);
-    var tgt=wholeFrozen?null:volSolve(Vfree,comp);
-    if(tgt!==null) stepSpring(sp,tgt,dt);
+    /* R12a-T2③(16-2) 口沿即冻：斜坡尾 tgt=最低敞口沿水位（convergeSpring 连续收敛）＋V 连续收敛钳到口沿体积（排水尾在口沿收住不再多排·进水已抑制→V 单调不增·满=平口沿语义·锁⑭） */
+    var rimY=(typeof comp._rim==='number')?comp._rim:null;
+    var tgt;
+    if(rimY!==null){
+      tgt=rimY;
+      convergeSpring(sp,tgt,dt);
+      var Vrim=frozenV+volAtLevel(rimY,edgesOf(comp,true));
+      comp.V+=(Vrim-comp.V)*Math.min(1,dt*10);
+    }else{
+      tgt=wholeFrozen?null:volSolve(Vfree,comp);
+      /* R12a-T2①(16-2) 满溢顶切换点/注水中大目标追逐限速：sp.v 钳±1.2cell/s＋ζ临时=1（临界阻尼）→显示水面平滑逼近管口禁冲高尖峰 */
+      if(tgt!==null){
+        var ftY=volSolveFullTop(comp);
+        var chase=(ftY!==null&&Math.abs(tgt-ftY)<1e-9)||(Math.abs(tgt-sp.h)>0.5*L.cell&&!!inflowSet[comp.id]);
+        stepSpring(sp,tgt,dt,chase?{vmax:1.2*L.cell,zeta:1}:null);
+      }
+    }
     var h=wholeFrozen?(armKeys.length&&S.arms[armKeys[0]].h!==null?S.arms[armKeys[0]].h:null):sp.h;
     comp.h=h;
     /* R8a-T7(12-8) 冻结单源 frozenOf：拨杆中档(非注水/非流水/非放水)＋无淹没开放口(outs=0·严格 p.y>h)＋V>0 → frozen
-     * ——V 钉死（跳过全部减量项）·显示弹簧钉在目标（sp.h=sp.tgt/sp.v=0·零回落）；风机抽气(gasMode)不冻结（刻意抽走）·放水档不冻结；
-     * 注水期过冲不管：Q_FILL 节流零改 */
-    var frz=frozenOf(comp,h);
+     * ——V 钉死（跳过全部减量项）·显示弹簧连续收敛到目标（R12a-T2②(16-2)：convergeSpring≈0.3s 滑到体积水位·一帧钉已删·锁⑭禁跳变）；
+     * 风机抽气(gasMode)不冻结（刻意抽走）·放水档不冻结；注水期过冲不管：Q_FILL 节流零改；口沿即冻(rimY)分量=冻结态（V 由收敛单源承载） */
+    var frz=(rimY!==null)?true:frozenOf(comp,h);
     comp.frozen=frz;
-    if(frz&&tgt!==null){ sp.h=tgt; sp.v=0; }
+    if(frz&&rimY===null&&tgt!==null) convergeSpring(sp,tgt,dt);
 
-    /* 出流：被淹没的开口（port.y>h ⇔ 开口低于水面·y向下） */
+    /* 出流：被淹没的开口（port.y>h ⇔ 开口低于水面·y向下）
+     * R12a-T1(16-1) 出流连续：死区 head>0.02→head>1e-6（√在0连续单调→平衡点稳定钉住·锯齿消除）；
+     * spawnJet 视觉阈值保留 head>0.02（零头不喷粒子噪点·仅视觉·Qout 连续不受视觉阈值影响）；口沿即冻分量不走常规出流（V 收敛单源承载·排水尾在口沿收住） */
     var Qout=0;
-    if(!wholeFrozen&&h!==null) comp.openPorts.forEach(function(p){
+    if(!wholeFrozen&&h!==null&&rimY===null) comp.openPorts.forEach(function(p){
       var head=(p.y-h)/cell;
-      if(head>0.02){
+      if(head>1e-6){
         var q=KO*Math.sqrt(head)*dt;
         Qout+=q;
-        spawnJet(p.x,p.y,p.nx,p.ny,0.9+1.8*Math.sqrt(head),0.05);
+        if(head>0.02) spawnJet(p.x,p.y,p.nx,p.ny,0.9+1.8*Math.sqrt(head),0.05); /* 视觉阈值（非出流门槛） */
       }
     });
     if(Qout>0){ comp.V=Math.max(0,comp.V-Qout); flowAny=true; }
@@ -1018,7 +1077,7 @@ function levelDiffs(){
 }
 
 /* ---------- D2-T1 电子压强计子系统（p=ρgh 实时·锁②误差<1%＝解析同式单源） ---------- */
-function fmtPa(v){ return String(Math.max(0,Math.round(v))); }
+function fmtPa(v){ return String(Math.round(v)); } /* R12a-T3(16-3)：带符号整数 Pa（静压偏差窄口负值显示·钳0删·水/大气读数≥0 输出逐字不变） */
 function rrPath(ctx,x,y,w,h,r){
   r=Math.min(r,w/2,h/2);
   ctx.beginPath();
@@ -1092,11 +1151,12 @@ function probeTarget(smp){
     return S.density*G_ACC*(smp.depthPx/L.cell*(smp.deep?DEEP_M_PER_CELL:M_PER_CELL))*disc; /* R8a-T8(12-9)：深水槽探头读数用 DEEP_M_PER_CELL(0.6)＝与左壁标尺同源（锁②「探头深水模式读数同标尺换算」·问题清单7-1）；沙盒 M_PER_CELL(0.1) 另一体系不动 */
   }
   if(smp.mode==='air'){
-    /* R11a-T4(15-4)：风压差定性——Δp=K_VENT×max(areaF,1)²×档系数（窄处Δp大·宽段=基值>0·风0/静止=0；
-     * 旧 ρgh 空气梯度（几Pa 不可见）已删·VENT_DISC 水流折减零改·atm 语义不变） */
+    /* R12a-T3(16-3)：静压偏差定性——Δp_s=−K_VENT×(max(areaF,1)²−1)×档系数（窄口 areaF>1→负偏差更大·宽口 areaF=1→0·风0/静止=0）；
+     * K_VENT/RANGE_AIR 单源保留；任务书原式 1/max(areaF,0.2)²−1 按 areaF=(RT/r)²（>1=窄）实码语义等价适配为 (af²−1)·口径逐字记报告；
+     * 旧 R11a 风压差正值式 K_VENT×af²×fc 已删·VENT_DISC 水流折减零改·atm 语义不变 */
     var fc=FAN_DP[Math.max(0,Math.min(3,S.fanLevel|0))];
     var af=Math.max(1,smp.areaF||1);
-    return K_VENT*af*af*fc;
+    return -K_VENT*(af*af-1)*fc;
   }
   if(smp.mode==='atm') return S.atmPa; /* R3b(7-9)+R9a-T8(13-8)：空气主显大气压=S.atmPa 单源（面板滑杆联动·锁②水中表压主显不破·两语义并存） */
   return 0;
@@ -1106,7 +1166,7 @@ function updateProbes(dtReal){
     var tp=probeTipXY(pr); /* R6a-T1(10-1)：采样点=针尖（读数/介质判定/深度 h 全按针尖·表体可在水面上） */
     var smp=probeSample(tp.x,tp.y);
     pr.mode=smp.mode; /* R3b(7-9)：连续场介质态 water/air(gasMode风洞梯度)/atm(空气=大气压) */
-    pr.sub=smp.mode==='water'?'水压':(smp.mode==='air'?'风压差':(smp.mode==='atm'?'大气压':'')); /* sub=介质标签（㊵断言含「大气压」·旧案真值口径保持·R11a-T4：气流=「风压差」） */
+    pr.sub=smp.mode==='water'?'水压':(smp.mode==='air'?'静压·定性':(smp.mode==='atm'?'大气压':'')); /* sub=介质标签（㊵断言含「大气压」·旧案真值口径保持·R12a-T3(16-3)：气流=「静压·定性」） */
     pr.depthPx=smp.depthPx; pr.levelY=smp.levelY; pr.areaF=smp.areaF; pr.rPx=smp.rPx;
     pr.rho=(smp.mode==='air'||smp.mode==='atm')?RHO_AIR:S.density;
     pr.target=probeTarget(smp);
@@ -1118,7 +1178,7 @@ function updateProbes(dtReal){
      * 升档 表压>上限×1.0 · 降档 表压<0.8×下档上限（滞回防跳·锁⑭）；旧「满偏≈5.5cm液深」归一已删；
      * R11a-T4(15-4)：气流=专用小量程 RANGE_AIR（pressT=Δp/100Pa·不入水路滞回档·rangeIdx 水路语义保留） */
     if(pr.mode==='air'){
-      pr.pressT=Math.min(1,Math.max(0,pr.target)/RANGE_AIR);
+      pr.pressT=Math.min(1,Math.abs(pr.target)/RANGE_AIR); /* R12a-T3(16-3)：静压偏差 pressT=|Δp_s|/RANGE_AIR（指针偏转=偏差幅值·符号由带符号数显承载·表盘库 press 0..1 钳位白名单外零碰） */
     }else{
       var gauge=(pr.mode==='atm')?0:pr.target;
       if(pr.rangeIdx===undefined) pr.rangeIdx=0;
@@ -1140,13 +1200,13 @@ function updateProbes(dtReal){
   if(S.drag&&S.drag.type==='pressure_probe'&&S.drag.probeUid===undefined&&S.drag.fromTray){
     var g=S.dragGhost;
     var gs=probeSample(S.drag.x,S.drag.y+FLUID.PROBE_VIS.tipLen*L.cell);
-    g.mode=gs.mode; g.sub=gs.mode==='water'?'水压':(gs.mode==='air'?'风压差':(gs.mode==='atm'?'大气压':'')); /* R11a-T4：气流=「风压差」 */
+    g.mode=gs.mode; g.sub=gs.mode==='water'?'水压':(gs.mode==='air'?'静压·定性':(gs.mode==='atm'?'大气压':'')); /* R12a-T3(16-3)：气流=「静压·定性」 */
     g.depthPx=gs.depthPx; g.levelY=gs.levelY; g.areaF=gs.areaF;
     g.target=probeTarget(gs);
     g.disp+=(g.target-g.disp)*Math.min(1,dtReal*5.5);
     if(Math.abs(g.target-g.disp)<Math.min(0.4,Math.abs(g.target)*0.002)) g.disp=g.target;
     if(g.mode==='air'){
-      g.pressT=Math.min(1,Math.max(0,g.target)/RANGE_AIR); /* R11a-T4：拖影同链气流小量程 */
+      g.pressT=Math.min(1,Math.abs(g.target)/RANGE_AIR); /* R12a-T3(16-3)：拖影同链静压偏差 |Δp_s| 小量程 */
     }else{
       var gg=(g.mode==='atm')?0:g.target;
       if(gg>RANGE[g.rangeIdx]&&g.rangeIdx<RANGE.length-1) g.rangeIdx++;
@@ -1157,13 +1217,14 @@ function updateProbes(dtReal){
   }
 }
 function drawProbes(){
+  S.mkVis=null; /* R12a-T3(16-3)：标尺绘制单源每帧清零→markInfo() 反映当前帧（风吹气样隐标尺=null·水样绘制帧重新置位·旧案70/75口径不变） */
   S.probes.forEach(function(pr){
     if(S.drag&&S.drag.probeUid===pr.uid) return; /* 拖拽期跟手画在拖影支 */
     var q=probeXY(pr);
     FLUID.draw(ctx,'pressure_probe',q.x,q.y,{cell:L.cell,rot:0,orient:pr.orient,press:pr.press,
       memDir:{x:pr.memX,y:pr.memY},readText:fmtPa(pr.disp),subText:(pr.mode==='atm'||pr.mode==='air')?pr.sub:'',
       rangeIdx:(pr.mode==='air')?2:(pr.rangeIdx||0),rangeLabel:(pr.mode==='air')?(RANGE_AIR+'Pa'):((RANGE[pr.rangeIdx||0]/1000)+'kPa'),
-      rangeMaxPa:(pr.mode==='air')?RANGE_AIR:undefined, /* R11a-T4(15-4)：气流档表盘刻度 0/25/50/75/100 Pa＋铭牌亮「风压差」·数显窗=Δp 整数 Pa（fmtPa） */
+      rangeMaxPa:(pr.mode==='air')?RANGE_AIR:undefined, /* R12a-T3(16-3)：气流档表盘刻度 0/25/50/75/100 Pa＋铭牌亮「静压·定性」·数显窗=Δp_s 带符号整数 Pa（fmtPa） */
       t:S.t,selected:S.selProbe===pr.uid}); /* R3b(7-9)：空气铭牌亮「大气压」标签 */
     drawDepthScale(pr,q.x,probeTipXY(pr).y); /* R6a-T1(10-1)：深度标尺液面→针尖（h=针尖深度） */
   });
@@ -1171,6 +1232,7 @@ function drawProbes(){
 function drawDepthScale(pr,px,py){ /* E1-P4 深度标尺：液面→针尖 标尺图（深度≠高度·从液面向下量）
   * R8a-T5(12-6) 标尺图四式：两端虚线水平基准线（长≈0.9cell·setLineDash）＋细实线竖直尺寸线（1px）＋两端小三角箭头＋h= 文字竖直线条侧中部；
   * R7a 外移单源 mkX=px+(dialR+0.25)*cell 保留·橙色系保留·红线17 PV/cell 现算 */
+  if(pr.mode==='air'&&(S.windOn||S.fanLevel>0)) return; /* R12a-T3(16-3) 气样隐标尺：风吹采样（mode='air' 且风机吹风中）不绘 h 深度标尺（markInfo()=null·水样标尺零改） */
   if(!pr.sub||pr.levelY===null||pr.depthPx<L.cell*0.06) return;
   var cell=L.cell;
   var mkX=px+(FLUID.PROBE_VIS.dialR+0.25)*cell;
@@ -2670,7 +2732,11 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
     spillCount:function(){return S.spills.length;}, /* 66(10-6)：spill 粒子在场计数（放水/溢出共用粒子路径） */
     drainSpillTotal:function(){return S.drainSpillTotal||0;}, /* R8a-T7(12-8)/66适配：放水溅出累计生成计数（单源·在场数受 SP_CAP=140 封顶饱和偶发非单调·累计口径单调强断言·66 sc0/sc1 用） */
     /* ---- R8a 新增暴露（电池72-79只读采样·既有成员签名零改·只追加） ---- */
-    frozenInfo:function(){var c=S.comps[0];return c?{frozen:!!c.frozen,V:+c.V.toFixed(5)}:null;}, /* 72(12-8)：冻结单源真值（stepSim frozenOf 同源判定·comp.frozen 每帧置位） */
+    frozenInfo:function(){var c=S.comps[0];return c?{frozen:!!c.frozen,V:+c.V.toFixed(5)}:null;}, /* 72(12-8)：冻结单源真值（stepSim frozenOf 同源判定·comp.frozen 每帧置位·R12a-T2③口沿即冻分量同置位） */
+    rimFreezeInfo:function(){var c=S.comps[0];if(!c)return null;var rim=null;c.openPorts.forEach(function(p){if(!rim||p.y>rim.y)rim=p;}); /* R12a-T2③(16-2)：口沿即冻真值单源（active=斜坡尾口沿冻结中·rimY=冻结目标水位=最低敞口沿·h/V 现值·案98） */
+      return {active:typeof c._rim==='number',rimY:(typeof c._rim==='number')?+c._rim.toFixed(2):null,lowestRimY:rim?+rim.y.toFixed(2):null,
+        h:c.sp?+c.sp.h.toFixed(2):null,V:+c.V.toFixed(5),leverOpen:+S.leverOpen.toFixed(4),drainOpen:+S.drainOpen.toFixed(4)};},
+    fullTopY:function(){var c=S.comps[0];var v=c?volSolveFullTop(c):null;return v===null?null:+v.toFixed(2);}, /* R12a-T2①(16-2)：满溢顶切换点单源（b.ymin−0.5cell·与 volSolve 满溢返回同值·案97-98 辅证） */
     rangeInfo:function(uid){var pr=probeByUid(uid);if(!pr)return null;return {idx:(pr.mode==='air')?2:(pr.rangeIdx||0),limitPa:(pr.mode==='air')?RANGE_AIR:RANGE[pr.rangeIdx||0],pressT:+(pr.pressT||0).toFixed(4)};}, /* 77(12-9)：两档量程真值（滞回档位+上限Pa）·R11a-T4(15-4)：气流=专用小量程 RANGE_AIR（案93） */
     rangeList:function(){return RANGE.slice();}, /* 77：量程单源表 */
     flatCapCount:function(){return FLUID.flatCapDrawn;}, /* 76(12-7)：平口封边线绘制计数（capEnd 已删＝构造性恒0） */

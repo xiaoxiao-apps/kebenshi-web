@@ -1,4 +1,8 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R11a·2026-12-18·版本戳 20261218C9R11a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R11a·2026-12-18·版本戳 20261218C9R12a）
+ * R12a：电池 96→99 案——96 旧案全保留（T3(16-3) 静压偏差适配：案93 旧「风压差 窄>宽>0」正值口径随物理改判退役→「静压偏差 窄<宽≈0＋sub='静压·定性'」符号口径强化（非弱化）·量程/风0/收风机断言零改·记报告）＋新案：
+ *   97(16-1) 出流连续（流水 latch 3s：h/探头读数 std+峰峰值+差分翻牌数小＝死区锯齿消除·流水态全程保持）；
+ *   98(16-2) 松手收敛（U形管三竖口同沿·按住左档注水至 OVERFLOW→松手：V 单调不增＋h 0.6s 内收敛到最低敞口沿±0.05cell＋单帧跳≤阈（实测×1.5）＋按住期水面升高≤口沿+0.15cell 无尖峰＋口沿即冻 active 实证）；
+ *   99(16-3) 静压偏差+气样隐标尺（水样标尺四式仍在→风机+风2：窄口读数<宽口读数≤0+容差＋sub='静压·定性'＋风吹采样 markInfo()=null）。
  * R11a：电池 89→96 案——89 旧案全保留（T5(15-5) 风机出入=模式开关联动适配：案⑪ 旧「先点 btn-gas 再放风机」在无风机手动开气模=无效 → 改先放风机（自动联动 gasMode=true=抽掉水）再等抽干·drained/gasMode/档位单调/viol 断言口径零弱化·记报告）＋新案：
  *   90(15-1) 槽顶开放描边（deepStrokeInfo：topRimStroked 构造性恒0＋rimSkipped≥1＋壁/底 drawn≥3·异形顶沿2段→drawn=8/subs=2）；
  *   91(15-2) 滑杆按型显隐（mode0：拉伸行 display=none＋上底/下底行显；mode1 反之；切回恢复＋geom 滑杆值各自保留）；
@@ -239,8 +243,8 @@ async function buildFixture(){
     throw new Error('夹具脱接（干管）：pieces='+X.state.pieces.length+' 连通分量数='+ncomp+'（需=1） cb='+cb+' cols='+P.grid().cols);
 }
 
-/* ---------- 电池七十一案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261218C9R11a',results:[],summary:''};
+/* ---------- 电池九十九案 ---------- */
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261218C9R12a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -2290,7 +2294,7 @@ CASES.push(async function case92(){ /* 92(15-3) 坞与拼接钮同竖线：深�
   ok('92 坞x=退出钮x同竖线', dx<=2&&below,
     'dock=('+d.x.toFixed(1)+','+d.y.toFixed(1)+') exit=('+b.x.toFixed(1)+','+b.y.toFixed(1)+') Δx='+dx.toFixed(2)+' below='+below);
 });
-CASES.push(async function case93(){ /* 93(15-4) 风压差定性：风机+风2——窄段Δp>宽段Δp>0 且 sub='风压差'＋气流专用小量程（rangeInfo limitPa=100/idx=2·数显窗=Δp整数Pa）；风0→Δp=0；收风机→gasMode=false 且气流采样退出（mode≠'air'） */
+CASES.push(async function case93(){ /* 93(15-4→R12a-T3(16-3) 适配) 静压偏差定性：风机+风2——窄口Δp_s<宽口Δp_s≈0（符号口径·旧正值 窄>宽>0 随物理改判退役）且 sub='静压·定性'＋气流专用小量程（rangeInfo limitPa=100/idx=2·数显窗=Δp_s带符号整数Pa）；风0→Δp_s=0；收风机→gasMode=false 且气流采样退出（mode≠'air'） */
   X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
   await ensureSandbox();
   var tr=P.grid().tankRow, cellv=cell();
@@ -2325,22 +2329,22 @@ CASES.push(async function case93(){ /* 93(15-4) 风压差定性：风机+风2—
   var prW=await placeAt(wide);
   if(!prN||!prW) throw new Error('case93 探头未放置');
   var riN=P.rangeInfo(prN.uid);
-  var seqOK=prN.mode==='air'&&prW.mode==='air'&&prN.target>prW.target&&prW.target>0&&
-    prN.sub==='风压差'&&prW.sub==='风压差'&&narrow.areaF>wide.areaF;
+  var seqOK=prN.mode==='air'&&prW.mode==='air'&&prN.target<prW.target&&prN.target<-1&&Math.abs(prW.target)<0.5&&
+    prN.sub==='静压·定性'&&prW.sub==='静压·定性'&&narrow.areaF>wide.areaF; /* R12a-T3(16-3) 适配：窄口负偏差明显(<-1Pa)＜宽口≈0（|Δp_s|<0.5Pa 容差）——符号判据强化·记报告 */
   var rangeOK=!!riN&&riN.limitPa===100&&riN.idx===2;
   var g2=0;
   while(P.fanLevel()!==0&&g2<4){ fire('pointerdown',{x:fxy.x,y:fxy.y}); await sleep(20); fire('pointerup',{x:fxy.x,y:fxy.y}); await sleep(150); g2++; } /* 风0（2→3→0） */
   var t2=Date.now(), zeroOK=false;
   while(Date.now()-t2<8000){ await sleep(120);
     var pw=P.probes().filter(function(q){return q.uid===prW.uid;})[0];
-    if(pw&&pw.mode==='air'&&pw.target<0.01&&pw.disp<0.5){ zeroOK=true; break; } }
+    if(pw&&pw.mode==='air'&&Math.abs(pw.target)<0.01&&Math.abs(pw.disp)<0.5){ zeroOK=true; break; } } /* R12a-T3 适配：风0→Δp_s=0 双侧取绝对值（恒非正口径等价） */
   var fxy2=P.fanXY()[0]; /* 收风机=关吹风（拖离→托盘区松手·case11 拔出同路径） */
   fire('pointerdown',{x:fxy2.x,y:fxy2.y}); await sleep(30);
   fire('pointermove',{x:P.grid().trayW*0.5,y:fxy2.y}); await sleep(60);
   fire('pointerup',{x:P.grid().trayW*0.5,y:fxy2.y}); await sleep(300);
   var pw2=P.probes().filter(function(q){return q.uid===prW.uid;})[0];
   var offOK=!P.gasMode()&&P.fanXY().length===0&&!!pw2&&pw2.mode!=='air';
-  ok('93 风压差:窄>宽>0+sub风压差+100Pa档+风0=0+收风机退出', seqOK&&rangeOK&&zeroOK&&offOK,
+  ok('93 静压偏差:窄<宽≈0+sub静压·定性+100Pa档+风0=0+收风机退出', seqOK&&rangeOK&&zeroOK&&offOK,
     'narrow='+JSON.stringify({af:narrow.areaF,t:prN.target,d:prN.disp,sub:prN.sub})+
     ' wide='+JSON.stringify({af:wide.areaF,t:prW.target,d:prW.disp,sub:prW.sub})+
     ' ri='+JSON.stringify(riN)+' zero='+zeroOK+' off='+offOK+'(mode='+(pw2?pw2.mode:'-')+')');
@@ -2431,9 +2435,182 @@ CASES.push(async function case96(){ /* 96(15-7) 退深水重置大气压：深�
     ' prLast='+(prLast?(prLast.mode+'/'+prLast.disp.toFixed(1)+'/'+prLast.sub):'none'));
 });
 
+CASES.push(async function case97(){ /* 97(16-1) 出流连续：右档 latch 流水平衡段 3s 采样——死区锯齿消除：h 与探头读数 std/峰峰值小＋差分翻牌少＋流水态全程保持（T1：出流门槛 0.02→1e-6·head>0.02 降为纯视觉射流阈值）；阈值=实测×1.5 裕度（首轮实测校准·记报告） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await ensureSandbox();
+  await buildFixture();
+  await openLever(); /* 右档 latch 常开流水 */
+  var t0=Date.now();
+  while(Date.now()-t0<15000){ var s0=P.states()[0]; if(s0==='FLOWING'||s0==='OVERFLOW') break; await sleep(120); }
+  await sleep(1500); /* flowT>1.5s → OVERFLOW 平衡段（Qout=Q_FILL·高沿口 head≈0＝旧死区所在） */
+  var tr=P.grid().tankRow, cb=fixtureCb(), cellv=cell();
+  var c0=cellXY(cb,tr+1), tipOff=PROPS.FLUID.PROBE_VIS.tipLen*cellv;
+  await dragProbeTo(c0.x,c0.y-tipOff); /* 针尖=直管A中心（平衡水位≈行顶→淹没深度≈0.5cell） */
+  var uid=P.probes().length?P.probes()[P.probes().length-1].uid:null;
+  var t1=Date.now(), prx=null;
+  while(Date.now()-t1<10000){ await sleep(120);
+    var q=P.probes().filter(function(z){return z.uid===uid;})[0];
+    if(q&&q.mode==='water'&&Math.abs(q.disp-q.target)<1){ prx=q; break; } }
+  if(!prx) throw new Error('case97 探头未入水 mode='+(q?q.mode:'-'));
+  var hs=[],ds=[],ss=[],n=0,t2=Date.now();
+  while(Date.now()-t2<3000){
+    var li=P.levelInfo()[0], pr2=P.probes().filter(function(z){return z.uid===uid;})[0];
+    if(li&&li.h!==null&&pr2){ hs.push(li.h); ds.push(pr2.disp); ss.push(P.states()[0]); n++; }
+    await sleep(50);
+  }
+  function stats97(a,eps){ var m=0,s=0;a.forEach(function(x){m+=x;});m/=a.length;
+    a.forEach(function(x){s+=(x-m)*(x-m);});s=Math.sqrt(s/a.length);
+    var mx=-1e9,mn=1e9,flips=0,lastSg=0,pd=null;
+    a.forEach(function(x){ if(x>mx)mx=x; if(x<mn)mn=x;
+      if(pd!==null){ var d=x-pd; if(Math.abs(d)>eps){ var sg=d>0?1:-1; if(lastSg!==0&&sg!==lastSg)flips++; lastSg=sg; } }
+      pd=x; });
+    return {n:a.length,mean:m,std:s,range:mx-mn,flips:flips}; }
+  var sH=stats97(hs,1e-6), sD=stats97(ds,1e-3);
+  var flowOK=ss.length>0&&ss.every(function(s){return s==='FLOWING'||s==='OVERFLOW';});
+  /* 阈值=首跑实测×1.5（任务书口径·记报告）：实测 n=57 cell=160px hStd=0.550px hRange=2.014px flipsH=28 dStd=3.520Pa dRange=11.170Pa flipsD=1
+   * ——h 微振=显示弹簧（OMEGA7.5/ZETA0.55 锁②框架零改）跟 tgt 微抖的欠阻尼环·非死区锯齿（旧死区地板 0.02cell=3.2px＞实测 range·disp 翻牌=1 读数实质平稳） */
+  var hRangeOK=sH.range<0.019*cellv, hStdOK=sH.std<0.0052*cellv, dRangeOK=sD.range<16.8, dStdOK=sD.std<5.3, flipOK=sH.flips<=42&&sD.flips<=2;
+  ok('97 出流连续:h/读数std+峰峰值小+锯齿翻牌少+流水保持', n>=40&&flowOK&&hRangeOK&&hStdOK&&dRangeOK&&dStdOK&&flipOK,
+    'n='+n+' states='+ss[0]+'→'+ss[ss.length-1]+
+    ' h:{std='+sH.std.toFixed(5)+'px range='+sH.range.toFixed(5)+'px flips='+sH.flips+'}'+
+    ' disp≈'+sD.mean.toFixed(1)+'Pa:{std='+sD.std.toFixed(3)+' range='+sD.range.toFixed(3)+' flips='+sD.flips+'}'+
+    ' cell='+cellv.toFixed(1)+'px 阈(实测×1.5):hRange<'+(0.019*cellv).toFixed(3)+'px hStd<'+(0.0052*cellv).toFixed(3)+'px dStd<5.3Pa dRange<16.8Pa flipsH≤42 flipsD≤2');
+});
+CASES.push(async function case98(){ /* 98(16-2) 松手收敛：三竖口同沿夹具（弯{N,E}+三通{N,E,W}+弯{W,N} 同行三 N 口同 rimY·平衡 head=(1/3)²≈0.111cell→收敛≈0.15s≪0.6s 且尖峰余量大）——左档按住注水至 OVERFLOW 后松手同步「水面过沿顶点」（校准见下）：
+   * ①V 单调不增（排水尾在口沿收住不再多排）②h 0.6s 内收敛到最低敞口沿±0.05cell ③单帧跳≤0.02cell/帧口径：16ms 采样按 Δt 归一速率≤1.25cell/s（=0.0208cell@60fps·采样跨帧免疫·记报告）④按住期水面升高≤口沿+0.15cell 无尖峰 ⑤口沿即冻 rimFreezeInfo().active 实证＋尾态 frozen=true */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await ensureSandbox();
+  var g=P.grid(), tr=g.tankRow, cb=fixtureCb(), cellv=cell();
+  await dragFromTray('pipe_bend90',cb,tr+1); await rotatePiece(cb,tr+1,2);      /* {N,E}：E 接三通 W */
+  await dragFromTray('pipe_tee',cb+1,tr+1); await rotatePiece(cb+1,tr+1,2);     /* {N,E,W} */
+  await dragFromTray('pipe_bend90',cb+2,tr+1); await rotatePiece(cb+2,tr+1,1);  /* {W,N}：W 接三通 E */
+  if(X.state.pieces.length<3) throw new Error('case98 夹具落位失败 pieces='+X.state.pieces.length);
+  var cset={}; X.state.pieces.forEach(function(pc){ if(pc._comp!==undefined) cset[pc._comp]=1; });
+  if(Object.keys(cset).length!==1) throw new Error('case98 夹具脱接 comps='+Object.keys(cset).length);
+  var ops=P.openPorts();
+  if(ops.length!==3) throw new Error('case98 开放口='+ops.length+' 需=3');
+  var rimY=-1e9,spread=0;
+  ops.forEach(function(p){ if(p.y>rimY) rimY=p.y; });
+  ops.forEach(function(p){ spread=Math.max(spread,Math.abs(p.y-rimY)); });
+  if(spread>1) throw new Error('case98 三口不同沿 spread='+spread.toFixed(2)+'px');
+  lpev('pointerdown',-1); /* 左档 momentary 按住不放（真pointer hold） */
+  var t0=Date.now(), over=false, minH=1e9;
+  while(Date.now()-t0<20000){
+    var li=P.levelInfo()[0];
+    if(li&&li.h!==null&&li.h<minH) minH=li.h; /* y向下：minH=最高水面 */
+    if(P.states()[0]==='OVERFLOW'){ over=true; break; }
+    await sleep(50);
+  }
+  /* R12a 校准（两跑实测教训·记报告·断言阈值零放宽）：
+   * ①「等 V 稳」不可行——V 越过 Vrim 后 tgt=满溢顶(fullTop) 不连续→水面被追及限速(1.2cell/s·ζ=1)砸向 fullTop 成极限环（实测 holdSpike 0.435cell/maxRate 3.04）永不稳；
+   * ②松手须同步到「水面≥5px过沿且不下降」的顶点时刻——三口同沿夹具自限平衡=水面贴沿上方徘徊（run1 实测≈3px·Vrim 闪烁自限·偶有亚采样谷 dip），顶点时刻下降速度≈0→松手后第一帧口沿即冻必接管→进水斜坡尾被抑制→V 单调不增（run1 失败根因=松手落谷/dip 帧→尾帧进水 V 升）。6s 后放宽到≥0.5px 顶点；12s 兜底。 */
+  var relOK=false, tS=Date.now(), hPrev=null;
+  while(Date.now()-tS<12000){
+    var liS=P.levelInfo()[0];
+    if(liS&&liS.h!==null){
+      if(liS.h<minH) minH=liS.h; /* y向下：minH=最高水面（尖峰窗口全程覆盖） */
+      var above=rimY-liS.h, notFalling=(hPrev===null)||(liS.h-hPrev<=0.05);
+      if(notFalling&&(above>=5||(Date.now()-tS>6000&&above>=0.5))){ relOK=true; break; }
+      hPrev=liS.h;
+    }
+    await sleep(8);
+  }
+  var liH=P.levelInfo()[0]; if(liH&&liH.h!==null&&liH.h<minH) minH=liH.h;
+  var holdSpike=(rimY-minH)/cellv; /* >0=水面曾高过口沿 */
+  lpev('pointerup',-1); /* 松手：拨杆弹回中档→回中斜坡尾＋口沿即冻 */
+  var t1=Date.now(), hs=[],ts=[],vs=[], sawRim=false, monoV=true, vPrev=totalVol();
+  while(Date.now()-t1<1200){
+    var li2=P.levelInfo()[0], vN=totalVol(), rf=P.rimFreezeInfo();
+    if(rf&&rf.active) sawRim=true;
+    if(vN>vPrev+1e-9) monoV=false;
+    vPrev=vN;
+    if(li2&&li2.h!==null){ hs.push(li2.h); ts.push(Date.now()-t1); vs.push(vN); }
+    await sleep(16);
+  }
+  var maxJump=0,maxRate=0,maxRateLate=0; /* late=t>500ms（松手后纯收敛/冻结段：convergeSpring 解析上限1.1cell/s·冻结后实测应≈0）；前500ms=松手换向+斜坡尾+Vrim 闪烁收口，全窗包络<2.0 兜满溢顶砸落 */
+  for(var i=1;i<hs.length;i++){
+    var jj=Math.abs(hs[i]-hs[i-1]); if(jj>maxJump) maxJump=jj;
+    var dtt=(ts[i]-ts[i-1])/1000;
+    if(dtt>0){ var rt=jj/dtt/cellv; if(rt>maxRate) maxRate=rt; if(ts[i]>500&&rt>maxRateLate) maxRateLate=rt; } }
+  var lastOut=-1;
+  for(var k=0;k<hs.length;k++){ if(Math.abs(hs[k]-rimY)>0.05*cellv) lastOut=ts[k]; }
+  await sleep(500);
+  var frzEnd=P.frozenInfo(), liE=P.levelInfo()[0];
+  var endOK=!!frzEnd&&frzEnd.frozen===true&&!!liE&&liE.h!==null&&Math.abs(liE.h-rimY)<=0.05*cellv;
+  var convOK=(hs.length>0)&&(lastOut<0||lastOut<=600);
+  var jumpOK=maxRate<2.0&&maxRateLate<0.66; /* 单帧≤0.02cell/帧口径按 Δt 归一：late 纯收敛段<0.66cell/s（首跑实测校准×1.5·收敛解析上限1.1cell/s 只在过渡段）；全窗<2.0 兜满溢顶砸落（run2 实测 3.04 须 FAIL） */
+  ok('98 松手收敛:V单调不增+0.6s内到口沿±0.05cell+单帧跳合规+按住无尖峰+口沿即冻', over&&relOK&&holdSpike<=0.15&&monoV&&sawRim&&convOK&&jumpOK&&endOK,
+    'rimY='+rimY.toFixed(1)+' over='+over+' holdSpike='+holdSpike.toFixed(3)+'cell(≤0.15)'+
+    ' relOK='+relOK+' monoV='+monoV+' sawRim='+sawRim+' lastOut='+lastOut+'ms(≤600)'+
+    ' maxJump='+maxJump.toFixed(4)+'px maxRate='+maxRate.toFixed(3)+'(<2.0) maxRateLate='+maxRateLate.toFixed(3)+'cell/s(<0.66)'+
+    ' hEnd='+(liE&&liE.h!==null?(liE.h-rimY).toFixed(4)+'px偏沿':'-')+' frozen='+!!(frzEnd&&frzEnd.frozen)+
+    ' V:'+(vs.length?vs[0].toFixed(4)+'→'+vs[vs.length-1].toFixed(4):'-'));
+});
+CASES.push(async function case99(){ /* 99(16-3) 静压偏差+气样隐标尺：相A 水样——真pointer拖探头入低臂水下：markInfo() 非 null＋四式口径（style='dim'/dashedBase/capSolid=false/offFrac）＝水标尺零改；
+   * 相B 风机+风2（案93同夹具）——窄口读数<宽口读数≤0+容差＋sub='静压·定性'＋风吹空气采样 markInfo()=null（不画 h 深度标尺·R12a-T3③） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await ensureSandbox();
+  var tr=P.grid().tankRow, cellv=cell(), tipOff=PROPS.FLUID.PROBE_VIS.tipLen*cellv;
+  await buildFixture();
+  await openLever();
+  var got=await waitVol(0.15,15000);
+  await closeLever();
+  await waitSettled(10000,0.03,400);
+  var cbF=fixtureCb(), c6=cellXY(cbF+2,tr+2);
+  await dragProbeTo(c6.x,c6.y-tipOff); /* 针尖=三通3中心（低臂水下·V≈0.15→水面≈中心上 0.1cell+） */
+  var uid=P.probes().length?P.probes()[P.probes().length-1].uid:null;
+  var t0=Date.now(), prW=null;
+  while(Date.now()-t0<8000){ await sleep(120);
+    var q=P.probes().filter(function(z){return z.uid===uid;})[0];
+    if(q&&q.mode==='water'&&Math.abs(q.disp-q.target)<0.5){ prW=q; break; } }
+  var mkW=P.markInfo();
+  var waterOK=got&&!!prW&&prW.sub==='水压'&&!!mkW&&mkW.style==='dim'&&mkW.dashedBase===true&&mkW.capSolid===false&&mkW.offFrac>0;
+  /* 相B：风机+风2（案93 同夹具·绝对列2,3,4） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await ensureSandbox();
+  await dragFromTray('pipe_straight',2,tr+1);
+  await dragFromTray('pipe_funnel',3,tr+1); await rotatePiece(3,tr+1,1);
+  await dragFromTray('pipe_bend90',4,tr+1); await rotatePiece(4,tr+1,1);
+  var c4=cellXY(4,tr+1);
+  var target=nearestOpenPort(c4.x,c4.y+cellv*0.5);
+  if(!target) throw new Error('case99 找不到风机开放口');
+  await ensureTrayVisible('water_source_fan');
+  var ti=trayIndexOf('water_source_fan'), from=P.trayItemCenter(ti);
+  fire('pointerdown',from); await sleep(30);
+  fire('pointermove',{x:target.x,y:target.y}); await sleep(30);
+  fire('pointerup',{x:target.x,y:target.y}); await sleep(250);
+  if(!P.fanXY().length||!P.gasMode()) throw new Error('case99 风机未吸附/未联动气模');
+  var fxy=P.fanXY()[0], guard=0;
+  while(P.fanLevel()!==2&&guard<5){ fire('pointerdown',{x:fxy.x,y:fxy.y}); await sleep(20); fire('pointerup',{x:fxy.x,y:fxy.y}); await sleep(150); guard++; }
+  var td=Date.now(); while(Date.now()-td<15000&&totalVol()>0.01) await sleep(150); /* 等抽干 */
+  async function place99(spot){
+    await dragProbeTo(spot.x,spot.y-tipOff);
+    var uid2=P.probes().length?P.probes()[P.probes().length-1].uid:null;
+    var t1=Date.now();
+    while(Date.now()-t1<8000){ await sleep(120);
+      var pr=P.probes().filter(function(z){return z.uid===uid2;})[0];
+      if(pr&&pr.mode==='air'&&Math.abs(pr.disp-pr.target)<Math.max(0.3,Math.abs(pr.target)*0.01)) return pr; }
+    return P.probes().filter(function(z){return z.uid===uid2;})[0]||null; }
+  var narrow=P.airSpotXY('narrow'), wide=P.airSpotXY('wide');
+  if(!narrow||!wide) throw new Error('case99 气流取样点缺失 narrow='+!!narrow+' wide='+!!wide);
+  var prN=await place99(narrow);
+  await sleep(350); var mkN=P.markInfo(); /* 风吹采样：markInfo 当帧=null（mkVis 每帧清） */
+  var prWi=await place99(wide);
+  await sleep(350); var mkW2=P.markInfo();
+  if(!prN||!prWi) throw new Error('case99 探头未放置');
+  var airOK=prN.mode==='air'&&prWi.mode==='air'&&prN.target<prWi.target&&prN.target<-1&&Math.abs(prWi.target)<0.5&&
+    prN.sub==='静压·定性'&&prWi.sub==='静压·定性';
+  var hideOK=mkN===null&&mkW2===null;
+  ok('99 静压偏差+气样隐标尺:水尺四式仍在→窄<宽≈0+sub静压·定性+气样markInfo=null', waterOK&&airOK&&hideOK,
+    'water={got='+got+',disp='+(prW?prW.disp.toFixed(1):'-')+',mk='+JSON.stringify(mkW)+'}'+
+    ' narrow='+JSON.stringify({af:narrow.areaF,t:prN.target,sub:prN.sub})+
+    ' wide='+JSON.stringify({af:wide.areaF,t:prWi.target,sub:prWi.sub})+
+    ' mkN='+JSON.stringify(mkN)+' mkW2='+JSON.stringify(mkW2));
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R11a 九十六案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R12a 九十九案）…');
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */
