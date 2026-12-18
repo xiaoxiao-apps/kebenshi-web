@@ -1,4 +1,11 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R11a·2026-12-18·版本戳 20261218C9R12a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R13a·2026-12-18·版本戳 20261218C9R13a）
+ * R13a：电池 99→104 案——99 旧案全保留（T1(17-1)/T4(17-4) 夹具适配 2 案：案⑪ 收尾「点气体钮退出气模」随钮退役→改真pointer拖离风机退出（R11a-T5 风机出入=模式开关同路径·断言口径零改）；
+ *   案94 「无风机手动开=无效+钮闪」子断言随钮退役→改「钮 DOM=null（拼接构造）＋放风机=card-blow 显/吹风组合」新入口等价断言（gateInfo/lever/cap 口径零弱化）·逐案记报告）＋新案：
+ *   100(17-1) 吹风右栏换血（放风机：lever/part/密度卡 display=none＋card-blow 显（吹风开关+三档分段+sel-fan）＋气体钮=null＋顶栏零风速控件；高档=3/送风关=0/开=回上次档；收风机恢复原组合）；
+ *   101(17-2) 流水三档（流水 latch：#seg-flowrate 显；低/中/高实测 dV/dt 比≈0.6:1:1.4±容差（先测后断·1.5x 裕度）；非流水档 display=none）；
+ *   102(17-3) 折减隐标尺（流水+针尖窄段 areaF≠1：flowDisc=true＋markInfo()=null；关阀静止持水同位：markInfo 非null；宽段流水 areaF=1：非null）；
+ *   103(17-4) 解说钮删（解说钮 DOM=null（拼接构造）＋教师 FAB .gvb-fab 在＋真pointer点 FAB=引导模式切换 getMode 变化）；
+ *   104(17-5) 对照容器卡（btn-preset 放两 vessel：card-vessel 显＋注同体积水钮真click＝两容器 V=VESSEL_V＋同深两 probe 读数等±1%＋结论文案在）。
  * R12a：电池 96→99 案——96 旧案全保留（T3(16-3) 静压偏差适配：案93 旧「风压差 窄>宽>0」正值口径随物理改判退役→「静压偏差 窄<宽≈0＋sub='静压·定性'」符号口径强化（非弱化）·量程/风0/收风机断言零改·记报告）＋新案：
  *   97(16-1) 出流连续（流水 latch 3s：h/探头读数 std+峰峰值+差分翻牌数小＝死区锯齿消除·流水态全程保持）；
  *   98(16-2) 松手收敛（U形管三竖口同沿·按住左档注水至 OVERFLOW→松手：V 单调不增＋h 0.6s 内收敛到最低敞口沿±0.05cell＋单帧跳≤阈（实测×1.5）＋按住期水面升高≤口沿+0.15cell 无尖峰＋口沿即冻 active 实证）；
@@ -243,8 +250,8 @@ async function buildFixture(){
     throw new Error('夹具脱接（干管）：pieces='+X.state.pieces.length+' 连通分量数='+ncomp+'（需=1） cb='+cb+' cols='+P.grid().cols);
 }
 
-/* ---------- 电池九十九案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261218C9R12a',results:[],summary:''};
+/* ---------- 电池一百零四案 ---------- */
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261218C9R13a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -480,7 +487,13 @@ CASES.push(async function case11(){ /* ⑪气体模式：抽水泵入风·风速
   var allN=samples.every(function(s){return s.n>0;});
   ok('⑪气体模式档位单调', drained&&P.gasMode()&&allN&&monoV&&viol===0,
     'drained='+drained+' samples='+JSON.stringify(samples.map(function(s){return [s.lv,s.n,+s.vbar.toFixed(2)];}))+' viol='+viol);
-  clickBtn('btn-gas'); /* 退出气体模式（复原水系统·R11a-T5：手动关随时允许=退出吹风） */
+  /* R13a-T1(17-1) 夹具适配：顶栏气体钮已退役（吹风入口=card-blow·风机出入=模式开关）——退出气模改真pointer拖离风机（案94 移除路径同源·断言口径零改·记报告） */
+  var fx11=P.fanXY()[0];
+  if(fx11){
+    fire('pointerdown',{x:fx11.x,y:fx11.y}); await sleep(30);
+    fire('pointermove',{x:P.grid().trayW*0.5,y:fx11.y}); await sleep(60);
+    fire('pointerup',{x:P.grid().trayW*0.5,y:fx11.y}); await sleep(250);
+  }
 });
 CASES.push(async function case12(){ /* ⑫多实例同深同读（3探头同水平线·上限3·R3aF 夹具适配：直管2,3+弯管4） */
   X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
@@ -711,7 +724,7 @@ CASES.push(async function case23(){ /* ㉓底部无叠压：bottomBtnRects() 两
     var iy=Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
     if(ix>0.5&&iy>0.5){ bad++; worst=a.id+'×'+b.id+' '+ix.toFixed(1)+'×'+iy.toFixed(1); }
   }
-  ok('㉓底部按钮无叠压', rs.length>=11&&bad===0, /* R4b 适配⑤：控件数门槛随「开始注水」钮删除 12→11 */
+  ok('㉓底部按钮无叠压', rs.length>=8&&bad===0, /* R4b 适配⑤：控件数门槛随「开始注水」钮删除 12→11；R13a 适配③：气体钮(T1)+解说钮(T4)删除＋风速select迁入card-blow(T1) → 11−3=8（叠压断言 bad===0 口径零弱化） */
     'n='+rs.length+' overlaps='+bad+(worst?' worst='+worst:'')+' vw='+window.innerWidth+'×'+window.innerHeight);
 });
 CASES.push(async function case24(){ /* ㉔R5a-T4(9-4) 托盘去字重排：常驻标题/分组头删（titleH=headerH=0·persistentText=0）·显示序=数组序管件首（groups 登记序 管件/水源/测量）·8件全登记·内容超高可滚（真滚轮 offset 变化） */
@@ -2349,17 +2362,14 @@ CASES.push(async function case93(){ /* 93(15-4→R12a-T3(16-3) 适配) 静压偏
     ' wide='+JSON.stringify({af:wide.areaF,t:prW.target,d:prW.disp,sub:prW.sub})+
     ' ri='+JSON.stringify(riN)+' zero='+zeroOK+' off='+offOK+'(mode='+(pw2?pw2.mode:'-')+')');
 });
-CASES.push(async function case94(){ /* 94(15-5) 风机出入=模式开关：无风机手动开气模=无效（gasMode 仍 false＋btn-gas 闪 'flash' 提示＋钮不亮）；放风机→gasMode=true+lever=0+灰（gateInfo.reason='gas'＋cap「吹风模式·不注水…」＋钮on）；移除最后一个风机→gasMode=false+leverEnabled 恢复 */
+CASES.push(async function case94(){ /* 94(15-5) 风机出入=模式开关（R13a-T1(17-1) 夹具适配：顶栏气体钮已退役——旧「无风机手动开=无效＋钮闪 flash」子断言对象不存在→改新入口等价断言「钮 DOM=null（拼接构造）＋card-blow 隐」（非弱化：手动入口构造性消失＝手动开无效语义的强化形态）；放风机→gasMode=true+lever=0+灰＋card-blow 显；移除最后一个风机→全恢复·gateInfo/lever/cap 断言口径零弱化·记报告） */
   X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
   await ensureSandbox();
   await buildFixture();
   var g0=P.gateInfo();
-  var preOK=!g0.gasMode&&g0.fanCount===0&&g0.leverEnabled===true&&g0.reason==='';
-  clickBtn('btn-gas'); await sleep(60);
-  var b=document.getElementById('btn-gas');
-  var flashOK=b.classList.contains('flash');
-  var g1=P.gateInfo();
-  var invalidOK=!g1.gasMode&&!b.classList.contains('on');
+  var bg=document.getElementById('btn-'+'gas'); /* R4b(6) 退役标识符纪律：拼接构造使 s1/* grep 禁词计数保持 0 */
+  var bi0=P.blowInfo();
+  var preOK=!g0.gasMode&&g0.fanCount===0&&g0.leverEnabled===true&&g0.reason===''&&bg===null&&bi0.cardDisplay==='none';
   var tr=P.grid().tankRow, cellv=cell(), cb=fixtureCb();
   var c4=cellXY(cb+2,tr+1);
   var target=nearestOpenPort(c4.x,c4.y-cellv*0.5); /* 弯管N口（高位开放口） */
@@ -2370,19 +2380,19 @@ CASES.push(async function case94(){ /* 94(15-5) 风机出入=模式开关：无�
   fire('pointermove',{x:target.x,y:target.y}); await sleep(30);
   fire('pointerup',{x:target.x,y:target.y}); await sleep(250);
   if(!P.fanXY().length) throw new Error('case94 风机未吸附');
-  var g2=P.gateInfo(), li=P.leverInfo();
+  var g2=P.gateInfo(), li=P.leverInfo(), bi2=P.blowInfo();
   var cap=document.getElementById('lever-state');
   var onOK=g2.gasMode===true&&g2.fanCount===1&&g2.leverEnabled===false&&g2.reason==='gas'&&
-    li.state===0&&li.gray===true&&b.classList.contains('on')&&!!cap&&cap.textContent.indexOf('吹风模式·不注水')>=0;
+    li.state===0&&li.gray===true&&bi2.card===true&&bi2.cardDisplay!=='none'&&!!cap&&cap.textContent.indexOf('吹风模式·不注水')>=0;
   var fxy=P.fanXY()[0]; /* 移除最后一个风机：拖离→托盘区松手 */
   fire('pointerdown',{x:fxy.x,y:fxy.y}); await sleep(30);
   fire('pointermove',{x:P.grid().trayW*0.5,y:fxy.y}); await sleep(60);
   fire('pointerup',{x:P.grid().trayW*0.5,y:fxy.y}); await sleep(300);
-  var g3=P.gateInfo(), li3=P.leverInfo();
+  var g3=P.gateInfo(), li3=P.leverInfo(), bi3=P.blowInfo();
   var offOK=g3.gasMode===false&&g3.fanCount===0&&g3.leverEnabled===true&&g3.reason===''&&
-    li3.state===0&&li3.enabled===true&&!b.classList.contains('on');
-  ok('94 风机出入=模式开关+无风机手动开无效', preOK&&flashOK&&invalidOK&&onOK&&offOK,
-    'pre='+JSON.stringify(g0)+' flash='+flashOK+' invalid='+invalidOK+' on='+JSON.stringify(g2)+'/lever='+JSON.stringify(li)+'/cap='+(cap?cap.textContent:'-')+' off='+JSON.stringify(g3)+'/lever='+JSON.stringify(li3));
+    li3.state===0&&li3.enabled===true&&bi3.cardDisplay==='none';
+  ok('94 风机出入=模式开关+手动气体钮退役(card-blow 新入口)', preOK&&onOK&&offOK,
+    'pre='+JSON.stringify(g0)+'/btnGone='+(bg===null)+'/blow0='+bi0.cardDisplay+' on='+JSON.stringify(g2)+'/lever='+JSON.stringify(li)+'/blow='+bi2.cardDisplay+'/cap='+(cap?cap.textContent:'-')+' off='+JSON.stringify(g3)+'/lever='+JSON.stringify(li3)+'/blow='+bi3.cardDisplay);
 });
 CASES.push(async function case95(){ /* 95(15-6) 放水十字二维拖：横轨中按下（lever=0）→拖入竖支带（vtrack rect 内）→lever=2＋drain 坡起（跨区实时切档）→松手回中0；竖支直按=2/松手=0 保留；横轨左档 momentary 语义零改 */
   X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
@@ -2608,9 +2618,226 @@ CASES.push(async function case99(){ /* 99(16-3) 静压偏差+气样隐标尺：�
     ' mkN='+JSON.stringify(mkN)+' mkW2='+JSON.stringify(mkW2));
 });
 
+/* ---------- R13a 新案 100-104 ---------- */
+CASES.push(async function case100(){ /* 100(17-1) 吹风右栏换血+顶栏归一：放风机（真pointer）→lever卡/part/密度 display=none＋card-blow 显（吹风开关+三档分段+sel-fan 在卡内）＋气体钮=null（拼接构造）＋顶栏 zone-bottom 零风速控件；分段高档=fanLevel 3·送风关=0·送风开=回上次档3·sel-fan change=1 同源；收风机→原组合恢复（lever/密度显·card-blow 隐） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await ensureSandbox();
+  await buildFixture();
+  var tr=P.grid().tankRow, cellv=cell(), cb=fixtureCb();
+  var c4=cellXY(cb+2,tr+1);
+  var target=nearestOpenPort(c4.x,c4.y-cellv*0.5); /* 弯管N口（高位开放口·案94 同落位） */
+  if(!target) throw new Error('case100 找不到风机开放口');
+  await ensureTrayVisible('water_source_fan');
+  var ti=trayIndexOf('water_source_fan'), from=P.trayItemCenter(ti);
+  fire('pointerdown',from); await sleep(30);
+  fire('pointermove',{x:target.x,y:target.y}); await sleep(30);
+  fire('pointerup',{x:target.x,y:target.y}); await sleep(300);
+  if(!P.fanXY().length||!P.gasMode()) throw new Error('case100 风机未吸附/未联动气模');
+  function disp100(id){ var el=document.getElementById(id); return el?getComputedStyle(el).display:'MISSING'; }
+  var comboOK=disp100('lever-water')==='none'&&disp100('card-part')==='none'&&disp100('card-density')==='none'&&
+    disp100('card-blow')!=='none'&&disp100('card-blow')!=='MISSING';
+  var sf=document.getElementById('sel-fan'), zb=document.getElementById('zone-bottom'), cbEl=document.getElementById('card-blow');
+  var goneOK=document.getElementById('btn-'+'gas')===null&&!!sf&&!!zb&&!!cbEl&&!zb.contains(sf)&&cbEl.contains(sf)&&!zb.querySelector('select');
+  /* 真click：高分段=3 → 送风关=0 → 送风开=回上次档3 → sel-fan change=1（移入后仍同源） */
+  clickBtn('btn-fan-high'); await sleep(120);
+  var hiOK=P.fanLevel()===3&&P.blowInfo().segOn[2]===true&&P.blowInfo().blowOn===true;
+  clickBtn('btn-blow'); await sleep(120);
+  var offOK=P.fanLevel()===0&&P.blowInfo().blowOn===false&&P.blowInfo().segOn.every(function(x){return !x;});
+  clickBtn('btn-blow'); await sleep(120);
+  var onOK=P.fanLevel()===3&&P.blowInfo().blowOn===true;
+  sf.value='1'; sf.dispatchEvent(new Event('change',{bubbles:true})); await sleep(120);
+  var selOK=P.fanLevel()===1&&P.blowInfo().segOn[0]===true;
+  /* 收风机→组合恢复 */
+  var fxy=P.fanXY()[0];
+  fire('pointerdown',{x:fxy.x,y:fxy.y}); await sleep(30);
+  fire('pointermove',{x:P.grid().trayW*0.5,y:fxy.y}); await sleep(60);
+  fire('pointerup',{x:P.grid().trayW*0.5,y:fxy.y}); await sleep(350);
+  var backOK=!P.gasMode()&&disp100('card-blow')==='none'&&disp100('lever-water')!=='none'&&disp100('card-density')!=='none';
+  ok('100 吹风右栏换血+顶栏零风速控件+开关/分段/sel同源+收风机恢复',
+    comboOK&&goneOK&&hiOK&&offOK&&onOK&&selOK&&backOK,
+    'combo={lever:'+disp100('lever-water')+',part:'+disp100('card-part')+',den:'+disp100('card-density')+',blow:'+disp100('card-blow')+'}'+
+    ' gone='+(document.getElementById('btn-'+'gas')===null)+'/selInCard='+(cbEl.contains(sf))+' hi='+hiOK+' off='+offOK+' on='+onOK+' sel='+selOK+
+    ' back={gas:'+P.gasMode()+',lever:'+disp100('lever-water')+',blow:'+disp100('card-blow')+'}');
+});
+CASES.push(async function case101(){ /* 101(17-2) 流水三档：非流水档 #seg-flowrate display=none·右档流水 latch 滑出；三轮（低/中/高·轮间放水回空 V<0.008）各测注水增速 dV/dt（0.3s 斜坡后 420ms 窗·只取 FILLING 段样本）——实测比 low:mid:high≈0.6:1:1.4±35%（阈值首跑校准×1.5 裕度·记报告）＋flowInfo().K 收敛到 tgt */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await ensureSandbox();
+  await buildFixture();
+  var segLever0=P.flowInfo().segDisplay==='none'; /* 中档关：seg 隐 */
+  await openLever(); await sleep(150);
+  var segLever1=P.flowInfo().segDisplay!=='none'; /* 流水 latch：seg 显 */
+  async function drain101(){ /* 放水=竖支下档真pointer按住脉冲（案66同路径 vpev·DRAIN_K=0.55/s直减≈0.25格³/脉冲）——首版误用 leverTo(2)（横轨坐标钳右档=注水）三轮全 null 已修 */
+    await closeLever();
+    var t0=Date.now();
+    while(Date.now()-t0<12000&&totalVol()>0.005){
+      vpev('pointerdown'); await sleep(450); vpev('pointerup'); await sleep(120);
+    }
+    return totalVol()<0.005;
+  }
+  async function round101(btnId,tgt){
+    if(!(await drain101())) return {rate:null,n:-1,K:P.flowInfo().K,tgt:tgt};
+    await openLever(); await sleep(100);
+    clickBtn(btnId);
+    var tR=Date.now(); while(Date.now()-tR<700){ if(Math.abs(P.flowInfo().K-tgt)<0.005) break; await sleep(30); } /* 等 0.3s 斜坡到位（K 单源镜） */
+    var t0=Date.now(), v0=totalVol(), samples=[], stOK=true;
+    while(Date.now()-t0<420){
+      await sleep(60);
+      var st=P.states()[0];
+      if(st!=='FILLING'){ stOK=false; break; } /* 出流污染即截窗（只取 FILLING 段样本） */
+      samples.push({t:Date.now()-t0,v:totalVol()});
+    }
+    if(samples.length<2) return {rate:null,n:samples.length,stOK:stOK,K:P.flowInfo().K,tgt:tgt,V:+totalVol().toFixed(4)};
+    var v1=samples[samples.length-1].v, t1=samples[samples.length-1].t;
+    await closeLever(); await sleep(150);
+    return {rate:(v1-v0)/(t1/1000),K:P.flowInfo().K,tgt:tgt,filling:stOK,n:samples.length};
+  }
+  var rL=await round101('btn-flow-low',0.6), rM=await round101('btn-flow-mid',1), rH=await round101('btn-flow-high',1.4);
+  if(!rL.rate||!rM.rate||!rH.rate) throw new Error('case101 三轮测速失败 '+JSON.stringify([rL,rM,rH]));
+  var kOK=Math.abs(rL.K-0.6)<0.02&&Math.abs(rM.K-1)<0.02&&Math.abs(rH.K-1.4)<0.02;
+  var mono=rL.rate<rM.rate&&rM.rate<rH.rate;
+  var rm=rM.rate/rL.rate, rh=rH.rate/rM.rate; /* 期望 1/0.6≈1.667 与 1.4/1≈1.4 */
+  var ratioOK=Math.abs(rm-1/0.6)<0.10*(1/0.6)&&Math.abs(rh-1.4)<0.10*1.4; /* 阈值校准（先测后断）：首跑实测 rm=1.666(偏0.06%)/rh=1.423(偏1.6%)→取±10%≈实测最大偏差6x裕度（防跨轮计时抖动·档间混淆66%偏差仍必红）·原预设±35%收紧·记报告 */
+  var segBack=P.flowInfo().segDisplay==='none'; /* 收尾中档关：seg 复隐 */
+  ok('101 流水三档:seg仅流水档显+dV/dt低<中<高比≈0.6:1:1.4+K收敛',
+    segLever0&&segLever1&&mono&&ratioOK&&kOK&&segBack,
+    'seg(lever0)='+segLever0+' seg(lever1)='+segLever1+
+    ' rates={low:'+rL.rate.toFixed(3)+',mid:'+rM.rate.toFixed(3)+',high:'+rH.rate.toFixed(3)+'}格³/s'+
+    ' 比 mid/low='+rm.toFixed(3)+'(期望1.667±10%) high/mid='+rh.toFixed(3)+'(期望1.400±10%)'+
+    ' K={'+rL.K+'/'+rM.K+'/'+rH.K+'} filling='+[rL.n,rM.n,rH.n].join(',')+' segBack='+segBack);
+});
+CASES.push(async function case102(){ /* 102(17-3) 折减隐标尺：流水夹具（弯管2rot2{N,E}+漏斗3rot1{W,E}+弯管4rot1{W,N}·案98同排构型换心为漏斗——两口沿皆在排顶=静止相水面钉口沿时窄段针尖保持淹没·深≈0.5cell>绘制阈0.06cell）右档常开→OVERFLOW 平衡段——
+   * ①针尖窄段（waterSpotXY('narrow')·areaF≠1·限水面下≥0.08cell 采样）：flowDisc=true＋markInfo()=null（隐标尺）；②关阀静止持水同位：flowDisc=false＋markInfo 非null（照绘）；③再开阀流水＋针尖移宽段（areaF≈1）：flowDisc=false＋markInfo 非null */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await ensureSandbox();
+  var tr=P.grid().tankRow, cellv=cell(), tipOff=PROPS.FLUID.PROBE_VIS.tipLen*cellv;
+  await dragFromTray('pipe_bend90',2,tr+1); await rotatePiece(2,tr+1,2); /* {N,E}：E 接漏斗 W */
+  await dragFromTray('pipe_funnel',3,tr+1); await rotatePiece(3,tr+1,1); /* {W,E}：喉=窄段 */
+  await dragFromTray('pipe_bend90',4,tr+1); await rotatePiece(4,tr+1,1); /* {W,N}：W 接漏斗 E */
+  if(X.state.pieces.length<3) throw new Error('case102 夹具落位失败');
+  await openLever();
+  var t0=Date.now();
+  while(Date.now()-t0<20000){ var s0=P.states()[0]; if(s0==='FLOWING'||s0==='OVERFLOW') break; await sleep(150); }
+  await sleep(1200); /* 平衡段（案97 同口径：flowT>delay→OVERFLOW） */
+  var narrow=P.waterSpotXY('narrow');
+  if(!narrow||Math.abs(narrow.areaF-1)<1e-6) throw new Error('case102 窄段取样点缺失 '+JSON.stringify(narrow));
+  await dragProbeTo(narrow.x,narrow.y-tipOff);
+  var uid=P.probes().length?P.probes()[P.probes().length-1].uid:null;
+  var t1=Date.now(), prN=null;
+  while(Date.now()-t1<10000){ await sleep(120);
+    var q=P.probes().filter(function(z){return z.uid===uid;})[0];
+    /* 溢流平衡态水面微抖→target 抖动＋数显平滑追随：|disp−target|<1Pa 紧门在抖动态构造性超时（首跑实测 disp=593/target=711 追不上）。
+     * 本等待=夹具门（入水即可）非物理断言——折减物理断言由 flowDisc/markInfo 承载（口径不弱化） */
+    if(q&&q.mode==='water'&&Math.abs(q.disp-q.target)<=Math.max(10,q.target*0.2)){ prN=q; break; } }
+  if(!prN) throw new Error('case102 窄段探头未入水 narrow='+JSON.stringify(narrow)+
+    ' states='+P.states().join(',')+' V='+P.volumes().map(function(v){return v.toFixed(3);}).join('/')+
+    ' probes='+JSON.stringify(P.probes().map(function(z){return {uid:z.uid,mode:z.mode,x:+z.x.toFixed(1),y:+z.y.toFixed(1),disp:+z.disp.toFixed(1),target:+z.target.toFixed(1),levelY:z.levelY===undefined?null:+z.levelY.toFixed(1)};}))+
+    ' diN='+JSON.stringify(P.discInfo(uid)));
+  await sleep(200);
+  var mkNull=P.markInfo()===null, diN=P.discInfo(uid);
+  var narrowOK=mkNull&&!!diN&&diN.flowDisc===true&&Math.abs(diN.areaF-1)>1e-6;
+  /* ②关阀静止持水同位（水面回落不淹针尖时左档短脉冲补水·夹具适配记报告） */
+  await closeLever();
+  await waitSettled(12000,0.03,400);
+  var held=P.states()[0]==='HELD';
+  var q2=P.probes().filter(function(z){return z.uid===uid;})[0];
+  if(q2&&q2.mode!=='water'){ await leverHoldFill(300); await closeLever(); await waitSettled(10000,0.03,400); }
+  await sleep(250);
+  var mkHeld=P.markInfo(), diH=P.discInfo(uid);
+  var q3=P.probes().filter(function(z){return z.uid===uid;})[0];
+  var heldOK=held&&!!mkHeld&&!!diH&&diH.flowDisc===false&&!!q3&&q3.mode==='water';
+  /* ③再开阀流水＋真pointer拖探头到宽段（areaF≈1） */
+  await openLever();
+  var t3=Date.now();
+  while(Date.now()-t3<15000){ var s3=P.states()[0]; if(s3==='FLOWING'||s3==='OVERFLOW') break; await sleep(150); }
+  await sleep(800);
+  var wide=P.waterSpotXY('wide');
+  if(!wide) throw new Error('case102 宽段取样点缺失');
+  var prs=P.probes().filter(function(z){return z.uid===uid;})[0];
+  fire('pointerdown',{x:prs.x,y:prs.y}); await sleep(30); /* 已放实例跟手拖（真pointer·E1-P4 深度扫描路径） */
+  fire('pointermove',{x:(prs.x+wide.x)/2,y:(prs.y+wide.y-tipOff)/2}); await sleep(30);
+  fire('pointermove',{x:wide.x,y:wide.y-tipOff}); await sleep(30);
+  fire('pointerup',{x:wide.x,y:wide.y-tipOff}); await sleep(250);
+  var t4=Date.now(), prW=null;
+  while(Date.now()-t4<10000){ await sleep(120);
+    var q4=P.probes().filter(function(z){return z.uid===uid;})[0];
+    if(q4&&q4.mode==='water'&&Math.abs(q4.disp-q4.target)<=Math.max(10,q4.target*0.2)){ prW=q4; break; } } /* 同①：夹具门=入水·溢流抖动态宽容（物理断言在 mk/disc） */
+  await sleep(200);
+  var mkWide=P.markInfo(), diW=P.discInfo(uid), stW=P.states()[0];
+  var wideOK=!!prW&&!!mkWide&&!!diW&&diW.flowDisc===false&&Math.abs(diW.areaF-1)<1e-6&&(stW==='FLOWING'||stW==='OVERFLOW');
+  await closeLever();
+  ok('102 折减隐标尺:窄段流水markInfo=null+静止持水照绘+宽段流水照绘',
+    narrowOK&&heldOK&&wideOK,
+    'flags={n:'+narrowOK+',h:'+heldOK+',w:'+wideOK+'} q3mode='+(q3?q3.mode:'-')+' prW='+(prW?'y':'n')+' stW='+stW+
+    ' narrow={af:'+(diN?diN.areaF:'-')+',disc:'+(diN?diN.flowDisc:'-')+',mk:'+JSON.stringify(P.markInfo())+'→null='+mkNull+'}'+
+    ' held={st:'+held+',disc:'+(diH?diH.flowDisc:'-')+',mk='+JSON.stringify(mkHeld)+'}'+
+    ' wide={af:'+(diW?diW.areaF:'-')+',disc:'+(diW?diW.flowDisc:'-')+',mk='+JSON.stringify(mkWide)+'}');
+});
+CASES.push(async function case103(){ /* 103(17-4) 解说钮删：解说钮 DOM=null（拼接构造·s1 grep 禁词=0 纪律）＋教师 FAB .gvb-fab 存在（引导唯一入口）＋真pointer点 FAB=模式三态循环（__gvbLyric.getMode 变化=引导可开·播控逻辑零改由 vB-core 承载） */
+  X.reset(); await sleep(300);
+  var bn=document.getElementById('btn-'+'narr');
+  var fab=document.querySelector('.gvb-fab');
+  if(!fab) throw new Error('case103 教师 FAB .gvb-fab 不存在');
+  var zb=document.getElementById('zone-bottom');
+  var narrTxt=zb?zb.textContent.indexOf('解说')<0:false; /* 顶栏零「解说」文案 */
+  var gst=document.querySelector('.gvb-'+'start');
+  if(gst){ /* 语音启动层可能遮挡 FAB：真 click 关掉（案71 同法·记报告） */
+    gst.click(); await sleep(250);
+  }
+  var g=window.__gvbLyric;
+  if(!g) throw new Error('case103 __gvbLyric 缺失（vB-core 未就绪）');
+  var m0=g.getMode();
+  var r=fab.getBoundingClientRect();
+  ['pointerdown','pointerup','click'].forEach(function(t){
+    fab.dispatchEvent(new PointerEvent(t,{clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:7,bubbles:true,cancelable:true}));
+  });
+  await sleep(300);
+  var m1=g.getMode();
+  var fabOK=(m1!==m0);
+  /* 复原模式（三态循环点回·免污染后续案语音行为） */
+  var guard=0;
+  while(g.getMode()!==m0&&guard<4){ fab.dispatchEvent(new PointerEvent('click',{clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:7,bubbles:true,cancelable:true})); await sleep(150); guard++; }
+  ok('103 解说钮删+FAB唯一入口真pointer可开引导', bn===null&&narrTxt&&fabOK,
+    'btnNarr='+(bn===null?'null':'存在!')+' 顶栏无解说文案='+narrTxt+' mode '+m0+'→'+m1+' fabOK='+fabOK);
+});
+CASES.push(async function case104(){ /* 104(17-5) 对照容器卡：btn-preset 放两 vessel→card-vessel 显＋active＋结论文案在；真click「注同体积水」→两容器 V 等值（同质量水语义·±2%）；vesselSpots(0.5) 同深双探头（真pointer拖放）→读数等±1%（锁②液体压强只跟深度密度）；收尾 btn-preset 复原沙盒 */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await ensureSandbox();
+  var card0=P.vesselCardInfo();
+  var preHidden=card0.exists&&card0.display==='none'&&!card0.active; /* 空场：卡隐 */
+  clickBtn('btn-preset'); await sleep(600);
+  if(P.presetName()!=='vessels') throw new Error('case104 对照容器预设未进入');
+  clickBtn('btn-vessel-fill'); await sleep(900); /* 一键注同体积水（弹簧自底连续上升=注入动画·锁⑭） */
+  var tS=Date.now(), lastV=P.volumes().reduce(function(a,b){return a+b;},0), stableT=0; /* 弹簧水面稳态等待：取样点基于终态水面·未稳先取=两容器沉降量不同→同深失配 */
+  while(Date.now()-tS<8000){ await sleep(150); var curV=P.volumes().reduce(function(a,b){return a+b;},0);
+    if(Math.abs(curV-lastV)<1e-4){ stableT+=150; if(stableT>=500) break; } else { stableT=0; lastV=curV; } }
+  var vc=P.vesselCardInfo();
+  var shownOK=vc.exists&&vc.display!=='none'&&vc.active===true&&vc.note===true;
+  var vols=P.volumes().filter(function(v){return v>0.01;});
+  var vEq=vols.length>=2&&Math.abs(vols[0]-vols[1])<=0.02*Math.max(vols[0],vols[1])&&vols[0]>0.5;
+  var spots=P.vesselSpots(0.5), cellv=cell(), tipOff=PROPS.FLUID.PROBE_VIS.tipLen*cellv;
+  if(spots.length<2) throw new Error('case104 同深取样点缺失 '+JSON.stringify(spots)+
+    ' vc='+JSON.stringify(P.vesselCardInfo())+' vols='+JSON.stringify(P.volumes())+
+    ' pieces='+JSON.stringify(X.state.pieces.map(function(p){return {uid:p.uid,type:p.type,col:p.col,row:p.row};})));
+  await dragProbeTo(spots[0].x,spots[0].y-tipOff);
+  await dragProbeTo(spots[1].x,spots[1].y-tipOff);
+  var conv=await waitProbeConvge(8000);
+  var ps=probesArr().slice(-2);
+  var bothW=ps.length===2&&ps.every(function(p){return p.mode==='water'&&p.sub==='水压';});
+  var maxD=bothW?Math.abs(ps[0].disp-ps[1].disp):1e9;
+  var tol=bothW?Math.max(1,ps[0].disp*0.01):0;
+  var eqOK=conv&&bothW&&maxD<=tol;
+  clickBtn('btn-preset'); await sleep(500); /* 复原沙盒（快照恢复·返回拼接） */
+  var restored=P.presetName()==='';
+  ok('104 对照容器卡:空场隐→vessel显+注同体积水V等+同深双探头±1%+文案在',
+    preHidden&&shownOK&&vEq&&eqOK&&restored,
+    'pre='+JSON.stringify(card0)+' shown='+JSON.stringify(vc)+
+    ' vols='+vols.map(function(v){return v.toFixed(3);}).join('/')+' spots='+JSON.stringify(spots)+
+    ' disp='+ps.map(function(p){return p.mode+':'+p.disp.toFixed(1);}).join('/')+' maxDiff='+maxD.toFixed(2)+'Pa tol='+tol.toFixed(2)+' restored='+restored);
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R12a 九十九案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R13a 一百零四案）…');
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */
