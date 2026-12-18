@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R13a·2026-12-18·版本戳 20261218C9R13a 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R14a·2026-12-19·版本戳 20261219C9R14a 单源）
  * ## 进行中（断点注释·实时更新）：
  *   [x] D1-1 页面骨架接线（网格布局/托盘/蓝图背景/resize全量重算·红线17）
  *   [x] D1-2 网格拼接引擎（物理锁⑬：拖放吸附偏差=0/拔出重摆/90°旋转变换/弯曲半径滑杆/连通flood-fill/管塞冻结臂）
@@ -56,12 +56,18 @@
  *       17-3 折减隐标尺：pr.flowDisc＝水样∧FLOWING/OVERFLOW∧|areaF−1|>1e-6（针尖局部判）→drawDepthScale 早退（markInfo()=null）·静止持水/宽管段流水照绘·水样口径零改 /
  *       17-4 解说钮删：btn-narr DOM/bind 退役·引导唯一入口=教师 FAB（vB-core 播控逻辑零改） /
  *       17-5 对照容器卡：card-vessel（vessel 件在场且 V>0 每帧随条件显隐）＝「注同体积水」一键钮（两容器各 VESSEL_V·同质量水语义·presetVessels 同式）＋结论文案）
+ *   [x] R14a-T1~T5 打磨轮14（18-1 风声门控加风速档：wantWind 增 fanLevel>0（送风关/风0=静音＋windOn=false·风粒子发射同门控=风0零粒子）·音调/节流零改 /
+ *       18-2 满溢顶连续＋波纹挂水活动：①volSolve 满溢顶硬钳 b.ymin−0.5cell 直返 → 连续隆起 ex=(V−Vtop)/cap 归一 bump=0.5cell×ex/(ex+1)（单调渐近封顶·消极限环晃·空态零改）；
+ *       ②waterActivity(comp) 单源＝clamp01(|sp.v|/(0.15cell)＋(Qin+Qout)/Q_FILL×0.5＋jets活跃×0.3)→props-fluid opt.ripple 数值化振幅系数（false→0/缺省→1 兼容）＋深水槽面波 1.6×waterActivityDeep()（静止→振幅→0 液面平·流动留淡纹理） /
+ *       18-3 切模式清瞬态＋隐字幕：enterDeep/exitDeep 清 S.puddles/ripples/spills/jets（视觉层·水量零损）＋.gvb-caption display:none（下次 say() render 自动恢复=vB-core 零碰） /
+ *       18-4 气路多汇分流：gasSrc 时汇=全部开放口（除 start）·每口 BFS 最短路＋权重 w=1/(1+pathLen/cell) 归一·comp.routes 多路数组·风粒子按权重独立累加器分流（Σw=1→总量守恒·确定性）·单口管网退化单路（旧案零影响）·风声/静压采样/折减口径零改 /
+ *       18-5 sel-fan 删：DOM＋绑定＋syncFanUi 引用退役——风速=吹风开关＋低/中/高分段钮＋画布点风机循环单源 fanLevel）
  * 设计依据：八下-第9章-设计书.md v4；原创红线：视觉玩法不照搬教材插图；PhET 参照零拷贝（表盘＝仿样子自绘）。
  * 工程红线：18版本戳单源 / 19矢量绘制件不挂onSprite / 23页内声明SPRITE_BASE / 24禁废弃UI元素 / 25本地禁push / 27他章资产零碰
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261218C9R13a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261219C9R14a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
@@ -190,7 +196,7 @@ var S={
   probes:[], probeSeq:1,          /* 电子压强计多实例（≤PROBE_MAX） */
   dragGhost:{disp:0,target:0,press:0,pressT:0,mode:'none',sub:'',depthPx:0,levelY:null,areaF:1,rangeIdx:0}, /* R8a-T4(12-5)：托盘拖影实时读数态（每帧 updateProbes 尾针尖采样·松手 addProbe 续接） */
   density:RHO_WATER, densityTgt:RHO_WATER, /* ρ 连续过渡（禁跳变·锁⑭同源） */
-  gasMode:false, fanLevel:0, fans:[], windOn:false, windT:0, windPitch:0,
+  gasMode:false, fanLevel:0, fans:[], windOn:false, windT:0, windPitch:0, windNoiseWanted:false, /* R14a-T1(18-1)：windNoise 调用方向旗 */
   fanPrev:1,               /* R13a-T1(17-1)：吹风开关「上次档」记忆（送风开=fanLevel 0→fanPrev·任何非零档切换即更新） */
   flowK:1, flowKTgt:1,     /* R13a-T2(17-2)：流水三档系数（现值=斜坡·目标=分段钮单源 0.6/1/1.4） */
   derive:false, deriveT:0, deriveStep:0, deriveFade:1,
@@ -582,7 +588,13 @@ function volSolve(V,comp){
   if(!edges.length||comp.cap<=1e-9) return null;
   var b=compBounds(edges);
   if(V<=1e-6) return b.ymax+0.5*L.cell; /* 空：水面悬在件底下方（不可见·y向下） */
-  if(V>=volAtLevel(b.ymin,edges)) return b.ymin-0.5*L.cell; /* 满溢顶：水面高过件顶 */
+  /* R14a-T2①(18-2) 满溢顶连续隆起（旧硬钳 b.ymin−0.5cell 直返已删）：超出体积归一 ex=(V−Vtop)/cap→bump=0.5cell×ex/(ex+1)
+   * 连续单调渐近 0.5cell 封顶——V 越 Vtop 时目标水位零跳变（切换点不连续=溢流态极限环晃根因·消除）；空态/二分求解零改 */
+  var Vtop=volAtLevel(b.ymin,edges);
+  if(V>=Vtop){
+    var ex=(V-Vtop)/Math.max(1e-9,comp.cap);
+    return b.ymin-0.5*L.cell*(ex/(ex+1));
+  }
   var lo=b.ymin-0.2*L.cell, hi=b.ymax+0.2*L.cell;
   for(var i=0;i<42;i++){
     var mid=(lo+hi)/2;
@@ -639,6 +651,34 @@ function rimFreezeLevel(comp,h){
   return rim.y;
 }
 
+/* R14a-T2②(18-2) 水面波纹活动度单源（__probe.waterActivityInfo 同源）：act=clamp01(|sp.v|/(0.15cell)＋(Qin+Qout)/Q_FILL×0.5＋jets活跃×0.3)
+ * ——波纹振幅挂真实水活动（弹簧速率＋进出流吞吐＋喷射）：收敛/静止 act→0 液面平；流动中留淡纹理。actIn/actOut 由 stepSim 每帧存分量（水量零改·纯视觉层） */
+function waterActivity(comp){
+  if(!comp) return 0;
+  var cell=L.cell;
+  var vTerm=comp.sp?Math.abs(comp.sp.v)/(0.15*cell):0;
+  var qTerm=((comp.actIn||0)+(comp.actOut||0))/Q_FILL*0.5;
+  var jTerm=(!S.deep.on&&S.jets.length>0)?0.3:0;
+  return Math.max(0,Math.min(1,vTerm+qTerm+jTerm));
+}
+/* R14a-T2②(18-2) 深水槽面波活动度（同口径·h 为 0..1 分数→速率项按槽高 H 折算格/s）：弹簧|v|＋回满进水×0.5＋深水 jets×0.3 */
+function waterActivityDeep(){
+  var dg=deepGeom(), H=dg.bottom-dg.top, dsp=S.deep.sp;
+  var vTerm=Math.abs(dsp.v||0)*H/(0.15*L.cell);
+  var jTerm=0;
+  S.jets.forEach(function(j){ if(j.tag&&j.tag.indexOf('deep')===0) jTerm=0.3; });
+  var inTerm=S.deep.refill?0.5:0;
+  return Math.max(0,Math.min(1,vTerm+inTerm+jTerm));
+}
+/* R14a-T2②(18-2) 件级波纹系数：液面来源（comp/arm）→所属分量活动度（props-fluid opt.ripple 数值化传参单源） */
+function pieceActivity(p){
+  var src=S.pieceLvl[p.uid];
+  if(!src) return 0;
+  if(src.k==='comp'){ var c=compById[src.id]; return c?waterActivity(c):0; }
+  if(src.k==='arm'){ var a=S.arms[src.key]; if(a){ var c2=compById[a.comp]; if(c2) return waterActivity(c2); } }
+  return 0;
+}
+
 /* R4b-T2：分量进水节点=最左节点（x 最小·同 x 取 y 最小）→ 粒子左→右（取代旧水源 E 口口径） */
 function leftmostNode(comp){
   var bk=null,bx=1e9,by=1e9;
@@ -647,9 +687,28 @@ function leftmostNode(comp){
   return bk;
 }
 
-/* ---------- 粒子路由（BFS 最短路·源=进水节点·汇=出水开口/最深点） ---------- */
+/* ---------- 粒子路由（BFS 最短路·源=进水节点·汇=出水开口/最深点·R14a-T4(18-4)：气体=多汇分流） ---------- */
+/* R14a-T4(18-4) 回溯拼接单源（气路多汇/液路单汇同构·方向 start→tgt·表达式与旧内联逐字一致） */
+function chainRoute(start,tgt,prevN,prevE){
+  if(prevN[tgt]===undefined) return null;
+  var chain=[],nk2=tgt;
+  while(nk2!==start){ var e2=prevE[nk2]; chain.unshift({e:e2,from:nk2===e2.b?e2.a:e2.b,to:nk2}); nk2=prevN[nk2]; }
+  var pts=[];
+  chain.forEach(function(seg){
+    var s=seg.e.samples.slice();
+    var dA=Math.hypot(s[0].x-S.nodes[seg.from].x,s[0].y-S.nodes[seg.from].y);
+    var dB=Math.hypot(s[0].x-S.nodes[seg.to].x,s[0].y-S.nodes[seg.to].y);
+    if(dA>dB) s.reverse();
+    s.forEach(function(p){ if(!pts.length||Math.hypot(p.x-pts[pts.length-1].x,p.y-pts[pts.length-1].y)>1e-6) pts.push(p); });
+  });
+  if(pts.length<=1) return null;
+  var cum=[0];
+  for(var i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
+  return {pts:pts,cum:cum,total:cum[cum.length-1]};
+}
 function buildRoute(comp){
   comp.route=null;
+  comp.routes=null; /* R14a-T4(18-4)：多路数组（气路=每开放口一路＋权重·液路=单路退化 w=1） */
   var gasSrc=(S.gasMode&&comp.fanKey)?comp.fanKey:null; /* D2-T3：气体模式风路 源=风机口 */
   var src=comp.inflowNode;
   var outs=comp.openPorts.filter(function(p){ var h=comp.sp?comp.sp.h:null; return h!==null&&p.y>h; });
@@ -668,17 +727,39 @@ function buildRoute(comp){
   }
   if(!start||!adj[start]) { comp.routeDirty=false; return; }
   if(src) outs=outs.filter(function(p){ return p.key!==start; }); /* R4b-T2(8-6)：进水节点自身不得为汇（tgt===start→无路由→粒子全灭）；滤空则落最深点兜底 */
-  /* 目标节点：气体=距风机最远开放口（封闭网兜底=最远端点）；液体=出水开口优先；否则最深端点 */
+  /* 目标节点：气体=全部开放口多汇分流（R14a-T4(18-4)·封闭网兜底=最远端点单路）；液体=出水开口优先；否则最深端点 */
   var tgt=null;
   if(gasSrc){
-    var nd0=S.nodes[start],bd0=-1;
-    comp.openPorts.forEach(function(p){ if(p.key===start)return; var d=Math.hypot(p.x-nd0.x,p.y-nd0.y); if(d>bd0){bd0=d;tgt=p.key;} });
-    if(!tgt){
-      var far=null; comp.edges.forEach(function(e){e.samples.forEach(function(s){ var d2=Math.hypot(s.x-nd0.x,s.y-nd0.y); if(!far||d2>far.d)far={s:s,d:d2}; });});
-      if(far){ var bk3=null,bd3=1e9;
-        Object.keys(comp.nodes).forEach(function(k){ var d3=Math.hypot(S.nodes[k].x-far.s.x,S.nodes[k].y-far.s.y); if(d3<bd3){bd3=d3;bk3=k;} });
-        tgt=bk3; }
+    /* R14a-T4(18-4) 气路多汇分流：outs=全部开放口（除 start）·全图 BFS 一次→每口回溯最短路·权重 w=1/(1+pathLen/cell) 归一·
+     * 主路=权重最大者（comp.route=旧单路口径承载·绘制/探针兼容）；单口管网退化单路（w=1·旧案零影响）；
+     * 全部口不可达→旧封闭网兜底=距风机最远端点单路（口径零改） */
+    var gPrevE={},gPrevN={},gq=[start]; gPrevN[start]=start;
+    while(gq.length){
+      var gnk=gq.shift();
+      (adj[gnk]||[]).forEach(function(e){
+        var other=e.a===gnk?e.b:e.a;
+        if(gPrevN[other]===undefined){ gPrevN[other]=gnk; gPrevE[other]=e; gq.push(other); }
+      });
     }
+    var mroutes=[],seenTgt={};
+    comp.openPorts.forEach(function(p){
+      if(p.key===start||seenTgt[p.key]) return; seenTgt[p.key]=1;
+      var rt=chainRoute(start,p.key,gPrevN,gPrevE);
+      if(rt) mroutes.push({port:{x:p.x,y:p.y,key:p.key},route:rt,w:0});
+    });
+    if(mroutes.length){
+      var wsum=0;
+      mroutes.forEach(function(r){ r.w=1/(1+r.route.total/L.cell); wsum+=r.w; });
+      mroutes.forEach(function(r){ r.w/=wsum; });
+      mroutes.sort(function(a,b){ return b.w-a.w; });
+      comp.routes=mroutes; comp.route=mroutes[0].route; comp.routeDirty=false;
+      return;
+    }
+    var nd0=S.nodes[start];
+    var far=null; comp.edges.forEach(function(e){e.samples.forEach(function(s){ var d2=Math.hypot(s.x-nd0.x,s.y-nd0.y); if(!far||d2>far.d)far={s:s,d:d2}; });});
+    if(far){ var bk3=null,bd3=1e9;
+      Object.keys(comp.nodes).forEach(function(k){ var d3=Math.hypot(S.nodes[k].x-far.s.x,S.nodes[k].y-far.s.y); if(d3<bd3){bd3=d3;bk3=k;} });
+      tgt=bk3; }
   }
   else if(outs.length){ var bo=null; /* R4b-T2(8-6)：同高开口取更靠右者为汇（进水节点＝最左节点→粒子左→右流向确定） */
     outs.forEach(function(p){ if(!bo){bo=p;return;} if(p.y>bo.y+1e-9||(Math.abs(p.y-bo.y)<=1e-9&&p.x>bo.x)) bo=p; }); tgt=bo.key; }
@@ -690,7 +771,7 @@ function buildRoute(comp){
       tgt=bk2; }
   }
   if(!tgt||tgt===start){ comp.routeDirty=false; return; }
-  /* BFS */
+  /* BFS（液体/兜底单汇：早退于 tgt·旧口径零改） */
   var prevE={},prevN={},q=[start]; prevN[start]=start;
   while(q.length){
     var nk=q.shift();
@@ -700,24 +781,18 @@ function buildRoute(comp){
       if(prevN[other]===undefined){ prevN[other]=nk; prevE[other]=e; q.push(other); }
     });
   }
-  if(prevN[tgt]===undefined){ comp.routeDirty=false; return; }
-  /* 回溯拼接采样线（方向 src→tgt） */
-  var chain=[],nk2=tgt;
-  while(nk2!==start){ var e2=prevE[nk2]; chain.unshift({e:e2,from:nk2===e2.b?e2.a:e2.b,to:nk2}); nk2=prevN[nk2]; }
-  var pts=[];
-  chain.forEach(function(seg){
-    var s=seg.e.samples.slice();
-    var dA=Math.hypot(s[0].x-S.nodes[seg.from].x,s[0].y-S.nodes[seg.from].y);
-    var dB=Math.hypot(s[0].x-S.nodes[seg.to].x,s[0].y-S.nodes[seg.to].y);
-    if(dA>dB) s.reverse();
-    s.forEach(function(p){ if(!pts.length||Math.hypot(p.x-pts[pts.length-1].x,p.y-pts[pts.length-1].y)>1e-6) pts.push(p); });
-  });
-  if(pts.length>1){
-    var cum=[0];
-    for(var i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
-    comp.route={pts:pts,cum:cum,total:cum[cum.length-1]};
-  }
+  /* R14a-T4(18-4)：拼接经 chainRoute 单源·液路=单路退化数组（w=1） */
+  var rt0=chainRoute(start,tgt,prevN,prevE);
+  if(rt0){ comp.route=rt0; comp.routes=[{port:null,route:rt0,w:1}]; }
   comp.routeDirty=false;
+}
+/* R14a-T4(18-4)：粒子所属路由单源——gas 且多路=routes[ri]（钳界防路由重建后 ri 越界）·液体/单路=comp.route */
+function routeOfParticle(comp,pt){
+  if(pt.gas&&comp.routes&&comp.routes.length){
+    var r=comp.routes[Math.max(0,Math.min(pt.ri||0,comp.routes.length-1))];
+    if(r&&r.route) return r.route;
+  }
+  return comp.route;
 }
 function routePos(route,s){
   var cum=route.cum,pts=route.pts;
@@ -843,6 +918,7 @@ function stepSim(dtRaw){
     /* 状态机五态（EMPTY/FILLING/FLOWING/HELD/OVERFLOW·连续过渡禁跳变） */
     var isInflow=!!(inflowSet[comp.id]&&Q>0); /* R4b-T2：多分量同时进水（拨杆驱动·不再单源 E 口） */
     var hasOut=Qout>0;
+    comp.actIn=isInflow?Q:0; comp.actOut=dt>0?Qout/dt:0; /* R14a-T2②(18-2)：水活动度进出流吞吐每帧存分量（waterActivity 单源输入·纯视觉层） */
     var prev=comp.state;
     if(comp.V<1e-4&&!isInflow){ comp.state=(h===null&&comp.V<1e-4)?'EMPTY':'EMPTY'; comp.flowT=0; }
     else if(isInflow){
@@ -878,15 +954,22 @@ function stepSim(dtRaw){
         }
       }
     }
-    /* D2-T3 风粒子（气体模式：档0慢速低密漂移=无风也可见·三档密度/速度单调·风路源=风机口） */
-    if(S.gasMode&&comp.fanKey){
+    /* D2-T3 风粒子（气体模式：三档密度/速度单调·风路源=风机口）
+     * R14a-T1(18-1)：发射门控增 fanLevel>0——风0=零风粒子（旧档0慢速低密漂移=放置即飘·随门控退役·与风声同闸）
+     * R14a-T4(18-4)：多汇按权重分流——每路独立累加器 acc[i]+=wRate×w[i]×dt（确定性·Σw=1→总发射率=wRate 守恒）·粒子记 ri=所属路 */
+    if(S.gasMode&&comp.fanKey&&S.fanLevel>0){
       if(comp.routeDirty||!comp.route) buildRoute(comp);
       if(comp.route){
         var wRate=WIND_RATE[S.fanLevel]||WIND_RATE[0];
-        comp._wspawn=(comp._wspawn||0)+wRate*dt;
-        while(comp._wspawn>=1&&S.particles.length<P_CAP){
-          comp._wspawn-=1;
-          S.particles.push({comp:comp.id,gas:true,s:0,off:(randi(S.particles.length*5.3+S.t*17)-0.5)*1.3,seed:randi(S.t*29+S.particles.length),fade:1,v:0,rLast:RT*cell});
+        var rts=(comp.routes&&comp.routes.length)?comp.routes:[{route:comp.route,w:1}];
+        if(!comp._wAcc||comp._wAcc.length!==rts.length) comp._wAcc=rts.map(function(){return 0;});
+        if(!comp._wEmit||comp._wEmit.length!==rts.length) comp._wEmit=rts.map(function(){return 0;});
+        for(var wri=0;wri<rts.length;wri++){
+          comp._wAcc[wri]+=wRate*rts[wri].w*dt;
+          while(comp._wAcc[wri]>=1&&S.particles.length<P_CAP){
+            comp._wAcc[wri]-=1; comp._wEmit[wri]++;
+            S.particles.push({comp:comp.id,gas:true,ri:wri,s:0,off:(randi(S.particles.length*5.3+S.t*17)-0.5)*1.3,seed:randi(S.t*29+S.particles.length),fade:1,v:0,rLast:RT*cell});
+          }
         }
       }
     }
@@ -898,7 +981,7 @@ function stepSim(dtRaw){
   for(var i=S.particles.length-1;i>=0;i--){
     var pt=S.particles[i], comp=compById[pt.comp];
     if(!comp||!comp.route){ S.particles.splice(i,1); continue; }
-    var route=comp.route;
+    var route=routeOfParticle(comp,pt); /* R14a-T4(18-4)：gas 粒子走所属路 ri（多汇分流）·液体=comp.route 单路 */
     var pos=routePos(route,pt.s);
     var areaF=Math.min(3.2,Math.max(0.35,(pos.p.area||1)));
     pt.v=(pt.gas?vWind:vBase)*areaF;
@@ -947,8 +1030,9 @@ function stepSim(dtRaw){
   /* 水流底噪（流动时·静音联动·气体模式强制哑） */
   var wantNoise=!S.gasMode&&flowAny&&(!window.SFX||!SFX.isOn||SFX.isOn());
   if(wantNoise!==S.flowNoise){ S.flowNoise=wantNoise; if(SFX.flowNoise)SFX.flowNoise(wantNoise); }
-  /* D2-T3 风声画联动（锁⑩：pitch=档位+在途风粒子平均截面系数→窄处挤密提速升调/粗处稀疏减速降调·0.15s节流平滑） */
-  var wantWind=S.gasMode&&S.fans.length>0&&(!window.SFX||!SFX.isOn||SFX.isOn());
+  /* D2-T3 风声画联动（锁⑩：pitch=档位+在途风粒子平均截面系数→窄处挤密提速升调/粗处稀疏减速降调·0.15s节流平滑）
+   * R14a-T1(18-1)：门控增 fanLevel>0——送风关/风0=静音＋windOn=false（旧「放风机即响」退役·音调/节流逻辑零改） */
+  var wantWind=S.gasMode&&S.fans.length>0&&S.fanLevel>0&&(!window.SFX||!SFX.isOn||SFX.isOn());
   S.windT-=dtRaw;
   if(wantWind&&S.windT<=0){
     S.windT=0.15;
@@ -959,6 +1043,7 @@ function stepSim(dtRaw){
     S.windPitch=Math.max(0,Math.min(1,0.14+0.42*(S.fanLevel/3)+0.44*pf));
   }
   S.windOn=wantWind;
+  S.windNoiseWanted=wantWind; /* R14a-T1(18-1)：windNoise 调用方向旗（__probe.windInfo 同源·案105） */
   if(SFX.windNoise){ if(wantWind)SFX.windNoise(true,S.windPitch); else SFX.windNoise(false); }
   /* D2-T1 探头读数/形变/膜朝向平滑推进（实时钟·与慢放解耦） */
   updateProbes(dtRaw);
@@ -1342,7 +1427,7 @@ function presetVessels(){
   S.pViol=0;S.snapDev=0;S.overMax=0;S.valveOpen=false;S.flowNoise=false;
   S.lever=0;S.leverOpen=0;S.drainOpen=0; /* R4b-T2+R6a-T5：拨杆回中位·双斜坡归零 */
   if(SFX.flowNoise)SFX.flowNoise(false);
-  S.gasMode=false;S.fanLevel=0;S.windOn=false;
+  S.gasMode=false;S.fanLevel=0;S.windOn=false;S.windNoiseWanted=false;
   if(SFX.windNoise)SFX.windNoise(false);
   S.preset='vessels';
   S.probes.forEach(function(pr){ /* 探头保留供同深对照（位置由用户重拖） */ });
@@ -1431,6 +1516,7 @@ function render(){
     var o=p._o;
     FLUID.draw(ctx,p.type,o.x,o.y,{cell:cell,rot:p.rot,mirror:p.mirror,bendR:p.bendR,
       wlLine:lvl?wlLineFor(p,lvl.h):null,t:S.t,selected:S.sel===p.uid,openEnds:p._open||null,
+      ripple:pieceActivity(p), /* R14a-T2②(18-2)：波纹振幅系数=水活动度（静止→0 液面平·流动留淡纹理） */
       ends:p._ends||null, /* R3a-T5：锥形过渡端必须传给绘制层（否则变径只存在于几何不显形） */
       open:p.open||0,waterFrac:S.tank.frac,rhoK:S.density/1000});
   });
@@ -1444,7 +1530,7 @@ function render(){
   /* 流线粒子（半透明白高光短线·丝滑连续；D2：流速色阶蓝→红/窄处向心挤密/风纹线加长·粒子层开关 E1-P8/P9/P10） */
   if(S.partsOn) S.particles.forEach(function(pt){
     var comp=compById[pt.comp]; if(!comp||!comp.route)return;
-    var pos=routePos(comp.route,pt.s); if(!pos.p)return;
+    var pos=routePos(routeOfParticle(comp,pt),pt.s); if(!pos.p)return; /* R14a-T4(18-4)：gas 粒子沿所属多汇路绘制 */
     var tx=pos.tx||1,ty=pos.ty||0,tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
     var nx=-ty,ny=tx;
     var areaF=Math.min(3.2,Math.max(0.35,(pos.p.area||1)));
@@ -1702,8 +1788,12 @@ function hitDeepBtn(p2){ var r=deepExitRect(); /* R9a-T4/T8：回满圆钮已删
 /* R9a-T6(13-6)：压强计坞单源（R11a-T3(15-3)：坞 x=拼接钮 btnExit.x 单源引用＝同竖线（左上退出钮正下方）·y 左下不变·避右下解说圆钮区·单源一处改命中/探针/绘制全随）——坞图标=压强计缩略实体·从坞拖出=建实例（同托盘 fromTray 拖影路径）·拖回=回收 */
 function probeDockXYw(){ var cell=L.cell; return {x:deepGeom().btnExit.x,y:L.floorY-cell*0.7}; }
 function hitProbeDock(p2){ var c=probeDockXYw(); return Math.hypot(p2.x-c.x,p2.y-c.y)<L.cell*0.45; }
-function enterDeep(){ S.deep.on=true; if(window.playClick)playClick(); }
-function exitDeep(){ S.deep.on=false; S.deep.jetOn=false; S.atmPa=ATM_PA; if(SFX.deepJet)SFX.deepJet(false); if(window.playClick)playClick(); } /* R11a-T7(15-7)：退深水=大气压回标准值（滑杆作用域收深水·syncDeepPanel key 随 atmPa 变→rng-atm/ro-atm UI 同步·沙盒空气读数=ATM_PA） */
+/* R14a-T3(18-3)：切模式清瞬态（视觉层地面效果四数组·水量/物理零损）＋隐字幕条（.gvb-caption display:none 单源·
+ * 下次 say() 时 vB-core render() 置回 display:flex 自动恢复=vB-core 零碰·__probe.transientsInfo 同源） */
+function clearTransients(){ S.puddles=[]; S.ripples=[]; S.spills=[]; S.jets=[]; }
+function hideCaptionBar(){ var el=document.querySelector('.gvb-caption'); if(el)el.style.display='none'; }
+function enterDeep(){ S.deep.on=true; clearTransients(); hideCaptionBar(); if(window.playClick)playClick(); }
+function exitDeep(){ S.deep.on=false; S.deep.jetOn=false; S.atmPa=ATM_PA; clearTransients(); hideCaptionBar(); if(SFX.deepJet)SFX.deepJet(false); if(window.playClick)playClick(); } /* R11a-T7(15-7)：退深水=大气压回标准值（滑杆作用域收深水·syncDeepPanel key 随 atmPa 变→rng-atm/ro-atm UI 同步·沙盒空气读数=ATM_PA） */
 function setDeepOn(b){ if(b) enterDeep(); else exitDeep(); } /* R9a-T2(13-2)：夹具开关（默认深水·沙盒案 ensureSandbox/深水案 ensureDeep） */
 function toggleDeepHole(i){ S.deep.holes[i]=!S.deep.holes[i]; if(window.playDeepHole)playDeepHole(S.deep.holes[i]); }
 function startDeepRefill(){ S.deep.refill=true; S.deep.sp.target=1; if(window.playDeepRefill)playDeepRefill(); }
@@ -1730,7 +1820,7 @@ function renderDeep(){ /* 已处于 render 的 dpr 变换内：不再 save/scale
     ctx.strokeStyle='rgba(255,255,255,0.75)';ctx.lineWidth=2;
     ctx.beginPath();
     for(var x=dg.px0;x<=dg.px1;x+=4){
-      var yy=waterY+Math.sin(x*0.06+S.t*2.2)*1.6;
+      var yy=waterY+Math.sin(x*0.06+S.t*2.2)*1.6*waterActivityDeep(); /* R14a-T2②(18-2)：深水槽面波振幅挂活动度（静止→0 液面平·喷射/回满留波） */
       if(x===dg.px0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);
     }
     ctx.stroke();
@@ -2592,13 +2682,8 @@ if(selDen)selDen.addEventListener('change',function(){
 if(rngDen)rngDen.addEventListener('input',function(){
   var v=parseFloat(this.value); if(!isNaN(v)){ S.densityTgt=v; syncDenSel(); syncDenRo(); }
 });
-/* R13a-T1(17-1)：sel-fan 自顶栏移入 card-blow（顶栏零风速控件）——风速控件=吹风开关＋低/中/高分段钮＋sel-fan（三者与画布点风机循环同源单源 fanLevel） */
-var selFan=$('sel-fan');
-if(selFan)selFan.addEventListener('change',function(){
-  var v=parseInt(this.value,10); if(!isNaN(v)){ S.fanLevel=Math.max(0,Math.min(3,v)); if(S.fanLevel>0)S.fanPrev=S.fanLevel; if(window.playFanCycle)playFanCycle(); syncFanUi(); }
-});
+/* R14a-T5(18-5)：sel-fan 下拉已删（DOM＋change 绑定退役）——风速入口=吹风开关＋低/中/高分段钮＋画布点风机循环·同源单源 fanLevel（R13a 三入口并存冗余收敛） */
 function syncFanUi(){
-  if(selFan&&selFan.value!==String(S.fanLevel))selFan.value=String(S.fanLevel);
   var bb=$('btn-blow'); if(bb)bb.classList.toggle('on',S.fanLevel>0);
   [[1,'btn-fan-low'],[2,'btn-fan-mid'],[3,'btn-fan-high']].forEach(function(e2){
     var b=$(e2[1]); if(b)b.classList.toggle('on',S.fanLevel===e2[0]);
@@ -2630,7 +2715,7 @@ function resetAll(){
   /* D2 全量回初始（探头/密度/气体/风机/视图/预设） */
   S.probes=[];S.probeSeq=1;S.selProbe=null;
   S.density=RHO_WATER;S.densityTgt=RHO_WATER;
-  S.gasMode=false;S.fanLevel=0;S.fans=[];S.windOn=false;S.windT=0;S.windPitch=0;
+  S.gasMode=false;S.fanLevel=0;S.fans=[];S.windOn=false;S.windT=0;S.windPitch=0;S.windNoiseWanted=false;
   S.fanPrev=1;S.flowK=FLOWK_MID;S.flowKTgt=FLOWK_MID; /* R13a-T1/T2：吹风上次档/流水三档回默认中档 */
   S.derive=false;S.deriveT=0;S.deriveStep=0;
   S.velColor=true;S.partsOn=true;S.preset='';
@@ -2901,5 +2986,27 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
     var minDeep=1e9; list.forEach(function(v){ minDeep=Math.min(minDeep,v.deep); });
     var f=Math.max(0.05,Math.min(0.95,depthFrac===undefined?0.5:depthFrac));
     return list.map(function(v){ return {x:+v.cx.toFixed(2),y:+(v.levelY+minDeep*f).toFixed(2),levelY:+v.levelY.toFixed(2),deep:+v.deep.toFixed(2)}; });};
+  /* ---- R14a 新增暴露（电池105-109采样·既有成员签名零改·只追加） ---- */
+  window.__probe.windInfo=function(){ /* T1(18-1)：风声门控真值——windOn=wantWind 旗＋noiseWanted=windNoise 调用方向旗＋门控四要素（案105） */
+    return {windOn:S.windOn,noiseWanted:!!S.windNoiseWanted,gasMode:S.gasMode,fans:S.fans.length,fanLevel:S.fanLevel};};
+  window.__probe.waterActivityInfo=function(){ /* T2②(18-2)：水面波纹活动度单源采样——各分量 act/actIn/actOut/sp.v＋深水 actDeep（案106 辅证·__probe 只追加） */
+    return {comps:S.comps.map(function(c){ return {id:c.id,act:+waterActivity(c).toFixed(4),actIn:+(c.actIn||0).toFixed(4),actOut:+(c.actOut||0).toFixed(4),v:+(c.sp?c.sp.v:0).toFixed(4)}; }),
+      deepAct:+waterActivityDeep().toFixed(4)};};
+  window.__probe.transientsInfo=function(){ /* T3(18-3)：瞬态视觉层四数组在场数＋字幕条计算 display（案107·绘制单源=数组本身） */
+    var cap=document.querySelector('.gvb-caption');
+    return {puddles:S.puddles.length,ripples:S.ripples.length,spills:S.spills.length,jets:S.jets.length,
+      caption:cap?getComputedStyle(cap).display:'MISSING'};};
+  window.__probe.gasRoutesInfo=function(){ /* T4(18-4)：气路多汇分流单源——每分量各路（口坐标/权重w/路长）＋累计发射（确定性累加器）＋在飞粒子按路计数＋当前档发射率（案108 分流/守恒断言） */
+    var out=[];
+    S.comps.forEach(function(c){
+      if(!c.routes||!c.routes.length) return;
+      var inflight=c.routes.map(function(){return 0;});
+      S.particles.forEach(function(p){ if(p.gas&&p.comp===c.id&&p.ri!==undefined&&inflight[p.ri]!==undefined) inflight[p.ri]++; });
+      c.routes.forEach(function(r,i){
+        out.push({comp:c.id,port:r.port?{x:+r.port.x.toFixed(1),y:+r.port.y.toFixed(1),key:r.port.key}:null,
+          w:+r.w.toFixed(4),len:+r.route.total.toFixed(1),emitted:(c._wEmit&&c._wEmit[i])||0,inflight:inflight[i]});
+      });
+    });
+    return {rate:WIND_RATE[Math.max(0,Math.min(3,S.fanLevel|0))]||0,fanLevel:S.fanLevel,routes:out};};
 }
 })();

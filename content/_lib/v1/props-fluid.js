@@ -335,12 +335,13 @@ function fillWater(ctx,poly,opt){
   ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y);
   ctx.lineTo(p2.x+px*BIG*2,p2.y+py*BIG*2); ctx.lineTo(p1.x+px*BIG*2,p1.y+py*BIG*2);
   ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
-  /* 液面高光波纹线（sin 确定性波动=静止轻微晃动承载） */
+  /* 液面高光波纹线（sin 确定性波动·R14a-T2②(18-2)：振幅系数 opt.ripple 数值化=水活动度 0..1 挂真实活动——false→0/缺省→1 旧调用兼容·静止液面平·流动留淡纹理） */
   ctx.beginPath();
   var N=26;
+  var rpK=(opt.ripple===false)?0:(typeof opt.ripple==='number'?Math.max(0,Math.min(1,opt.ripple)):1);
   for(var i=0;i<=N;i++){
     var k=i/N, wx=p1.x+dx*dl*k, wy=p1.y+dy*dl*k;
-    var rip=Math.sin(k*14+t*2.4)*(0.006+0.004*Math.sin(t*1.3+k*5))*(opt.ripple===false?0:1);
+    var rip=Math.sin(k*14+t*2.4)*(0.006+0.004*Math.sin(t*1.3+k*5))*rpK;
     var X=wx+px*rip, Y=wy+py*rip;
     if(i===0)ctx.moveTo(X,Y); else ctx.lineTo(X,Y);
   }
@@ -349,7 +350,7 @@ function fillWater(ctx,poly,opt){
   ctx.beginPath();
   for(var j=0;j<=N;j++){
     var k2=j/N, wx2=p1.x+dx*dl*k2, wy2=p1.y+dy*dl*k2;
-    var rip2=Math.sin(k2*9-t*1.7)*0.008*(opt.ripple===false?0:1);
+    var rip2=Math.sin(k2*9-t*1.7)*0.008*rpK;
     var X2=wx2+px*(0.05+rip2), Y2=wy2+py*(0.05+rip2);
     if(j===0)ctx.moveTo(X2,Y2); else ctx.lineTo(X2,Y2);
   }
