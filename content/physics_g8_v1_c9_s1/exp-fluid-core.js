@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R14a·2026-12-19·版本戳 20261219C9R14a 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R15a·2026-12-19·版本戳 20261219C9R15a 单源）
  * ## 进行中（断点注释·实时更新）：
  *   [x] D1-1 页面骨架接线（网格布局/托盘/蓝图背景/resize全量重算·红线17）
  *   [x] D1-2 网格拼接引擎（物理锁⑬：拖放吸附偏差=0/拔出重摆/90°旋转变换/弯曲半径滑杆/连通flood-fill/管塞冻结臂）
@@ -62,12 +62,15 @@
  *       18-3 切模式清瞬态＋隐字幕：enterDeep/exitDeep 清 S.puddles/ripples/spills/jets（视觉层·水量零损）＋.gvb-caption display:none（下次 say() render 自动恢复=vB-core 零碰） /
  *       18-4 气路多汇分流：gasSrc 时汇=全部开放口（除 start）·每口 BFS 最短路＋权重 w=1/(1+pathLen/cell) 归一·comp.routes 多路数组·风粒子按权重独立累加器分流（Σw=1→总量守恒·确定性）·单口管网退化单路（旧案零影响）·风声/静压采样/折减口径零改 /
  *       18-5 sel-fan 删：DOM＋绑定＋syncFanUi 引用退役——风速=吹风开关＋低/中/高分段钮＋画布点风机循环单源 fanLevel）
+ *   [x] R15a-T1~T3 打磨轮15（19-1 溢流/流水平衡态水面收敛：出流激活态 flowActive（任一开放口 head>1e-6＝Qout 同门槛 ∨ state∈{FLOWING,OVERFLOW}）→convergeSpring 指数收敛（R12a 冻结收敛单源复用）替代欠阻尼 stepSpring——Qout(h) 反馈环 ringing 随水面钉稳自熄·静止注水/冻结/口沿即冻/满溢顶chase 路径逐字保留·Qout 公式零改 /
+ *       19-2 进深水=终止沙盒实验：enterDeep 增 leverSet(0)（断进出流·leverOpen/drainOpen 斜坡门外归零）·deep.on 期间 stepSim 沙盒段整段跳过（comps 物理/弹簧/出流/粒子路由/外淌全冻结·水量保留不蒸发）·renderDeep 无tag jets 圆点＋共享 puddles 绘制整删（深水只绘 tagged deep0-2 股流＋ripples·spills 原不绘）·事件字幕 deep.on 期间抑制=guide-data 全部 trigger 增 R.s1.deepOn!==true 闸（不重发新句·隐条沿用 18-3 hideCaptionBar·vB-core 零碰）·exitDeep 恢复物理（水量=冻结值·lever 保持0） /
+ *       19-3 T-tap 吸附退役：拖件端口-他件管身中段吸附分支（R4a-T3 tryTap/attachTap/绿圈预览/pointerup 落位分支）整删——连通只认端口-端口对齐容差（既有口径零改）·交叉摆放=两独立分量·件位各回各格（吸附位移源删除）·SNAP_TOL 管塞/风机端口吸附另用保留·detachTap/rebuild taps 解算留为惰性防御（tap 源已灭）·三通件=唯一三口件）
  * 设计依据：八下-第9章-设计书.md v4；原创红线：视觉玩法不照搬教材插图；PhET 参照零拷贝（表盘＝仿样子自绘）。
  * 工程红线：18版本戳单源 / 19矢量绘制件不挂onSprite / 23页内声明SPRITE_BASE / 24禁废弃UI元素 / 25本地禁push / 27他章资产零碰
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261219C9R14a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261219C9R15a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
@@ -841,6 +844,8 @@ function stepSim(dtRaw){
   /* 注水（R4b-T2）：拨杆开→全部非冻结管网连通分量直接进水（不再依赖水源件 E 口节点）；
    * 开多久进多少水（v3②·Q_FILL 沿用·五态入口零改）；进水节点=分量最左节点＝粒子左→右；封闭网既有保护保留 */
   var inflowSet={}, Q=0;
+  var flowAny=false; /* R15a-T2(19-2)：门外提升声明（尾段 wantNoise 共用·门内沙盒段置位） */
+  if(!S.deep.on){ /* R15a-T2(19-2) 进深水=终止沙盒实验：沙盒段整段跳过——comps 物理/弹簧/出流/粒子路由/外淌全冻结（水量保留不蒸发·V/h 恒值），leverOpen/drainOpen 斜坡在门外续跑归零（enterDeep leverSet(0)=断进出流）；深水 jets/ripples 推进与深水槽仿真段不门控 */
   /* R12a-T2③(16-2) 口沿即冻预判（rimFreezeLevel 单源·用上一步 h·同帧内进水抑制与逐分量分支一致） */
   S.comps.forEach(function(c){ c._rim=rimFreezeLevel(c,c.h); });
   if(!S.gasMode&&openEff>0.02){
@@ -853,8 +858,7 @@ function stepSim(dtRaw){
     });
   }
 
-  /* 每分量：解算+弹簧+出流+状态机 */
-  var flowAny=false;
+  /* 每分量：解算+弹簧+出流+状态机（R15a-T2(19-2)：flowAny 已门外声明） */
   S.comps.forEach(function(comp){
     var sp=comp.sp; if(!sp)return;
     var armKeys=Object.keys(S.arms).filter(function(k){return S.arms[k].comp===comp.id;});
@@ -877,7 +881,13 @@ function stepSim(dtRaw){
       if(tgt!==null){
         var ftY=volSolveFullTop(comp);
         var chase=(ftY!==null&&Math.abs(tgt-ftY)<1e-9)||(Math.abs(tgt-sp.h)>0.5*L.cell&&!!inflowSet[comp.id]);
-        stepSpring(sp,tgt,dt,chase?{vmax:1.2*L.cell,zeta:1}:null);
+        /* R15a-T1(19-1) 出流激活态水面=指数收敛（convergeSpring R12a 冻结收敛单源复用）：flowActive＝任一开放口 head>1e-6（Qout 同门槛单源）∨ state∈{FLOWING,OVERFLOW}（上帧态）
+         * ——溢流/流水平衡态欠阻尼 ringing 退役（Qout(显示h) 反馈环随水面钉稳自熄）；静止注水/满溢顶chase/冻结/口沿即冻路径逐字保留 */
+        var flowActive=(comp.state==='FLOWING'||comp.state==='OVERFLOW');
+        if(!flowActive){ for(var fa=0;fa<comp.openPorts.length;fa++){ if((comp.openPorts[fa].y-sp.h)/cell>1e-6){ flowActive=true; break; } } }
+        if(chase) stepSpring(sp,tgt,dt,{vmax:1.2*L.cell,zeta:1});
+        else if(flowActive) convergeSpring(sp,tgt,dt);
+        else stepSpring(sp,tgt,dt,null);
       }
     }
     var h=wholeFrozen?(armKeys.length&&S.arms[armKeys[0]].h!==null?S.arms[armKeys[0]].h:null):sp.h;
@@ -993,6 +1003,7 @@ function stepSim(dtRaw){
     pt.fade=pt.s>route.total-cell*0.12?Math.max(0,(route.total-pt.s)/(cell*0.12)):1;
     if(pt.s>=route.total) S.particles.splice(i,1);
   }
+  } /* R15a-T2(19-2) 沙盒段门控结束（下段 jets 推进含 tagged 深水 jets·不门控） */
   /* 射流（空气弹道·R9a-T1(13-1)：删 life 老死——落地(y>floorY：涟漪+小水洼留痕+落点记录)或 x 出屏才消·三股落点完整可比远近） */
   for(var j=S.jets.length-1;j>=0;j--){
     var jt=S.jets[j];
@@ -1008,8 +1019,8 @@ function stepSim(dtRaw){
     }
     if(jt.x<-cell*0.5||jt.x>L.W+cell*0.5) S.jets.splice(j,1);
   }
-  /* 外淌（贴壁下淌）→水洼 */
-  for(var k=S.spills.length-1;k>=0;k--){
+  /* 外淌（贴壁下淌）→水洼（R15a-T2(19-2)：沙盒瞬态·深水期间整段跳过=冻结；生成源已在沙盒段门内+enterDeep 清空） */
+  if(!S.deep.on) for(var k=S.spills.length-1;k>=0;k--){
     var sp2=S.spills[k];
     sp2.vy+=3.2*cell*dt; sp2.y+=sp2.vy*dt;
     sp2.x+=Math.sin(sp2.y*0.05+sp2.seed)*cell*0.12*dt;
@@ -1496,11 +1507,7 @@ function render(){
       ctx.strokeRect(L.x0+cc[0]*cell+2,L.y0+cc[1]*cell+2,cell-4,cell-4);
     }
   }
-  /* R4a-T3 T-tap 吸附预览（宿主管身 tap 孔位绿圈·与管塞吸附高亮同语言） */
-  if(S.drag&&S.drag.tap){
-    ctx.strokeStyle='rgba(57,192,106,0.9)';ctx.lineWidth=2.5;
-    ctx.beginPath();ctx.arc(S.drag.tap.wx,S.drag.tap.wy,cell*0.2,0,7);ctx.stroke();
-  }
+  /* R15a-T3(19-3) T-tap 吸附预览（宿主管身绿圈）已退役——吸附分支整删（tryTap/attachTap），连通只认端口-端口对齐容差 */
   /* 管塞吸附口高亮 */
   if(S.drag&&S.drag.type==='pipe_plug'&&S.hoverPort){
     ctx.strokeStyle='rgba(57,192,106,0.9)';ctx.lineWidth=2.5;
@@ -1792,7 +1799,7 @@ function hitProbeDock(p2){ var c=probeDockXYw(); return Math.hypot(p2.x-c.x,p2.y
  * 下次 say() 时 vB-core render() 置回 display:flex 自动恢复=vB-core 零碰·__probe.transientsInfo 同源） */
 function clearTransients(){ S.puddles=[]; S.ripples=[]; S.spills=[]; S.jets=[]; }
 function hideCaptionBar(){ var el=document.querySelector('.gvb-caption'); if(el)el.style.display='none'; }
-function enterDeep(){ S.deep.on=true; clearTransients(); hideCaptionBar(); if(window.playClick)playClick(); }
+function enterDeep(){ leverSet(0); S.deep.on=true; clearTransients(); hideCaptionBar(); if(window.playClick)playClick(); } /* R15a-T2(19-2)：进深水=终止沙盒实验——leverSet(0) 断进出流（leverOpen/drainOpen 斜坡门外归零）＋清四瞬态数组＋deep.on=true（期间 stepSim 沙盒段整段跳过·水量冻结保留·事件字幕 trigger 闸抑制） */
 function exitDeep(){ S.deep.on=false; S.deep.jetOn=false; S.atmPa=ATM_PA; clearTransients(); hideCaptionBar(); if(SFX.deepJet)SFX.deepJet(false); if(window.playClick)playClick(); } /* R11a-T7(15-7)：退深水=大气压回标准值（滑杆作用域收深水·syncDeepPanel key 随 atmPa 变→rng-atm/ro-atm UI 同步·沙盒空气读数=ATM_PA） */
 function setDeepOn(b){ if(b) enterDeep(); else exitDeep(); } /* R9a-T2(13-2)：夹具开关（默认深水·沙盒案 ensureSandbox/深水案 ensureDeep） */
 function toggleDeepHole(i){ S.deep.holes[i]=!S.deep.holes[i]; if(window.playDeepHole)playDeepHole(S.deep.holes[i]); }
@@ -1919,17 +1926,7 @@ function renderDeep(){ /* 已处于 render 的 dpr 变换内：不再 save/scale
     }
   }
   S.jetDrawMaxY=jmY;
-  /* 无 tag 射流＝圆点（沙盒口径不变·R9a-T1 恒定 alpha） */
-  S.jets.forEach(function(j){
-    if(j.tag) return;
-    ctx.fillStyle='rgba(80,160,235,0.75)';
-    ctx.beginPath();ctx.arc(j.x,j.y,cell*0.03,0,7);ctx.fill();
-  });
-  /* R9a-T1(13-1)：落地小水洼留痕（深水场景地面·与沙盒水洼同族视觉） */
-  S.puddles.forEach(function(pd){
-    ctx.fillStyle='rgba(74,152,224,0.35)';
-    ctx.beginPath();ctx.ellipse(pd.x,L.floorY,pd.r,pd.r*0.22,0,0,7);ctx.fill();
-  });
+  /* R15a-T2(19-2) 共享绘制退役：无tag jets 圆点＋共享 puddles 水洼两块整删（深水只绘 tagged deep0-2 股流＋ripples——沙盒共享数组不再跨绘·spills 原不绘于 renderDeep·生成侧沙盒段已门控冻结） */
   S.ripples.forEach(function(rp){
     var k=rp.age/rp.life, r=rp.r0+(rp.r1-rp.r0)*k;
     ctx.strokeStyle='rgba(90,170,235,'+(0.5*(1-k)).toFixed(3)+')';ctx.lineWidth=1.4;
@@ -2036,47 +2033,9 @@ function occupied(col,row,sx,sy,skipUid){
   }
   return false;
 }
-/* R4a-T3(8-2②A案) T-tap：拖件端口靠近他件管身中段（中心线最近点距离<SNAP_TOL·非端口段）→吸附成分支
- * 检测用拖影自由位姿（ghost）：网格吸附位端口距他件中心线恒≥0.5格>容差，自由位姿才能落入 0.45 带内 */
-function tryTap(drag,px,py){
-  drag.tap=null;
-  if(!PIPE_FAM[drag.type]) return;
-  var g=FLUID.geom(drag.type,drag.bendR||0);
-  var cell=L.cell, tol=SNAP_TOL*cell, best=null, bd=tol;
-  var rot=drag.rot||0, mir=!!drag.mirror;
-  g.ports.forEach(function(pt,idx){
-    var q=rotMir(pt,rot,mir);
-    var wx=px+q.x*cell, wy=py+q.y*cell;
-    for(var k=0;k<S.pieces.length;k++){
-      var h=S.pieces[k];
-      if(h.uid===drag.uid||h.tap||!PIPE_FAM[h.type]||!h._paths) continue; /* 宿主=网格在位管族件（挂靠件不再挂分支·水源不入） */
-      h._paths.forEach(function(s){
-        for(var i=1;i<s.length;i++){
-          var a=s[i-1],b=s[i];
-          var tx=b.x-a.x,ty=b.y-a.y,tl=Math.hypot(tx,ty);
-          if(tl<1e-6) continue;
-          var t=((wx-a.x)*tx+(wy-a.y)*ty)/(tl*tl);
-          if(t<0||t>1) continue;
-          var cx2=a.x+tx*t, cy2=a.y+ty*t;
-          var dd=Math.hypot(wx-cx2,wy-cy2);
-          if(dd>=bd) continue;
-          var ux=tx/tl, uy=ty/tl;
-          if(Math.abs(ux)<0.9&&Math.abs(uy)<0.9) continue; /* 圆弧段（弯头拐角/锥化过渡）不设 tap */
-          var nearPort=false;
-          h._ports.forEach(function(pp){ if(!pp.isTap&&Math.hypot(pp.x-cx2,pp.y-cy2)<cell*0.42) nearPort=true; });
-          if(nearPort) continue; /* 非端口语义：贴近端口=网格对接职责（8-2② 端口吸附不受影响） */
-          var tooClose=false;
-          (h.taps||[]).forEach(function(tp){ if(tp._w&&Math.hypot(tp._w.x-cx2,tp._w.y-cy2)<cell*0.3) tooClose=true; });
-          if(tooClose) continue; /* 既有 tap 间距≥0.3格 */
-          var nx=-uy, ny=ux;
-          if((wx-cx2)*nx+(wy-cy2)*ny<0){ nx=-nx; ny=-ny; } /* 法向指向拖件侧=分支延伸方向 */
-          bd=dd; best={hostUid:h.uid,wx:cx2,wy:cy2,nx:nx,ny:ny,portIdx:idx};
-        }
-      });
-    }
-  });
-  if(best) drag.tap=best;
-}
+/* R15a-T3(19-3) T-tap 吸附退役说明：R4a-T3(8-2②A案)「拖件端口靠近他件管身中段(<SNAP_TOL·非端口段)→吸附成分支」的 tryTap 探测整块已删——
+ * 连通只认端口-端口对齐容差（既有口径零改）；交叉摆放=两独立分量、件位各回各格（吸附位移源删除）；三通件=唯一三口件。
+ * SNAP_TOL 常量为管塞/风机端口吸附另用（保留）；worldToLocal/worldToLocalDir/detachTap/rebuild taps 解算留为惰性防御（piece.tap/taps 源已灭·恒 no-op）。 */
 /* R4a-T3 世界→局部（toWorld 逆变换·tap 锚点/分支法向共用） */
 function worldToLocal(p,w){
   var vx=(w.x-p._o.x)/L.cell, vy=(w.y-p._o.y)/L.cell;
@@ -2089,41 +2048,13 @@ function worldToLocalDir(p,v){
   var rx=v.x*ca-v.y*sa, ry=v.x*sa+v.y*ca;
   return p.mirror?{x:-rx,y:ry}:{x:rx,y:ry};
 }
-function detachTap(pc){ /* 摘挂靠：分支侧清 tap；宿主健在则剪其孔口记录（孔随分支走·禁孤儿孔） */
+function detachTap(pc){ /* 摘挂靠：分支侧清 tap；宿主健在则剪其孔口记录（孔随分支走·禁孤儿孔）——R15a-T3(19-3)：attachTap（pointerup 落位=宿主注册分支口）已整删，本函数留为惰性防御（pc.tap 恒 null） */
   if(!pc.tap) return;
   var h=byUid(pc.tap.host);
   if(h&&h.taps) h.taps=h.taps.filter(function(t){return t.branchUid!==pc.uid;});
   pc.tap=null;
 }
-function attachTap(d){ /* pointerup 优先级①：宿主注册分支口（几何加孔+贯通绘制）·拖件端口与之成节点（flood-fill 自然连通） */
-  var host=byUid(d.tap.hostUid);
-  if(!host||host.tap) return false;
-  var tid=++S.tapSeq;
-  var loc=worldToLocal(host,{x:d.tap.wx,y:d.tap.wy});
-  var nl=worldToLocalDir(host,{x:d.tap.nx,y:d.tap.ny});
-  var nln=Math.hypot(nl.x,nl.y)||1;
-  host.taps=host.taps||[];
-  var t={id:tid,lx:loc.x,ly:loc.y,nlx:nl.x/nln,nly:nl.y/nln,branchUid:null};
-  host.taps.push(t);
-  var relRot=((d.rot||0)-(host.rot||0))&3;
-  if(d.fromTray){
-    var np={uid:S.uidSeq++,type:d.type,col:0,row:0,rot:(host.rot+relRot)&3,mirror:!!d.mirror,bendR:d.type==='pipe_bend90'?(d.bendR||0):0,open:0,
-      tap:{host:host.uid,tid:tid,relRot:relRot,connPort:d.tap.portIdx}};
-    t.branchUid=np.uid;
-    S.pieces.push(np);
-  }else{
-    var pc=byUid(d.uid);
-    if(!pc){ host.taps.pop(); return false; }
-    detachTap(pc);
-    pc.tap={host:host.uid,tid:tid,relRot:relRot,connPort:d.tap.portIdx};
-    pc.rot=(host.rot+relRot)&3;
-    t.branchUid=pc.uid;
-  }
-  if(window.playSnap)playSnap();
-  rebuild();
-  return true;
-}
-/* R4a-T4(8-3) 件删除单入口：T-tap 清理（删分支→宿主剪孔；删宿主→分支退回普通网格件保留现格位） */
+/* R4a-T4(8-3) 件删除单入口：T-tap 清理（删分支→宿主剪孔；删宿主→分支退回普通网格件保留现格位）——R15a-T3(19-3)：tap 源已灭·清理分支恒 no-op（防御保留） */
 function removePiece(uid){
   var pc=byUid(uid);
   if(pc){
@@ -2234,9 +2165,8 @@ cv.addEventListener('pointermove',function(e){
         });
       });
     }else{
-      if(S.drag.type!=='deep_tank'){ /* R1a-T2 深水槽=模式开关件：不进网格吸附（cells 空） */
-        tryTap(S.drag,p2.x,p2.y); /* R4a-T3：管身中段 T-tap 探测优先于网格吸附 */
-        if(S.drag.tap) S.drag.snap=null; else trySnap(S.drag,p2.x,p2.y);
+      if(S.drag.type!=='deep_tank'){ /* R1a-T2 深水槽=模式开关件：不进网格吸附（cells 空）·R15a-T3(19-3)：管身中段 T-tap 探测退役→网格吸附=唯一落位路径（连通只认端口-端口对齐容差·交叉摆放=两独立分量） */
+        trySnap(S.drag,p2.x,p2.y);
       }
     }
   }
@@ -2292,9 +2222,7 @@ cv.addEventListener('pointerup',function(e){
       }
       S.hoverPort=null;
     }else{
-      if(d.tap&&byUid(d.tap.hostUid)){
-        attachTap(d); /* R4a-T3：T-tap 吸附落位（宿主管身中段分支·优先于网格吸附/回收） */
-      }else if(!d.fromTray&&d.uid!==undefined&&hitTray(p2)>=0){
+      if(!d.fromTray&&d.uid!==undefined&&hitTray(p2)>=0){ /* R15a-T3(19-3)：T-tap 吸附落位分支（attachTap 优先于网格吸附/回收）已整删——落位=网格吸附/托盘回收两径 */
         /* R1a-T6→R4a-T4(8-3)：拖回托盘回收——松手条件=hitTray(p2)>=0 与高亮命中区同源（件删除·回收轻响） */
         removePiece(d.uid);
         if(S.sel===d.uid)S.sel=null;
