@@ -32,8 +32,10 @@
   /* R3c 5-3 UI三区重构（复用 s1 R1b 三区范式＋R3b pcard 卡范式·类名全出自 ui.css 共享段零手绘）：
      底部 #zone-bottom＝全局动作（开始实验/重置/慢放/声音/全屏）·nowrap 单行＋zgroup 一律 flex:0 0 auto（禁收缩溢出）＋横向滚动兜底；
      右侧 #panel-right＝参数组（配置/管型/密度/海拔+沸点/分子）·fixed 屏幕右缘垂直居中·s2 属全局参数=常驻（㊹口径定案）；
-     分组卡：折叠钮▸/▾＋标题＋内容区（body.collapsed=display:none）＋滑杆直排占满卡宽（R4c 8-10：◀▶步进行退役）＋语义锚点 */
-  :root{--panel-w:170px} /* R4c-T3(8-8)：右面板加宽 138→170px（s1 R4b 同值·海拔卡新增大气压滑杆+锚点两行不挤） */
+     分组卡：折叠钮▸/▾＋标题＋内容区（body.collapsed=display:none）＋滑杆直排占满卡宽（R4c 8-10：◀▶步进行退役）；
+     R16a 20-2：锚点小字 span 退役→数值框「值＋空格＋nearest 锚点名」后缀（core nearestAnchor 单源·沸点框零改）；
+     R16a 20-3：分子钮移底栏 zgroup（右面板分子 pcard 整卡撤·id/binding 零改） */
+  :root{--panel-w:170px} /* R4c-T3(8-8)：右面板加宽 138→170px（s1 R4b 同值·海拔卡大气压滑杆+后缀读数框不挤·R16a 20-2 锚点小字已撤） */
   .zone{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
   .zone::-webkit-scrollbar{display:none}
   #zone-bottom{display:flex;align-items:center;gap:var(--zone-gap,6px);justify-content:flex-start}
@@ -52,10 +54,7 @@
   .pcard-body{display:flex;flex-direction:column;gap:5px}
   .pcard-body.collapsed{display:none}
   #panel-right input[type=range]{width:100%;min-width:0} /* R4c-T5(8-10)：滑杆占满卡宽（◀▶步进行已退役） */
-  .den-anchors{position:relative;display:block;height:12px;margin-top:-2px}
-  .den-anchors b{position:absolute;font-size:8.5px;font-weight:600;color:#7a90a6;transform:translateX(-50%);white-space:nowrap}
-  .den-anchors b:first-child{transform:none}
-  .den-anchors b:last-child{transform:translateX(-100%)}
+  /* R16a 20-2：锚点小字 CSS 规则随三 span DOM 整删（类名零化·无他用） */
   .zone .zgroup{min-width:0}
   .zone .sys{flex:0 0 auto;margin-left:0}
   .zone .ctl-row{min-width:0;flex:0 1 auto}
@@ -75,6 +74,7 @@
     :root{--panel-w:112px}
     .zone .readout{display:none}
     #egg-hint{max-width:56%}
+    #panel-right .readout{font-size:11px;padding:3px 5px} /* R16a 20-2：后缀文本「101300 标准」窄档收字号防溢出 */
   }
   /* ≤430 兜底档（390 竖屏＝mobile-guard 已劝横屏·横向滚动可达·rect 两两不相交物理保证） */
   @media (max-width:430px){
@@ -86,7 +86,7 @@
     #panel-right{padding:6px 6px;gap:5px}
     #panel-right .pcard{padding:4px 5px;gap:4px}
     #panel-right button{font-size:11px;padding-left:5px;padding-right:5px}
-    .den-anchors b{font-size:7px}
+    #panel-right .readout{font-size:10px;padding:2px 4px} /* R16a 20-2：≤430 后缀读数再收一档 */
   }
   /* 触屏命中（pointer:coarse 专属·桌面零变化） */
   @media (pointer:coarse){
@@ -119,6 +119,11 @@
       <span class="zlabel">操作</span>
       <button id="btn-start" class="toggle" title="开始实验：塞紧→提管→180°弧线倒转→管口入液→液下自动拔塞→液柱连续下降到760mm（E2-P1全程时间线·约3s·慢放可看·托里拆利演到760mm即终点）">开始实验</button>
     </span>
+    <!-- R16a 20-3：分子钮自右面板分子卡迁入底栏（zgroup 包·class toggle/id/title 零改→core bindClick('btn-molecules') 绑定零改·底栏 nowrap+横向滚动兜底已有零改） -->
+    <span class="zgroup" id="grp-mol">
+      <span class="zlabel">分子</span>
+      <button id="btn-molecules" class="toggle" title="两色分子层：蓝=与大气连通（盖开盆内全蓝·密度随海拔）/橙=封闭气（仅盖密封盆内液面上方）·管顶真空段=零分子空空如也·拔塞时蓝分子自管口涌入液柱同步回落·箭头指示净压差（E2-P8·默认关）">显示分子运动</button>
+    </span>
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
       <button id="btn-reset" class="secondary" title="重置：全部回初始（管立槽旁满液顶塞/配置/密度/管型/倾角/插深/液柱）">重置</button>
@@ -147,29 +152,21 @@
       <div class="pcard-head"><button id="tog-rho" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">密度</span></div>
       <div class="pcard-body" id="body-rho">
         <input type="range" id="rng-density" min="1" max="13.6" step="0.05" value="13.6" title="管内流体密度连续可调 1.0（水）↔13.6（水银）g/cm³">
-        <span class="readout" id="ro-density" title="g/cm³">13.60</span>
-        <span class="den-anchors" id="rho-anchors"><b style="left:0%">水1.0</b><b style="left:100%">水银13.6</b></span>
+        <span class="readout" id="ro-density" title="g/cm³">13.60 水银</span><!-- R16a 20-2：锚点小字撤→数值框后缀「值＋空格＋nearest 锚点名」（core nearestAnchor 单源实时换） -->
       </div>
     </div>
     <div class="pcard" id="card-alt">
       <div class="pcard-head"><button id="tog-alt" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">海拔·大气压</span></div>
       <div class="pcard-body" id="body-alt">
         <input type="range" id="rng-altitude" min="0" max="5000" step="50" value="0" title="海拔 0→5000m：外气压粗算 p_ext=p₀−10h，联动液柱/沸点/分子密度/三段背景（海边→草地→高山·E2-P7）">
-        <span class="readout" id="ro-altitude" title="海拔 m">0</span>
-        <span class="readout" id="ro-boil" title="沸点 ℃（气压降低沸点下降）">100.0</span>
-        <span class="den-anchors" id="alt-anchors"><b style="left:0%">海边0m</b><b style="left:30%">草地1500m</b><b style="left:100%">高原5000m</b></span>
-        <!-- R4c-T2(8-12)：大气压滑杆（与海拔双向联动 p=p₀−10h 可逆·p<51325Pa 海拔钉5000m趋真空态·背景随 p/P0 渐暗至黑） -->
+        <span class="readout" id="ro-altitude" title="海拔 m">0 海边</span><!-- R16a 20-2：后缀 nearest{海边0,草地1500,高原5000} -->
+        <span class="readout" id="ro-boil" title="沸点 ℃（气压降低沸点下降）">100.0</span><!-- 沸点框零改（无后缀·R16a 20-2） -->
+        <!-- R4c-T2(8-12)：大气压滑杆（与海拔双向联动 p=p₀−10h 可逆·p<51325Pa 海拔钉5000m趋真空态·背景随 p/P0 渐暗至黑）；R16a 20-2：锚点小字撤→ro-pressure 后缀 -->
         <input type="range" id="rng-pressure" min="0" max="101300" step="50" value="101300" title="大气压 0→101300Pa：与海拔滑杆双向联动（粗算 p=p₀−10h 可逆等价换算）；拖到 51325Pa 以下海拔钉 5000m、气压直驱趋真空态，背景渐暗至黑">
-        <span class="readout" id="ro-pressure" title="大气压 Pa">101300</span>
-        <span class="den-anchors" id="p-anchors"><b style="left:0%">真空0</b><b style="left:50.6%">半真空51300</b><b style="left:100%">标准101300</b></span>
+        <span class="readout" id="ro-pressure" title="大气压 Pa">101300 标准</span><!-- R16a 20-2：后缀 nearest{真空0,半真空51300,标准101300} -->
       </div>
     </div>
-    <div class="pcard" id="card-mol">
-      <div class="pcard-head"><button id="tog-mol" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">分子</span></div>
-      <div class="pcard-body" id="body-mol">
-        <button id="btn-molecules" class="toggle" title="两色分子层：蓝=与大气连通（盖开盆内全蓝·密度随海拔）/橙=封闭气（仅盖密封盆内液面上方）·管顶真空段=零分子空空如也·拔塞时蓝分子自管口涌入液柱同步回落·箭头指示净压差（E2-P8·默认关）">显示分子运动</button>
-      </div>
-    </div>
+    <!-- R16a 20-3：右面板分子卡整撤（折叠钮/内容区同撤·id 零化取证归探针 case46）——btn-molecules 移底栏 #zone-bottom grp-mol（id/class/title 零改→绑定零改） -->
   </div>
 </div>
 
@@ -177,10 +174,10 @@
 <script src="../_lib/v1/sfx.js?v=20261214C9D5"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-atmos 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="props-atmos.js?v=20261216C9R4c"></script>
-<script src="mol-layer.js?v=20261216C9R4c"></script>
-<script src="exp-atmos-core.js?v=20261216C9R4c"></script>
-<script src="probe-c9s2.js?v=20261216C9R4c"></script>
+<script src="props-atmos.js?v=20261220C9R16a"></script>
+<script src="mol-layer.js?v=20261220C9R16a"></script>
+<script src="exp-atmos-core.js?v=20261220C9R16a"></script>
+<script src="probe-c9s2.js?v=20261220C9R16a"></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>
