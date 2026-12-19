@@ -56,7 +56,7 @@ const rand = PROPS.rand;
 const FLUID = PROPS.FLUID = PROPS.FLUID || {};
 FLUID.RT = 0.16;      // 管内半径·粗档（格单位·卡扣同轴铁律）
 FLUID.END_CAP = 'flare'; // R8a-T6(12-7) 开放口翻边单源（平口封边线已删·管壁末端向外翻小喇叭≈0.06格+端头圆润收尾·内腔开放贯通至内壁；探针45/76 __probe.endCapStyle()）
-FLUID.connFlangeDrawn = 0; // R4a-T2① 已连接口法兰违例绘制计数（恒0·探针46 __probe.connectedFlangeCount()）
+FLUID.connFlangeDrawn = 0; // R4a-T2① 已连接口法兰违例绘制计数（恒0·探针46 __probe.connectedFlangeCount()；R16b-T1(20-1) 法兰绘制体整体退役后计数保留恒0·探针113 续断言）
 FLUID.flatCapDrawn = 0; // R8a-T6(12-7) 平口封边线绘制计数——capEnd 已删＝构造性恒0（探针76 __probe.flatCapCount()）
 FLUID.RT_THIN = 0.09; // 管内半径·细档（R1a 自拼变径新基础形状 pipe_straight_thin·锁⑬单画）
 FLUID.WALL = 0.052;   // 管壁厚度（格单位）
@@ -181,7 +181,7 @@ var C={
   cavity:'#eef4f9', cavityShade:'rgba(93,113,134,0.18)',
   waterTop:'rgba(120,195,245,0.82)', waterBot:'rgba(38,110,195,0.86)',
   surface:'rgba(228,246,255,0.95)',
-  flange:'#6e8296', flangeHi:'#aebfcd',
+  flangeHi:'#aebfcd', /* R16b-T1(20-1)：flange 带色已随 drawFlange 退役删除；flangeHi 漏斗N口沿高光仍用 */
   metalA:'#b9c4ce', metalB:'#7e8b98', metalC:'#5c6874',
   tankBody:'#9fb0bf', tankIn:'#dfe9f0',
   plug:'#4a4038', plugHi:'#6d5f52', plugKnob:'#8a7a68',
@@ -291,16 +291,10 @@ function drawPipeBody(ctx,type,opt){
       strokeTubeEnds(ctx,samples,2*rw,'rgba(120,145,168,0.55)',sides,openEnds,true);
     }
   });
-  g.ports.forEach(function(p){
-    if(p.wide) return;
-    flangeAt(ctx,p,(p.r||FLUID.RT)+W,openEnds&&openEnds[p.side]===false); /* R4a-T2①：已连接口不画法兰 */
-  });
+  /* R16b-T1(20-1) 敞口法兰退役：端口横法兰带+铆点绘制循环（flangeAt 调用）整删——未连接开放口零法兰（横带像封口→整撤），
+   * 敞口收边=strokeTubeEnds flareEnd 斜耳喇叭唯一（FLUID.END_CAP='flare' 单源零改·探针45/76 口径零改）；connected 口本零画=锁⑧贯通口径零改 */
 }
-/* R4a-T2① 法兰统一闸：connected（openEnds[side]===false）口零法兰绘制；违例计数 connFlangeDrawn 恒0（探针46断言·与 cappedConn 同法结构恒等） */
-function flangeAt(ctx,p,rOut,connected){
-  if(connected) return; /* connected 口跳过=零绘制；FLUID.connFlangeDrawn 只计「connected 仍画法兰」违例=构造性恒0 */
-  drawFlange(ctx,p,rOut);
-}
+/* R16b-T1(20-1) flangeAt 统一闸（R4a-T2①）已退役整删：法兰绘制体 drawFlange 同删——违例计数 FLUID.connFlangeDrawn 保留恒0（探针46/76/113 断言·构造性恒0 语义不变：绘制体已灭＝零违例） */
 function clipPoly(ctx,poly){
   ctx.beginPath(); ctx.moveTo(poly[0][0],poly[0][1]);
   for(var i=1;i<poly.length;i++) ctx.lineTo(poly[i][0],poly[i][1]);
@@ -357,22 +351,9 @@ function fillWater(ctx,poly,opt){
   ctx.stroke();
   ctx.restore();
 }
-function drawFlange(ctx,p,rOut){
-  ctx.save(); ctx.translate(p.x,p.y);
-  var ang = p.side==='E'?0 : p.side==='S'?Math.PI/2 : p.side==='W'?Math.PI : -Math.PI/2;
-  ctx.rotate(ang);
-  /* 卡扣法兰：垂直管轴的小圆角矩形+两螺栓点（统一卡扣制=管件族铁律） */
-  var fw=0.055, fh=rOut*2+0.05;
-  var gr=ctx.createLinearGradient(0,-fh/2,0,fh/2);
-  gr.addColorStop(0,C.flangeHi); gr.addColorStop(0.5,C.flange); gr.addColorStop(1,C.flangeHi);
-  ctx.fillStyle=gr;
-  rr(ctx,-fw*0.4,-fh/2,fw,fh,0.018); ctx.fill();
-  ctx.strokeStyle='rgba(50,64,78,0.6)'; ctx.lineWidth=0.008; ctx.stroke();
-  ctx.fillStyle='rgba(40,52,64,0.75)';
-  ctx.beginPath(); ctx.arc(fw*0.05,-fh*0.32,0.014,0,7); ctx.fill();
-  ctx.beginPath(); ctx.arc(fw*0.05, fh*0.32,0.014,0,7); ctx.fill();
-  ctx.restore();
-}
+/* R16b-T1(20-1) drawFlange（卡扣法兰：横带小圆角矩形+两铆点绘制体·R4a 前统一卡扣制）整体删除退役：
+ * 敞口横法兰带+铆点像封口（问题清单20-1）→整撤零画；敞口收边=flareEnd 斜耳喇叭（R8a-T6(12-7) 既有·零改）；
+ * 调用点三处同删：drawPipeBody 端口循环 / drawFunnel 两端 / drawFanDev 插管嘴（裁决「drawFlange 退役零画」全量口径） */
 function rr(ctx,x,y,w,h,r){
   r=Math.min(r,w/2,h/2);
   ctx.beginPath();
@@ -381,7 +362,7 @@ function rr(ctx,x,y,w,h,r){
 }
 
 /* 漏斗（R3a-T5 直径无关件）：N口=RT 与管族等径+S口=RT_THIN 固定；视觉喇叭收掉——外廓=端口半径+壁厚（tubeOutline 紧贴采样半径），
- * 内壁 RT→RT_THIN 全程余弦温和过渡（粒子窄处提速的承载不变）；两端卡扣法兰=统一卡扣制 */
+ * 内壁 RT→RT_THIN 全程余弦温和过渡（粒子窄处提速的承载不变）；两端卡扣法兰已随 R16b-T1(20-1) drawFlange 退役整撤·N口沿高光椭圆保留 */
 function drawFunnel(ctx,opt){
   var g=FLUID.geom('pipe_funnel',0,opt.ends), s=g.paths[0], W=FLUID.WALL;
   var rN=g.ports[0].r, rS=g.ports[1].r;
@@ -398,15 +379,13 @@ function drawFunnel(ctx,opt){
   ctx.fillStyle=C.cavity; ctx.fillRect(-0.6,-0.6,1.2,1.2);
   fillWater(ctx,g.polys[0],opt);
   ctx.restore();
-  /* N 口沿高光＋两端法兰（R4a-T2①：已连接口零法兰零口沿环=内壁贯通水色连续） */
+  /* N 口沿高光（R4a-T2①：已连接口零口沿环=内壁贯通水色连续；R16b-T1(20-1)：两端卡扣法兰 flangeAt 调用随退役整删·口沿高光椭圆保留） */
   var oe=opt.openEnds||null;
   if(!(oe&&oe.N===false)){
     ctx.beginPath(); ctx.ellipse(0,-0.5,rN+W,0.035,0,0,Math.PI*2);
     ctx.fillStyle=C.flangeHi; ctx.fill();
     ctx.strokeStyle='rgba(50,64,78,0.6)'; ctx.lineWidth=0.012; ctx.stroke();
   }
-  flangeAt(ctx,{x:0,y:-0.5,side:'N'},rN+W,oe&&oe.N===false); /* R3a-T5：N口=管族等径法兰 */
-  flangeAt(ctx,{x:0,y:0.5,side:'S'},rS+W,oe&&oe.S===false); /* S口=细档法兰 */
   ctx.restore();
 }
 
@@ -695,12 +674,11 @@ FLUID.probeTipDotDrawn=0; /* R6a-T1(10-1)：针尖橙点绘制旗——drawProbe
 function drawFanDev(ctx,opt){
   var lvl=Math.max(0,Math.min(3,opt.level||0)), spin=opt.spin||0, RT=FLUID.RT, W=FLUID.WALL;
   ctx.save();
-  /* 插管嘴＋管口法兰 */
+  /* 插管嘴（R16b-T1(20-1)：管口法兰 drawFlange 调用随退役同删） */
   var ng=ctx.createLinearGradient(0,-0.2,0,0.2);
   ng.addColorStop(0,C.metalC); ng.addColorStop(0.4,C.metalA); ng.addColorStop(1,C.metalB);
   ctx.fillStyle=ng; rr(ctx,0.02,-(RT+W)*1.2,0.30,2*(RT+W)*1.2,0.03); ctx.fill();
   ctx.strokeStyle='rgba(38,48,58,0.7)'; ctx.lineWidth=0.012; ctx.stroke();
-  drawFlange(ctx,{x:0.05,y:0,side:'E'},RT+W);
   /* 支臂 */
   ctx.fillStyle=C.metalB; rr(ctx,0.24,-0.055,0.16,0.11,0.025); ctx.fill();
   ctx.strokeStyle='rgba(38,48,58,0.5)'; ctx.lineWidth=0.008; ctx.stroke();

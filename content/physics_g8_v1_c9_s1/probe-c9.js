@@ -1,4 +1,6 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R15a·2026-12-19·版本戳 20261219C9R15a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R16b·2026-12-20·版本戳 20261220C9R16b）
+ * R16b：电池 112→113 案——112 旧案全保留零适配（T1(20-1) 敞口法兰退役只删绘制体：案45/76 endCapStyle='flare' 口径零改·案46/76 connFlangeDrawn/cappedConn 计数保留恒0·零案像素采样敞口法兰带）＋新案：
+ *   113(20-1) 敞口零法兰（两直管对接夹具·双开放口：法兰带像素旗=0（旧带位 b−r≥20 判金属蓝灰·背景#f2f7fb b−r≈7）＋铆点像素旗=0（旧铆位 3×3 窗 min r<115 判暗）＋flare 斜耳像素旗在（喇叭尖区壁色暗像素 r<160）＋endCapStyle='flare'＋connFlangeDrawn=0＋cappedConn=0·阈值先实测定（实测值进报告））。
  * R15a：电池 109→112 案——109 旧案全保留（T3(19-3) 夹具适配 1 案：案47 旧 T-tap 管身中段吸附断言（tapPreview+tapNodes=1+comps===1+液面齐平）随 19-3 退役→改独立分量断言（同夹具同路径·落点=旧吸附带：drag.tap 恒null＋tapNodes=0＋零位移件回本格＋comps=2·逐字记报告）；深水案零适配：案80 puddles>0=落地生成侧口径（生成保留·仅 renderDeep 共享绘制退役）·案107 清瞬态/隐字幕/水量零损口径不变）；
  *   新 3 案：110(19-1 溢流平衡钉稳：h std<0.15cell＋读数std<实测基线×0.3＋喷柱>0) 111(19-2 进深水终止沙盒：绘制0＋字幕隐＋V冻结±1e-6＋退出V同值lever=0) 112(19-3 交叉不并：两独立分量＋件心各回本格±0.05cell)
  * R14a：电池 104→109 案——104 旧案全保留（T1(18-1)/T5(18-5) 夹具适配 2 案：案⑪ lv0 子断言「档0低密慢速漂移 n>0」随风0粒子门控退役→改「lv0 n===0（风0=零风粒子）＋lv1-3 n>0」（drained/gasMode/档位单调 vbar/viol=0 断言口径零弱化·记报告）；
@@ -260,7 +262,7 @@ async function buildFixture(){
 }
 
 /* ---------- 电池一百一十二案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261219C9R15a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261220C9R16b',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -3144,9 +3146,50 @@ CASES.push(async function case112(){ /* 112(19-3) 交叉不并：横直管(4,4)�
     'vs('+tV.x.toFixed(1)+','+tV.y.toFixed(1)+') tol='+tol.toFixed(2)+'px(0.05cell) uidH/uidV='+uidH+'/'+uidV);
 });
 
+CASES.push(async function case113(){ /* 113(20-1) 敞口零法兰：夹具=两直管对接(2,tr+1)+(3,tr+1)（comps=1·连接口在场）——双开放口(A.W/B.E)六断言：
+   * ①法兰带像素旗=0：旧 drawFlange 横带位采样（带域=轴向[−0.022,+0.033]×径向≤rOut+0.025=0.237；取轴向内偏0.016/0.020×径向±0.232/±0.236——R16b 两轮实测修窗：一轮窗(内偏0.008/0.018×±0.220/0.230) bad=7/16 maxBr=41、二轮窗(0.012/0.018×±0.230/0.234) bad=2/16 maxBr=26，残点=flare 起点圆帽 AA（round cap r=t/2=0.018@(0,±rOut)·帽域 a²+d²≤0.018²·帽缘余量0.6px 处 AA 混色 b−r≈26 触旗）；三轮窗帽缘余量≥1.3px(≈2.2×AA)：a=0.016,d=0.020→dist=0.0256、a=0.020,d=0.024→dist=0.0312 全出帽+AA 带·仍在旧带域内(撤前带心 flangeHi b−r≈31..40 必触旗=判别力保真)·壁缘径向距≥3.2px·格线轴向距≥2.6px）——判据 b−r≥20＝金属蓝灰（带色 #aebfcd/#6e8296 b−r=31..40 vs 背景#f2f7fb b−r≈7·格线合成 b−r≈11 不触·案46 b−r 判别同法）；
+   * ②铆点像素旗=0：旧铆点位（轴向外出0.003×径向±0.1517＝fh*0.32）3×3物理px窗 min r<115 判暗铆（铆 rgba(40,52,64,0.75) 合成 r≈65..90·撤后=内腔#eef4f9 r=238/顶shade合成≈212）；
+   * ③flare 斜耳像素旗在：喇叭尖区（轴向外0.045×径向±0.246＝flareEnd 中心线 (0,rOut)→(0.06,rOut+0.045) 上）壁色暗像素 r<160（wallOut #5d7186 r=93）≥2＝双口皆在——flare 保留实证；
+   * ④endCapStyle()='flare'（探针45/76 口径零改）⑤connFlangeDrawn=0（connected 口仍零画·计数保留恒0）⑥cappedConn=0；阈值先实测定（bandMaxBr/rivetMinR/flareMinR 全打印·实测值进报告） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出 */
+  var g=P.grid(), tr=g.tankRow, cellv=g.cell, dpr=Math.min(2,window.devicePixelRatio||1);
+  await dragFromTray('pipe_straight',2,tr+1);
+  await dragFromTray('pipe_straight',3,tr+1);
+  var uidA=P.pieceUidAt(2,tr+1), uidB=P.pieceUidAt(3,tr+1);
+  if(uidA===null||uidB===null) throw new Error('case113 夹具落位失败');
+  var comps=P.volumes().length;
+  if(comps!==1) throw new Error('case113 两直管未连通 comps='+comps);
+  var ports=[{x:g.x0+2*cellv,y:g.y0+(tr+1.5)*cellv,s:-1},{x:g.x0+4*cellv,y:g.y0+(tr+1.5)*cellv,s:+1}]; /* A.W(外=−x)/B.E(外=+x)·rot0 直管端口=格边中点 */
+  var c2d=cv.getContext('2d');
+  function pix(px,py){ return c2d.getImageData(Math.round(px*dpr),Math.round(py*dpr),1,1).data; }
+  var bandBad=0,bandN=0,bandMaxBr=-999;
+  var rivetBad=0,rivetN=0,rivetMinR=999;
+  var flareDark=0,flareN=0,flareMinR=999;
+  ports.forEach(function(q){
+    [0.016,0.020].forEach(function(a){ [-1,1].forEach(function(sdy){ [0.232,0.236].forEach(function(rd){
+      var d=pix(q.x-q.s*a*cellv,q.y+sdy*rd*cellv); bandN++;
+      var br=d[2]-d[0]; if(br>bandMaxBr)bandMaxBr=br;
+      if(br>=20) bandBad++;
+    });});});
+    [-1,1].forEach(function(sdy){
+      var mx=Math.round((q.x+q.s*0.003*cellv)*dpr),my=Math.round((q.y+sdy*0.1517*cellv)*dpr),mn=999;
+      for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){ var d0=c2d.getImageData(mx+dx,my+dy,1,1).data; if(d0[0]<mn)mn=d0[0]; }
+      rivetN++; if(mn<rivetMinR)rivetMinR=mn; if(mn<115) rivetBad++;
+    });
+    [-1,1].forEach(function(sdy){
+      var d=pix(q.x+q.s*0.045*cellv,q.y+sdy*0.246*cellv); flareN++;
+      if(d[0]<flareMinR)flareMinR=d[0]; if(d[0]<160) flareDark++;
+    });
+  });
+  var conn=P.connectedFlangeCount(), cap=P.cappedConnected(), st=P.endCapStyle();
+  ok('113敞口零法兰:带0+铆0+flare在+连接口零+计数恒0', bandBad===0&&rivetBad===0&&flareDark>=2&&st==='flare'&&conn===0&&cap===0&&bandN===16&&rivetN===4&&flareN===4,
+    'comps='+comps+' 法兰带:bad='+bandBad+'/n='+bandN+' maxBr='+bandMaxBr+'(阈≥20判带·背景≈7) 铆点:bad='+rivetBad+'/n='+rivetN+' minR='+rivetMinR+'(阈<115判暗) flare:暗='+flareDark+'/n='+flareN+' minR='+flareMinR+'(阈<160·≥2=双口在) endCapStyle='+st+' connFlangeDrawn='+conn+' cappedConn='+cap);
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R15a 一百一十二案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R16b 一百一十三案）…');
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */

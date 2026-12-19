@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R15a·2026-12-19·版本戳 20261219C9R15a 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R16b·2026-12-20·版本戳 20261220C9R16b 单源）
  * ## 进行中（断点注释·实时更新）：
  *   [x] D1-1 页面骨架接线（网格布局/托盘/蓝图背景/resize全量重算·红线17）
  *   [x] D1-2 网格拼接引擎（物理锁⑬：拖放吸附偏差=0/拔出重摆/90°旋转变换/弯曲半径滑杆/连通flood-fill/管塞冻结臂）
@@ -65,12 +65,13 @@
  *   [x] R15a-T1~T3 打磨轮15（19-1 溢流/流水平衡态水面收敛：出流激活态 flowActive（任一开放口 head>1e-6＝Qout 同门槛 ∨ state∈{FLOWING,OVERFLOW}）→convergeSpring 指数收敛（R12a 冻结收敛单源复用）替代欠阻尼 stepSpring——Qout(h) 反馈环 ringing 随水面钉稳自熄·静止注水/冻结/口沿即冻/满溢顶chase 路径逐字保留·Qout 公式零改 /
  *       19-2 进深水=终止沙盒实验：enterDeep 增 leverSet(0)（断进出流·leverOpen/drainOpen 斜坡门外归零）·deep.on 期间 stepSim 沙盒段整段跳过（comps 物理/弹簧/出流/粒子路由/外淌全冻结·水量保留不蒸发）·renderDeep 无tag jets 圆点＋共享 puddles 绘制整删（深水只绘 tagged deep0-2 股流＋ripples·spills 原不绘）·事件字幕 deep.on 期间抑制=guide-data 全部 trigger 增 R.s1.deepOn!==true 闸（不重发新句·隐条沿用 18-3 hideCaptionBar·vB-core 零碰）·exitDeep 恢复物理（水量=冻结值·lever 保持0） /
  *       19-3 T-tap 吸附退役：拖件端口-他件管身中段吸附分支（R4a-T3 tryTap/attachTap/绿圈预览/pointerup 落位分支）整删——连通只认端口-端口对齐容差（既有口径零改）·交叉摆放=两独立分量·件位各回各格（吸附位移源删除）·SNAP_TOL 管塞/风机端口吸附另用保留·detachTap/rebuild taps 解算留为惰性防御（tap 源已灭）·三通件=唯一三口件）
+ *   [x] R16b-T1 打磨轮16（20-1 敞口法兰退役：props-fluid flangeAt/drawFlange 绘制体+全部调用点（drawPipeBody 端口循环/drawFunnel 两端/drawFanDev 插管嘴）整删——未连接开放口零法兰横带零铆点（像封口→整撤）·敞口收边=flare 斜耳喇叭唯一（END_CAP='flare' 单源零改·探针45/76 口径零改）·connected 口本零画（锁⑧贯通口径零改）·FLUID.connFlangeDrawn 违例计数保留恒0（探针46/76/113）·漏斗N口沿高光/深水槽孔口法兰圈=另绘制体保留·core 零逻辑改动＝戳行+头注）
  * 设计依据：八下-第9章-设计书.md v4；原创红线：视觉玩法不照搬教材插图；PhET 参照零拷贝（表盘＝仿样子自绘）。
  * 工程红线：18版本戳单源 / 19矢量绘制件不挂onSprite / 23页内声明SPRITE_BASE / 24禁废弃UI元素 / 25本地禁push / 27他章资产零碰
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261219C9R15a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261220C9R16b'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
