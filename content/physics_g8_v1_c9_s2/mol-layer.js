@@ -1,5 +1,5 @@
 /* ============================================================================
- * mol-layer.js — C9 实验2「两色分子约束模拟器」air_molecule_layer（R4c 内容零改·R17a 仅戳行 2026-12-20·版本戳 20261220C9R18a）
+ * mol-layer.js — C9 实验2「两色分子约束模拟器」air_molecule_layer（R19a·2026-12-20·版本戳 20261220C9R19a·R19a(23-2/23-3)：drawArrow 单根脉冲→六根族整体下移锯齿循环（size 恒定·缩放调制撤·分子编制/布朗/越界逻辑零改））
  * v4 C4 色语义（蔡总已认可·真空=零分子）：蓝=与大气连通 / 橙=封闭气。四编制（pop）：
  *   sb 盆内封闭气（橙·仅盖密封时盆内液面上方·数量恒=N0·气室随液柱挤压缩小→密度自然变密）；
  *   bb 盆内连通气（蓝·盖开时盆内全蓝·数量∝p_ext/p0 随海拔）；
@@ -9,7 +9,7 @@
  * 布朗运动：每帧速度小幅随机扰动＋位置约束在所属区域内、碰边弹性反弹、禁越界：
  *   盆内＝气室矩形−管身线段剔除；大气＝画布矩形−剔除矩形；管内＝胶囊（径向夹取+轴向端帽）。
  * 增删每编制每帧≤MAX_ADD·alpha淡入淡出渐变禁瞬闪（锁⑭）；盖开合归属切换＝橙/蓝编制交叉淡变。
- * 指示箭头两态：down＝大气下压盆面（蓝）/ up＝封闭气上托（橙），随净压差切换。
+ * 指示箭头两态（R19a 23-2/23-3 族版）：down＝大气下压盆面（蓝六根）/ up＝封闭气下压（橙六根小·气带内），随净压差切换。
  * 零状态：区域每帧由 core molRegions() 现算传入（红线17零像素缓存）；半径/速度/数量=画布H比例单源由 core 下发。
  * setTargets(t)：S2b 起 t={sb,bb,ba,bt} 目标编制数对象（原 (sealed,ext) 双位参废止·core 两处调用点同步改写）。
  * S2bF（锁⑦稀发挤压竞态修复）：step() 运动循环末追加终局投影 post-pass——与 checkOOB 共用同源谓词 oobBad，
@@ -277,26 +277,37 @@ MolSys.prototype.draw=function(ctx){
   }
 };
 
-/* 净压差指示箭头（两态：down 大气下压盆面·蓝 / up 封闭气上托·橙·轻脉冲） */
+/* 净压差指示箭头族（R19a 23-2/23-3）：down＝大气下压盆面·蓝六根（两侧各三）/ up＝封闭气下压·橙六根小（×0.62）锁气带内。
+   size 恒定（禁 t 缩放调制）；动画＝整体 y 下移锯齿循环（相位=sp.t/period 单源·off=phase×dy·位移≤0.05H）；
+   alpha 包络 sin(πphase) 两端淡出淡入→到底回顶连续无跳（顶标文案不参与下移·常显）。 */
 MolSys.prototype.drawArrow=function(ctx,sp){
-  var dir=sp.state==='up'?-1:1;
-  var s=sp.size*(1+Math.sin(sp.t*3.2)*0.07);
+  if(!sp||!sp.pts||!sp.pts.length)return;
+  var s=sp.size;                       /* R19a(23-2)：size 恒定·原 (1+sin(t*3.2)*0.07) 缩放脉冲整撤 */
   var col=(sp.state==='up'?SEAL_COL:EXT_COL)+'0.85)';
-  var x=sp.x, y=sp.y;
+  var ph=sp.loop?((sp.t/sp.loop.period)%1+1)%1:0;
+  var off=sp.loop?ph*sp.loop.dy:0;
+  var env=sp.loop?Math.sin(Math.PI*ph):1;
+  var baseA=parseFloat(ctx.globalAlpha); if(!(baseA>=0))baseA=1;
   ctx.save();
   ctx.strokeStyle=col; ctx.fillStyle=col;
   ctx.lineWidth=Math.max(2,s*0.13); ctx.lineCap='round';
-  ctx.beginPath(); ctx.moveTo(x,y-dir*s*0.9); ctx.lineTo(x,y+dir*s*0.42); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x,y+dir*s*0.78);
-  ctx.lineTo(x-s*0.30,y+dir*s*0.30);
-  ctx.lineTo(x+s*0.30,y+dir*s*0.30);
-  ctx.closePath(); ctx.fill();
-  ctx.font='600 '+Math.max(10,s*0.36).toFixed(0)+'px sans-serif';
-  ctx.textAlign='center';
-  ctx.textBaseline=sp.state==='up'?'bottom':'top';
-  ctx.fillStyle='rgba(71,85,105,'+(0.85).toFixed(2)+')';
-  ctx.fillText(sp.state==='up'?'封闭气上托':'大气下压',x,sp.state==='up'?y-s*1.02:y+s*0.92);
+  ctx.globalAlpha=baseA*Math.max(0,env);
+  for(var i=0;i<sp.pts.length;i++){
+    var x=sp.pts[i].x, y=sp.pts[i].y+off;
+    ctx.beginPath(); ctx.moveTo(x,y-s*0.9); ctx.lineTo(x,y+s*0.42); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x,y+s*0.78);
+    ctx.lineTo(x-s*0.30,y+s*0.30);
+    ctx.lineTo(x+s*0.30,y+s*0.30);
+    ctx.closePath(); ctx.fill();
+  }
+  if(sp.label&&sp.label.text){
+    ctx.globalAlpha=baseA;             /* 顶标文案不随下移淡出·常显 */
+    ctx.font='600 '+Math.max(10,s*0.36).toFixed(0)+'px sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='bottom';
+    ctx.fillStyle='rgba(71,85,105,0.85)';
+    ctx.fillText(sp.label.text,sp.label.x,sp.label.y);
+  }
   ctx.restore();
 };
 

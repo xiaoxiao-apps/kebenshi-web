@@ -117,53 +117,53 @@
   <div class="zone" id="zone-bottom">
     <span class="zgroup" id="grp-act">
       <span class="zlabel">操作</span>
-      <button id="btn-start" class="toggle" title="开始实验：塞紧→提管→180°弧线倒转→管口入液→液下自动拔塞→液柱连续下降到760mm（E2-P1全程时间线·约3s·慢放可看·托里拆利演到760mm即终点）">开始实验</button>
+      <button id="btn-start" class="toggle">开始实验</button>
     </span>
     <!-- R16a 20-3：分子钮自右面板分子卡迁入底栏（zgroup 包·class toggle/id/title 零改→core bindClick('btn-molecules') 绑定零改·底栏 nowrap+横向滚动兜底已有零改） -->
     <span class="zgroup" id="grp-mol">
       <span class="zlabel">分子</span>
-      <button id="btn-molecules" class="toggle" title="两色分子层：蓝=与大气连通（盖开盆内全蓝·密度随海拔）/橙=封闭气（仅盖密封盆内液面上方）·管顶真空段=零分子空空如也·拔塞时蓝分子自管口涌入液柱同步回落·箭头指示净压差（E2-P8·默认关）">显示分子运动</button>
+      <button id="btn-molecules" class="toggle">显示分子运动</button>
     </span>
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
-      <button id="btn-reset" class="secondary" title="重置：全部回初始（管立槽旁满液顶塞/配置/密度/管型/倾角/插深/液柱）">重置</button>
-      <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变（看清开始实验全程时间线）">慢放0.2×</button>
-      <button id="btn-mute" class="toggle on" title="声音">🔊</button>
-      <button id="btn-full" class="secondary" title="全屏">全屏</button><!-- R4c-T4(8-9)：改 toggle·文案随 fullscreenchange 切「退出全屏」（s1 R4b 同款） -->
+      <button id="btn-reset" class="secondary">重置</button>
+      <button id="btn-slow" class="toggle">慢放0.2×</button>
+      <button id="btn-mute" aria-label="声音" class="toggle on">🔊</button>
+      <button id="btn-full" class="secondary">全屏</button><!-- R4c-T4(8-9)：改 toggle·文案随 fullscreenchange 切「退出全屏」（s1 R4b 同款） -->
     </span>
   </div>
   <!-- R3c 右侧固定面板：分组可折叠卡（折叠钮▸/▾）·s2 属全局参数=常驻（随模式动态=配置卡 .on 态跟 S.mode） -->
   <div id="panel-right">
     <div class="pcard" id="card-mode">
-      <div class="pcard-head"><button id="tog-mode" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">配置</span></div>
+      <div class="pcard-head"><button id="tog-mode" aria-label="折叠/展开" class="pcard-tog secondary">▾</button><span class="zlabel">配置</span></div>
       <div class="pcard-body" id="body-mode">
-        <button id="btn-mode-torr" class="seg on" title="托里拆利：盆盖倒扣挪放旁边（通大气）＋管封口端圆弧底·敞口端塞住（真空）">托里拆利</button>
-        <button id="btn-mode-baro" class="seg" title="自制气压计：盆盖翻正扣回密封（盆内封闭气）＋管两端平口敞开无塞">自制气压计</button>
+        <button id="btn-mode-torr" class="seg on">托里拆利</button>
+        <button id="btn-mode-baro" class="seg">自制气压计</button>
       </div>
     </div>
     <div class="pcard" id="card-tube">
-      <div class="pcard-head"><button id="tog-tube" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">管型</span></div>
+      <div class="pcard-head"><button id="tog-tube" aria-label="折叠/展开" class="pcard-tog secondary">▾</button><span class="zlabel">管型</span></div>
       <div class="pcard-body" id="body-tube">
-        <button id="btn-thin" class="seg on" title="细玻璃管">细</button>
-        <button id="btn-thick" class="seg" title="粗玻璃管（高度差与粗细无关·物理锁③）">粗</button>
+        <button id="btn-thin" class="seg on">细</button>
+        <button id="btn-thick" class="seg">粗</button>
       </div>
     </div>
     <div class="pcard" id="card-rho">
-      <div class="pcard-head"><button id="tog-rho" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">密度</span></div>
+      <div class="pcard-head"><button id="tog-rho" aria-label="折叠/展开" class="pcard-tog secondary">▾</button><span class="zlabel">密度</span></div>
       <div class="pcard-body" id="body-rho">
-        <input type="range" id="rng-density" min="1" max="13.6" step="0.05" value="13.6" title="管内流体密度连续可调 1.0（水）↔13.6（水银）g/cm³">
-        <span class="readout" id="ro-density" title="g/cm³">13.60 水银</span><!-- R16a 20-2：锚点小字撤→数值框后缀「值＋空格＋精确命中锚点名」（core exactAnchor 单源实时换·R17a） -->
+        <input type="range" id="rng-density" min="1" max="13.6" step="0.05" value="13.6">
+        <span class="readout" id="ro-density">13.60 水银</span><!-- R16a 20-2：锚点小字撤→数值框后缀「值＋空格＋精确命中锚点名」（core exactAnchor 单源实时换·R17a） -->
       </div>
     </div>
     <div class="pcard" id="card-alt">
-      <div class="pcard-head"><button id="tog-alt" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">海拔·大气压</span></div>
+      <div class="pcard-head"><button id="tog-alt" aria-label="折叠/展开" class="pcard-tog secondary">▾</button><span class="zlabel">海拔·大气压</span></div>
       <div class="pcard-body" id="body-alt">
-        <input type="range" id="rng-altitude" min="0" max="5000" step="50" value="0" title="海拔 0→5000m：外气压粗算 p_ext=p₀−10h，联动液柱/沸点/分子密度/三段背景（海边→草地→高山·E2-P7）">
-        <span class="readout" id="ro-altitude" title="海拔 m">0 海边</span><!-- R16a 20-2：后缀 nearest{海边0,草地1500,高原5000} -->
-        <span class="readout" id="ro-boil" title="沸点 ℃（气压降低沸点下降）">100.0</span><!-- 沸点框零改（无后缀·R16a 20-2） -->
+        <input type="range" id="rng-altitude" min="0" max="5000" step="50" value="0">
+        <span class="readout" id="ro-altitude">0 海边</span><!-- R16a 20-2：后缀 nearest{海边0,草地1500,高原5000} -->
+        <span class="readout" id="ro-boil">100.0</span><!-- 沸点框零改（无后缀·R16a 20-2） -->
         <!-- R4c-T2(8-12)：大气压滑杆（与海拔双向联动 p=p₀−10h 可逆·p<51325Pa 海拔钉5000m趋真空态·背景随 p/P0 渐暗至黑）；R16a 20-2：锚点小字撤→ro-pressure 后缀 -->
-        <input type="range" id="rng-pressure" min="0" max="101300" step="50" value="101300" title="大气压 0→101300Pa：与海拔滑杆双向联动（粗算 p=p₀−10h 可逆等价换算）；拖到 51325Pa 以下海拔钉 5000m、气压直驱趋真空态，背景渐暗至黑">
-        <span class="readout" id="ro-pressure" title="大气压 Pa">101300 标准</span><!-- R16a 20-2：后缀 nearest{真空0,半真空51300,标准101300} -->
+        <input type="range" id="rng-pressure" min="0" max="101300" step="50" value="101300">
+        <span class="readout" id="ro-pressure">101300 标准</span><!-- R16a 20-2：后缀 nearest{真空0,半真空51300,标准101300} -->
       </div>
     </div>
     <!-- R16a 20-3：右面板分子卡整撤（折叠钮/内容区同撤·id 零化取证归探针 case46）——btn-molecules 移底栏 #zone-bottom grp-mol（id/class/title 零改→绑定零改） -->
@@ -174,10 +174,10 @@
 <script src="../_lib/v1/sfx.js?v=20261214C9D5"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-atmos 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="props-atmos.js?v=20261220C9R18a"></script>
-<script src="mol-layer.js?v=20261220C9R18a"></script>
-<script src="exp-atmos-core.js?v=20261220C9R18a"></script>
-<script src="probe-c9s2.js?v=20261220C9R18a"></script>
+<script src="props-atmos.js?v=20261220C9R19a"></script>
+<script src="mol-layer.js?v=20261220C9R19a"></script>
+<script src="exp-atmos-core.js?v=20261220C9R19a"></script>
+<script src="probe-c9s2.js?v=20261220C9R19a"></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>

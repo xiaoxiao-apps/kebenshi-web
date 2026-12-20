@@ -1,7 +1,8 @@
-/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（R17a·2026-12-20·版本戳 20261220C9R18a）
+/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（R19a·2026-12-20·版本戳 20261220C9R19a）
  * R17a（21-2/21-3）：电池 46→48 案——46 旧案全保留（T3 夹具适配：case36/case45 后缀口径注释随就近归名→exactAnchor
  *   精确匹配更新（拖值 13.6/1.0/0/101300 恰落锚点刻度=断言真值零改·零弱化·记报告）；T2 取证口径随改：case47 旧全局 dk
  *   对比度案随 uiContrast() 口径改（hText/hLine/edge 键退役）按局部带口径重写——双色旗/调暗/回标准三段断言保留零弱化
+ * R19a（23-1~23-3）：电池 49→52 案——47 旧案零夹具适配＋case38/39 夹具适配（㊴单根居中→六根族两侧各三·y 带断言逐点保留；㊵盆顶上方带单根→密封气带内六根族（lidBotY..liqY）·两案断言零弱化逐字记报告）＋新案 case50(23-2·任务书案49 蓝箭头族：等距对称+界内+让管+size 恒定两帧+下移回卷)/case51(23-3·任务书案50 橙箭头族：朝下两侧六根+size×0.62±5%+气带内回卷+顶标=封闭气下压)/case52(23-1·任务书案51 title 清零+aria-label)。任务书口径「s2 48 旧案」与磁盘 49 旧案差1（R18a 案49 已落盘·新案磁盘编号顺延 50-52）·电池总数 49+3=52 案·报告如实记。
  * R18a：电池 48→49 案——case47 按 T1(22-1) 二值端点/反色光晕夹具适配（#f1f5f9/#334155→#f8fafc/#1e293b·rgba(0,0,0,0.55)/rgba(255,255,255,0.5)→rgba(2,6,23,0.75)/rgba(255,255,255,0.7)·dark 硬阈0.45→inkOn 滞回带外断言（0.42..0.58 中带不断定边）·lab/sub/foot v1 rgba 连续mix→hex 二值（parseCol 兼容两口径）·逐字记报告·断言零弱化）
  *   ＋新案 49(22-1·任务书案48契约口径)：中段对比度v2（气压76250＋海拔2505：h=字色∈{#f8fafc,#1e293b}二值旗＋首字符∉6..a 非中灰旗＋反色光晕旗＋牌标签二值旗＋标签↔牌底亮度差≥0.35 旗（WCAG sRGB 相对亮度口径·线性差实测同打印记报告）＋亮/暗两端回归二值旗（亮端海蓝带暗侧浅字深晕/暗端25000 dk>0.6 浅字深晕））。
  *   并强化（y 实测带归属+牌底 alpha≥0.85+粗算值行跟牌底+h=标尺实绘色取证·逐字记报告））＋新案：
@@ -145,7 +146,7 @@ async function dragDepthBy(dyPx){
   fire('pointerup',{x:c.x,y:c.y+dyPx}); await sleep(60);
 }
 
-window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261220C9R18a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261220C9R19a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -980,7 +981,7 @@ CASES.push(async function case37(){ /* ㊲ T5：海面=深蓝系(远端深海蓝
 
 /* ---------- R4c 新七案（8-8~8-12·㊴-㊺·全走真 pointer/真滑杆拖拽·只读采样走 __probe 新增五接口） ---------- */
 
-CASES.push(async function case38(){ /* ㊴(R4c 8-11) down 箭头盆内水面正上方居中：开始实验落定→|x−basinCx|≤1·liqY−0.30H<y<liqY（arrowSpec 渲染/探针同单源） */
+CASES.push(async function case38(){ /* ㊴(R4c 8-11→R19a 23-2 夹具适配：单根居中→六根族两侧各三) down 箭头盆内水面正上方：开始实验落定→六落点全在 liqY−0.30H<y<liqY 带·两侧各三对称（arrowSpec 渲染/探针同单源·适配逐字记报告·断言零弱化） */
   X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
   await waitUnlocked(); await waitSettled(5000);
   clickBtn('btn-molecules');            /* 箭头属分子可视层（渲染前置·与⑭两态案同源） */
@@ -989,25 +990,31 @@ CASES.push(async function case38(){ /* ㊴(R4c 8-11) down 箭头盆内水面正�
   var settled=await waitSettled(9000);
   var st=P.state(), ai=P.arrowInfo(), H=rect.height;
   if(!r.ok||!settled||!st.inverted) throw new Error('case38 前置态异常 tl='+r.ok+' inv='+st.inverted);
-  var centered=Math.abs(ai.x-ai.basinCx)<=1;
-  var above=ai.y<ai.liqY&&ai.y>ai.liqY-0.30*H;
-  ok('㊴down箭头盆内水面正上方居中', st.arrow==='down'&&ai.state==='down'&&centered&&above,
-    'x='+ai.x+' basinCx='+ai.basinCx+' |Δx|='+Math.abs(ai.x-ai.basinCx).toFixed(2)+' y='+ai.y+' liqY='+ai.liqY+
-    ' 带=('+(ai.liqY-0.30*H).toFixed(1)+','+ai.liqY.toFixed(1)+') H='+H);
+  var pts=ai.pts, six=pts.length===6;
+  var above=six&&pts.every(function(p){return p.y<ai.liqY&&p.y>ai.liqY-0.30*H;});
+  var nL=six?pts.filter(function(p){return p.x<ai.basinCx-1;}).length:0;
+  var nR=six?pts.filter(function(p){return p.x>ai.basinCx+1;}).length:0;
+  var twoSide=nL===3&&nR===3;
+  ok('㊴down箭头盆内水面正上方两侧六根', st.arrow==='down'&&ai.state==='down'&&six&&twoSide&&above,
+    'n='+pts.length+' 左/右='+nL+'/'+nR+' basinCx='+ai.basinCx+' xs='+pts.map(function(p){return p.x;}).join('/')+
+    ' y='+(six?pts[0].y:'-')+' liqY='+ai.liqY+' 带=('+(ai.liqY-0.30*H).toFixed(1)+','+ai.liqY.toFixed(1)+') H='+H);
 });
 
-CASES.push(async function case39(){ /* ㊵(R4c 8-11) up 态箭头位：切气压计（真pointer）→state='up'·x 居中·y 在 basinTopY 上方带内（topY−0.15H<y<topY） */
+CASES.push(async function case39(){ /* ㊵(R4c 8-11→R19a 23-3 夹具适配：盆顶上方带单根居中→密封气带内六根族) up 态橙箭头：切气压计（真pointer）→state='up'·六落点两侧各三·y∈气带[lidBotY,liqY]（适配逐字记报告·断言零弱化） */
   var st0=P.state();
   if(!st0.showMol||!st0.inverted) throw new Error('case39 前置态异常（㊴尾态应分子开+倒置）');
   clickBtn('btn-mode-baro');
   await waitSettled(6000); await sleep(400);
   var ai=P.arrowInfo(), st=P.state(), a0=P.arrowState(), H=rect.height;
-  var centered=Math.abs(ai.x-ai.basinCx)<=1;
-  var band=ai.y<ai.basinTopY&&ai.y>ai.basinTopY-0.15*H;
+  var pts=ai.pts||[], six=pts.length===6;
+  var inBand=six&&!!ai.band&&pts.every(function(p){return p.y>=ai.lidBotY-0.5&&p.y<=ai.liqY+0.5&&p.y>=ai.band.y0-0.5&&p.y<=ai.band.y1+0.5;});
+  var nL=six?pts.filter(function(p){return p.x<ai.basinCx-1;}).length:0;
+  var nR=six?pts.filter(function(p){return p.x>ai.basinCx+1;}).length:0;
+  var twoSide=nL===3&&nR===3;
   clickBtn('btn-mode-torr'); await waitSettled(6000);  /* 恢复托里拆利（㊶前置） */
-  ok('㊵up态箭头封闭盆顶居中', st.mode==='barometer'&&a0==='up'&&ai.state==='up'&&centered&&band,
-    'mode='+st.mode+' arrow='+a0+' x='+ai.x+' basinCx='+ai.basinCx+' y='+ai.y+' topY='+ai.basinTopY+
-    ' 带=('+(ai.basinTopY-0.15*H).toFixed(1)+','+ai.basinTopY.toFixed(1)+')');
+  ok('㊵up态橙箭头族密封气带内两侧六根', st.mode==='barometer'&&a0==='up'&&ai.state==='up'&&six&&twoSide&&inBand,
+    'mode='+st.mode+' arrow='+a0+' n='+pts.length+' 左/右='+nL+'/'+nR+' y='+(six?pts[0].y:'-')+
+    ' 气带=('+(ai.band?ai.band.y0:'-')+','+(ai.band?ai.band.y1:'-')+') lidBotY='+ai.lidBotY+' liqY='+ai.liqY);
 });
 
 CASES.push(async function case40(){ /* ㊶(R4c 8-11) 真空橙脉冲标签：倒置+塞住 vacuumMm>0→visible/orange/text=真空·两次采样(≥300ms)alpha差>0=脉冲；
@@ -1311,9 +1318,104 @@ CASES.push(async function case49(){ /* R18a-T1(22-1)（任务书案48契约口�
     ' → 暗端25000 dk='+uD.dk+' hText='+(huD&&huD.hText)+' edgeCol='+(huD&&huD.edgeCol)+' 亮度差rel='+dRelD.toFixed(3)+' 旗='+darkOK);
 });
 
+CASES.push(async function case50(){ /* 50(R19a 23-2·任务书案49) 蓝箭头族 down 态：六根落点两侧各三等距对称+最外≤盆内壁−0.06w+让管包络±(rAnim+0.05w)+size 恒定（两帧采样等）+整体下移循环（arrowLive off 单调增+回卷≥1 次·dy≤0.05H） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked(); await waitSettled(5000);
+  clickBtn('btn-molecules');
+  await sleep(600);
+  var r=await startAndWaitTimeline(15000);
+  var settled=await waitSettled(9000);
+  var st=P.state(), ai=P.arrowInfo(), H=rect.height;
+  if(!r.ok||!settled||!st.inverted) throw new Error('case50 前置态异常 tl='+r.ok+' inv='+st.inverted+' arrow='+st.arrow);
+  var pts=ai.pts, six=pts.length===6&&ai.state==='down';
+  /* 两侧各三+对称+等距（spec 精确等距·舍入0.1px→阈0.6px=实测×1.5 裕度） */
+  var oL=[],oR=[],k;
+  for(k=0;k<pts.length;k++){ var d=pts[k].x-ai.basinCx; if(d<-1)oL.push(-d); else if(d>1)oR.push(d); }
+  oL.sort(function(a,b){return a-b;}); oR.sort(function(a,b){return a-b;});
+  var twoSide=oL.length===3&&oR.length===3;
+  function equidist(o){ return twoSide&&Math.abs((o[1]-o[0])-(o[2]-o[1]))<=0.6; }
+  var symOK=twoSide&&Math.abs(oL[0]-oR[0])<=0.6&&Math.abs(oL[1]-oR[1])<=0.6&&Math.abs(oL[2]-oR[2])<=0.6;
+  /* 最外≤盆内壁−0.06w（内壁口径=w/2−0.028w·arrowOffsets 同式） */
+  var oMax=ai.basinW*(0.5-0.028-0.06);
+  var outerOK=twoSide&&oL[2]<=oMax+0.6&&oR[2]<=oMax+0.6;
+  /* 让管包络：|x−tubeXAt|≥rAnim+0.05w */
+  var clear=ai.rAnim+0.05*ai.basinW, tubeOK=true;
+  for(k=0;k<pts.length;k++) if(Math.abs(pts[k].x-ai.tubeXAt)<clear-0.6) tubeOK=false;
+  /* size 恒定：两帧采样（≥300ms）等值+口径=L.H*0.055（rect.height=L.H·viewport>240） */
+  await sleep(320);
+  var ai2=P.arrowInfo();
+  var sizeOK=Math.abs(ai2.size-ai.size)<0.01&&Math.abs(ai.size-H*0.055)<=1;
+  /* 下移循环：9×250ms 采样 off——单调增（容差0.5px）+回卷≥1 次（跨度>周期1.6s）+dy≤0.05H */
+  var samples=[],m;
+  for(m=0;m<9;m++){ samples.push(P.arrowLive()); await sleep(250); }
+  var mono=true, wraps=0;
+  for(m=1;m<samples.length;m++){
+    var dd=samples[m].off-samples[m-1].off;
+    if(dd<-0.5) wraps++;
+    else if(dd<-0.001) mono=false; /* 缓慢倒退=非锯齿（异常） */
+  }
+  var span=samples[samples.length-1].t-samples[0].t;
+  var loopOK=mono&&wraps>=1&&span>=ai.loop.period&&ai.loop.dy>0&&ai.loop.dy<=0.05*H+0.5;
+  var ysBandOK=true;
+  for(m=0;m<samples.length;m++) for(k=0;k<samples[m].ys.length;k++){
+    var yy=samples[m].ys[k]; if(!(yy<ai.liqY&&yy>ai.liqY-0.30*H)) ysBandOK=false;
+  }
+  ok('50蓝箭头族:六根两侧等距对称+界内+让管+size恒定+下移回卷', six&&twoSide&&equidist(oL)&&equidist(oR)&&symOK&&outerOK&&tubeOK&&sizeOK&&loopOK&&ysBandOK,
+    'n='+pts.length+' oL='+oL.map(function(v){return v.toFixed(1);}).join('/')+' oR='+oR.map(function(v){return v.toFixed(1);}).join('/')+
+    ' oMax='+oMax.toFixed(1)+' tubeXAt='+ai.tubeXAt+' clear='+clear.toFixed(1)+' 让管='+tubeOK+
+    ' size='+ai.size+'/'+ai2.size+'(H*0.055='+(H*0.055).toFixed(1)+') loop dy='+ai.loop.dy+'(≤'+(0.05*H).toFixed(1)+') T='+ai.loop.period+
+    ' off串='+samples.map(function(s2){return s2.off;}).join(',')+' 单调='+mono+' 回卷='+wraps+' span='+span.toFixed(2)+'s ys带='+ysBandOK);
+});
+
+CASES.push(async function case51(){ /* 51(R19a 23-3·任务书案50) 橙箭头族 up 态（气压计封闭气）：六根朝下两侧各三+size=蓝×0.62±5%+y∈密封气带[lidBotY,liqY]+带内下移回卷+顶标文=封闭气下压 */
+  var st0=P.state();
+  if(!st0.showMol||!st0.inverted) throw new Error('case51 前置态异常（50 尾态应分子开+倒置）');
+  clickBtn('btn-mode-baro');
+  await waitSettled(6000); await sleep(400);
+  var ai=P.arrowInfo(), st=P.state(), a0=P.arrowState(), H=rect.height;
+  var pts=ai.pts||[], six=pts.length===6&&ai.state==='up'&&a0==='up'&&st.mode==='barometer';
+  var oL=[],oR=[],k;
+  for(k=0;k<pts.length;k++){ var d=pts[k].x-ai.basinCx; if(d<-1)oL.push(-d); else if(d>1)oR.push(d); }
+  oL.sort(function(a,b){return a-b;}); oR.sort(function(a,b){return a-b;});
+  var twoSide=oL.length===3&&oR.length===3;
+  var symOK=twoSide&&Math.abs(oL[0]-oR[0])<=0.6&&Math.abs(oL[2]-oR[2])<=0.6;
+  /* size=蓝基准(L.H*0.055)×0.62±5% */
+  var ratio=ai.size/(H*0.055), sizeOK=Math.abs(ratio-0.62)<=0.031;
+  /* y∈密封气带：lidBotY..liqY 且 band 边距内 */
+  var bandOK=!!ai.band&&six&&pts.every(function(p){return p.y>=ai.lidBotY-0.5&&p.y<=ai.liqY+0.5&&p.y>=ai.band.y0-0.5&&p.y<=ai.band.y1+0.5;});
+  /* 带内下移循环：dy=band 高·4 采样 ys 全在带内 */
+  var samples=[],m;
+  for(m=0;m<4;m++){ samples.push(P.arrowLive()); await sleep(250); }
+  var dyOK=Math.abs(ai.loop.dy-(ai.band.y1-ai.band.y0))<=0.6;
+  var liveBand=true;
+  for(m=0;m<samples.length;m++) for(k=0;k<samples[m].ys.length;k++){
+    var yy=samples[m].ys[k]; if(!(yy>=ai.band.y0-0.5&&yy<=ai.band.y1+0.5&&yy>=ai.lidBotY-0.5&&yy<=ai.liqY+0.5)) liveBand=false;
+  }
+  var labelOK=ai.labelText==='封闭气下压';
+  clickBtn('btn-mode-torr'); await waitSettled(6000);  /* 恢复托里拆利（后续案前置同源㊵惯例） */
+  ok('51橙箭头族:六根朝下两侧+size×0.62+气带内回卷+顶标封闭气下压', six&&twoSide&&symOK&&sizeOK&&bandOK&&dyOK&&liveBand&&labelOK,
+    'arrow='+a0+' n='+pts.length+' 左/右='+oL.length+'/'+oR.length+' size='+ai.size+' ratio='+ratio.toFixed(3)+'(0.62±0.031)'+
+    ' y='+(pts[0]?pts[0].y:'-')+' 气带=('+(ai.band?ai.band.y0:'-')+','+(ai.band?ai.band.y1:'-')+') lidBotY='+ai.lidBotY+' liqY='+ai.liqY+
+    ' dy='+ai.loop.dy+' live带='+liveBand+' 顶标="'+ai.labelText+'"');
+});
+
+CASES.push(async function case52(){ /* 52(R19a 23-1·任务书案51) s2 title 清零：exp-atmos.html 全交互元素 title 属性=0（s2 无引导引擎·全 DOM 无豁免）+纯图标钮 aria-label（btn-mute=声音·tog-×4=折叠/展开） */
+  var withTitle=document.querySelectorAll('[title]');
+  var ariaOK=true, miss=[];
+  var mute=document.getElementById('btn-mute');
+  if(!mute||mute.getAttribute('aria-label')!=='声音'){ariaOK=false;miss.push('btn-mute');}
+  ['tog-mode','tog-tube','tog-rho','tog-alt'].forEach(function(id){
+    var b=document.getElementById(id);
+    if(!b||b.getAttribute('aria-label')!=='折叠/展开'){ariaOK=false;miss.push(id);}
+  });
+  ok('52 s2 title清零+图标钮aria-label', withTitle.length===0&&ariaOK,
+    'title元素='+withTitle.length+(withTitle.length?'['+Array.prototype.map.call(withTitle,function(e){return e.id||e.tagName;}).join(',')+']':'')+
+    ' aria='+ariaOK+(miss.length?' 缺='+miss.join(','):''));
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧案31（㉘按R3c 5-5=B撤出删除·⑤改togglePlug状态驱动）+R3c新5案㉝-㊲（㊱按R4c 8-10适配步进钮删除）+R4c新7案㊴-㊺+R16a新3案45-47（㊱按R16a适配锚点后缀/pcard×4）+R17a（case47 重写为局部背景对比度口径·新案48 后缀精确匹配）+R18a（case47 按T1二值端点/反色光晕夹具适配·新案49 中段对比度v2＝任务书案48契约口径）＝49案）…');
+  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧案31（㉘按R3c 5-5=B撤出删除·⑤改togglePlug状态驱动）+R3c新5案㉝-㊲（㊱按R4c 8-10适配步进钮删除）+R4c新7案㊴-㊺+R16a新3案45-47（㊱按R16a适配锚点后缀/pcard×4）+R17a（case47 重写为局部背景对比度口径·新案48 后缀精确匹配）+R18a（case47 按T1二值端点/反色光晕夹具适配·新案49 中段对比度v2＝任务书案48契约口径）+R19a（case38/39 六根族夹具适配·新案50-52 蓝/橙箭头族+title清零＝任务书案49/50/51契约口径）＝52案）…');
   await waitUnlocked(3000);
   rect=cv.getBoundingClientRect();
   for(var i=0;i<CASES.length;i++){

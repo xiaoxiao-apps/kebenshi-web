@@ -1,4 +1,6 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R17a·2026-12-20·版本戳 20261220C9R18a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R19a·2026-12-20·版本戳 20261220C9R19a）
+ * R19a（23-1）：电池 116→117 案——116 旧案全保留零夹具适配（title 全撤只删 HTML 属性+core syncFullBtn 写点：旧案零引用 title 属性·案58 全屏钮断言口径=textContent 零改）＋新案：
+ *   117(23-1) title 清零（全 DOM [title] 属性=0·口径：引导引擎 vB-core fab（共享库白名单外）唯一豁免逐字记报告＋纯图标钮 aria-label 补齐（btn-mute=声音·tog-×6=折叠/展开））。
  * R18a：电池 114→116 案——114 旧案全保留零夹具适配（T2(22-2) 深水推导分支=renderDeep 新增绘制体·沙盒分支零改：旧案零引用；T3(22-3) 深水隐=btn-preset/card-vessel 显隐闸：旧案㉘/104 皆 ensureSandbox 前置=沙盒口径零改·深水案零引用两控件）＋新案：
  *   115(22-2) 推导深水分支（深水真pointer拖探头入水→btn-derive 真click 开→deriveDrawInfo 绘制旗 drawn/deep/clip/inPoly＋yTop=deepSampleXY(1−level).y 水面单源±1.5px＋hM=(yBot−yTop)/cell×DEEP_M_PER_CELL 同源复算±0.002＋pAna=ρ×9.8×hM±1Pa＋pAna vs 计读数 disp ±1%·阈值先实测留裕度）
  *   116(22-3) 对照容器深水隐（沙盒真click btn-preset 放 vessels=钮显+卡显→进深水：钮 display=none＋卡隐＋已置件冻结零删→回沙盒：钮/卡恢复＋uid 集合不变→再点返回拼接恢复）。
@@ -270,7 +272,7 @@ async function buildFixture(){
 }
 
 /* ---------- 电池一百一十六案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261220C9R18a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261220C9R19a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -3314,9 +3316,27 @@ CASES.push(async function case116(){ /* R18a-T3(22-3) 对照容器深水隐：�
     ' → 返回拼接 preset='+P.presetName()+' 文案="'+bp.textContent+'" 件清空='+backOK);
 });
 
+CASES.push(async function case117(){ /* 117(R19a 23-1) title 清零：全交互元素 title 属性=0（口径：引导引擎 vB-core fab=共享库管辖·唯一豁免逐字记报告）＋纯图标钮 aria-label（btn-mute=声音·tog-×6=折叠/展开） */
+  var withTitle=document.querySelectorAll('[title]');
+  var exempt=0, bad=[];
+  Array.prototype.forEach.call(withTitle,function(elm){
+    if(elm.classList&&elm.classList.contains('gvb-fab'))exempt++;
+    else bad.push(elm.id||elm.className||elm.tagName);
+  });
+  var ariaOK=true, miss=[];
+  var mute=document.getElementById('btn-mute');
+  if(!mute||mute.getAttribute('aria-label')!=='声音'){ariaOK=false;miss.push('btn-mute');}
+  ['tog-blow','tog-deepshape','tog-deep','tog-part','tog-density','tog-vessel'].forEach(function(id){
+    var b=document.getElementById(id);
+    if(!b||b.getAttribute('aria-label')!=='折叠/展开'){ariaOK=false;miss.push(id);}
+  });
+  ok('117 title清零+图标钮aria-label', bad.length===0&&exempt<=1&&ariaOK,
+    'title元素='+withTitle.length+' fab豁免='+exempt+' 违例='+bad.length+(bad.length?'['+bad.join(',')+']':'')+' aria='+ariaOK+(miss.length?' 缺='+miss.join(','):''));
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R17a 一百一十六案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R19a 一百一十七案）…');
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */

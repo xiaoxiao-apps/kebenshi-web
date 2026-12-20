@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-atmos-core.js — C9 实验2「大气压两用装置」核心（R17a·2026-12-20·版本戳 20261220C9R18a 单源）
+ * exp-atmos-core.js — C9 实验2「大气压两用装置」核心（R19a·2026-12-20·版本戳 20261220C9R19a 单源·R19a：T1(23-1) syncFullBtn b.title 写点撤·T2/T3(23-2/23-3) arrowSpec 单根→六根族单源（蓝两侧三根等距/up 橙小×0.62 气带内·S.arrow 判定 L278 逐字零改·分子层物理零改）＋__probe 只追加 arrowInfo 族版/arrowLive/simT）
  * 玩法：E2-P1 托里拆利「开始实验」全程倒置时间线（v4 C1：初始=管竖直立槽旁·满液+顶塞微浮→
  *       塞紧→提管→180°弧线倒转→管口入液→液下自动拔塞→液柱连续下降→760mm 稳定+真空段渐露·约3s·慢放0.2×可看·
  *       托里拆利演到760mm即终点）/
@@ -40,7 +40,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261220C9R18a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261220C9R19a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var PA=window.PROPS_ATMOS;
@@ -748,12 +748,52 @@ function drawScenery(){ /* 墙段远景＝天空连续渐变＋三段地物按�
   if(sc.w2>0.004){ ctx.save(); ctx.globalAlpha=sc.w2; drawMountains(hz); ctx.restore(); }
 }
 
-/* ---------- R4c 8-11：净压差箭头落点单源（down=盆内水面正上方居中·up=封闭盆顶居中·S.arrow 判定 L239 逐字不动）
-   ＋管顶真空段橙色脉冲「真空」标签（vacuumMm>0 单判据·弯月面→管顶段中部·sin 呼吸·渲染与探针共用单源） ---------- */
+/* ---------- R4c 8-11→R19a-T2/T3(23-2/23-3)：净压差箭头族落点单源（S.arrow 判定 L278 逐字不动）
+   down＝大气下压：蓝六根（两侧各三·x=basin.cx±offs 等距）盆内水面正上方·y 同原 down 口径（liqY−0.085H）·size 恒定 L.H*0.055（禁 t 调制）；
+   up＝封闭气下压：橙六根小（size×0.62·朝下）锁密封气带内（gasLidBotY+margin..liqY−margin·margin=min(0.03H,带高×0.15)——
+     契约 0.03H 边距在实测带高≈0.06H 下退化，自适应收紧·口径记报告）·顶标文案随改「封闭气下压」（旧上托二字退役）；
+   x 两态同走 arrowOffsets：最外≤盆内壁−0.06w·让开管包络±(rAnim+0.05w)（管轴 x 按落点 y 现算·管不穿落点带=无需让位）；
+   动画参数 loop 单源下发（周期=ARROW_LOOP_T·蓝位移=0.05H·橙位移=带内回卷），mol-layer drawArrow 执行整体 y 下移锯齿回卷。
+   ＋管顶真空段橙色脉冲「真空」标签（vacuumMm>0 单判据·弯月面→管顶段中部·sin 呼吸·渲染与探针共用单源·R19a 零改） ---------- */
+var ARROW_LOOP_T=1.6;             /* R19a：箭头族整体下移循环周期(s)单源 */
+var ARROW_DY_FRAC=0.05;           /* R19a：蓝箭头下移位移=画布H比例（≤0.05H） */
+var ARROW_UP_SCALE=0.62;          /* R19a(23-3)：橙(up态)箭头 size=蓝×0.62 */
+var ARROW_UP_LABEL='封闭气下压';   /* R19a(23-3)：up 态顶标文案单源（旧上托二字退役） */
+function gasLidBotY(g){ return g.basin.topY+g.basin.h*0.06; } /* 盖密封气室顶口径（与 molRegions lidBotY 同值·分子层区域计算零碰） */
+function arrowOffsets(g,y){ /* R19a(23-2/23-3)：每侧三根等距 offsets（内→外）＋落点高管轴 x（探针让管取证同源） */
+  var w=g.basin.w, wth=w*0.028;                       /* 盆壁厚口径同 geom/molRegions */
+  var oMax=w/2-wth-0.06*w;                            /* 最外≤盆内壁−0.06w */
+  var oMin=w*0.10;                                    /* 最内默认间距 */
+  var ct=Math.cos(g.tiltDraw);
+  var tubeX=Math.abs(ct)>1e-6?g.tubeBotX+Math.sin(g.tiltDraw)/ct*(g.tubeBotY-y):g.tubeBotX;
+  var clear=Math.max(g.rAnim,1)+0.05*w;               /* 管包络让位=±(tubeR+0.05w) */
+  if(g.tubeBotY>y&&g.topY<y&&tubeX>g.basin.cx-oMax-clear&&tubeX<g.basin.cx+oMax+clear){
+    var need=Math.abs(tubeX-g.basin.cx)+clear;
+    if(need>oMin)oMin=Math.min(need,oMax);
+  }
+  if(oMin>oMax)oMin=oMax;
+  return {offs:[oMin,(oMin+oMax)/2,oMax],tubeX:tubeX};
+}
 function arrowSpec(g){
-  return {state:S.arrow,t:S.t,size:L.H*0.055,
-    x:g.basin.cx,
-    y:S.arrow==='down'?g.liqY-L.H*0.085:g.basin.topY-L.H*0.03};
+  var size=L.H*0.055, pts=[], i;
+  if(S.arrow==='down'){
+    var yd=g.liqY-L.H*0.085;                          /* y 同原 down 口径逐字 */
+    var ad=arrowOffsets(g,yd);
+    for(i=0;i<3;i++){ pts.push({x:g.basin.cx-ad.offs[i],y:yd}); pts.push({x:g.basin.cx+ad.offs[i],y:yd}); }
+    return {state:'down',t:S.t,size:size,pts:pts,tubeXAt:ad.tubeX,
+      loop:{period:ARROW_LOOP_T,dy:L.H*ARROW_DY_FRAC},
+      label:{text:'大气下压',x:g.basin.cx,y:yd-size*1.05}};
+  }
+  var lidY=gasLidBotY(g), bandH=g.liqY-lidY;
+  var mg=Math.min(L.H*0.03,Math.max(0,bandH*0.15));   /* 带内边距：契约0.03H·退化带自适应收紧 */
+  var y0=lidY+mg, y1=g.liqY-mg;
+  if(y1<y0)y1=y0;
+  var au=arrowOffsets(g,(y0+y1)/2);
+  for(i=0;i<3;i++){ pts.push({x:g.basin.cx-au.offs[i],y:y0}); pts.push({x:g.basin.cx+au.offs[i],y:y0}); }
+  return {state:'up',t:S.t,size:size*ARROW_UP_SCALE,pts:pts,tubeXAt:au.tubeX,
+    loop:{period:ARROW_LOOP_T,dy:y1-y0},              /* 下移循环带内回卷 */
+    band:{y0:y0,y1:y1},
+    label:{text:ARROW_UP_LABEL,x:g.basin.cx,y:g.basin.topY-L.H*0.03-size*ARROW_UP_SCALE*1.02}};
 }
 function vacuumLabelState(g){
   var vis=g.vacuumMm>0.5; /* 拔塞进气(plugOpen)/未倒置/水版彩蛋满管/时间线脚本满管拍 → vacuumMm=0 → 不显示 */
@@ -824,7 +864,7 @@ function render(dt){
   if(MOL&&(S.showMol||MOL.alive())){
     ctx.save(); ctx.globalAlpha=e;
     MOL.draw(ctx);
-    MOL.drawArrow(ctx,arrowSpec(g)); /* R4c 8-11：落点单源 arrowSpec（down/up 均 x=basin.cx 居中·S.arrow 判定零改） */
+    MOL.drawArrow(ctx,arrowSpec(g)); /* R4c 8-11→R19a(23-2/23-3)：落点单源 arrowSpec 六根族（down 蓝两侧三根/up 橙小六根气带内·S.arrow 判定零改） */
     ctx.restore();
   }
 
@@ -1027,8 +1067,7 @@ function syncFullBtn(){ /* R4c 8-9：fullscreenchange → 文案「全屏」⇋�
   var b=el('btn-full'); if(!b) return;
   var on=!!(document.fullscreenElement||document.webkitFullscreenElement);
   var txt=on?'退出全屏':'全屏';
-  if(b.textContent!==txt) b.textContent=txt;
-  b.title=txt;
+  if(b.textContent!==txt) b.textContent=txt; /* R19a-T1(23-1)：b.title 同步写点撤（title 全撤·文案即无障碍名） */
 }
 var rg=el('rng-density');
 if(rg)rg.addEventListener('input',function(){ /* E2-P5 密度滑杆 13.6→1.0 连续拖 */
@@ -1240,10 +1279,22 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
         w:+r.width.toFixed(1),h:+r.height.toFixed(1),cx:+(r.left+r.width/2).toFixed(1),cy:+(r.top+r.height/2).toFixed(1),
         vw:window.innerWidth,vh:window.innerHeight};}, /* ㊱右侧固定面板几何（fixed 右缘垂直居中·s2 全局参数常驻） */
     /* ---- R4c 新增导出（8-8~8-12·供探针㊴-㊺取证·只追加既有签名零改·全只读禁写钩子） ---- */
-    arrowInfo:function(){ /* ㊴㊵：箭头落点单源 arrowSpec 直读（与渲染同函数）＋参照几何 */
+    arrowInfo:function(){ /* ㊴㊵→R19a(23-2/23-3)：箭头族落点单源 arrowSpec 直读（与渲染同函数·六落点+loop 参数+标签文案+带）＋参照几何 */
       var g=geom(),sp=arrowSpec(g);
-      return {state:sp.state,x:+sp.x.toFixed(1),y:+sp.y.toFixed(1),
-        liqY:+g.liqY.toFixed(1),basinCx:+g.basin.cx.toFixed(1),basinTopY:+g.basin.topY.toFixed(1)};},
+      return {state:sp.state,size:+sp.size.toFixed(2),
+        pts:sp.pts.map(function(p){return {x:+p.x.toFixed(1),y:+p.y.toFixed(1)};}),
+        loop:{period:sp.loop.period,dy:+sp.loop.dy.toFixed(1)},
+        labelText:sp.label.text,labelX:+sp.label.x.toFixed(1),labelY:+sp.label.y.toFixed(1),
+        band:sp.band?{y0:+sp.band.y0.toFixed(1),y1:+sp.band.y1.toFixed(1)}:null,
+        tubeXAt:+sp.tubeXAt.toFixed(1),rAnim:+g.rAnim.toFixed(1),
+        liqY:+g.liqY.toFixed(1),basinCx:+g.basin.cx.toFixed(1),basinTopY:+g.basin.topY.toFixed(1),
+        basinW:+g.basin.w.toFixed(1),lidBotY:+gasLidBotY(g).toFixed(1)};},
+    arrowLive:function(){ /* R19a 新增（只追加）：箭头族实时渲染 y（落点+锯齿下移位移·与 mol-layer drawArrow 同参数式·案50/51 单调增回卷取证） */
+      var g=geom(),sp=arrowSpec(g);
+      var ph=sp.loop?((sp.t/sp.loop.period)%1+1)%1:0;
+      return {t:+S.t.toFixed(3),phase:+ph.toFixed(4),off:+(ph*sp.loop.dy).toFixed(2),
+        ys:sp.pts.map(function(p){return +(p.y+ph*sp.loop.dy).toFixed(2);})};},
+    simT:function(){return +S.t.toFixed(3);}, /* R19a 新增（只追加）：仿真钟只读 */
     vacuumLabel:function(){ /* ㊶：真空橙脉冲标签状态（与 drawVacuumLabel 同单源 vacuumLabelState·alpha 两次采样差>0=脉冲证据） */
       var v=vacuumLabelState(geom()),c=VAC_RGB.split(',').map(Number);
       return {visible:v.visible,orange:c[0]>c[1]&&c[1]>c[2]&&c[0]>=200,

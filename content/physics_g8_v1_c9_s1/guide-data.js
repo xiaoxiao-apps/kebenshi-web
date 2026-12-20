@@ -1,4 +1,4 @@
-/* guide-data.js — C9 实验1「水管沙盒+压强计」语音引导数据（R17a·2026-12-20·版本戳 20261220C9R18a（R17a＝戳行仅升·引导内容零改动；上轮 R16b＝戳行仅升；R15a-T2(19-2)：全部 12 条 trigger 增 &&R.s1.deepOn!==true 闸＝deep.on 期间事件字幕抑制单源——不重发新句·隐条沿用 core hideCaptionBar（18-3）·exitDeep 后 deepOn=false 自动恢复·vB-core 零碰；文案/clip 结构零改动·音频仍待蔡总核（门3·禁合成））
+/* guide-data.js — C9 实验1「水管沙盒+压强计」语音引导数据（R17a·2026-12-20·版本戳 20261220C9R19a（R19a＝戳行仅升·引导内容零改动；R17a＝戳行仅升·引导内容零改动；上轮 R16b＝戳行仅升；R15a-T2(19-2)：全部 12 条 trigger 增 &&R.s1.deepOn!==true 闸＝deep.on 期间事件字幕抑制单源——不重发新句·隐条沿用 core hideCaptionBar（18-3）·exitDeep 后 deepOn=false 自动恢复·vB-core 零碰；文案/clip 结构零改动·音频仍待蔡总核（门3·禁合成））
  * 结构照 c8_s1/guide-data.js 契约：window.C9S1_GUIDE={fluid:{intro,steps}}；状态源=window.MRR（core 每 tick 原地 mutate）。
  * 只落文本（禁合成音频）：audios 空表 → vB-core 播放失败自动退化为字幕文本排期（4.2字/秒），零 404 零 console 错；音频待蔡总核定再配。
  * 实验1十步引导链（T9·queue:true 续条）：拼管→注水→塞口→探头方向→深度扫描→换密度→异形对照→液柱推导→变径通流→风机气体。

@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R17a·2026-12-20·版本戳 20261220C9R18a 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R19a·2026-12-20·版本戳 20261220C9R19a 单源·R19a-T1(23-1)：syncFullBtn b.title 写点撤·HTML title 属性全撤=页面层（本文件仅此一写点·物理/绘制零改））
  * R18a（22-2/22-3）：推导层深水分支——drawDeriveDeep()（drawDerive 头部 deep.on 优先互斥·pr 选取扩深水口径 mode==='water' 水样·yTop=深水水面世界y deepGeom/S.deep.sp.h 单源（probeSample 同式）·yBot=针尖·柱体 clip 深水槽 poly 内·rPx 同口径·解析式 p=ρgh 用 (yBot−yTop)×DEEP_M_PER_CELL 与深水读数 probeTarget 同式同源（disc=1）·显示串同沙盒口径·S.deriveInfo 绘制取证（render 每帧清 null）/__probe.deriveDrawInfo 只读·renderDeep 增 drawDerive() 入口（drawProbes 后同沙盒序）·推导沙盒分支零改）
  *   ＋对照容器深水隐——syncPresetUi() 新单源（btn-preset display=deep.on?'none':''·frame 每帧缓存比较·syncAllUi 并入）＋syncVesselCard 显隐条件增补 !deep.on（原 vessel&&V>0 保留·已置 vessel 件零删零改·vessel 物理零改·回拼接恢复）。
  * R17a-T1(21-1)：推导钮水样门控——waterProbeAny() 单源（S.probes 任一 mode==='water'·深水水样同口径）·
@@ -76,7 +76,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261220C9R18a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261220C9R19a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
@@ -2452,8 +2452,7 @@ function syncFullBtn(){ /* R4b-T5(8-9)：fullscreenchange → 文案「全屏」
   var b=$('btn-full'); if(!b) return;
   var on=!!(document.fullscreenElement||document.webkitFullscreenElement);
   var txt=on?'退出全屏':'全屏';
-  if(b.textContent!==txt) b.textContent=txt;
-  b.title=txt;
+  if(b.textContent!==txt) b.textContent=txt; /* R19a-T1(23-1)：b.title 同步写点撤（title 全撤·文案即无障碍名） */
 }
 /* R1b-B3：点击场上件=旋转90°（旋转⟳钮已删·原钮逻辑单源提取·越界/重叠回退不变） */
 function leverState(){ return S.lever; } /* R4b-T2：只读档位 -1=左档注水(momentary) / 0=中档关 / 1=右档流水(latch) */

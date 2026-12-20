@@ -47,7 +47,7 @@ function start(){
   bar.innerHTML='<span class="guide-caption-avatar">🎓</span>'+
                 '<span class="gvb-speaking"><i></i><i></i><i></i></span>'+
                 '<span class="guide-caption-text"></span>'+
-                '<button class="gvb-replay" type="button" title="重播这条">🔁</button>';
+                '<button class="gvb-replay" type="button" aria-label="重播这条">🔁</button>';
   bar.style.display='none';
   LAYER.appendChild(bar);
   var txtEl=bar.querySelector('.guide-caption-text');
@@ -645,7 +645,7 @@ function start(){
     fab.classList.remove('mode-voice','mode-text','mode-sleep');
     fab.classList.add('mode-'+mode);
     setBadge(mode==='voice'?(touchGate()?'🔊':null):mode==='text'?'🔇':'💤');/* 单9：触摸门内 voice 补🔊角标，桌面 voice 仍无角标 */
-    fab.title=mode==='voice'?'语音+字幕':mode==='text'?'只字幕':'老师休眠中，点击唤醒';
+    fab.setAttribute('aria-label',mode==='voice'?'语音+字幕':mode==='text'?'只字幕':'老师休眠中，点击唤醒');
     if(mode==='sleep'){
       removeStartLayer();
       disarmUnlock();

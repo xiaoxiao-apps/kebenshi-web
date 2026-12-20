@@ -140,106 +140,106 @@
   <div class="zone" id="zone-bottom">
     <span class="zgroup" id="grp-view">
       <span class="zlabel">视图</span>
-      <button id="btn-derive" class="toggle" title="液柱推导：高亮探头正上方液柱·F=G=ρShg→p=F/S=ρgh 逐步动画·解析值=计读数">推导</button>
-      <button id="btn-velcolor" class="toggle on" title="流速色阶：窄处挤密提速转暖 · 粗处稀疏减速转冷">色阶</button>
-      <button id="btn-parts" class="toggle on" title="粒子层开关">粒子</button>
-      <button id="btn-preset" class="secondary" title="异形对照预设：矮宽盘 vs 细高柱·同质量水·液面同高">对照容器</button>
+      <button id="btn-derive" class="toggle">推导</button>
+      <button id="btn-velcolor" class="toggle on">色阶</button>
+      <button id="btn-parts" class="toggle on">粒子</button>
+      <button id="btn-preset" class="secondary">对照容器</button>
     </span>
     <!-- R13a-T1(17-1)：顶栏 grp-gas（气体模式钮＋风速 select）已整体迁出——顶栏零风速控件；吹风入口=右栏 card-blow（放风机自动开·收风机自动关·R11a 风机出入=模式开关语义零改） -->
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
-      <button id="btn-reset" class="secondary" title="重置：全部回初始（拨杆回中位/管网清空/管塞收回/粒子水洼清零·语音引导重开）">重置</button>
-      <button id="btn-slow" class="toggle" title="慢放0.2×：只缩每帧推进的仿真时间，物理不变">慢放0.2×</button>
+      <button id="btn-reset" class="secondary">重置</button>
+      <button id="btn-slow" class="toggle">慢放0.2×</button>
       <!-- R13a-T4(17-4)：解说钮已删——语音引导唯一入口=教师 FAB（_lib/guide/vB-core.js·播控逻辑零改） -->
-      <button id="btn-mute" class="toggle on" title="声音">🔊</button>
-      <button id="btn-full" class="secondary" title="全屏">全屏</button><!-- R4b-T5(8-9)：改 toggle·文案随 fullscreenchange 切「退出全屏」 -->
+      <button id="btn-mute" aria-label="声音" class="toggle on">🔊</button>
+      <button id="btn-full" class="secondary">全屏</button><!-- R4b-T5(8-9)：改 toggle·文案随 fullscreenchange 切「退出全屏」 -->
     </span>
   </div>
   <!-- R3b-T4 分组卡：R5a-T3(9-3) 拨杆归列首卡·部件(镜像⇋/弯曲半径滑杆) · 液体密度；R6a-T3(10-4) 压强计朝向卡已删（直接移动就能显示同深压强）；折叠钮▸/▾；未选中且门控关时 display:none（㉒㊹口径+leverEnabled 单系统判据） -->
   <div id="panel-right">
     <!-- R6a-T5(10-6) 十字拨杆四态：横三档（注水/关/流水）＋竖直下支（放水=按住 momentary）·id/门控/弹簧 JS 同源（data-pos 增 "down"） -->
-    <div id="lever-water" data-pos="0" class="dis" title="十字拨杆：按住左档＝注水（松手弹回中档）·中档＝关·右档＝拨到底卡住常开流水·按住下档＝放水（松手弹回中档）。需全场管件同属一个连通系统且≥2件">
+    <div id="lever-water" data-pos="0" class="dis">
       <span class="lever-cap">注水/放水拨杆</span>
       <div id="lever-cross">
         <div id="lever-track">
           <span class="lever-detent" style="left:33.33%"></span>
           <span class="lever-detent" style="left:66.66%"></span>
         </div>
-        <div id="lever-vtrack" title="下档按住＝放水（水位以下开放口流出·全封闭水困住）"></div>
+        <div id="lever-vtrack"></div>
         <span class="lever-vlabel">放水</span>
         <div id="lever-knob"></div>
       </div>
       <span class="lever-scale"><b>注水</b><b>关</b><b>流水</b></span>
       <!-- R13a-T2(17-2)：流水三档分段钮（低0.6×/中1×/高1.4×·S.flowKTgt 单源·0.3s 斜坡=锁⑭精神）——仅右档流水 latch 时滑出显示 -->
       <span class="ctl-row" id="seg-flowrate" style="display:none">
-        <button id="btn-flow-low" class="seg" title="流量低档 0.6×">低</button><button id="btn-flow-mid" class="seg on" title="流量中档 1.0×（默认）">中</button><button id="btn-flow-high" class="seg" title="流量高档 1.4×">高</button>
+        <button id="btn-flow-low" class="seg">低</button><button id="btn-flow-mid" class="seg on">中</button><button id="btn-flow-high" class="seg">高</button>
       </span>
       <span class="lever-state" id="lever-state">需≥2件连通·单系统</span>
     </div>
     <!-- R13a-T1(17-1) 吹风卡（gasMode 组合唯一风控件）：吹风开关（送风开/关＝fanLevel 上次档↔0）＋风速三档分段钮（低/中/高＝档1/2/3·与画布点风机循环同源单源 fanLevel）；R14a-T5(18-5)：sel-fan 下拉已删（与分段钮重复入口退役） -->
     <div class="pcard" id="card-blow" style="display:none">
-      <div class="pcard-head"><button id="tog-blow" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">吹风</span></div>
+      <div class="pcard-head"><button id="tog-blow" aria-label="折叠/展开" class="pcard-tog secondary">▾</button><span class="zlabel">吹风</span></div>
       <div class="pcard-body" id="body-blow">
-        <button id="btn-blow" class="toggle" title="送风开/关：开＝回到上次风速档 · 关＝风0（放风机自动进吹风模式·风0＝静音零风粒子·R14a-T1(18-1)·收风机自动关=R11a 模式开关语义零改）">送风</button>
+        <button id="btn-blow" class="toggle">送风</button>
         <span class="ctl-row" id="seg-fanlevel">
-          <button id="btn-fan-low" class="seg" title="风速低（档1）">低</button><button id="btn-fan-mid" class="seg" title="风速中（档2）">中</button><button id="btn-fan-high" class="seg" title="风速高（档3）">高</button>
+          <button id="btn-fan-low" class="seg">低</button><button id="btn-fan-mid" class="seg">中</button><button id="btn-fan-high" class="seg">高</button>
         </span>
       </div>
     </div>
     <!-- R9a-T5(13-5) 形状控制卡（深水组合）：型分段（标准/异形）＋上底/下底滑杆（标准生效）＋拉伸滑杆（异形生效）·拖动=连续形变（锁⑭水量守恒重解水面）·沙盒隐 -->
     <div class="pcard" id="card-deepshape" style="display:none">
-      <div class="pcard-head"><button id="tog-deepshape" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">槽体形状</span></div>
+      <div class="pcard-head"><button id="tog-deepshape" aria-label="折叠/展开" class="pcard-tog secondary">▾</button><span class="zlabel">槽体形状</span></div>
       <div class="pcard-body" id="body-deepshape">
-        <span class="ctl-row"><button id="btn-deep-std" class="seg on" title="标准＝梯形族：顶宽=w×上底·底宽=w×下底（两=1=方池）">标准</button><button id="btn-deep-alt" class="seg" title="异形＝阶梯腔基＋拉伸：两柱绕各自底外角铰外倾·底连通带不变">异形</button></span>
+        <span class="ctl-row"><button id="btn-deep-std" class="seg on">标准</button><button id="btn-deep-alt" class="seg">异形</button></span>
         <span class="ctl-row" id="row-deep-topw"><span class="zlabel">上底</span>
-          <input type="range" id="rng-deep-topw" min="0.35" max="1" step="0.01" value="1" title="标准模式：槽口顶宽比 0.35~1（=1 直壁）">
+          <input type="range" id="rng-deep-topw" min="0.35" max="1" step="0.01" value="1">
           <span class="readout" id="ro-deep-topw">1.00</span></span>
         <span class="ctl-row" id="row-deep-botw"><span class="zlabel">下底</span>
-          <input type="range" id="rng-deep-botw" min="0.35" max="1" step="0.01" value="1" title="标准模式：槽底宽比 0.35~1（两=1=方池）">
+          <input type="range" id="rng-deep-botw" min="0.35" max="1" step="0.01" value="1">
           <span class="readout" id="ro-deep-botw">1.00</span></span>
         <span class="ctl-row" id="row-deep-stretch"><span class="zlabel">拉伸</span>
-          <input type="range" id="rng-deep-stretch" min="0" max="1" step="0.01" value="0" disabled title="异形模式：顶隙=基隙+拉伸×w×0.5（底连通带高/宽不变）">
+          <input type="range" id="rng-deep-stretch" min="0" max="1" step="0.01" value="0" disabled>
           <span class="readout" id="ro-deep-stretch">0.00</span></span>
       </div>
     </div>
     <!-- R9a-T8(13-8) 深水卡：回满开关钮（同 startDeepRefill 语义·替代槽上圆钮）＋大气压滑杆（S.atmPa 单源 0~101325·读数框 kPa·深水背景渐暗/探头空气读数联动）·沙盒隐 -->
     <div class="pcard" id="card-deep" style="display:none">
-      <div class="pcard-head"><button id="tog-deep" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">深水槽</span></div>
+      <div class="pcard-head"><button id="tog-deep" aria-label="折叠/展开" class="pcard-tog secondary">▾</button><span class="zlabel">深水槽</span></div>
       <div class="pcard-body" id="body-deep">
-        <button id="btn-deep-refill" class="toggle" title="回满：水位弹簧回满槽（锁⑭连续禁跳变）">回满</button>
+        <button id="btn-deep-refill" class="toggle">回满</button>
         <span class="ctl-row"><span class="zlabel">大气压</span>
-          <input type="range" id="rng-atm" min="0" max="101325" step="1" value="101325" title="大气压单源 S.atmPa：探头空气读数＝此值·深水背景渐暗 mix(基色,#000,1-p/p0)">
-          <span class="readout" id="ro-atm" title="大气压读数（kPa）">101.3 kPa</span></span>
+          <input type="range" id="rng-atm" min="0" max="101325" step="1" value="101325">
+          <span class="readout" id="ro-atm">101.3 kPa</span></span>
       </div>
     </div>
     <div class="pcard" id="card-part">
-      <div class="pcard-head"><button id="tog-part" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">部件</span></div>
+      <div class="pcard-head"><button id="tog-part" aria-label="折叠/展开" class="pcard-tog secondary">▾</button><span class="zlabel">部件</span></div>
       <div class="pcard-body" id="body-part">
-        <button id="btn-mirror" class="secondary" disabled title="镜像：现管件族全部旋转对称，镜像=恒等变换，按钮置灰保留结构位">⇋ 镜像</button>
+        <button id="btn-mirror" class="secondary" disabled>⇋ 镜像</button>
         <span class="ctl-row" id="wrap-bend">
           <span class="zlabel">弯曲半径</span>
-          <input type="range" id="rng-bend" min="0" max="1" step="0.02" value="0.5" title="弯曲半径连续旋钮 0=直角拐点~1=格内四分之一圆弧（R4b-T6：◀▶步进钮已删·滑杆占满卡宽）">
-          <span class="readout" id="ro-bend" title="0=直角拐点 · 1=格内四分之一圆弧（接口恒在格边中点·v3①）">0.50</span>
+          <input type="range" id="rng-bend" min="0" max="1" step="0.02" value="0.5">
+          <span class="readout" id="ro-bend">0.50</span>
         </span>
       </div>
     </div>
     <div class="pcard" id="card-density">
-      <div class="pcard-head"><button id="tog-density" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">液体密度</span></div>
+      <div class="pcard-head"><button id="tog-density" aria-label="折叠/展开" class="pcard-tog secondary">▾</button><span class="zlabel">液体密度</span></div>
       <div class="pcard-body" id="body-density">
-        <select id="sel-density" title="预设密度 kg/m³：酒精800 · 水1000 · 盐水1030（读数/推导联动）">
+        <select id="sel-density">
           <option value="800">酒精</option>
           <option value="1000" selected>水</option>
           <option value="1030">盐水</option>
         </select>
-        <input type="range" id="rng-density" min="800" max="1100" step="10" value="1000" title="密度连续旋钮 800~1100 kg/m³（水色随密度微变·R4b-T6：◀▶步进钮已删·滑杆占满卡宽）">
-        <span class="readout" id="ro-density" title="密度读数（g/cm³·R6a-T4：单位进框内·框外锚点行已删）">1.00 g/cm³</span>
+        <input type="range" id="rng-density" min="800" max="1100" step="10" value="1000">
+        <span class="readout" id="ro-density">1.00 g/cm³</span>
       </div>
     </div>
     <!-- R13a-T5(17-5) 对照容器卡：场上有 vessel 件且 V>0 时显（每帧随条件）——一键注同体积水（两容器各 VESSEL_V＝同质量水语义）＋结论文案 -->
     <div class="pcard" id="card-vessel" style="display:none">
-      <div class="pcard-head"><button id="tog-vessel" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">对照容器</span></div>
+      <div class="pcard-head"><button id="tog-vessel" aria-label="折叠/展开" class="pcard-tog secondary">▾</button><span class="zlabel">对照容器</span></div>
       <div class="pcard-body" id="body-vessel">
-        <button id="btn-vessel-fill" class="secondary" title="两容器各注入同体积水 VESSEL_V（同质量水·液面高度不同→对比深度语义）">注同体积水</button>
+        <button id="btn-vessel-fill" class="secondary">注同体积水</button>
         <span class="vessel-note" id="vessel-note">同体积水：相同深度读数相同、更深容器底压强更大——液体压强只跟深度和密度有关</span>
       </div>
     </div>
@@ -248,16 +248,16 @@
 <div id="guide-layer"><!-- 语音讲解层容器：内容由 _lib/guide/vB-core.js 运行时注入（歌词式单行字幕） --></div>
 
 <!-- script 顺序基线（任务书 D1：sfx → props-fluid → core → probe → guide-data → GUIDE_CFG 接线 → engine-core → vB-core；无 force-overlay/props.js） -->
-<script src="../_lib/v1/sfx.js?v=20261220C9R18a"></script>
+<script src="../_lib/v1/sfx.js?v=20261220C9R19a"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-fluid 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="../_lib/v1/props-fluid.js?v=20261220C9R18a"></script>
-<script src="exp-fluid-core.js?v=20261220C9R18a"></script>
-<script src="probe-c9.js?v=20261220C9R18a"></script>
-<script src="guide-data.js?v=20261220C9R18a"></script>
+<script src="../_lib/v1/props-fluid.js?v=20261220C9R19a"></script>
+<script src="exp-fluid-core.js?v=20261220C9R19a"></script>
+<script src="probe-c9.js?v=20261220C9R19a"></script>
+<script src="guide-data.js?v=20261220C9R19a"></script>
 <script>window.GUIDE_CFG={state:window.MRR,lyric:true,holdUntilIntro:true};/* fluid 单场景页：R.mode='fluid' 恒定（core 每 tick 写 window.MRR）；歌词式单行字幕+欢迎词闸（照 c8_s1 接线，s2 不加） */window.GUIDE_DATA=window.C9S1_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261206D59"></script>
-<script src="../_lib/guide/vB-core.js?v=20261206D59"></script>
+<script src="../_lib/guide/vB-core.js?v=20261220C9R19aF"></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>
