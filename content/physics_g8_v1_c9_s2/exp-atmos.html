@@ -33,7 +33,7 @@
      底部 #zone-bottom＝全局动作（开始实验/重置/慢放/声音/全屏）·nowrap 单行＋zgroup 一律 flex:0 0 auto（禁收缩溢出）＋横向滚动兜底；
      右侧 #panel-right＝参数组（配置/管型/密度/海拔+沸点/分子）·fixed 屏幕右缘垂直居中·s2 属全局参数=常驻（㊹口径定案）；
      分组卡：折叠钮▸/▾＋标题＋内容区（body.collapsed=display:none）＋滑杆直排占满卡宽（R4c 8-10：◀▶步进行退役）；
-     R16a 20-2：锚点小字 span 退役→数值框「值＋空格＋nearest 锚点名」后缀（core nearestAnchor 单源·沸点框零改）；
+     R16a 20-2：锚点小字 span 退役→数值框「值＋空格＋nearest 锚点名」后缀（core exactAnchor 单源（R17a 就近改精确匹配）·沸点框零改）；
      R16a 20-3：分子钮移底栏 zgroup（右面板分子 pcard 整卡撤·id/binding 零改） */
   :root{--panel-w:170px} /* R4c-T3(8-8)：右面板加宽 138→170px（s1 R4b 同值·海拔卡大气压滑杆+后缀读数框不挤·R16a 20-2 锚点小字已撤） */
   .zone{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
@@ -152,7 +152,7 @@
       <div class="pcard-head"><button id="tog-rho" class="pcard-tog secondary" title="折叠/展开">▾</button><span class="zlabel">密度</span></div>
       <div class="pcard-body" id="body-rho">
         <input type="range" id="rng-density" min="1" max="13.6" step="0.05" value="13.6" title="管内流体密度连续可调 1.0（水）↔13.6（水银）g/cm³">
-        <span class="readout" id="ro-density" title="g/cm³">13.60 水银</span><!-- R16a 20-2：锚点小字撤→数值框后缀「值＋空格＋nearest 锚点名」（core nearestAnchor 单源实时换） -->
+        <span class="readout" id="ro-density" title="g/cm³">13.60 水银</span><!-- R16a 20-2：锚点小字撤→数值框后缀「值＋空格＋精确命中锚点名」（core exactAnchor 单源实时换·R17a） -->
       </div>
     </div>
     <div class="pcard" id="card-alt">
@@ -174,10 +174,10 @@
 <script src="../_lib/v1/sfx.js?v=20261214C9D5"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-atmos 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="props-atmos.js?v=20261220C9R16a"></script>
-<script src="mol-layer.js?v=20261220C9R16a"></script>
-<script src="exp-atmos-core.js?v=20261220C9R16a"></script>
-<script src="probe-c9s2.js?v=20261220C9R16a"></script>
+<script src="props-atmos.js?v=20261220C9R17a"></script>
+<script src="mol-layer.js?v=20261220C9R17a"></script>
+<script src="exp-atmos-core.js?v=20261220C9R17a"></script>
+<script src="probe-c9s2.js?v=20261220C9R17a"></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>

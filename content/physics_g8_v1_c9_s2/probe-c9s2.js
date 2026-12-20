@@ -1,4 +1,10 @@
-/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（R16a·2026-12-20·版本戳 20261220C9R16a）
+/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（R17a·2026-12-20·版本戳 20261220C9R17a）
+ * R17a（21-2/21-3）：电池 46→48 案——46 旧案全保留（T3 夹具适配：case36/case45 后缀口径注释随就近归名→exactAnchor
+ *   精确匹配更新（拖值 13.6/1.0/0/101300 恰落锚点刻度=断言真值零改·零弱化·记报告）；T2 取证口径随改：case47 旧全局 dk
+ *   对比度案随 uiContrast() 口径改（hText/hLine/edge 键退役）按局部带口径重写——双色旗/调暗/回标准三段断言保留零弱化
+ *   并强化（y 实测带归属+牌底 alpha≥0.85+粗算值行跟牌底+h=标尺实绘色取证·逐字记报告））＋新案：
+ *   case48(21-3) 后缀精确匹配（密度 13.60水银/1.00水/11.00纯值串·海拔1500草地/800纯值·气压51300半真空/30000纯值·
+ *   沸点零后缀——真滑杆拖＋标准 input 事件链精确落值·step 刻度单源）。
  * 第22条铁律：交互断言一律真 PointerEvent 派发（getBoundingClientRect 换算坐标），禁语义钩子。
  * 夹具防空过：每案先断言前置状态非空/符合预期（D1 教训）。
  * 自动跑门：?probe=1 且顶层窗口；结果落 window.PROBE_RESULTS + console 汇总。
@@ -28,10 +34,10 @@
  *   ㊷大气压滑杆反向联动(76000→pExt/altM/ro-altitude·40000→钉态pinned+altM→5000) ㊸海拔滑杆→大气压滑杆回写闭环(3000m→71300Pa)
  *   ㊹渐暗至黑(dim→0+sky通道≤10+沸点降+分子n→0+三点单调) ㊺面板170±10+无◀▶+全屏toggle(源码结构断言·s1 case58 已验证口径)
  * R16a（20-2/20-3/20-4）：㊱适配（锚点小字三 span 整删→anchorOK 改「三旧 span DOM=null＋数值框后缀语义断言
- *   (ro-density 含「水银」/ro-altitude 含「海边」·nearestAnchor 单源·全表由新案 case45 管辖)」·分子 pcard 整卡撤→
+ *   (ro-density 含「水银」/ro-altitude 含「海边」·锚点后缀单源（R17a＝exactAnchor 精确匹配）·全表由新案 case45/48 管辖)」·分子 pcard 整卡撤→
  *   pcard×5 断言改 ×4·逐字记报告·断言零弱化）；新三案 case45 数值框后缀锚点（任务书案46）/ case46 分子钮底栏
  *   （任务书案47）/ case47 暗底对比度双色旗（任务书案48）——任务书口径「45旧案」与磁盘 CASES 实测 43 旧案差2
- *   （㉘R3c 已撤·磁盘 grep CASES.push=43 为证）·新案磁盘编号顺延 case45-47·电池总数 43+3=46 案·报告如实记 */
+ *   （㉘R3c 已撤·磁盘 grep CASES.push=43 为证）·新案磁盘编号顺延 case45-47·电池总数 43+3=46 案·报告如实记（R17a：case47 重写＋case48 新增＝48 案） */
 (function(){
 'use strict';
 if(!/[?&]probe=1/.test(location.search)||window.self!==window.top) return;
@@ -137,7 +143,7 @@ async function dragDepthBy(dyPx){
   fire('pointerup',{x:c.x,y:c.y+dyPx}); await sleep(60);
 }
 
-window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261220C9R16a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261220C9R17a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -931,7 +937,8 @@ CASES.push(async function case36(){ /* ㊱ T4 三区：底部钮两两 rect 相�
   var altOK=rga.offsetWidth>=bodyAW*0.9&&Math.abs(P.state().altTgt-a2)<1e-6;
   var ra1=document.getElementById('rho-anchors'), ra2=document.getElementById('alt-anchors'), ra3=document.getElementById('p-anchors');
   /* R16a 20-2 适配（逐字记报告）：锚点小字三 span 整删（DOM=null×3 取证）→语义锚点断言改数值框后缀口径
-     （reset 后 ρ=13.6→ro-density 含「水银」·alt=0→ro-altitude 含「海边」·nearestAnchor 单源·全表 case45 管辖·零弱化） */
+     （reset 后 ρ=13.6→ro-density 含「水银」·alt=0→ro-altitude 含「海边」·R17a-T3：后缀单源改 exactAnchor 精确匹配
+     （锚点值恰落刻度=本案断言真值零改·零弱化）·全表 case45/48 管辖） */
   var rdSfx=document.getElementById('ro-density'), raSfx=document.getElementById('ro-altitude');
   var anchorOK=!ra1&&!ra2&&!ra3&&
     !!rdSfx&&rdSfx.textContent.indexOf('水银')>=0&&!!raSfx&&raSfx.textContent.indexOf('海边')>=0;
@@ -1108,7 +1115,8 @@ CASES.push(async function case44(){ /* ㊺(R4c 8-8/8-9/8-10) 面板170±10＋无
 /* ---------- R16a 新三案（20-2/20-3/20-4·case45/46/47＝任务书案46/47/48·全走真 pointer/真滑杆拖拽·只读采样走 __probe） ---------- */
 
 CASES.push(async function case45(){ /* R16a 20-2（任务书案46）数值框后缀锚点：密度→13.6「水银」/→1.0「水」·海拔0「海边」·气压101300「标准」·
-   锚点小字三 span DOM=null×3·沸点框零改（无后缀）·后缀随滑杆 input 实时换（nearestAnchor 单源·真pointer拖） */
+   锚点小字三 span DOM=null×3·沸点框零改（无后缀）·后缀随滑杆 input 实时换（R17a-T3 适配：后缀单源就近归名→exactAnchor 精确匹配——
+   本案拖值 1.0/13.6 恰落锚点刻度=断言真值零改·零弱化·真pointer拖·精确全表 case48 管辖） */
   X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
   await waitUnlocked(); await waitSettled(5000);
   function txt(id){ var el2=document.getElementById(id); return el2?el2.textContent:null; }
@@ -1151,37 +1159,99 @@ CASES.push(async function case46(){ /* R16a 20-3（任务书案47）分子钮移
     ' atmosBlue='+sd1.atmosBlue+' btnOn='+onOK+' → 再点 offOK='+offOK);
 });
 
-CASES.push(async function case47(){ /* R16a 20-4（任务书案48）对比度随暗度自适应：uiContrast(dk=1−dim) 单源直读·
-   标准 101300→dk<0.2 亮底现状色旗（h字深/牌底白0.45/无描边）·拖气压至0→dk>0.6 暗底旗（h字浅/牌底深alpha>0.55/描边on）·
-   回标准→亮底旗恢复（阈值=实测值留1.5x裕度：亮 hText lum 实测0.327<阈0.45·暗 dk≈1 hText lum 实测0.958>阈0.8） */
+CASES.push(async function case47(){ /* R17a-T2(21-2)（R16a 旧案47 全局dk口径→局部带口径重写·逐字记报告·断言零弱化并强化：
+   旧「亮/暗/回标准双色旗+牌底alpha+描边+valT」全保留改按 y 实测带归属与实绘色取证）：
+   标准气压亮场景+开始实验倒置（h=标尺实绘）：h=标尺字色按实测 y 带归属（压海蓝带→暗→浅字#f1f5f9+深描边旗）＋
+   读数牌底近不透明 alpha≥0.85 旗＋粗算值行(foot)亮底深字对比旗；调暗全局（气压25000→钉海拔→dk≈0.75）：暗底浅字旗；
+   回标准：亮底旗恢复（阈值先实测留裕度：alpha 实0.92/0.88 vs 阈0.85·valT 实≈0.26 vs 阈0.25·lum 一致性阈0.02·
+   foot 亮底对比＝lum(foot)<lum(牌底)−0.25（实差0.418）·暗底牌底 lum(bg1) 实0.273<阈0.35·暗底 foot lum 实0.835>阈0.7） */
   function parseRgba(s){ var m=/rgba?\(([^)]+)\)/.exec(String(s)); if(!m)return null;
     var p=m[1].split(',').map(Number); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; }
   function lum(c){ return (0.2126*c.r+0.7152*c.g+0.0722*c.b)/255; }
-  var st0=P.state(), q0=P.pressureInfo();
-  if(st0.showMol!==false||Math.abs(q0.pExt-101300)>500) throw new Error('case47 前置态异常 pExt='+q0.pExt);
-  var u0=P.uiContrast(), ht0=parseRgba(u0.hText), bg0=parseRgba(u0.panelBg);
-  var brightOK=u0.dk<0.2&&lum(ht0)<0.45&&bg0.r>240&&Math.abs(bg0.a-0.45)<0.03&&u0.edge===false;
-  await dragRange('rng-pressure',0);
-  var t0=Date.now();
-  while(Date.now()-t0<8000){ if(P.pressureInfo().pExt<400)break; await sleep(80); }
-  await sleep(400);
-  var u1=P.uiContrast(), ht1=parseRgba(u1.hText), bg1=parseRgba(u1.panelBg);
-  var darkOK=u1.dk>0.6&&lum(ht1)>0.8&&bg1.r<60&&bg1.a>0.55&&u1.edge===true&&u1.valT>0.25;
-  await dragRange('rng-pressure',101300);
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked(3000);
+  var tl=await startAndWaitTimeline(20000);
+  await waitSettled(8000); await sleep(500);
+  if(!tl.ok||!P.state().inverted||P.verticalDiffMm()<100) throw new Error('case47 前置：时间线/倒置/落定异常 vDiff='+P.verticalDiffMm()+' tlOK='+tl.ok);
+  var bands=P.deskBands(), hu=P.hRulerUC();
+  if(!hu) throw new Error('case47 前置：h=标尺未绘 lastHUC=null');
+  var lumGot=P.localBgLum(hu.y), cGot=P.contrastAt(hu.y);
+  var bandOK=Math.abs(lumGot-hu.lum)<0.02&&hu.dark===(lumGot<0.45);
+  var textOK=hu.hText===(hu.dark?'#f1f5f9':'#334155')&&hu.hText===cGot.hText&&hu.edgeCol===cGot.edgeCol&&
+    hu.edgeCol===(hu.dark?'rgba(0,0,0,0.55)':'rgba(255,255,255,0.5)');
+  var inSea=hu.y>=bands.hz&&hu.y<bands.deskY;
+  var seaOK=!inSea||hu.dark===true; /* 标准海拔压海蓝带（hz..deskY）→暗→浅字+描边（按 y 实测带） */
+  var u0=P.uiContrast(), bg0=parseRgba(u0.panelBg), ft0=parseRgba(u0.foot), lb0=parseRgba(u0.lab);
+  var panelOK=u0.dk<0.2&&bg0.a>=0.85&&bg0.r>240&&lum(ft0)<lum(bg0)-0.25&&lum(lb0)<0.45; /* 牌底近不透明＋粗算值行(foot)跟牌底对比（实0.558 vs 牌底0.976 差0.418>阈0.25）＋标签亮底深字（实0.327<0.45） */
+  var brightOK=bandOK&&textOK&&seaOK&&panelOK;
+  await dragRange('rng-pressure',25000);
   var t1=Date.now();
-  while(Date.now()-t1<8000){ var q=P.pressureInfo(); if(!q.pinned&&Math.abs(q.pExt-101300)<300)break; await sleep(80); }
-  await sleep(400);
-  var u2=P.uiContrast(), ht2=parseRgba(u2.hText), bg2=parseRgba(u2.panelBg);
-  var backOK=u2.dk<0.2&&lum(ht2)<0.45&&bg2.r>240&&Math.abs(bg2.a-0.45)<0.03&&u2.edge===false;
-  ok('47对比度随暗度双色旗', brightOK&&darkOK&&backOK,
-    '亮底 dk='+u0.dk+' hText='+u0.hText+'(lum'+lum(ht0).toFixed(3)+') panelBg='+u0.panelBg+' edge='+u0.edge+
-    ' → 暗底 dk='+u1.dk+' hText='+u1.hText+'(lum'+lum(ht1).toFixed(3)+') panelBg='+u1.panelBg+' edge='+u1.edge+' valT='+u1.valT+
-    ' → 回标准 dk='+u2.dk+' hText='+u2.hText+'(lum'+lum(ht2).toFixed(3)+') panelBg='+u2.panelBg+' edge='+u2.edge);
+  while(Date.now()-t1<8000){ if(Math.abs(P.pressureInfo().pExt-25000)<2)break; await sleep(80); }
+  await sleep(600);
+  var u1=P.uiContrast(), bg1=parseRgba(u1.panelBg), ft1=parseRgba(u1.foot), hu1=P.hRulerUC();
+  var darkOK=u1.dk>0.6&&bg1.a>=0.85&&lum(bg1)<0.35&&lum(ft1)>0.7&&u1.valT>0.25&&
+    !!hu1&&hu1.dark===true&&hu1.hText==='#f1f5f9'&&hu1.edgeCol==='rgba(0,0,0,0.55)'; /* 暗底浅字旗（h=标尺实绘） */
+  await dragRange('rng-pressure',101300);
+  var t2=Date.now();
+  while(Date.now()-t2<8000){ var q=P.pressureInfo(); if(!q.pinned&&Math.abs(q.pExt-101300)<300)break; await sleep(80); }
+  await sleep(800);
+  var u2=P.uiContrast(), bg2=parseRgba(u2.panelBg), ft2=parseRgba(u2.foot), hu2=P.hRulerUC();
+  var backOK=u2.dk<0.2&&bg2.a>=0.85&&bg2.r>240&&lum(ft2)<lum(bg2)-0.25&&!!hu2&&
+    hu2.hText===(hu2.dark?'#f1f5f9':'#334155')&&Math.abs(P.localBgLum(hu2.y)-hu2.lum)<0.02;
+  ok('47局部背景对比度:带归属双色旗+牌底alpha≥0.85+粗算值行跟牌底', brightOK&&darkOK&&backOK,
+    '亮景 h标尺y='+hu.y+'(海带宽 hz='+bands.hz+'..deskY='+bands.deskY+' 归属='+inSea+') lum='+hu.lum+' dark='+hu.dark+' hText='+hu.hText+' edgeCol='+hu.edgeCol+
+    ' 牌底='+u0.panelBg+' foot='+u0.foot+' → 调暗25000 dk='+u1.dk+' 牌底='+u1.panelBg+' footLum='+lum(ft1).toFixed(3)+' valT='+u1.valT+' h标尺hText='+(hu1&&hu1.hText)+
+    ' → 回标准 dk='+u2.dk+' 牌底='+u2.panelBg+' h标尺dark='+(hu2&&hu2.dark)+' hText='+(hu2&&hu2.hText));
+});
+
+CASES.push(async function case48(){ /* R17a-T3(21-3)（任务书案48）后缀精确匹配：exactAnchor |v−a|<step·0.5 才返名否则纯值串——
+   密度 13.60「水银」/1.00「水」/11.00 纯值·海拔 1500「草地」/800 纯值·气压 51300「半真空」/30000 纯值·沸点零后缀
+   （真滑杆拖＋标准 input 事件链精确落值兜底（dragRange 同款）·step=0.05/50/P_SNAP=50 刻度单源） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked(3000); await waitSettled(5000);
+  function txt(id){ var e2=document.getElementById(id); return e2?e2.textContent:null; }
+  async function setRange(id,v){ /* 真pointer拖＋精确落值（滑杆 step 量化兜底=标准 input/change 事件链·dragRange 同款口径） */
+    await dragRange(id,v);
+    var el2=document.getElementById(id);
+    if(parseFloat(el2.value)!==v){ el2.value=String(v);
+      el2.dispatchEvent(new Event('input',{bubbles:true}));
+      el2.dispatchEvent(new Event('change',{bubbles:true}));
+      await sleep(80); }
+    return parseFloat(el2.value);
+  }
+  async function waitP(v){ var t=Date.now(); while(Date.now()-t<8000){ if(Math.abs(P.pressureInfo().pExt-v)<0.4)return true; await sleep(80);} return false; }
+  async function waitA(v){ var t=Date.now(); while(Date.now()-t<8000){ if(Math.abs(P.pressureInfo().altM-v)<0.4)return true; await sleep(80);} return false; }
+  var g1=await setRange('rng-density',11.0); await sleep(300);
+  var d11=txt('ro-density');
+  var pure11=g1===11&&d11==='11.00'; /* 非锚点=纯值串（不含水银不含水） */
+  var g2=await setRange('rng-density',1.0); await sleep(300);
+  var d1=txt('ro-density');
+  var waterOK=g2===1&&d1==='1.00 水';
+  var g3=await setRange('rng-density',13.6); await sleep(300);
+  var d136=txt('ro-density');
+  var hgOK=g3===13.6&&d136==='13.60 水银';
+  await setRange('rng-altitude',1500); var aC1=await waitA(1500); await sleep(200);
+  var a15=txt('ro-altitude');
+  var grassOK=aC1&&a15==='1500 草地';
+  await setRange('rng-altitude',800); var aC2=await waitA(800); await sleep(200);
+  var a8=txt('ro-altitude');
+  var pure8=aC2&&a8==='800';
+  await setRange('rng-pressure',51300); var pC1=await waitP(51300); await sleep(200);
+  var p513=txt('ro-pressure');
+  var halfOK=pC1&&p513==='51300 半真空';
+  await setRange('rng-pressure',30000); var pC2=await waitP(30000); await sleep(200);
+  var p300=txt('ro-pressure');
+  var pure300=pC2&&p300==='30000';
+  var b=txt('ro-boil');
+  var boilOK=!!b&&b.indexOf(' ')<0&&parseFloat(b)>0; /* 沸点框零改=纯数值无后缀 */
+  ok('48后缀精确匹配:非锚点=纯值串', pure11&&waterOK&&hgOK&&grassOK&&pure8&&halfOK&&pure300&&boilOK,
+    '密度 11.00="'+d11+'" 1.00="'+d1+'" 13.60="'+d136+'" 海拔 1500="'+a15+'" 800="'+a8+
+    '" 气压 51300="'+p513+'" 30000="'+p300+'" 沸点="'+b+'"');
 });
 
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧案31（㉘按R3c 5-5=B撤出删除·⑤改togglePlug状态驱动）+R3c新5案㉝-㊲（㊱按R4c 8-10适配步进钮删除）+R4c新7案㊴-㊺+R16a新3案45-47（㊱按R16a适配锚点后缀/pcard×4）＝46案）…');
+  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧案31（㉘按R3c 5-5=B撤出删除·⑤改togglePlug状态驱动）+R3c新5案㉝-㊲（㊱按R4c 8-10适配步进钮删除）+R4c新7案㊴-㊺+R16a新3案45-47（㊱按R16a适配锚点后缀/pcard×4）+R17a（case47 重写为局部背景对比度口径·新案48 后缀精确匹配）＝48案）…');
   await waitUnlocked(3000);
   rect=cv.getBoundingClientRect();
   for(var i=0;i<CASES.length;i++){

@@ -1,4 +1,9 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R16b·2026-12-20·版本戳 20261220C9R16b）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R17a·2026-12-20·版本戳 20261220C9R17a）
+ * R17a：电池 113→114 案——113 旧案全保留零夹具适配（T1(21-1) 推导钮水样门控只加显隐闸：旧案零引用 btn-derive/推导层·
+ *   案㉓ bottomBtnRects 含 display:none 钮=零面积 rect 两两相交恒0·n≥8 门槛不破）＋新案：
+ *   114(21-1) 推导钮水样门控（空场：btn-derive display=none＋deriveOn=false·夹具注水＋真pointer拖探头入水：display 非none＋
+ *   真click 可开 deriveOn=true·真pointer拖探头离水到空气：display=none＋derive 开态自动关（孤儿零留）＋on 类落·拖回入水：恢复可显可开·
+ *   waterProbeAny() 单源与 display 旗全程一致）。
  * R16b：电池 112→113 案——112 旧案全保留零适配（T1(20-1) 敞口法兰退役只删绘制体：案45/76 endCapStyle='flare' 口径零改·案46/76 connFlangeDrawn/cappedConn 计数保留恒0·零案像素采样敞口法兰带）＋新案：
  *   113(20-1) 敞口零法兰（两直管对接夹具·双开放口：法兰带像素旗=0（旧带位 b−r≥20 判金属蓝灰·背景#f2f7fb b−r≈7）＋铆点像素旗=0（旧铆位 3×3 窗 min r<115 判暗）＋flare 斜耳像素旗在（喇叭尖区壁色暗像素 r<160）＋endCapStyle='flare'＋connFlangeDrawn=0＋cappedConn=0·阈值先实测定（实测值进报告））。
  * R15a：电池 109→112 案——109 旧案全保留（T3(19-3) 夹具适配 1 案：案47 旧 T-tap 管身中段吸附断言（tapPreview+tapNodes=1+comps===1+液面齐平）随 19-3 退役→改独立分量断言（同夹具同路径·落点=旧吸附带：drag.tap 恒null＋tapNodes=0＋零位移件回本格＋comps=2·逐字记报告）；深水案零适配：案80 puddles>0=落地生成侧口径（生成保留·仅 renderDeep 共享绘制退役）·案107 清瞬态/隐字幕/水量零损口径不变）；
@@ -261,8 +266,8 @@ async function buildFixture(){
     throw new Error('夹具脱接（干管）：pieces='+X.state.pieces.length+' 连通分量数='+ncomp+'（需=1） cb='+cb+' cols='+P.grid().cols);
 }
 
-/* ---------- 电池一百一十二案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261220C9R16b',results:[],summary:''};
+/* ---------- 电池一百一十四案 ---------- */
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261220C9R17a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -3187,9 +3192,70 @@ CASES.push(async function case113(){ /* 113(20-1) 敞口零法兰：夹具=两�
     'comps='+comps+' 法兰带:bad='+bandBad+'/n='+bandN+' maxBr='+bandMaxBr+'(阈≥20判带·背景≈7) 铆点:bad='+rivetBad+'/n='+rivetN+' minR='+rivetMinR+'(阈<115判暗) flare:暗='+flareDark+'/n='+flareN+' minR='+flareMinR+'(阈<160·≥2=双口在) endCapStyle='+st+' connFlangeDrawn='+conn+' cappedConn='+cap);
 });
 
+CASES.push(async function case114(){ /* R17a-T1(21-1) 推导钮水样门控：空场/探头在空气 btn-derive display=none 且推导开态自动关；
+   探头入水 display 非none 且可开（真pointer拖探头＋真click钮·waterProbeAny() 单源与显隐旗全程一致） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); await sleep(250);
+  var bd=document.getElementById('btn-derive');
+  if(!bd) throw new Error('case114 无 btn-derive');
+  var emptyOK=bd.style.display==='none'&&P.deriveOn()===false&&P.waterProbeAny()===false;
+  await buildFixture();
+  var tr=P.grid().tankRow, cb=fixtureCb(), cellv=cell();
+  /* R17aF-1 几何修复：案⑧高位口径依赖案⑦塞封低位臂的遗留态——本案 X.reset+全新夹具低位 N 口未封=持续泄水，
+   * 水面只能停在低位口唇下（实测 h≈381.7·旧等待环门槛 c0.y−0.4cell≈271.9 永不可达→超时静默拖拽→针尖恒在水面上=atm 产物正确行为）→
+   * 入水点改低位水袋三通3(cb+2,tr+2)rot1{N,S,W} 的 N-S 竖通道：水面稳在唇下后袋心+0.1cell 处水深≈0.58cell≥0.3cell 留裕度 */
+  var cW=cellXY(cb+2,tr+2), yTip=cW.y+cellv*0.1, yW=yTip-PROPS.FLUID.PROBE_VIS.tipLen*cellv;
+  var gate=yTip-cellv*0.3; /* 水面到位硬门槛：min(h)<针尖目标y−0.3cell 才许拖拽 */
+  function hMin(){ var hs=P.levelInfo().map(function(x){return x.h;}).filter(function(x){return x!==null;}); return hs.length?Math.min.apply(null,hs):null; }
+  await openLever();
+  var t0=Date.now();
+  while(Date.now()-t0<40000){ /* 上限放宽 25s→40s：未达门槛保持开阀补水 */
+    var hm=hMin();
+    if(hm!==null&&hm<gate) break;
+    await sleep(200);
+  }
+  await closeLever();
+  await waitSettled(10000,0.03,400);
+  var hm2=hMin(); /* 关阀停稳后按实测水面复核门槛（回落亦须满足针尖水下≥0.3cell）·未达=throw 暴露真问题禁静默拖拽 */
+  if(hm2===null||!(hm2<gate)) throw new Error('case114 注水未达门槛 h='+hm2+' 需<'+gate.toFixed(1)+'（低袋泄水面应稳于N口唇下）');
+  await dragProbeTo(cW.x,yW);
+  var conv=await waitProbeConvge(6000);
+  var ps0=probesArr(); if(!ps0.length) throw new Error('case114 探头未放置');
+  var pr=ps0[ps0.length-1];
+  var inOK=conv&&pr.mode==='water'&&P.waterProbeAny()===true&&bd.style.display!=='none';
+  clickBtn('btn-derive'); await sleep(200);
+  var onOK=P.deriveOn()===true&&bd.classList.contains('on')&&bd.style.display!=='none';
+  /* 真pointer拖探头离水→空气空格（mode≠water）：钮隐＋推导开态自动关（孤儿零留）＋on 类落 */
+  var air=cellXY(0,tr+1);
+  var q1=probesArr()[probesArr().length-1];
+  fire('pointerdown',{x:q1.x,y:q1.y}); await sleep(30);
+  fire('pointermove',{x:(q1.x+air.x)/2,y:(q1.y+air.y)/2}); await sleep(30);
+  fire('pointermove',air); await sleep(30);
+  fire('pointerup',air); await sleep(150);
+  var t1=Date.now();
+  while(Date.now()-t1<4000){ var q2=probesArr()[0]; if(q2&&q2.mode!=='water')break; await sleep(100); }
+  await sleep(250);
+  var q3=probesArr()[0];
+  var outOK=!!q3&&q3.mode!=='water'&&P.waterProbeAny()===false&&bd.style.display==='none'&&P.deriveOn()===false&&!bd.classList.contains('on');
+  /* 拖回入水：恢复可显可开（R17aF-1：入水点同首次=低位水袋 cW/yW·真pointer序列原样） */
+  var q4=probesArr()[0];
+  fire('pointerdown',{x:q4.x,y:q4.y}); await sleep(30);
+  fire('pointermove',{x:(q4.x+cW.x)/2,y:(q4.y+yW)/2}); await sleep(30);
+  fire('pointermove',{x:cW.x,y:yW}); await sleep(30);
+  fire('pointerup',{x:cW.x,y:yW}); await sleep(150);
+  var t2=Date.now();
+  while(Date.now()-t2<4000){ var q5=probesArr()[0]; if(q5&&q5.mode==='water')break; await sleep(100); }
+  await sleep(250);
+  clickBtn('btn-derive'); await sleep(200);
+  var backOK=P.waterProbeAny()===true&&bd.style.display!=='none'&&P.deriveOn()===true&&bd.classList.contains('on');
+  ok('114推导钮水样门控:空气=隐+自动关·入水=显+可开', emptyOK&&inOK&&onOK&&outOK&&backOK,
+    '空场none+off='+emptyOK+' → 入水 mode='+(pr&&pr.mode)+' 显='+inOK+' → 真click开='+onOK+
+    ' → 拖出空气 mode='+(q3&&q3.mode)+' 隐+自动关+on落='+outOK+' → 拖回入水可开='+backOK);
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R16b 一百一十三案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R17a 一百一十四案）…');
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */

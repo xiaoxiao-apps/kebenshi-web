@@ -1,5 +1,5 @@
 /* ============================================================================
- * props-atmos.js — C9 实验2「大气压两用装置」器件自绘库（R4c 内容零改·R16a 仅戳行 2026-12-20·版本戳 20261220C9R16a）
+ * props-atmos.js — C9 实验2「大气压两用装置」器件自绘库（R17a·2026-12-20·版本戳 20261220C9R17a·R17a-T2(21-2)：drawTube 毫米刻度增 opt.markUCAt(世界y)→{lineRGB,textRGB} 局部背景对比度注入接口（缺省不传=原色值零变·gallery 零涉·其余器件绘制零改））
  * 两件：mercury_basin 水银槽＝瓶子切两半（R3c 5-1 口径：盆=瓶下半截（直壁→圆底·更大更稳·装水银）/
  *       盖=瓶上半截（肩→磨口沿→瓶口·小）·盖开=倒扣挪放旁边立置（口沿着地）·盖合=翻正扣回拼成完整瓶形+
  *       截口对截口严丝合缝收口·SEAM_FRAC=0.30 切面恰在肩/直壁交界=NECK_H_FRAC+SHOULDER_H_FRAC）
@@ -313,13 +313,15 @@ function drawTube(ctx,botX,botY,opt){
       var y=-mm*opt.mmPx;
       if(y<-len+r*0.3)break;
       var major=mm%100===0;
-      ctx.strokeStyle='rgba(110,130,150,'+(major?0.5:0.28)+')';
+      /* R17a-T2(21-2)：opt.markUCAt 在场时按刻度世界 y 取局部背景对比色（core contrastAt 单源注入·世界y=translate(bot)+rotate(tilt) 正解 botY+x·sinθ+y·cosθ·缺省=原色值零变） */
+      var muc=opt.markUCAt?opt.markUCAt(botY+ri*0.98*Math.sin(tilt)+y*Math.cos(tilt)):null;
+      ctx.strokeStyle=muc?('rgba('+muc.lineRGB.join(',')+','+(major?0.5:0.28)+')'):('rgba(110,130,150,'+(major?0.5:0.28)+')');
       ctx.lineWidth=Math.max(0.7,r*0.07);
       ctx.beginPath();
       ctx.moveTo(ri*0.98,y); ctx.lineTo(ri*0.98-(major?r*0.55:r*0.3),y);
       ctx.stroke();
       if(mm%200===0&&mm>0){
-        ctx.fillStyle='rgba(90,108,126,0.75)';
+        ctx.fillStyle=muc?('rgba('+muc.textRGB.join(',')+',0.85)'):'rgba(90,108,126,0.75)';
         ctx.fillText(String(mm),r*1.3,y);
       }
     }

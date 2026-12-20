@@ -1,5 +1,8 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R16b·2026-12-20·版本戳 20261220C9R16b 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R17a·2026-12-20·版本戳 20261220C9R17a 单源）
+ * R17a-T1(21-1)：推导钮水样门控——waterProbeAny() 单源（S.probes 任一 mode==='water'·深水水样同口径）·
+ *   syncDeriveUi() 每帧刷新：无水样 btn-derive display=none 且 S.derive 自动关（不留孤儿推导层）·有水样恢复可显可开·
+ *   推导层内容/解析式零改（仅钮显隐门控）·RS.deriveOn 引导电平口径零改。
  * ## 进行中（断点注释·实时更新）：
  *   [x] D1-1 页面骨架接线（网格布局/托盘/蓝图背景/resize全量重算·红线17）
  *   [x] D1-2 网格拼接引擎（物理锁⑬：拖放吸附偏差=0/拔出重摆/90°旋转变换/弯曲半径滑杆/连通flood-fill/管塞冻结臂）
@@ -71,7 +74,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261220C9R16b'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261220C9R17a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
@@ -1963,6 +1966,7 @@ function frame(ts){
   syncLever(); /* R4b-T2：门控随拼拆实时刷新（≥2件连通分量才可用） */
   syncDeepPanel(); /* R9a-T8：深水卡组合/回满on态/大气压读数随态刷新·R13a-T1：吹风组合/card-blow 同步并入（key 含 gasMode/fanLevel） */
   syncVesselCard(); /* R13a-T5(17-5)：对照容器卡显隐每帧随条件（vessel 件在场且 V>0） */
+  syncDeriveUi(); /* R17a-T1(21-1)：推导钮水样门控每帧刷新（探头入/离水=显隐+推导自动关） */
   if(!booted){ booted=true;
     var bm=document.getElementById('boot-mask');
     if(bm){ bm.classList.add('off'); setTimeout(function(){ bm.parentNode&&bm.parentNode.removeChild(bm); },400); }
@@ -2618,10 +2622,23 @@ function syncFanUi(){
     var b=$(e2[1]); if(b)b.classList.toggle('on',S.fanLevel===e2[0]);
   });
 }
+/* R17a-T1(21-1)：推导钮水样门控单源——场上存在水样探头(mode==='water'·含深水水样同口径)才显示 btn-derive；
+   无水样且推导开着→自动关（不留孤儿推导层）·探头介质态每帧变→frame() 每帧刷新（缓存比较免 DOM 白写） */
+function waterProbeAny(){ return S.probes.some(function(pr){return pr.mode==='water';}); }
+var deriveUiLast=null;
+function syncDeriveUi(){
+  var w=waterProbeAny();
+  if(!w&&S.derive){ S.derive=false; S.deriveT=0; S.deriveStep=0; }
+  var d=$('btn-derive'); if(!d) return;
+  d.classList.toggle('on',S.derive); /* R17aF-2 类同步移出缓存门每帧无条件（同值 toggle 零 DOM churn）：隐藏态程序化 click 直写 'on'+置 derive → 同帧自动关后 k='--' 与缓存同 → 早退吞类同步 = stale 'on' 孤儿（违 21-1 不留孤儿） */
+  var k=(w?'w':'-')+(S.derive?'d':'-');
+  if(deriveUiLast===k) return; deriveUiLast=k;
+  d.style.display=w?'':'none';
+}
 function syncAllUi(){
   syncLever(); syncFullBtn(); syncEditUi(); syncFanUi(); syncDenRo(); syncDenSel(); deepUiLast=null; syncDeepPanel(); vesselUiLast=null; syncVesselCard();
   if(rngDen)rngDen.value=S.densityTgt;
-  var d=$('btn-derive'); if(d)d.classList.toggle('on',S.derive);
+  deriveUiLast=null; syncDeriveUi(); /* R17a-T1(21-1)：推导钮显隐+on 态走门控单源（原 classList.toggle 直写退役） */
   var v=$('btn-velcolor'); if(v)v.classList.toggle('on',S.velColor);
   var pp=$('btn-parts'); if(pp)pp.classList.toggle('on',S.partsOn);
   var bp=$('btn-preset'); if(bp)bp.textContent=S.preset==='vessels'?'返回拼接':'对照容器'; /* T2：钮文案随态切换 */
@@ -2721,6 +2738,7 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
     fanXY:function(){return S.fans.map(function(f){return {x:f.x+f.nx*L.cell*0.52,y:f.y+f.ny*L.cell*0.52,key:f.key};});},
     particleSpeeds:function(){return S.particles.map(function(p){return {v:+(p.v||0).toFixed(3),r:+(p.rLast||0).toFixed(4),gas:!!p.gas};});},
     deriveOn:function(){return S.derive;},
+    waterProbeAny:function(){return waterProbeAny();}, /* R17a-T1(21-1)：水样门控单源取证（案114·只追加） */
     presetName:function(){return S.preset;},
     windOn:function(){return S.windOn;},
     /* ---- R1a 新增暴露（电池⑬-⑱只读采样·坐标现算禁缓存·既有成员签名零改） ---- */
