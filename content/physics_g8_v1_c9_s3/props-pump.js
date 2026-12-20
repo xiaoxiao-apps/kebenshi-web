@@ -1,5 +1,5 @@
 /* ============================================================================
- * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（R4d·2026-12-16·版本戳 20261216C9R4d）
+ * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（R19b·2026-12-20·版本戳 20261220C9R19b）
  * 一件：piston_pump 逼真剖面（洗涤液瓶改圆筒／筷子活塞带手柄／塑料片阀A(活塞阀)／玻璃球阀B(底部进水阀)／出水管／下方水盆／右侧接水杯）
  * S3 v4 追加：支点压杆（leverGeom/leverEnd/fOfLever/thetaOfF/drawLever·纯追加零改既有签名）＋
  *       出水管-主体接口贯通修形（锁⑧：开口同高对齐/已连接侧不画端帽/内壁贯通）＋主体水平居中（3-3·cx=W*0.50）。
@@ -155,6 +155,8 @@ function partRects(G,f){
  * opt:{f 活塞位置0..1 · valveA 0..1(掀开度·只向上) · valveB 0..1(球顶起·只向上) ·
  *      lowFill 0..1 下腔充水 · upFill 0..1 上腔水位 · jarFill 0..1 接水杯水位 ·
  *      outFlow 0..1 出水强度(股流+粒子由页面画) · portOpen 上腔水面是否已到出水口(R3d·缺省true) · leakOn/bidirOn 故障视觉提示 ·
+ *      pipeV 0..1 出水管竖段存水柱剩余分数(R19b 23-4③·缺省1=静置满存水=旧基线·core 闲置排空链单源) ·
+ *      pipeFlow 0..1 闲置排空管口视觉细流强度(R19b·纯视觉·与 outFlow 股流无关) ·
  *      label:{on,idx,hot} 标注层 · t 时间(波纹/股流动画) · alpha}
  * ========================================================================== */
 function drawPump(ctx,G,opt){
@@ -270,12 +272,14 @@ function drawPump(ctx,G,opt){
   drawRod(ctx,G,f,t);
 
   /* ---- 出水管（透明软管+肘弯+下水口·管内存水随 outFlow×portOpen·R3d 6-3 到口才充管） ---- */
-  drawOutlet(ctx,G,outFlow,t,opt.portOpen);
+  drawOutlet(ctx,G,outFlow,t,opt.portOpen,opt.pipeV);
 
   /* ---- 接水杯（玻璃杯+水位 jarFill） ---- */
   drawJar(ctx,G,jarFill,t);
   /* 出水股流（spout→杯·outFlow>0 时连续水柱+入水溅花） */
   if(outFlow>0.02)drawStream(ctx,G,outFlow,t);
+  /* R19b 23-4③：闲置排空管口视觉细流（纯视觉·不入 outVol/jar/读数） */
+  if(opt.pipeFlow>0.02)drawDrainStream(ctx,G,clamp01(opt.pipeFlow),t);
 
   /* ---- 故障视觉提示（漏气=活塞盘缝隙红色虚线微光 / 双向阀=阀B座圈红色虚线） ---- */
   if(opt.leakOn){
@@ -616,7 +620,7 @@ function drawLever(ctx,G,opt){
  * R3d 6-2 等径一体：连接段=等径圆管直插筒壁（上下外壁为 portY±outR 水平直边·原底边 arcTo(rr*0.6) 楔形收细删除）、
  * 接口贯通带=全径高（原 r*1.60 窄于管径→改 2r·管外壁与筒壁外廓直接相接无锥度）、
  * 管内充水加 portOpen 门控（R3d 6-3：水面未到出水口=管内无水）。 */
-function drawOutlet(ctx,G,outFlow,t,portOpen){
+function drawOutlet(ctx,G,outFlow,t,portOpen,pipeV){
   var r=G.outR;
   var xL=G.cx+G.innerW*0.10;                /* 管口左端＝内腔里（与 flowPaths.outlet 起点同 x·贯通） */
   function tubePath(inset){
@@ -649,7 +653,10 @@ function drawOutlet(ctx,G,outFlow,t,portOpen){
   wg.addColorStop(0,WATER.deep); wg.addColorStop(0.5,WATER.mid); wg.addColorStop(1,WATER.deep);
   ctx.fillStyle=wg;
   var wet=portOpen!==false&&outFlow>0.02;
-  var wTop=wet?G.portY-r*0.8:G.portY+r*0.6;
+  /* R19b 23-4③：竖段存水柱顶 y=静置顶+(1−pipeV)×(管口−静置顶)（pipeV 状态单源在 core·闲置排空下移至管口流尽·pipeV=1 恒等旧基线） */
+  var pv=(pipeV===undefined||pipeV===null)?1:clamp01(pipeV);
+  var restTop=G.portY+r*0.6;
+  var wTop=wet?G.portY-r*0.8:restTop+(1-pv)*(G.spoutY-restTop);
   ctx.fillRect(G.elbowX-r*0.66,wTop,r*1.32,G.spoutY-wTop);
   if(wet)ctx.fillRect(xL,G.portY-r*0.66,G.elbowX-xL,r*1.32);   /* 跨接口连续水柱（3-1） */
   ctx.restore();
@@ -687,6 +694,23 @@ function drawStream(ctx,G,outFlow,t){
     ctx.arc(x+k*G.jarW*0.14,y1+2,G.jarW*0.07*(0.6+0.4*Math.sin(t*11+k*2)),Math.PI*1.1,Math.PI*1.9);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+/* R19b 23-4③：闲置排空管口视觉细流（spout→杯·比操作股流细且淡·无溅花·纯视觉不入读数） */
+function drawDrainStream(ctx,G,pipeFlow,t){
+  var x=G.elbowX, y0=G.spoutY+G.outR*0.3, y1=G.jarTop+G.jarH*(1-0.78*(G.__jarFill||0))-G.jarH*0.06;
+  var w=Math.max(1,G.outR*0.16*pipeFlow);
+  ctx.save();
+  ctx.strokeStyle='rgba(110,170,228,'+(0.5*pipeFlow).toFixed(2)+')';
+  ctx.lineWidth=w; ctx.lineCap='round';
+  ctx.beginPath();
+  for(var y=y0;y<=y1;y+=Math.max(2,(y1-y0)/10)){
+    var u=(y-y0)/Math.max(1,(y1-y0));
+    var wob=Math.sin(y*0.11+t*7)*G.outR*0.08*u;
+    if(y===y0)ctx.moveTo(x+wob*0.3,y);else ctx.lineTo(x+wob,y);
+  }
+  ctx.stroke();
   ctx.restore();
 }
 

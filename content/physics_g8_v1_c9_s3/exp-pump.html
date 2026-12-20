@@ -102,26 +102,26 @@
     <span id="zone-left">
     <span class="zgroup" id="grp-target">
       <span class="zlabel">目标高度</span>
-      <input type="range" id="rng-target" min="0" max="15" step="0.1" value="6" title="目标提升高度 0→15m：≤约10m 正常出水；超高抽不上（E3-P2）">
-      <span class="readout" id="ro-target" title="m">6.0</span>
+      <input type="range" id="rng-target" min="0" max="15" step="0.1" value="6">
+      <span class="readout" id="ro-target">6.0</span>
     </span>
     <span class="zgroup" id="grp-fault">
       <span class="zlabel">故障</span>
-      <button id="btn-fault-leak" class="toggle" title="故障①活塞缝隙漏气：下腔建不起压差、抽不满（E3-P3）">活塞漏气</button>
-      <button id="btn-fault-bidir" class="toggle" title="故障②阀门双向可开：压下活塞时水被压回盆、无法连续出水（E3-P3）">阀门双向</button>
+      <button id="btn-fault-leak" class="toggle">活塞漏气</button>
+      <button id="btn-fault-bidir" class="toggle">阀门双向</button>
     </span>
     </span>
     <span id="zone-right">
     <span class="zgroup" id="grp-act">
       <span class="zlabel">操作</span>
-      <button id="btn-auto" class="toggle" title="自动演示：慢速连续循环，看阀门开闭与水流全程跟随（E3-P1）">自动演示</button>
-      <button id="btn-labels" class="toggle" title="部件标注层：圆筒/活塞/阀A/阀B/出水管 逐件高亮+中文名牌（E3-P4）">部件标注</button>
+      <button id="btn-auto" class="toggle">自动演示</button>
+      <button id="btn-labels" class="toggle">部件标注</button>
     </span>
     <span class="zgroup sys" id="grp-sys">
       <span class="zlabel">系统</span>
-      <button id="btn-reset" class="secondary" title="重置：全部回初始（目标/故障/标注/水量/活塞）">重置</button>
-      <button id="btn-mute" class="toggle on" title="声音">🔊</button>
-      <button id="btn-full" class="secondary" title="全屏">全屏</button>
+      <button id="btn-reset" class="secondary">重置</button>
+      <button id="btn-mute" aria-label="声音" class="toggle on">🔊</button>
+      <button id="btn-full" class="secondary">全屏</button>
     </span>
     </span>
   </div>
@@ -131,13 +131,13 @@
 <script src="../_lib/v1/sfx.js?v=20261214C9S3"></script>
 <script>/* SPRITE_BASE 声明（工程红线23：每页声明；props-pump 全件矢量绘制不依赖 png，声明保持装载器契约完整） */
 (window.PROPS=window.PROPS||{}).SPRITE_BASE='../_lib/v1/sprites/';</script>
-<script src="props-pump.js?v=20261216C9R4d"></script>
-<script src="exp-pump-core.js?v=20261216C9R4d"></script>
-<script src="probe-c9s3.js?v=20261216C9R4d"></script>
+<script src="props-pump.js?v=20261220C9R19b"></script>
+<script src="exp-pump-core.js?v=20261220C9R19b"></script>
+<script src="probe-c9s3.js?v=20261220C9R19b"></script>
 <script src="guide-data.js?v=20261214C9S3"></script>
 <script>window.GUIDE_CFG={state:window.MRR,lyric:true,holdUntilIntro:true};/* pump 单场景页：R.mode='pump' 恒定（core 每 tick 写 window.MRR）；歌词式单行字幕+欢迎词闸（照 c9_s1 接线） */window.GUIDE_DATA=window.C9S3_GUIDE;</script>
 <script src="../_lib/guide/engine-core.js?v=20261206D59"></script>
-<script src="../_lib/guide/vB-core.js?v=20261206D59"></script>
+<script src="../_lib/guide/vB-core.js?v=20261220C9R19aF"></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>
