@@ -1,4 +1,7 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R17a·2026-12-20·版本戳 20261220C9R17a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R17a·2026-12-20·版本戳 20261220C9R18a）
+ * R18a：电池 114→116 案——114 旧案全保留零夹具适配（T2(22-2) 深水推导分支=renderDeep 新增绘制体·沙盒分支零改：旧案零引用；T3(22-3) 深水隐=btn-preset/card-vessel 显隐闸：旧案㉘/104 皆 ensureSandbox 前置=沙盒口径零改·深水案零引用两控件）＋新案：
+ *   115(22-2) 推导深水分支（深水真pointer拖探头入水→btn-derive 真click 开→deriveDrawInfo 绘制旗 drawn/deep/clip/inPoly＋yTop=deepSampleXY(1−level).y 水面单源±1.5px＋hM=(yBot−yTop)/cell×DEEP_M_PER_CELL 同源复算±0.002＋pAna=ρ×9.8×hM±1Pa＋pAna vs 计读数 disp ±1%·阈值先实测留裕度）
+ *   116(22-3) 对照容器深水隐（沙盒真click btn-preset 放 vessels=钮显+卡显→进深水：钮 display=none＋卡隐＋已置件冻结零删→回沙盒：钮/卡恢复＋uid 集合不变→再点返回拼接恢复）。
  * R17a：电池 113→114 案——113 旧案全保留零夹具适配（T1(21-1) 推导钮水样门控只加显隐闸：旧案零引用 btn-derive/推导层·
  *   案㉓ bottomBtnRects 含 display:none 钮=零面积 rect 两两相交恒0·n≥8 门槛不破）＋新案：
  *   114(21-1) 推导钮水样门控（空场：btn-derive display=none＋deriveOn=false·夹具注水＋真pointer拖探头入水：display 非none＋
@@ -266,8 +269,8 @@ async function buildFixture(){
     throw new Error('夹具脱接（干管）：pieces='+X.state.pieces.length+' 连通分量数='+ncomp+'（需=1） cb='+cb+' cols='+P.grid().cols);
 }
 
-/* ---------- 电池一百一十四案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261220C9R17a',results:[],summary:''};
+/* ---------- 电池一百一十六案 ---------- */
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261220C9R18a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -3253,9 +3256,67 @@ CASES.push(async function case114(){ /* R17a-T1(21-1) 推导钮水样门控：�
     ' → 拖出空气 mode='+(q3&&q3.mode)+' 隐+自动关+on落='+outOK+' → 拖回入水可开='+backOK);
 });
 
+CASES.push(async function case115(){ /* R18a-T2(22-2) 推导层深水分支：深水放探头入水（真pointer自坞拖出）→btn-derive 真click 开→
+   绘制旗=柱体在槽内 clip（deriveDrawInfo drawn/deep/clip/inPoly）＋yTop=深水水面单源（deepSampleXY(1−level).y 同式）＋
+   解析串=ρgh 深水深度：hM=(yBot−yTop)/cell×DEEP_M_PER_CELL 同源复算＋pAna=ρ×9.8×hM±1Pa＋pAna vs 计读数 disp ±1%（阈值先实测留裕度） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureDeep(); await sleep(200);
+  if(P.deepState().level<0.9){ if(!await deepRefillFull(15000)) throw new Error('case115 深水未满槽 level='+P.deepState().level); }
+  var sp=P.deepSampleXY(0.6); /* 取样点=右壁参数现算内侧 0.26w（任意形状/水位均在水区） */
+  await dragProbeTo(sp.x,sp.y);
+  var conv=await waitProbeConvge(8000);
+  var ps=probesArr(); if(!ps.length) throw new Error('case115 探头未放置');
+  var pr=ps[ps.length-1];
+  if(pr.mode!=='water') throw new Error('case115 探头未入水 mode='+pr.mode);
+  var bd=document.getElementById('btn-derive');
+  if(!bd||bd.style.display==='none') throw new Error('case115 btn-derive 未按水样门控显示');
+  clickBtn('btn-derive'); await sleep(500);
+  var onOK=P.deriveOn()===true&&bd.classList.contains('on');
+  var di=P.deriveDrawInfo();
+  if(!di) throw new Error('case115 deriveDrawInfo=null（深水分支未绘制）');
+  var pm=P.deepParams(), cellv=cell(), st2=P.deepState();
+  var drawnOK=di.drawn===1&&di.deep===true&&di.clip===1&&di.inPoly===true;
+  var expYTop=P.deepSampleXY(1-st2.level).y; /* 深水水面世界y（deepGeom 单源·top+(bottom−top)×(1−h)＝bottom−h×H 同式） */
+  var yTopOK=Math.abs(di.yTop-expYTop)<1.5&&di.yBot>di.yTop;
+  var hMOK=Math.abs(di.hM-(di.yBot-di.yTop)/cellv*pm.mPerCell)<0.002;
+  var pOK=Math.abs(di.pAna-di.rho*9.8*di.hM)<1&&di.disp>0&&Math.abs(di.pAna-di.disp)/di.disp<0.01;
+  var rhoOK=Math.abs(di.rho-P.density())<1;
+  ok('115推导深水分支:clip槽内+解析串ρgh深水深度±1%vs读数', conv&&onOK&&drawnOK&&yTopOK&&hMOK&&pOK&&rhoOK,
+    'conv='+conv+' deriveOn='+P.deriveOn()+' 绘制旗 drawn='+di.drawn+' deep='+di.deep+' clip='+di.clip+' inPoly='+di.inPoly+
+    ' yTop='+di.yTop+'(单源期望'+expYTop.toFixed(2)+' Δ='+Math.abs(di.yTop-expYTop).toFixed(2)+') yBot='+di.yBot+
+    ' hM='+di.hM+'(mPerCell='+pm.mPerCell+' 复算旗='+hMOK+') pAna='+di.pAna+' disp='+di.disp+
+    ' 偏差%='+(Math.abs(di.pAna-di.disp)/di.disp*100).toFixed(3)+'(阈1%) rho='+di.rho+'/'+P.density());
+});
+
+CASES.push(async function case116(){ /* R18a-T3(22-3) 对照容器深水隐：沙盒 btn-preset 真click 放 vessels→钮显+卡显（V=VESSEL_V>0）；
+   进深水→btn-preset display=none＋card-vessel 隐（已置 vessel 件零删零改）；回沙盒→钮/卡恢复＋vessel 件还在（uid 集合不变）；再点=返回拼接恢复 */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  await ensureSandbox(); await sleep(250);
+  var bp=document.getElementById('btn-preset'), cd=document.getElementById('card-vessel');
+  if(!bp||!cd) throw new Error('case116 前置 DOM 缺失 btn-preset='+!!bp+' card-vessel='+!!cd);
+  function vesselUids(){ return X.state.pieces.filter(function(p){return p.type==='vessel_wide'||p.type==='vessel_tall';}).map(function(p){return p.uid;}).sort().join(','); }
+  var sandboxBtnOK=bp.style.display!=='none';
+  clickBtn('btn-preset'); await sleep(500);
+  var presetOK=P.presetName()==='vessels'&&bp.textContent==='返回拼接';
+  var uids0=vesselUids();
+  var cardShown=cd.style.display===''&&uids0.split(',').filter(Boolean).length===2; /* 首跑笔误修正：uids0=join 串（'1,2'.length=3）→改 split 计数=2（断言语义零弱化） */
+  await ensureDeep(); await sleep(350);
+  var deepHide=bp.style.display==='none'&&cd.style.display==='none';
+  var frozenOK=vesselUids()===uids0&&P.presetName()==='vessels'; /* 深水期间已置件零删零改（stepSim 沙盒段冻结） */
+  await ensureSandbox(); await sleep(350);
+  var restoreOK=bp.style.display===''&&cd.style.display===''&&vesselUids()===uids0; /* 回拼接模式：钮/卡恢复＋vessel 件还在 */
+  clickBtn('btn-preset'); await sleep(400);
+  var backOK=P.presetName()===''&&bp.textContent==='对照容器'&&vesselUids()===''; /* 返回拼接=快照恢复 */
+  ok('116对照容器深水隐:深水钮卡皆隐+件冻结·回沙盒恢复+件还在', sandboxBtnOK&&presetOK&&cardShown&&deepHide&&frozenOK&&restoreOK&&backOK,
+    '沙盒钮显='+sandboxBtnOK+' 放vessels='+presetOK+' uids='+uids0+' 卡显='+cardShown+
+    ' → 深水 钮display='+bp.style.display+'(隐='+deepHide+') 件冻结='+frozenOK+
+    ' → 回沙盒 恢复='+restoreOK+' uids='+vesselUids()+
+    ' → 返回拼接 preset='+P.presetName()+' 文案="'+bp.textContent+'" 件清空='+backOK);
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R17a 一百一十四案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R17a 一百一十六案）…');
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */

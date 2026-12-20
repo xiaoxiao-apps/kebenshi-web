@@ -1,5 +1,7 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R17a·2026-12-20·版本戳 20261220C9R17a 单源）
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R17a·2026-12-20·版本戳 20261220C9R18a 单源）
+ * R18a（22-2/22-3）：推导层深水分支——drawDeriveDeep()（drawDerive 头部 deep.on 优先互斥·pr 选取扩深水口径 mode==='water' 水样·yTop=深水水面世界y deepGeom/S.deep.sp.h 单源（probeSample 同式）·yBot=针尖·柱体 clip 深水槽 poly 内·rPx 同口径·解析式 p=ρgh 用 (yBot−yTop)×DEEP_M_PER_CELL 与深水读数 probeTarget 同式同源（disc=1）·显示串同沙盒口径·S.deriveInfo 绘制取证（render 每帧清 null）/__probe.deriveDrawInfo 只读·renderDeep 增 drawDerive() 入口（drawProbes 后同沙盒序）·推导沙盒分支零改）
+ *   ＋对照容器深水隐——syncPresetUi() 新单源（btn-preset display=deep.on?'none':''·frame 每帧缓存比较·syncAllUi 并入）＋syncVesselCard 显隐条件增补 !deep.on（原 vessel&&V>0 保留·已置 vessel 件零删零改·vessel 物理零改·回拼接恢复）。
  * R17a-T1(21-1)：推导钮水样门控——waterProbeAny() 单源（S.probes 任一 mode==='water'·深水水样同口径）·
  *   syncDeriveUi() 每帧刷新：无水样 btn-derive display=none 且 S.derive 自动关（不留孤儿推导层）·有水样恢复可显可开·
  *   推导层内容/解析式零改（仅钮显隐门控）·RS.deriveOn 引导电平口径零改。
@@ -74,7 +76,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261220C9R17a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261220C9R18a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
@@ -1384,6 +1386,7 @@ function drawFans(){
 /* ---------- D2-T6 液柱推导层（F=G=ρShg→p=F/S=ρgh·解析值=计读数同式单源·锁⑭连续淡入） ---------- */
 function drawDerive(){
   if(!S.derive) return;
+  if(S.deep.on){ drawDeriveDeep(); return; } /* R18a-T2(22-2)：深水+沙盒互斥——deep.on 优先深水分支（下方沙盒分支零改） */
   var pr=null;
   S.probes.forEach(function(p){ if(!pr&&p.sub&&p.levelY!==null) pr=p; });
   if(!pr||pr.levelY===null) return;
@@ -1434,6 +1437,68 @@ function drawDerive(){
   }
   ctx.restore();
 }
+/* ---------- R18a-T2(22-2) 推导层深水分支（沙盒分支上方零改·deep.on 优先互斥）：
+   pr 选取扩深水口径（mode==='water' 水样·sub/levelY 同判据）——yTop=深水水面世界y（deepGeom/S.deep.sp.h 单源·与 probeSample wy 同式）·
+   yBot=针尖y（probeTipXY 同源）·柱体 clip 深水槽 poly 内·rPx 同口径；解析式 p=ρgh 用 (yBot−yTop)×DEEP_M_PER_CELL 换算
+   （与深水读数 probeTarget 同式同源·comp=null→disc=1·锁②一致）·显示串同沙盒口径；绘制取证存 S.deriveInfo（案115·render 每帧清 null） ---------- */
+function drawDeriveDeep(){
+  var pr=null;
+  S.probes.forEach(function(p){ if(!pr&&p.mode==='water'&&p.sub&&p.levelY!==null) pr=p; });
+  if(!pr) return;
+  var cell=L.cell, dg=deepGeom();
+  var yTop=dg.bottom-Math.max(0,S.deep.sp.h)*(dg.bottom-dg.top); /* 深水水面世界y单源（probeSample 同式） */
+  var qD=probeXY(pr), prx=qD.x, pry=probeTipXY(pr).y;
+  var yBot=pry;
+  if(yBot-yTop<cell*0.08) return;
+  var rPx=Math.max(pr.rPx*0.92,cell*0.05);
+  ctx.save();
+  ctx.beginPath(); dg.poly.forEach(function(q,qi){ if(qi===0)ctx.moveTo(q[0],q[1]);else ctx.lineTo(q[0],q[1]); }); ctx.closePath(); ctx.clip(); /* 柱体 clip 深水槽 poly 内 */
+  var lg=ctx.createLinearGradient(0,yTop,0,yBot);
+  lg.addColorStop(0,'rgba(255,190,80,0.26)'); lg.addColorStop(1,'rgba(255,140,50,0.40)');
+  ctx.fillStyle=lg;
+  rrPath(ctx,prx-rPx,yTop,2*rPx,yBot-yTop,3); ctx.fill();
+  ctx.strokeStyle='rgba(220,120,40,0.8)'; ctx.lineWidth=1.5; ctx.setLineDash([5,3]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle='rgba(220,120,40,0.9)'; ctx.lineWidth=2.4;
+  ctx.beginPath(); ctx.moveTo(prx-rPx,yBot); ctx.lineTo(prx+rPx,yBot); ctx.stroke();
+  ctx.font='italic 700 13px serif'; ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillStyle='#b45a18';
+  ctx.fillText('S',prx,yBot+4);
+  ctx.save(); ctx.translate(prx-rPx-7,(yTop+yBot)/2); ctx.rotate(-Math.PI/2);
+  ctx.textBaseline='middle'; ctx.fillText('h',0,0); ctx.restore();
+  ctx.restore();
+  /* 公式卡（4步循环·数字实时联动·显示串同沙盒口径；深度换算 DEEP_M_PER_CELL 单源＝与读数/左壁标尺同源） */
+  var rho=Math.round(pr.rho), hM=(yBot-yTop)/cell*DEEP_M_PER_CELL, S_m=2*rPx/cell*DEEP_M_PER_CELL;
+  var Gv=rho*S_m*hM*G_ACC, pAna=rho*G_ACC*hM;
+  S.deriveInfo={drawn:1,deep:true,clip:1,yTop:+yTop.toFixed(2),yBot:+yBot.toFixed(2),hM:+hM.toFixed(4),
+    pAna:+pAna.toFixed(2),disp:+pr.disp.toFixed(2),rho:rho,uid:pr.uid,
+    inPoly:pointInPoly(dg.poly,prx,(yTop+yBot)/2)}; /* 案115 绘制旗：柱体在槽内 clip＋解析串取证（每帧现算·未绘=render 清零后 null） */
+  var lines=[
+    '① 取探头正上方液柱：S='+S_m.toFixed(3)+'m²，h='+hM.toFixed(3)+'m',
+    '② 液柱重 G=ρShg='+rho+'×'+S_m.toFixed(3)+'×'+hM.toFixed(3)+'×9.8='+Gv.toFixed(1)+'N',
+    '③ 底面压力 F=G='+Gv.toFixed(1)+'N',
+    '④ p=F/S=ρgh='+Math.round(pAna)+'Pa'
+  ];
+  ctx.save();
+  var cw=Math.min(292,L.W*0.42), ch=94, cx0=prx+rPx+16, cy0=Math.max(46,Math.min(L.H-ch-10,(yTop+yBot)/2-ch/2));
+  if(cx0+cw>L.W-8) cx0=Math.max(8,prx-rPx-16-cw);
+  ctx.fillStyle='rgba(255,255,255,0.92)'; rrPath(ctx,cx0,cy0,cw,ch,8); ctx.fill();
+  ctx.strokeStyle='rgba(220,120,40,0.55)'; ctx.lineWidth=1.2; ctx.stroke();
+  ctx.textAlign='left'; ctx.textBaseline='top';
+  ctx.font='700 11px sans-serif'; ctx.fillStyle='#b45a18';
+  ctx.fillText('液柱推导 p=ρgh',cx0+10,cy0+7);
+  ctx.font='500 10.5px sans-serif';
+  for(var li=0;li<lines.length;li++){
+    var a=li<S.deriveStep?1:(li===S.deriveStep?Math.min(1,(S.deriveT%DERIVE_STEP_T)/0.35):0);
+    if(a<=0) continue;
+    ctx.fillStyle='rgba(44,62,80,'+(0.92*a).toFixed(3)+')';
+    ctx.fillText(lines[li],cx0+10,cy0+24+li*15);
+  }
+  if(S.deriveStep>=3){
+    var a4=Math.min(1,(S.deriveT%DERIVE_STEP_T)/0.35);
+    ctx.fillStyle='rgba(38,120,70,'+(0.95*a4).toFixed(3)+')'; ctx.font='600 10.5px sans-serif';
+    ctx.fillText('解析值 '+Math.round(pAna)+' Pa ＝ 计读数 '+fmtPa(pr.disp)+' Pa ✓',cx0+10,cy0+ch-13);
+  }
+  ctx.restore();
+}
 /* ---------- D2-T5 异形对照预设（矮宽盘 vs 细高柱·同质量水=同ρ同V·E1-P6） ---------- */
 function presetVessels(){
   S.pieces=[];S.plugs=[];S.fans=[];S.uidSeq=1;S.sel=null;S.drag=null;S.selProbe=null;
@@ -1457,7 +1522,7 @@ function presetVessels(){
 function render(){
   var cell=L.cell;
   ctx.save(); ctx.scale(L.dpr,L.dpr);
-  S.trayDrawn=0;S.deepLidDrawn=0;S.probeDragAlpha=null;S.deepStroke=null; /* R9a 绘制旗每帧清零（案85/86/82 采样）·R11a-T1：开放描边真值（案90） */
+  S.trayDrawn=0;S.deepLidDrawn=0;S.probeDragAlpha=null;S.deepStroke=null;S.deriveInfo=null; /* R9a 绘制旗每帧清零（案85/86/82 采样）·R11a-T1：开放描边真值（案90）·R18a-T2：推导深水分支绘制取证（案115·drawDeriveDeep 绘制才写） */
   /* R1a-T2 深水槽覆盖场景（沙盒状态保留·渲染分支提前返回·共享 jets/ripples/探头） */
   if(S.deep.on){ renderDeep(); ctx.restore(); return; }
   /* 浅蓝白工程图纸风背景（R1b-B1 视觉弱化：格距放大后网格线/边框更淡更细·工程图纸风保留） */
@@ -1946,6 +2011,7 @@ function renderDeep(){ /* 已处于 render 的 dpr 变换内：不再 save/scale
     readText:'',subText:'',rangeIdx:0,rangeLabel:'',rhoK:S.density/1000});
   ctx.restore();
   drawProbes();
+  drawDerive(); /* R18a-T2(22-2)：推导层深水分支入口（deep.on→drawDeriveDeep·沙盒分支零改·与沙盒 render 同序=probes 之后） */
   if(S.drag&&S.drag.type==='pressure_probe'){
     var prd3=(S.drag.probeUid!==undefined)?probeByUid(S.drag.probeUid):(S.drag.fromTray?S.dragGhost:null);
     S.probeDragAlpha=1; /* R9a-T3(13-3)：probe 拖影=实体（ghost 0.65→1·案82 绘制旗） */
@@ -1965,7 +2031,8 @@ function frame(ts){
   render();
   syncLever(); /* R4b-T2：门控随拼拆实时刷新（≥2件连通分量才可用） */
   syncDeepPanel(); /* R9a-T8：深水卡组合/回满on态/大气压读数随态刷新·R13a-T1：吹风组合/card-blow 同步并入（key 含 gasMode/fanLevel） */
-  syncVesselCard(); /* R13a-T5(17-5)：对照容器卡显隐每帧随条件（vessel 件在场且 V>0） */
+  syncVesselCard(); /* R13a-T5(17-5)：对照容器卡显隐每帧随条件（vessel 件在场且 V>0·R18a-T3：深水隐） */
+  syncPresetUi(); /* R18a-T3(22-3)：对照容器钮深水隐每帧刷新 */
   syncDeriveUi(); /* R17a-T1(21-1)：推导钮水样门控每帧刷新（探头入/离水=显隐+推导自动关） */
   if(!booted){ booted=true;
     var bm=document.getElementById('boot-mask');
@@ -2499,10 +2566,17 @@ function vesselActive(){
 }
 var vesselUiLast=null;
 function syncVesselCard(){
-  var on=vesselActive(), key=on?'1':'0';
+  var on=vesselActive()&&!S.deep.on, key=on?'1':'0'; /* R18a-T3(22-3)：对照容器卡深水隐——显隐条件增补 !deep.on（原 vessel&&V>0 保留·已置 vessel 件零删零改·回拼接恢复） */
   if(key===vesselUiLast) return;
   vesselUiLast=key;
   var el=$('card-vessel'); if(el)el.style.display=on?'':'none';
+}
+/* R18a-T3(22-3) 对照容器钮深水隐单源：btn-preset display=deep.on?'none':''（frame 每帧刷新·缓存比较免 DOM 白写·syncAllUi 亦经此口） */
+var presetUiLast=null;
+function syncPresetUi(){
+  var vis=!S.deep.on, key=vis?'1':'0';
+  if(key===presetUiLast) return; presetUiLast=key;
+  var b=$('btn-preset'); if(b)b.style.display=vis?'':'none';
 }
 bind('btn-vessel-fill',function(){
   var u=vesselUidSet();
@@ -2636,7 +2710,7 @@ function syncDeriveUi(){
   d.style.display=w?'':'none';
 }
 function syncAllUi(){
-  syncLever(); syncFullBtn(); syncEditUi(); syncFanUi(); syncDenRo(); syncDenSel(); deepUiLast=null; syncDeepPanel(); vesselUiLast=null; syncVesselCard();
+  syncLever(); syncFullBtn(); syncEditUi(); syncFanUi(); syncDenRo(); syncDenSel(); deepUiLast=null; syncDeepPanel(); vesselUiLast=null; syncVesselCard(); presetUiLast=null; syncPresetUi(); /* R18a-T3：对照容器钮/卡深水隐走门控单源 */
   if(rngDen)rngDen.value=S.densityTgt;
   deriveUiLast=null; syncDeriveUi(); /* R17a-T1(21-1)：推导钮显隐+on 态走门控单源（原 classList.toggle 直写退役） */
   var v=$('btn-velcolor'); if(v)v.classList.toggle('on',S.velColor);
@@ -2738,6 +2812,9 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
     fanXY:function(){return S.fans.map(function(f){return {x:f.x+f.nx*L.cell*0.52,y:f.y+f.ny*L.cell*0.52,key:f.key};});},
     particleSpeeds:function(){return S.particles.map(function(p){return {v:+(p.v||0).toFixed(3),r:+(p.rLast||0).toFixed(4),gas:!!p.gas};});},
     deriveOn:function(){return S.derive;},
+    deriveDrawInfo:function(){return S.deriveInfo?{drawn:S.deriveInfo.drawn,deep:S.deriveInfo.deep,clip:S.deriveInfo.clip,
+      yTop:S.deriveInfo.yTop,yBot:S.deriveInfo.yBot,hM:S.deriveInfo.hM,pAna:S.deriveInfo.pAna,disp:S.deriveInfo.disp,
+      rho:S.deriveInfo.rho,uid:S.deriveInfo.uid,inPoly:S.deriveInfo.inPoly}:null;}, /* R18a-T2(22-2)（只追加）：推导深水分支本帧绘制取证（未绘/沙盒分支=null·案115） */
     waterProbeAny:function(){return waterProbeAny();}, /* R17a-T1(21-1)：水样门控单源取证（案114·只追加） */
     presetName:function(){return S.preset;},
     windOn:function(){return S.windOn;},
