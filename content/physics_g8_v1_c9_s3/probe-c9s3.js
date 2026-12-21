@@ -1,4 +1,10 @@
-/* probe-c9s3.js — C9 实验3「活塞抽水机」探针骨架+电池（R21a·2026-12-21·版本戳 20261221C9R21a）
+/* probe-c9s3.js — C9 实验3「活塞抽水机」探针骨架+电池（R22a·2026-12-21·版本戳 20261221C9R22a）
+ * R22a（26-1）：电池 33→34 结果——33 旧结果全保留＋case13/case19 夹具适配（锁⑧物理断言零弱化逐字记报告）＋新案 case36：
+ *   case13/19 适配：管体左端断言 tubeLeftX<portX（腔内直插口径）→ |tubeLeftX−portX|≤0.5（26-1 一体口齐平＝零进内腔·几何设计变更·
+ *     开口同高 yOverlap>r/接缝 seamPx≤0.5/粒子跨壁连续 coverOK/起点入腔 startInside/跨接口段长窗断言逐字保留）。
+ *   case36（26-1）：一体出水口像素取证五旗（离屏同源渲染 PP.drawOutlet/PP.drawPump·零页面写）——①管体材质像素左界≥portX−tol（零进内腔）
+ *     ②内腔区[portX−innerW*0.3..portX−wall]管体色像素=0 ③壁孔缺口（portY±0.8r 右壁描边像素断+暗腔/对照亮度比有界）
+ *     ④领圈材质在[portX..portX+wall*1.6]（凸出带上下两行）⑤wet 水柱内腔→管腔横向水色连通断口=0。
  * R21a（25-2/25-3a/25-3b）：电池 30→33 结果——30 旧结果全保留＋case23/case25 夹具适配（物理断言零弱化逐字记报告）＋新案 case33/34/35：
  *   case23 适配：钉口断言 pinMax≤1.0px→漫口带有界 overMax≤30px（25-3b 撤「水面钉口高=排水能力无限」假设·慢提平衡超口≈6px 实测·5x裕度）＝㉓物理断言从「钉口」升级为「有界漫口带」·守恒/禁早排/禁逆增断言逐字保留。
  *   case25 适配：hold 速率窗追加 portOpen=false 限定（松手后 T3 超口头 q 回落瞬态≈27ms 合法快排·非 LEAK_BACK 慢漏·窗内速率断言 lr×[0.5,1.7] 逐字保留）。
@@ -33,7 +39,7 @@
  *   outVol/jar 全程不变旗·串行1→2→3禁回跳·三段速率有界连续禁瞬跳锁⑭·再压杆恢复打水旗·阶段归0）
  * R19b 适配（旧26案物理断言逐字零弱化）：㉕段①=既有 LEAK_BACK hold 慢漏行零改（断言口径原样）；⑨/⑫/⑮闲置窗在宽限后新增
  *   下腔慢漏（LEAK_LOW=0.10/s→S.low 变化率≈0.1/s « ⑨jL阈5；⑮仅断 liftedH 不涉腔水量）——无夹具改动，逐字记录=本注。
- * 执行序：①~⑩→⑫~⑰→⑱~㉑→㉒~㉖→㉗~㉙→㉚~㉜→⑪（⑪console全程计数保持末位收口·编号与断言口径零改）。
+ * 执行序：①~⑩→⑫~⑰→⑱~㉑→㉒~㉖→㉗~㉙→㉚~㉝→⑪（⑪console全程计数保持末位收口·编号与断言口径零改）。
  * 注：夹具 PointerEvent 参数 bubbles:true 为 DOM 标准事件属性（任务书禁词表豁免项），非 UI「bubble」形态。 */
 (function(){
 'use strict';
@@ -134,7 +140,7 @@ async function dragLever(thTo,segMs,segN){
   fire('pointerup',{x:pts.to.x,y:pts.to.y}); await sleep(80);
 }
 
-window.PROBE_RESULTS={page:'c9_s3_exp-pump',stamp:'20261221C9R21a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s3_exp-pump',stamp:'20261221C9R22a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -431,9 +437,9 @@ CASES.push(async function case12(){ /* ⑫压杆手动驱动：真pointer拖手�
     ' 停手即停='+stopOK+'(fV='+fvAfter.toFixed(3)+') 慢组'+slowOut.toFixed(2)+'L/'+slowMs+'ms('+slowRate.toFixed(2)+'L/s) 快组'+fastOut.toFixed(2)+'L/'+fastMs+'ms('+fastRate.toFixed(2)+'L/s) 速率比='+(fastRate/Math.max(1e-9,slowRate)).toFixed(2));
 });
 
-CASES.push(async function case13(){ /* ⑬出水管接口贯通（锁⑧）：开口同高对齐+楔形缝=0+出水期粒子跨接口连续 */
+CASES.push(async function case13(){ /* ⑬出水管接口贯通（锁⑧）：开口同高对齐+楔形缝=0+出水期粒子跨接口连续（R22a 26-1 适配：管体左端腔内直插→外壁齐平·贯通语义零改） */
   var G=X.geom(), seam=P.outletSeam();
-  var geomOK=seam.yOverlap>G.outR*1.0&&Math.abs(seam.seamPx)<=0.5&&seam.tubeLeftX<G.portX;
+  var geomOK=seam.yOverlap>G.outR*1.0&&Math.abs(seam.seamPx)<=0.5&&Math.abs(seam.tubeLeftX-G.portX)<=0.5; /* R22a 适配：tubeLeftX<portX→|tubeLeftX−portX|≤0.5＝齐平融合（零进内腔）·其余逐字保留 */
   /* 跨壁连续性：路径 x 投影区间并集无缝覆盖 [管口左端, portX+outR]（断档=0）＋含 portX 的段非瞬移长 */
   var path=P.outletPath();
   var xStart=path[0][0], bandX0=xStart-0.5, bandX1=G.portX+G.outR;
@@ -468,7 +474,7 @@ CASES.push(async function case13(){ /* ⑬出水管接口贯通（锁⑧）：�
   clickBtn('btn-auto'); await sleep(300);
   var v1=P.violCount();
   ok('⑬出水管接口贯通楔形缝=0粒子连续', geomOK&&bandOK&&outletSeen>3&&(v1-v0)===0,
-    'yOverlap='+seam.yOverlap.toFixed(1)+'px(>r='+G.outR.toFixed(1)+') seam='+seam.seamPx+'px tubeLeftX='+seam.tubeLeftX+'<portX='+seam.portX+
+    'yOverlap='+seam.yOverlap.toFixed(1)+'px(>r='+G.outR.toFixed(1)+') seam='+seam.seamPx+'px tubeLeftX='+seam.tubeLeftX+'≈portX='+seam.portX+'(齐平)'+
     ' 跨壁覆盖无缝='+coverOK+' 起点入腔='+startInside+' 跨接口段长='+crossMax.toFixed(1)+'px(<'+(G.outR*4.5).toFixed(1)+') outlet粒子采样='+outletSeen+' violΔ='+(v1-v0));
 });
 
@@ -601,7 +607,7 @@ CASES.push(async function case19(){ /* ⑲R3d T2：出水口等径圆管直插�
   var rangeOK=oi.inUpper;                                 /* portY∈(innerTop,strokeTop) 上腔范围 */
   var taperOK=Math.abs(cg.topYL-cg.topYP)<=0.01&&Math.abs(cg.botYL-cg.botYP)<=0.01&&
               Math.abs((cg.bandY1-cg.bandY0)-2*cg.outR)<=0.01; /* 等径无锥度：两端外壁同高+贯通带=全径 */
-  var seamOK=oi.yOverlap>0&&Math.abs(seam.seamPx)<=0.5&&seam.tubeLeftX<seam.portX&&seam.yOverlap>G.outR*1.0; /* 贯通口径原样 */
+  var seamOK=oi.yOverlap>0&&Math.abs(seam.seamPx)<=0.5&&Math.abs(seam.tubeLeftX-seam.portX)<=0.5&&seam.yOverlap>G.outR*1.0; /* R22a 适配：贯通口径 tubeLeftX<portX→齐平|Δ|≤0.5（26-1 一体口）·其余逐字保留 */
   ok('⑲出水口等径直插+portY下调+贯通保留', fracOK&&dropOK&&rangeOK&&taperOK&&seamOK,
     'portFrac='+frac.toFixed(3)+'(∈[0.12,0.22]) 下移Δ='+((oi.portY-oi.innerTop)/oi.cylH-0.05).toFixed(3)+'cylH(≥0.05) inUpper='+oi.inUpper+
     ' 等径taper: topY '+cg.topYL+'/'+cg.topYP+' botY '+cg.botYL+'/'+cg.botYP+' bandH='+(cg.bandY1-cg.bandY0).toFixed(2)+'=2r('+(2*cg.outR).toFixed(2)+')'+
@@ -1283,13 +1289,82 @@ CASES.push(async function case35(){ /* ㉜R21a T3(25-3b·任务书案35)：出�
     ' 源码: K_OUT√='+hasK+' headM单源式='+hasHead+' 旧vExp残留='+noVExp+'(应false)');
 });
 
-CASES.push(async function case11(){ /* ⑪全程console错误=0（执行序末位收口·覆盖⑫~㉜新案） */
+CASES.push(async function case36(){ /* ㉝R22a T1(26-1·任务书案36)：一体成型出水口像素取证五旗——离屏同源渲染（PP.drawOutlet/PP.drawPump 只读·零页面写·零语义钩子）：
+  ①管体材质像素左界≥portX−2（零进内腔）②内腔区[portX−innerW*0.3..portX−wall]管体色像素=0 ③壁孔缺口（portY±0.8r 右壁描边带蓝色系描边样像素=0＋暗腔/对照壁亮度比≤0.6）④领圈材质在（管体外壁上下凸出带占比≥0.6）⑤wet 水柱内腔左缘→管腔横向水色连通断口=0（3行扫描） */
+  var G=X.geom(), PP2=window.PROPS_PUMP;
+  var r=G.outR, w=G.wall;
+  var Wc=Math.ceil(G.W), Hc=Math.ceil(G.H);
+  function off(bg,fn){
+    var c2=document.createElement('canvas'); c2.width=Wc; c2.height=Hc;
+    var x2=c2.getContext('2d');
+    x2.fillStyle=bg; x2.fillRect(0,0,Wc,Hc);
+    fn(x2);
+    return x2.getImageData(0,0,Wc,Hc);
+  }
+  function at(img,x,y){ var i=(Math.round(y)*img.width+Math.round(x))*4; return [img.data[i],img.data[i+1],img.data[i+2]]; }
+  function lum(p){ return 0.2126*p[0]+0.7152*p[1]+0.0722*p[2]; }
+  function nonMag(p){ return !(p[0]>235&&p[1]<40&&p[2]>235); }
+  /* A：drawOutlet 单件（洋红底·干态 horizV=0 无横水）→ 旗①②④ */
+  var imgA=off('#ff00ff',function(x2){ PP2.drawOutlet(x2,G,0,0,false,1,0); });
+  var x0=Math.floor(G.portX-G.innerW*0.3), x1=Math.ceil(G.portX+w*1.6);
+  var y0=Math.floor(G.portY-r*0.8), y1=Math.ceil(G.portY+r*0.8);
+  var leftX=1e9, cavN=0;
+  for(var ya=y0;ya<=y1;ya++){
+    for(var xa=x0;xa<=x1;xa++){
+      if(!nonMag(at(imgA,xa,ya)))continue;
+      if(xa<G.portX-w+0.5)cavN++;
+      if(xa<leftX)leftX=xa;
+    }
+  }
+  var f1=leftX>=G.portX-2, f2=cavN===0;
+  function collarRow(yy){ var n=0,m=0;
+    for(var xr=Math.round(G.portX+w*0.35);xr<=Math.round(G.portX+w*1.25);xr++){ m++; if(nonMag(at(imgA,xr,yy)))n++; }
+    return n/Math.max(1,m); }
+  var cT=collarRow(Math.round(G.portY-r-w*0.2)), cB=collarRow(Math.round(G.portY+r+w*0.2));
+  var f4=cT>=0.6&&cB>=0.6;
+  /* B：drawPump 全件（墙色底·干态）→ 旗③壁孔缺口 */
+  var imgB=off('#e9e3da',function(x2){ PP2.drawPump(x2,G,{f:0.5,valveA:0,valveB:0,lowFill:0,upFill:0,jarFill:0,outFlow:0,portOpen:false,pipeV:1,horizV:0,intakeCol:1,t:0}); });
+  var strokeN=0;
+  for(var yb=Math.round(G.portY-r*0.8);yb<=Math.round(G.portY+r*0.8);yb++){
+    for(var xb=Math.round(G.portX-1);xb<=Math.round(G.portX+2);xb++){
+      var pb=at(imgB,xb,yb);
+      if(pb[2]-pb[0]>=25&&lum(pb)>=110)strokeN++;
+    }
+  }
+  function meanLum(img,xs,xe,ys,ye){ var s=0,n=0;
+    for(var yy=Math.round(ys);yy<=Math.round(ye);yy++)for(var xx=Math.round(xs);xx<=Math.round(xe);xx++){ s+=lum(at(img,xx,yy)); n++; }
+    return s/Math.max(1,n); }
+  var lHole=meanLum(imgB,G.portX-w+1.5,G.portX-0.5,G.portY-r*0.7,G.portY+r*0.7);
+  var lWall=meanLum(imgB,G.portX-w+1.5,G.portX+1,G.portY-r*3.2,G.portY-r*2.4);
+  var ratio=lHole/Math.max(1,lWall);
+  var f3=strokeN===0&&ratio<=0.6;
+  /* C：drawPump 全件（wet 态）→ 旗⑤水柱连续（内腔段左缘=flowPaths.outlet 起点 x→管腔·3行·断口=0） */
+  var imgC=off('#e9e3da',function(x2){ PP2.drawPump(x2,G,{f:0.5,valveA:0,valveB:0,lowFill:0.3,upFill:0.9,jarFill:0,outFlow:0.6,portOpen:true,pipeV:1,horizV:1,intakeCol:1,t:0}); });
+  var iCx=G.cx+G.innerW*0.10, xEnd=G.elbowX-r-1.5, gapMax=0;
+  [-0.3,0,0.3].forEach(function(k){
+    var yy=Math.round(G.portY+k*r*0.66), gap=0;
+    for(var xc=Math.round(iCx+1.5);xc<=Math.round(xEnd);xc++){
+      var pc=at(imgC,xc,yy);
+      if(pc[2]-pc[0]>=45&&pc[2]>=120)gap=0; else { gap++; if(gap>gapMax)gapMax=gap; }
+    }
+  });
+  var f5=gapMax===0;
+  /* 阈值实测记录（r1 回填）：旗①材质左界=684（portX=683.8·AA偏移0.2px·tol=2px→10x裕度）旗②内腔区管体像素=0 旗③描边样=0·亮度比 hole/wall=0.288（hole=58.7/wall=203.6·界0.6→2.1x裕度）旗④领圈占比 上/下=1.00/1.00（界0.6→1.67x裕度）旗⑤水柱断口=0（扫描 x[649..838]×3行） */
+  ok('㉝一体出水口像素五旗:零进腔+内腔管体=0+壁孔缺口+领圈在+wet水柱连通',
+    f1&&f2&&f3&&f4&&f5,
+    '旗①材质左界='+leftX+'(≥'+(G.portX-2).toFixed(1)+'=portX−2·portX='+G.portX.toFixed(1)+') 旗②内腔区管体像素='+cavN+'(=0·区['+x0+'..'+Math.round(G.portX-w)+']×['+y0+'..'+y1+'])'+
+    ' 旗③描边样像素='+strokeN+'(=0) 亮度比 hole/wall='+ratio.toFixed(3)+'(≤0.6·hole='+lHole.toFixed(1)+'/wall='+lWall.toFixed(1)+')'+
+    ' 旗④领圈占比 上='+cT.toFixed(2)+'/下='+cB.toFixed(2)+'(≥0.6·带 x['+(G.portX+w*0.35).toFixed(1)+'..'+(G.portX+w*1.25).toFixed(1)+'])'+
+    ' 旗⑤水柱断口='+gapMax+'(=0·扫描 x['+Math.round(iCx+1.5)+'..'+Math.round(xEnd)+'] 3行·水色判 b−r≥45&&b≥120)');
+});
+
+CASES.push(async function case11(){ /* ⑪全程console错误=0（执行序末位收口·覆盖⑫~㉝新案） */
   ok('⑪console错误=0(全程)', CONSOLE_ERRORS===0, 'CONSOLE_ERRORS='+CONSOLE_ERRORS);
 });
 
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9S3] 电池开跑（真pointer事件流·E3-P1~P4+R3d+R4d+R19b+R20a+R21a·33案）…');
+  console.log('[PROBE_C9S3] 电池开跑（真pointer事件流·E3-P1~P4+R3d+R4d+R19b+R20a+R21a+R22a·34案）…');
   await waitUnlocked(3000);
   rect=cv.getBoundingClientRect();
   for(var i=0;i<CASES.length;i++){

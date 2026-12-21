@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-pump-core.js — C9 实验3「活塞抽水机」核心（R21a·2026-12-21·版本戳 20261221C9R21a 单源）
+ * exp-pump-core.js — C9 实验3「活塞抽水机」核心（R22a·2026-12-21·版本戳 20261221C9R22a 单源）
  * 玩法：E3-P1 三态循环（提A关B开进水/压B关A开上移/再提出水+再进水·阀门水流全程跟随·物理锁⑨）/
  *       E3-P2 目标高度滑杆0→15m·≤约10m正常·超高抽不上弹提示条+音效（p₀/ρg≈10.3m）/
  *       E3-P3 故障归因（活塞缝隙漏气→抽不满 / 阀门双向可开→压活塞水回盆）/
@@ -30,6 +30,8 @@
  *       vOut=min(upV,q·dt)→S.upV−=vOut/S.qDrained+=vOut/S.outTgt+=vOut×STROKE_VOL（守恒禁造水·drained 仅 raise 相计=DRAIN_REF 提水信用口径零改）·
  *       液面=headY−upV×strokeLen 成「活塞带入−限流排出」动力学结果：快压漫口（upLvlY<portY 持续）/慢压≈钉口不漫/停压超口头回落至口高（q 排回）·
  *       flowTgt 扩为 (raise||qOn)&&portOpen＝回落排水期股流视觉/声同门控·连续禁跳锁⑭）。
+ * R22a 追加：26-1 一体成型出水口（props 侧：管体左端收筒外壁 portX 齐平零进内腔＋筒壁侧孔孔口＋融合领圈＋wet 水柱三段衔接·flowPaths.outlet 零改）；
+ *       core 侧仅取证面同式随几何更新（outletSeam tubeLeftX=portX 齐平/seamPx=构造恒0·connGeom xL 字段退役→tubeLeftX·idleDrain 横水左端锚 xL→内壁 portX−wall 与 drawOutlet 同式单源）·物理/状态机零改。
  * 工程红线：17分数/逻辑量零像素缓存（几何每帧 pumpGeom+flowPaths 现算）/ 18版本戳单源 / 尺寸=画布H比例单点常量 /
  *       rAF 连续动画禁 setInterval / 一切位置液面水量走阻尼积分器（物理锁⑭·grep 直接赋值=0·过冲≤2）/
  *       音效判 SFX.isOn / 真 pointer 事件（第22条）。
@@ -37,7 +39,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261221C9R21a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261221C9R22a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var PP=window.PROPS_PUMP;
@@ -840,12 +842,12 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
         pxLen:+Math.abs(d.y0-d.y1).toFixed(1),scalePxPerM:+d.sc.toFixed(2),
         x:+d.x.toFixed(1),y0:+d.y0.toFixed(1),y1:+d.y1.toFixed(1)};},
     outletSeam:function(){var G=geom();
-      var xL=G.cx+G.innerW*0.10;                 /* 管口左端（drawOutlet tubePath 同值·腔内） */
+      var tubeL=G.portX;                         /* 管体左端=筒外壁（R22a 26-1 一体口·drawOutlet fusionPath 同值·零进内腔） */
       var openY0=G.portY-(G.outR-0.15*G.outR), openY1=G.portY+(G.outR-0.15*G.outR);
       var portY0=G.portY-G.outR, portY1=G.portY+G.outR;
       return {yOverlap:+(Math.min(openY1,portY1)-Math.max(openY0,portY0)).toFixed(2),
-        seamPx:+(xL-(G.cx+G.innerW*0.10)).toFixed(2),   /* 楔形缝＝管口端与贯通起点错位（构造恒0） */
-        tubeLeftX:+xL.toFixed(1),portX:+G.portX.toFixed(1),portY:+G.portY.toFixed(1)};},
+        seamPx:+(tubeL-G.portX).toFixed(2),      /* 接缝＝管体左端与筒外壁错位（构造恒0＝齐平融合·零接缝） */
+        tubeLeftX:+tubeL.toFixed(1),portX:+G.portX.toFixed(1),portY:+G.portY.toFixed(1)};},
     outletPath:function(){return PP.flowPaths(geom(),{lowFill:S.low,upFill:S.up,f:S.f}).outlet;},
     /* ---- R3d 追加只读取证面（既有成员签名零改）：低腔几何耦合/到口判据/出水口等径 ---- */
     lowGeom:function(){var G0=geom();var s=G0.strokeBot-G0.strokeTop;
@@ -874,17 +876,18 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
         strokeTop:+G0.strokeTop.toFixed(1),cylH:+G0.cylH.toFixed(1),
         yOverlap:+(Math.min(G0.portY+openHalf,G0.portY+r)-Math.max(G0.portY-openHalf,G0.portY-r)).toFixed(2),
         inUpper:G0.portY>G0.innerTop&&G0.portY<G0.strokeTop};},
-    connGeom:function(){var G0=geom();var r=G0.outR;   /* drawOutlet 连接段几何（等径直插·同式导出） */
-      return {xL:+(G0.cx+G0.innerW*0.10).toFixed(1),portX:+G0.portX.toFixed(1),outR:+r.toFixed(2),
-        topYL:+(G0.portY-r).toFixed(2),botYL:+(G0.portY+r).toFixed(2),   /* xL 端管外壁顶/底 y（直边） */
-        topYP:+(G0.portY-r).toFixed(2),botYP:+(G0.portY+r).toFixed(2),   /* portX 端同值→等径无锥度 */
-        bandY0:+(G0.portY-r).toFixed(2),bandY1:+(G0.portY+r).toFixed(2)};}, /* 贯通带=全径高（与管外壁平齐） */
+    connGeom:function(){var G0=geom();var r=G0.outR;   /* drawOutlet 连接段几何（26-1 一体口：等径直边左端=portX 同式导出·领圈不改管腔径） */
+      return {tubeLeftX:+G0.portX.toFixed(1),portX:+G0.portX.toFixed(1),outR:+r.toFixed(2),
+        topYL:+(G0.portY-r).toFixed(2),botYL:+(G0.portY+r).toFixed(2),   /* 管体左端(portX)管外壁顶/底 y（直边） */
+        topYP:+(G0.portY-r).toFixed(2),botYP:+(G0.portY+r).toFixed(2),   /* 同值→等径无锥度 */
+        bandY0:+(G0.portY-r).toFixed(2),bandY1:+(G0.portY+r).toFixed(2)};}, /* 壁孔开口=全径高2r＝开口同高（锁⑧·drawPump 壁孔块同值） */
     /* ---- R19b 23-4→R20a 24-1 追加只读取证面（既有成员 append-only·leakPipe 退役随 LEAK_PIPE 常量删=夹具适配记报告）：闲置排空链＋两相并行快排 ---- */
     idleDrain:function(){var G0=geom();var r=G0.outR;
       var restTop=G0.portY+r*0.6;                        /* 静置存水柱顶（drawOutlet restTop 同式·单源几何导出） */
       var topY=restTop+(1-S.pipeV)*(G0.spoutY-restTop);  /* 竖段水柱顶 y（drawOutlet wTop 非 wet 分支同式） */
-      var xL=G0.cx+G0.innerW*0.10;                       /* 横管左端（drawOutlet tubePath 同式·腔内） */
-      var hx=G0.elbowX-S.horizV*(G0.elbowX-xL);          /* 横管存水左缘 x（drawOutlet 非 wet 分支同式·朝弯头退） */
+      var tubeL=G0.portX;                              /* 管体左端=筒外壁（drawOutlet fusionPath 同式·26-1） */
+      var xHW=G0.portX-G0.wall;                        /* 横水左端锚=筒内壁（drawOutlet iR 同式·26-1） */
+      var hx=G0.elbowX-S.horizV*(G0.elbowX-xHW);       /* 横管存水左缘 x（drawOutlet 非 wet 分支同式·朝弯头退） */
       /* R21a 取证面（单源式与 stepSim 同式重导·禁另立公式） */
       var strokeLen=G0.strokeBot-G0.strokeTop, headY=PP.pistonHeadY(G0,S.f);
       var upLvlY=headY-S.upV*strokeLen, lowLvlY=G0.seatY-S.lowV*strokeLen;
@@ -892,7 +895,7 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
       var intakeTopY=Math.max(G0.cylBot,PP.suctionColTopY(G0,S.intakeCol));
       return {stage:S.idleDrainStage,pd:S.pipeDrainPhase,upV:+S.upV.toFixed(4),lowV:+S.lowV.toFixed(4),
         pipeV:+S.pipeV.toFixed(4),horizV:+S.horizV.toFixed(4),horizX:+hx.toFixed(2),
-        elbowX:+G0.elbowX.toFixed(2),tubeLeftX:+xL.toFixed(2),portOpen:S.portOpen,
+        elbowX:+G0.elbowX.toFixed(2),tubeLeftX:+tubeL.toFixed(2),portOpen:S.portOpen,
         pipeFlow:+S.pipeFlow.toFixed(3),idleT:+S.idleT.toFixed(2),
         topY:+topY.toFixed(2),restTopY:+restTop.toFixed(2),spoutY:+G0.spoutY.toFixed(2),
         leakBack:LEAK_BACK,leakLow:LEAK_LOW,drainA:PIPE_DRAIN_A,drainB:PIPE_DRAIN_B,phase:S.phase,
