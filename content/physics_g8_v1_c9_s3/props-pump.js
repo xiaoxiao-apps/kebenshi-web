@@ -1,9 +1,11 @@
 /* ============================================================================
- * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（R20a·2026-12-21·版本戳 20261221C9R20a）
+ * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（R21a·2026-12-21·版本戳 20261221C9R21a）
  * 一件：piston_pump 逼真剖面（洗涤液瓶改圆筒／筷子活塞带手柄／塑料片阀A(活塞阀)／玻璃球阀B(底部进水阀)／出水管／下方水盆／右侧接水杯）
  * S3 v4 追加：支点压杆（leverGeom/leverEnd/fOfLever/thetaOfF/drawLever·纯追加零改既有签名）＋
  *       出水管-主体接口贯通修形（锁⑧：开口同高对齐/已连接侧不画端帽/内壁贯通）＋主体水平居中（3-3·cx=W*0.50）。
  * R4d 追加：8-14 压杆手柄加长（leverDH 系数 0.42→0.55·下限 G.H*0.06→0.085·其余运动学零改）。
+ * R21a 追加：25-2 进水管齐平段渲染（suctionColTopY(G,intakeCol) 纯函数单源·intakeCol=1 满管=旧基线缺省·
+ *       0=柱顶降至盆面齐平＝连通器终态·drawSuction 水柱顶挂 intakeCol·状态单源在 core）。
  * 纯 canvas 矢量绘制、零状态、零像素缓存（红线17：几何 pumpGeom(W,H) 纯函数、阀态/活塞位置/水量全部由调用侧每次传入）；
  * gallery 一区卡与 exp-pump 页共用同一绘制函数（禁多朝向副本）。
  * 视觉原创（教材图仅意境参考·实验原创红线）；玻璃质感引 cylinder_grad 基线手法、材质谱引 MATS（wood/aluminum/pvc 色系）自绘。
@@ -94,6 +96,11 @@ function pumpGeom(W,H){
 }
 function pistonHeadY(G,f){ return lerp(G.strokeBot,G.strokeTop,clamp01(f)); } /* 活塞顶面 y */
 function rodTopY(G,f){ return pistonHeadY(G,f)-G.rodLen; }
+/* R21a 25-2：进水管水柱顶面世界 y（intakeCol=1→管顶=阀B座侧旧基线满管·0→盆面 liqY 齐平＝连通器终态·缺省1 向后兼容 gallery 静卡） */
+function suctionColTopY(G,intakeCol){
+  var col=(intakeCol===undefined||intakeCol===null)?1:clamp01(intakeCol);
+  return lerp(G.cylBot,G.liqY,1-col);
+}
 
 /* ---------- 水流路径（零状态·每帧由调用侧传入水位重算） ----------
  * st:{lowFill,upFill,f} → 四条折线路径（intake 盆→下腔 / transfer 下腔→上腔 / outlet 上腔→杯 / backflow 下腔→盆·故障回水）
@@ -158,6 +165,7 @@ function partRects(G,f){
  *      pipeV 0..1 出水管竖段存水柱剩余分数(R19b 23-4③·缺省1=静置满存水=旧基线·core 闲置排空链单源) ·
  *      horizV 0..1 出水管横段存水分数(R20a 24-1·缺省1=满存·非 wet 期横管水左缘=elbowX−horizV×(elbowX−xL) 朝弯头退) ·
  *      pipeFlow 0..1 闲置排空管口视觉细流强度(R19b·纯视觉·与 outFlow 股流无关) ·
+ *      intakeCol 0..1 进水管存水柱分数(R21a 25-2·缺省1=满管旧基线·core 闲置齐平段单源·柱顶=suctionColTopY) ·
  *      label:{on,idx,hot} 标注层 · t 时间(波纹/股流动画) · alpha}
  * ========================================================================== */
 function drawPump(ctx,G,opt){
@@ -186,8 +194,8 @@ function drawPump(ctx,G,opt){
   /* ---- 水盆（玻璃盆·cylinder_grad 手法：透明+左高光条+厚度边） ---- */
   drawWaterBasin(ctx,G,opt,t);
 
-  /* ---- 吸水管（筒底→盆水·PVC 半透+管内水柱） ---- */
-  drawSuction(ctx,G,t);
+  /* ---- 吸水管（筒底→盆水·PVC 半透+管内水柱·R21a 25-2 柱顶挂 intakeCol） ---- */
+  drawSuction(ctx,G,t,opt.intakeCol);
 
   /* ---- 圆筒后壁（瓶体半透塑料·肩颈过渡） ---- */
   var bodyPath=bottlePath(ctx,G);
@@ -413,8 +421,8 @@ function drawWaterBasin(ctx,G,opt,t){
   ctx.restore();
 }
 
-/* 吸水管（筒底→盆水·PVC 半透灰白+管内满水柱） */
-function drawSuction(ctx,G,t){
+/* 吸水管（筒底→盆水·PVC 半透灰白+管内水柱·R21a 25-2：水柱顶=intakeCol 分数（1=满管旧基线·闲置齐平段慢降至盆面） */
+function drawSuction(ctx,G,t,intakeCol){
   var r=G.outR*1.05, y0=G.cylBot-2, y1=G.basinBot-G.basinWall*1.6;
   var pg=ctx.createLinearGradient(G.cx-r,0,G.cx+r,0);
   pg.addColorStop(0,'rgba(168,182,196,0.62)');
@@ -423,11 +431,16 @@ function drawSuction(ctx,G,t){
   pg.addColorStop(1,'rgba(156,172,188,0.64)');
   ctx.fillStyle=pg;
   ctx.fillRect(G.cx-r,y0,r*2,y1-y0);
-  /* 管内水柱（静置满管·水面微光） */
+  /* 管内水柱（R21a 25-2：柱顶=intakeCol 分数·1=满管旧基线逐像素不变·闲置齐平段慢降至盆面＝连通器终态） */
+  var colTop=suctionColTopY(G,intakeCol), wTop=Math.max(y0+2,colTop);
   var wg=ctx.createLinearGradient(G.cx-r*0.62,0,G.cx+r*0.62,0);
   wg.addColorStop(0,WATER.deep); wg.addColorStop(0.45,WATER.mid); wg.addColorStop(1,WATER.deep);
   ctx.fillStyle=wg;
-  ctx.fillRect(G.cx-r*0.62,y0+2,r*1.24,y1-y0-2);
+  ctx.fillRect(G.cx-r*0.62,wTop,r*1.24,Math.max(0,y1-wTop));
+  if(wTop>y0+3){ /* 柱顶水面微光线（降位期可见·满管期与旧基线一致不画） */
+    ctx.strokeStyle=WATER.line; ctx.lineWidth=Math.max(1,r*0.16);
+    ctx.beginPath(); ctx.moveTo(G.cx-r*0.62,wTop); ctx.lineTo(G.cx+r*0.62,wTop); ctx.stroke();
+  }
   ctx.strokeStyle='rgba(140,158,176,0.8)'; ctx.lineWidth=Math.max(0.9,r*0.14);
   ctx.strokeRect(G.cx-r,y0,r*2,y1-y0);
   /* 管口倒角 */
@@ -804,7 +817,7 @@ function drawLabels(ctx,G,f,label,t){
 }
 
 window.PROPS_PUMP={
-  pumpGeom:pumpGeom,pistonHeadY:pistonHeadY,rodTopY:rodTopY,
+  pumpGeom:pumpGeom,pistonHeadY:pistonHeadY,rodTopY:rodTopY,suctionColTopY:suctionColTopY,
   drawPump:drawPump,partRects:partRects,
   flowPaths:flowPaths,samplePath:samplePath,pathLen:pathLen,corridorR:corridorR,
   roundRect:roundRect,WATER:WATER,

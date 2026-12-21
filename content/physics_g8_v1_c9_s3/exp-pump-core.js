@@ -1,5 +1,5 @@
 /* ============================================================================
- * exp-pump-core.js — C9 实验3「活塞抽水机」核心（R20a·2026-12-21·版本戳 20261221C9R20a 单源）
+ * exp-pump-core.js — C9 实验3「活塞抽水机」核心（R21a·2026-12-21·版本戳 20261221C9R21a 单源）
  * 玩法：E3-P1 三态循环（提A关B开进水/压B关A开上移/再提出水+再进水·阀门水流全程跟随·物理锁⑨）/
  *       E3-P2 目标高度滑杆0→15m·≤约10m正常·超高抽不上弹提示条+音效（p₀/ρg≈10.3m）/
  *       E3-P3 故障归因（活塞缝隙漏气→抽不满 / 阀门双向可开→压活塞水回盆）/
@@ -21,6 +21,15 @@
  *       相B(2) pipeV 1→0 快率 PIPE_DRAIN_B=0.8/s＝柱顶落至底口流尽·合计≈2.25s·连续禁跳锁⑭；
  *       渲染＝横管水挂 horizV 分数＋竖段柱挂 pipeV＝「横空竖满」不物理快照消除（LEAK_PIPE=0.30 慢速串行口径退役）；
  *       portOpen 恢复（操作 wet）→立即中断回建（PIPE_FILL 口径零改·horizV 同回建）·outVol/jar/出水量读数零涉）。
+ * R21a 追加：25-2 进水管齐平段（新单源 intakeCol 0..1=柱顶自阀B座侧→盆面·触发 intakeDrainOn=drainOn&&lowV≤0.001（下腔排空=筒侧通气·与管排空并行）·
+ *       LEAK_INTAKE 单源慢降至柱顶=盆面齐平＝连通器终态·渲染=props suctionColTopY 单源·操作恢复 INTAKE_FILL 快速回建1（吸水侧满水口径零改）·纯视觉不入读数）/
+ *       25-3a 管排空触发改可见主筒液面（新单源 visLvlY=上腔有水(upV>0.004)看 upLvlY/空看下腔 lowLvlY=seatY−lowV×strokeLen 世界y（与渲染 lowTop 同式）·
+ *       pipeDrainOn=drainOn&&visLvlY>portY＝可见液面低于口即起回流·不再挂 portOpen 等 LEAK_BACK 慢降拖晚·portOpen 原语义（出流视觉/声/wet 门控）零改）/
+ *       25-3b 出水口限流排水+漫口动力学（撤 R3d 6-3 vExp=min(upV,df)「水面钉口高=排水能力无限」假设·托里拆利限流 q=K_OUT×√max(0,headM)·
+ *       headM=超口水头(portY−upLvlY)/mmPx（mmPx=dimScale 单源 px/m）·任意相（raise/hold/press）只要 upLvlY<portY&&upV>0.004 即排：
+ *       vOut=min(upV,q·dt)→S.upV−=vOut/S.qDrained+=vOut/S.outTgt+=vOut×STROKE_VOL（守恒禁造水·drained 仅 raise 相计=DRAIN_REF 提水信用口径零改）·
+ *       液面=headY−upV×strokeLen 成「活塞带入−限流排出」动力学结果：快压漫口（upLvlY<portY 持续）/慢压≈钉口不漫/停压超口头回落至口高（q 排回）·
+ *       flowTgt 扩为 (raise||qOn)&&portOpen＝回落排水期股流视觉/声同门控·连续禁跳锁⑭）。
  * 工程红线：17分数/逻辑量零像素缓存（几何每帧 pumpGeom+flowPaths 现算）/ 18版本戳单源 / 尺寸=画布H比例单点常量 /
  *       rAF 连续动画禁 setInterval / 一切位置液面水量走阻尼积分器（物理锁⑭·grep 直接赋值=0·过冲≤2）/
  *       音效判 SFX.isOn / 真 pointer 事件（第22条）。
@@ -28,7 +37,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261221C9R20a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261221C9R21a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var PP=window.PROPS_PUMP;
@@ -65,6 +74,9 @@ var PIPE_DRAIN_A=1.0;                    /* R20a 24-1相A：闲置快排横管�
 var PIPE_DRAIN_B=0.8;                    /* R20a 24-1相B：竖段存水柱排空速率（1/s·柱顶下移至底口流尽·与相A 串行、与②下腔慢漏并行） */
 var PIPE_FILL=1.5;                       /* R19b：操作出水（wet）期竖段存水柱连续回建速率（渲染为满管·回建不可见·连续积分锁⑭） */
 var PIPE_FLOW_TRACK=6;                   /* R19b：管口视觉细流强度追踪速率（与 outFlow 同口径·纯视觉） */
+var K_OUT=1.75;                          /* R21a 25-3b：出水口限流系数 q=K_OUT×√headM（归一化体积/s·每√米·实测定标：慢压≈钉口（超口≈6px）≈旧观感/快压漫口（≥45px）） */
+var LEAK_INTAKE=0.12;                    /* R21a 25-2：闲置进水管柱顶慢降速率（1/s·下腔排空后柱顶→盆面齐平≈8.3s·连续禁跳锁⑭） */
+var INTAKE_FILL=1.5;                     /* R21a 25-2：操作恢复进水管水柱快速回建速率（1/s·回建至1=吸水侧满水口径零改·连续积分锁⑭） */
 
 /* ---------- 布局（resize 全量重算·红线17：状态只存逻辑量，像素每帧现算） ---------- */
 var L={W:0,H:0,dpr:1};
@@ -100,6 +112,7 @@ var S={
   idleDrainStage:0,                      /* R19b 23-4：闲置三段排空链串行状态机 0=未排空 1=上腔漏回 2=下腔漏回盆 3=竖段排空（含终态） */
   pipeV:1, pipeFlow:0,                   /* R19b 23-4③：出水管竖段存水柱剩余分数（1=静置满存水=旧基线·0=排尽到管口）/管口视觉细流强度（纯视觉·不入读数） */
   horizV:1, pipeDrainPhase:0,            /* R20a 24-1：横管存水分数（1=满存·0=已退入立管）/管两相快排状态机 0=未排空 1=相A横退 2=相B竖落 3=排尽终态 */
+  intakeCol:1, qDrained:0,               /* R21a 25-2：进水管存水柱分数（1=满管旧基线·0=柱顶降至盆面齐平）/25-3b：出水口限流 q 排出累计（归一化体积·守恒探针单源） */
   dimA:0, dimTgt:0,                          /* 3-5 扬程标注透明度（追踪值/目标值） */
   panX:null, panY:null,
   over:0, overMax:0, errPrev:0, settled:true, atEndPrev:true,
@@ -197,18 +210,28 @@ function stepSim(dt){
      R3d 6-3 到口才排水保留——portOpen=几何判据 upLvlY≤portY（y轴向下·与渲染 upLvl=lerp(headY,innerTop,up) 同源）；
      过口后排出具积=活塞在口高以上扫过体积（vExp 守恒范式·水面钉在口高·DRAIN_REF/STROKE_VOL 标定不动·锁⑭禁跳变） */
   var upLvlY=headY0-S.upV*strokeLen;
-  S.portOpen=upLvlY<=G0.portY;
-  if(S.phase==='raise'&&S.portOpen&&df>0&&S.upV>0.004){
-    var vExp=Math.min(S.upV,df);                 /* 排出体积（归一化）≤ 上腔实存（守恒·禁造水） */
-    S.upV-=vExp;
-    S.drained+=vExp;                             /* 满行程排量归一（DRAIN_REF 标定口径不变） */
-    S.outTgt+=vExp*STROKE_VOL;
+  /* R21a 25-3b：出水口限流排水＋漫口动力学（撤 R3d 6-3 vExp=min(upV,df)「水面钉口高＝排水能力无限」假设）——
+     托里拆利限流：headM=超口水头(portY−upLvlY) 换算米（mmPx=dimScale 单源 px/m）·q=K_OUT×√max(0,headM)（K_OUT 单源常量·实测定标使常速压≈旧观感）；
+     任意相（raise/hold/press）只要 upLvlY<portY 且 upV>0.004 即排：vOut=min(upV,q·dt) 守恒禁造水·
+     液面=headY−upV×strokeLen 成「活塞带入−限流排出」动力学结果：快压漫口/慢压≈钉口/停压超口头回落至口高（q 排回）·连续禁跳锁⑭ */
+  var mmPx=Math.max(1e-6,dimScale(G0));
+  var headM=Math.max(0,(G0.portY-upLvlY)/mmPx);
+  var qOut=K_OUT*Math.sqrt(headM);
+  var qOn=headM>0&&S.upV>0.004;
+  if(qOn){
+    var vOut=Math.min(S.upV,qOut*dt);              /* 排出体积（归一化）≤上腔实存（守恒·禁造水·旧 vExp 范式） */
+    S.upV-=vOut;
+    S.qDrained+=vOut;                              /* q 排出累计（守恒探针单源·只增不减） */
+    if(S.phase==='raise')S.drained+=vOut;          /* 满行程排量归一（DRAIN_REF 标定口径＝提水信用仅 raise 相·零改） */
+    S.outTgt+=vOut*STROKE_VOL;
+    upLvlY=headY0-S.upV*strokeLen;                 /* 同帧排出后液面（单源式重算·portOpen/渲染/探针同帧同源） */
   }
+  S.portOpen=upLvlY<=G0.portY;                     /* R3d 6-3 几何判据零改（R21a 后仅挂出流视觉/声/wet 门控·管排空触发已改挂 visLvlY） */
   /* 渲染/探针接口换算（drawPump·flowPaths 的 st.upFill 签名零改）：上腔水位分数=水柱高/当前腔高 */
   S.upTgt=clamp01(S.upV/capNow);
   S.up=S.upTgt;                                  /* 上腔水面同源钉死（位置驱动天然连续·无需指数追踪） */
-  /* 股流强度（到口+排水活跃=1·停排淡出）＋出水声（边沿） */
-  var flowTgt=(S.phase==='raise'&&S.portOpen&&S.up>0.01)?clamp01(S.up*6):0;
+  /* 股流强度（到口+排水活跃=1·停排淡出）＋出水声（边沿）·R21a 25-3b：限流排出活跃（含 hold 相超口回落 q 排回）＝股流视觉/声同门控 */
+  var flowTgt=((S.phase==='raise'||qOn)&&S.portOpen&&S.up>0.01)?clamp01(S.up*6):0;
   if(flowTgt>0.5&&S.outFlow<=0.5&&SFX_ON()&&window.playPumpFlow)playPumpFlow();
   S.outFlow=track(S.outFlow,flowTgt,6,dt);
   /* 追踪值积分（指数趋近=连续动画·无过冲） */
@@ -236,8 +259,12 @@ function stepSim(dt){
   }else{                                                 /* 段③=腔室链终态（上腔+下腔全降完·管排空已并行拆出=pipeDrainPhase 单源） */
     S.idleDrainStage=3;
   }
-  /* R20a 24-1：出水管两相并行快排（单源状态机 pipeDrainPhase·触发=idle&&水面低于口） */
-  var pipeDrainOn=drainOn&&!S.portOpen;
+  /* R20a 24-1→R21a 25-3a：出水管两相并行快排（单源状态机 pipeDrainPhase）——触发改可见主筒液面：
+     visLvlY=上腔有水(upV>0.004)看 upLvlY／空看下腔液面 lowLvlY=seatY−lowV×strokeLen（世界y单源·与渲染 lowTop=lerp(seatY,headBot,lowFill) 同式）
+     可见液面低于口（visLvlY>portY）即起回流·不再挂 portOpen（空腔时=活塞头口径）等 LEAK_BACK 慢降拖晚时机·portOpen 原语义零改 */
+  var lowLvlY=G0.seatY-S.lowV*strokeLen;
+  var visLvlY=(S.upV>0.004)?upLvlY:lowLvlY;
+  var pipeDrainOn=drainOn&&visLvlY>G0.portY;
   if(!pipeDrainOn){                                      /* 非闲置或水面在口上=中断（相归0·细流淡出） */
     S.pipeDrainPhase=0;
     S.pipeFlow=track(S.pipeFlow,0,PIPE_FLOW_TRACK,dt);
@@ -253,6 +280,11 @@ function stepSim(dt){
     S.pipeDrainPhase=3;
     S.pipeFlow=track(S.pipeFlow,0,PIPE_FLOW_TRACK,dt);
   }
+  /* R21a 25-2：闲置进水管齐平段——下腔排完（lowV≤0.001）且闲置后，进水管存水柱顶慢降至盆面（连通器终态｜柱顶−liqY｜≤1px）·
+     LEAK_INTAKE 单源慢速率·连续禁跳锁⑭；非闲置/操作恢复（phase≠hold）→INTAKE_FILL 快回建至 1＝吸水侧满水口径零改（锁⑨） */
+  var intakeDrainOn=drainOn&&S.lowV<=0.001;
+  if(intakeDrainOn)S.intakeCol=Math.max(0,S.intakeCol-LEAK_INTAKE*dt);
+  else S.intakeCol=Math.min(1,S.intakeCol+INTAKE_FILL*dt);
   /* 3-5 扬程标注透明度（拖滑杆即亮·松手~1s淡出·非对称速率连续） */
   S.dimA=track(S.dimA,S.dimTgt,S.dimTgt>S.dimA?25:3.2,dt);
   /* 行程端点事件（边沿触发：计数/提水信用/节奏声） */
@@ -531,7 +563,7 @@ function render(dt){
   ctx.translate(0,dyDn*0.35);
   PP.drawPump(ctx,G,{
     f:S.f,valveA:S.vA,valveB:S.vB,lowFill:S.low,upFill:S.up,
-    jarFill:S.jar,outFlow:S.outFlow,portOpen:S.portOpen,pipeV:S.pipeV,horizV:S.horizV,pipeFlow:S.pipeFlow,leakOn:S.leakOn,bidirOn:S.bidirOn,
+    jarFill:S.jar,outFlow:S.outFlow,portOpen:S.portOpen,pipeV:S.pipeV,horizV:S.horizV,pipeFlow:S.pipeFlow,leakOn:S.leakOn,bidirOn:S.bidirOn,intakeCol:S.intakeCol,
     label:S.labelsOn?{on:true,idx:S.labelIdx,hot:S.labelHot>=0?S.labelHot:null}:null,
     t:S.t,alpha:e
   });
@@ -747,7 +779,7 @@ function resetAll(){
   S.labelsOn=false; S.labelIdx=0; S.labelHot=-1; S.labelT=0;
   S.drag=null; S.pdown=null;
   S.idleT=0; S.echoArm=false; S.idleEcho=0;
-  S.idleDrainStage=0; S.pipeV=1; S.horizV=1; S.pipeDrainPhase=0; S.pipeFlow=0;  /* R19b 23-4→R20a 24-1：排空链状态回初始（横竖两段满存=基线渲染态） */
+  S.idleDrainStage=0; S.pipeV=1; S.horizV=1; S.pipeDrainPhase=0; S.pipeFlow=0; S.intakeCol=1; S.qDrained=0;  /* R19b 23-4→R20a 24-1：排空链状态回初始（横竖两段满存=基线渲染态） */
   S.dimA=0; S.dimTgt=0;
   S.panX=null; S.panY=null;              /* 读数牌回构造初值（下一帧 pickSlot 直设·非动画跳变） */
   S.over=0; S.overMax=0; S.errPrev=0; S.settled=true; S.atEndPrev=true;
@@ -853,12 +885,23 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
       var topY=restTop+(1-S.pipeV)*(G0.spoutY-restTop);  /* 竖段水柱顶 y（drawOutlet wTop 非 wet 分支同式） */
       var xL=G0.cx+G0.innerW*0.10;                       /* 横管左端（drawOutlet tubePath 同式·腔内） */
       var hx=G0.elbowX-S.horizV*(G0.elbowX-xL);          /* 横管存水左缘 x（drawOutlet 非 wet 分支同式·朝弯头退） */
+      /* R21a 取证面（单源式与 stepSim 同式重导·禁另立公式） */
+      var strokeLen=G0.strokeBot-G0.strokeTop, headY=PP.pistonHeadY(G0,S.f);
+      var upLvlY=headY-S.upV*strokeLen, lowLvlY=G0.seatY-S.lowV*strokeLen;
+      var visLvlY=(S.upV>0.004)?upLvlY:lowLvlY;
+      var intakeTopY=Math.max(G0.cylBot,PP.suctionColTopY(G0,S.intakeCol));
       return {stage:S.idleDrainStage,pd:S.pipeDrainPhase,upV:+S.upV.toFixed(4),lowV:+S.lowV.toFixed(4),
         pipeV:+S.pipeV.toFixed(4),horizV:+S.horizV.toFixed(4),horizX:+hx.toFixed(2),
         elbowX:+G0.elbowX.toFixed(2),tubeLeftX:+xL.toFixed(2),portOpen:S.portOpen,
         pipeFlow:+S.pipeFlow.toFixed(3),idleT:+S.idleT.toFixed(2),
         topY:+topY.toFixed(2),restTopY:+restTop.toFixed(2),spoutY:+G0.spoutY.toFixed(2),
-        leakBack:LEAK_BACK,leakLow:LEAK_LOW,drainA:PIPE_DRAIN_A,drainB:PIPE_DRAIN_B,phase:S.phase};},
+        leakBack:LEAK_BACK,leakLow:LEAK_LOW,drainA:PIPE_DRAIN_A,drainB:PIPE_DRAIN_B,phase:S.phase,
+        /* ---- R21a 25-2/25-3a/25-3b 追加只读取证面（既有成员 append-only）：进水管齐平段＋可见液面触发＋漫口限流动力学 ---- */
+        upLvlY:+upLvlY.toFixed(2),lowLvlY:+lowLvlY.toFixed(2),visLvlY:+visLvlY.toFixed(2),
+        portY:+G0.portY.toFixed(2),headY:+headY.toFixed(2),strokeLen:+strokeLen.toFixed(2),
+        intakeCol:+S.intakeCol.toFixed(4),intakeTopY:+intakeTopY.toFixed(2),liqY:+G0.liqY.toFixed(2),cylBot:+G0.cylBot.toFixed(2),
+        leakIntake:LEAK_INTAKE,intakeFill:INTAKE_FILL,kOut:K_OUT,mmPx:+Math.max(1e-6,dimScale(G0)).toFixed(3),
+        qDrained:+S.qDrained.toFixed(4)};},
     /* 真pointer夹具：活塞拖到目标分数（分段move·调用侧换算rect） */
     dragPoints:function(fTo){var G=geom();
       var y0=PP.rodTopY(G,S.f)-G.H*0.010;
