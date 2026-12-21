@@ -1,5 +1,5 @@
 /* ============================================================================
- * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（R22a·2026-12-21·版本戳 20261221C9R22a）
+ * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（R23a·2026-12-21·版本戳 20261221C9R23a）
  * 一件：piston_pump 逼真剖面（洗涤液瓶改圆筒／筷子活塞带手柄／塑料片阀A(活塞阀)／玻璃球阀B(底部进水阀)／出水管／下方水盆／右侧接水杯）
  * S3 v4 追加：支点压杆（leverGeom/leverEnd/fOfLever/thetaOfF/drawLever·纯追加零改既有签名）＋
  *       出水管-主体接口贯通修形（锁⑧：开口同高对齐/已连接侧不画端帽/内壁贯通）＋主体水平居中（3-3·cx=W*0.50）。
@@ -9,6 +9,10 @@
  * R22a 追加：26-1 一体成型出水口（drawPump 筒壁侧孔孔口单源＝右壁 portY±outR 缺口+暗腔色·孔深=壁厚；
  *       drawOutlet 管体左端收筒外壁 portX 齐平·零进内腔·原 xL 腔内段+接口贯通带 fillRect 全撤；
  *       孔口外圆角领圈与管体单一路径融合＝注塑一体凸台零接缝零端帽；wet 水柱三段衔接（内腔+壁孔+管腔）连续禁断口·flowPaths.outlet 零改）。
+ * R23a 追加：27-1 孔口连通同色（壁孔暗腔近黑渐变整撤→孔口填充=管腔连续色 pipeBodyGrad 同单源·叠涂两遍压描边残影·
+ *       湿态管水色由 drawOutlet 接口水 ig 单源一笔承担·深度感仅孔上下缘两道细内阴影 1px 级 alpha≤0.25）/
+ *       27-2 接口水单一连续（wet 内腔段+壁孔段饱和蓝独立矩形整撤→单层单渐变 ig 全跨[iCx..肘]：左缘 alpha0 融入筒内水体（筒内水色）→
+ *       壁孔段起=管水色 deep→管腔段 stop 逐位=wg 同色（与竖柱/肘部零层差·portX 处零换层缝）·断口=0 连续禁跳）。
  * 纯 canvas 矢量绘制、零状态、零像素缓存（红线17：几何 pumpGeom(W,H) 纯函数、阀态/活塞位置/水量全部由调用侧每次传入）；
  * gallery 一区卡与 exp-pump 页共用同一绘制函数（禁多朝向副本）。
  * 视觉原创（教材图仅意境参考·实验原创红线）；玻璃质感引 cylinder_grad 基线手法、材质谱引 MATS（wood/aluminum/pvc 色系）自绘。
@@ -38,6 +42,21 @@ var WATER={
   deep:'rgba(58,116,190,0.84)',
   line:'rgba(225,242,255,0.75)'
 };
+
+/* R23a 27-1/27-2：管腔渲染单源渐变——管体干色（亮PVC·drawOutlet 管体+领圈）/管水色（横贯肘部 deep→mid→deep·drawOutlet 管水）
+ * drawPump 壁孔孔口（干=管体色/湿=管水色带）与 wet 接口水壁孔段起同源引用＝孔口连通同色/接口水单一连续（禁另配色） */
+function pipeBodyGrad(ctx,G){
+  var pg=ctx.createLinearGradient(0,G.portY-G.outR,0,G.spoutY);
+  pg.addColorStop(0,'rgba(226,236,244,0.66)');
+  pg.addColorStop(0.5,'rgba(204,218,230,0.52)');
+  pg.addColorStop(1,'rgba(186,202,216,0.66)');
+  return pg;
+}
+function pipeWaterGrad(ctx,G){
+  var wg=ctx.createLinearGradient(G.elbowX-G.outR,0,G.elbowX+G.outR,0);
+  wg.addColorStop(0,WATER.deep); wg.addColorStop(0.5,WATER.mid); wg.addColorStop(1,WATER.deep);
+  return wg;
+}
 
 /* ---------- 几何纯函数（零状态·每次现算·页面与 gallery 同源） ----------
  * 返回 G：全部锚点/尺寸；调用侧再叠活塞位置 f(0..1) → pistonHeadY(G,f) */
@@ -273,13 +292,21 @@ function drawPump(ctx,G,opt){
   ctx.restore();
   bodyPath();
   ctx.strokeStyle='rgba(138,160,182,0.85)'; ctx.lineWidth=Math.max(1.2,G.cylW*0.022); ctx.stroke();
-  /* R22a 26-1：筒壁侧孔孔口（右壁 portY±outR 缺口＝描边/填充断开·孔内暗腔色·孔深=壁厚 G.wall·
-   * 覆盖外壁描边半宽＝描边像素断·drawOutlet 壁孔水段/领圈/管体接此孔口·壁孔单源在此） */
+  /* R22a 26-1→R23a 27-1：筒壁侧孔孔口（右壁 portY±outR 缺口＝描边/填充断开·孔深=壁厚 G.wall·
+   * 覆盖外壁描边半宽＝描边像素断·drawOutlet 壁孔水段/领圈/管体接此孔口·壁孔单源在此）——
+   * 孔口连通同色：填充=管腔连续色（pipeBodyGrad 与 drawOutlet 管体干色同单源·同渐变叠涂两遍＝综合不透明度≈0.88·
+   * 压住其下被断开的外壁描边残影＝「描边像素断」语义保留）；近黑暗腔渐变整撤（黑塞子感消除）；
+   * 湿态管水色带由 drawOutlet 接口水 ig 单源一笔承担（27-2·同 pipeWaterGrad 色=deep·此处不叠涂＝防双层过饱和色差）；
+   * 深度感仅留孔上下缘两道细内阴影（1px 级·alpha≤0.25） */
   var holeLw=Math.max(1.2,G.cylW*0.022);
-  var hg=ctx.createLinearGradient(G.portX-G.wall,0,G.portX+holeLw*0.6,0);
-  hg.addColorStop(0,'#2f2c2a'); hg.addColorStop(0.7,'#3d3936'); hg.addColorStop(1,'#4c4642');
-  ctx.fillStyle=hg;
-  ctx.fillRect(G.portX-G.wall,G.portY-G.outR,G.wall+holeLw*0.6+0.5,G.outR*2);
+  var holeW=G.wall+holeLw*0.6+0.5, holeX0=G.portX-G.wall, sh=Math.max(1,G.outR*0.09);
+  ctx.fillStyle=pipeBodyGrad(ctx,G);
+  ctx.fillRect(holeX0,G.portY-G.outR,holeW,G.outR*2);
+  ctx.fillRect(holeX0,G.portY-G.outR,holeW,G.outR*2);
+  ctx.fillStyle='rgba(70,58,48,0.22)';
+  ctx.fillRect(holeX0,G.portY-G.outR,holeW,sh);
+  ctx.fillStyle='rgba(70,58,48,0.16)';
+  ctx.fillRect(holeX0,G.portY+G.outR-sh,holeW,sh);
   /* 瓶口翻边+杆密封盖 */
   ctx.fillStyle='rgba(206,220,232,0.92)';
   roundRect(ctx,cx-G.cylW*0.30,G.cylTop-G.neckH*0.34,G.cylW*0.60,G.neckH*0.40,G.cylW*0.06); ctx.fill();
@@ -644,7 +671,9 @@ function drawLever(ctx,G,opt){
  * 孔口外圆角领圈（宽=wall*1.4·高=2r+wall*0.8·圆角=wall*0.35）与管体单一路径融合：一次 fill、
  * 描边走开放路径跳过左端边（＝注塑一体凸台观感·零接缝·锁⑧零端帽）。
  * 锁⑧贯通语义零改：开口同高/零端帽/水连续——wet 水柱三段衔接（内腔段[flowPaths.outlet 起点x..内壁]＋
- * 壁孔段[壁厚·水叠暗腔上]＋管腔段[外壁..肘]·同水色一笔·禁断口·flowPaths.outlet 零改）。
+ * 壁孔段[壁厚]＋管腔段[外壁..肘]·连续禁断口·flowPaths.outlet 零改）——R23a 27-2 接口水单一连续：
+ * 单层单渐变 ig 全跨[iCx..肘]（左缘 alpha0 融入筒内水体·内腔段=筒内水色 WATER.mid→壁孔段起=管水色 WATER.deep·
+ * 管腔段 stop 逐位=wg 同色与竖柱/肘部零层差·portX 处零换层缝·饱和蓝独立矩形整撤）。
  * R3d 6-3 portOpen 门控／R19b 23-4③ pipeV／R20a 24-1 horizV 状态语义零改
  * （横水左端锚随 26-1 由腔内 xL 改内壁 G.portX−G.wall·drawOutlet/core idleDrain 同式单源）。 */
 function drawOutlet(ctx,G,outFlow,t,portOpen,pipeV,horizV){
@@ -669,15 +698,11 @@ function drawOutlet(ctx,G,outFlow,t,portOpen,pipeV,horizV){
     ctx.lineTo(G.portX,G.portY+bh);
     if(closed)ctx.closePath();                /* 闭合边＝portX 左端竖直边（贴筒外壁·描边恒不画此边＝零端帽） */
   }
-  /* 管体+领圈（半透 PVC·单一轮廓一次填充） */
-  var pg=ctx.createLinearGradient(0,G.portY-r,0,G.spoutY);
-  pg.addColorStop(0,'rgba(226,236,244,0.66)');
-  pg.addColorStop(0.5,'rgba(204,218,230,0.52)');
-  pg.addColorStop(1,'rgba(186,202,216,0.66)');
+  /* 管体+领圈（半透 PVC·单一轮廓一次填充·R23a 27-1：渐变单源 pipeBodyGrad＝壁孔孔口干态同色） */
+  var pg=pipeBodyGrad(ctx,G);
   fusionPath(true); ctx.fillStyle=pg; ctx.fill();
-  /* 管内存水（R3d 6-3：portOpen 且出水时满管·水面未到口=管内无水·平时只存肘弯低位一段） */
-  var wg=ctx.createLinearGradient(G.elbowX-r,0,G.elbowX+r,0);
-  wg.addColorStop(0,WATER.deep); wg.addColorStop(0.5,WATER.mid); wg.addColorStop(1,WATER.deep);
+  /* 管内存水（R3d 6-3：portOpen 且出水时满管·水面未到口=管内无水·平时只存肘弯低位一段·R23a 27-1：渐变单源 pipeWaterGrad＝壁孔孔口湿态/接口水壁孔段起同色） */
+  var wg=pipeWaterGrad(ctx,G);
   var wet=portOpen!==false&&outFlow>0.02;
   /* R19b 23-4③：竖段存水柱顶 y=静置顶+(1−pipeV)×(管口−静置顶)（pipeV 状态单源在 core·闲置排空下移至管口流尽·pipeV=1 恒等旧基线） */
   var pv=(pipeV===undefined||pipeV===null)?1:clamp01(pipeV);
@@ -696,8 +721,18 @@ function drawOutlet(ctx,G,outFlow,t,portOpen,pipeV,horizV){
   }
   ctx.restore();
   if(wet){
-    /* 26-1 水连续：三段衔接一笔成（内腔段[iCx..iR]＋壁孔段[iR..portX·水叠暗腔上]＋管腔段[portX..肘]·同水色·零断口） */
-    ctx.fillStyle=wg;
+    /* R23a 27-2 接口水单一连续（单层单渐变 ig 全跨 iCx→肘＝零换层缝）：左缘 alpha0 融入筒内水体（零硬边）→内腔段=筒内水色
+       WATER.mid→壁孔段起（uR＝内壁 iR）=管水色 WATER.deep→管腔段[肘−r..肘] stop 逐位=wg 同色（deep→mid·同渐变同alpha＝
+       与竖柱/肘部零层差·portX 处零接缝）；旧饱和蓝独立矩形（wg 全跨实心 deep 补丁块）整撤·断口=0 连续禁跳 */
+    var ig=ctx.createLinearGradient(iCx,0,G.elbowX,0);
+    var span=Math.max(1e-6,G.elbowX-iCx);
+    var uR=clamp01((iR-iCx)/span), uE=clamp01((G.elbowX-r-iCx)/span);
+    ig.addColorStop(0,'rgba(150,200,240,0)');
+    ig.addColorStop(Math.min(0.35,uR*0.45),WATER.mid);
+    ig.addColorStop(uR,WATER.deep);
+    ig.addColorStop(uE,WATER.deep);
+    ig.addColorStop(1,WATER.mid);
+    ctx.fillStyle=ig;
     ctx.fillRect(iCx,G.portY-r*0.66,G.elbowX-iCx,r*1.32);
   } else if(hv>0.01){
     var xR2=G.elbowX-hv*(G.elbowX-iR);
