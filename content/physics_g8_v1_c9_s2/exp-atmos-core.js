@@ -1,5 +1,10 @@
 /* ============================================================================
- * exp-atmos-core.js — C9 实验2「大气压两用装置」核心（R19a·2026-12-20·版本戳 20261220C9R19a 单源·R19a：T1(23-1) syncFullBtn b.title 写点撤·T2/T3(23-2/23-3) arrowSpec 单根→六根族单源（蓝两侧三根等距/up 橙小×0.62 气带内·S.arrow 判定 L278 逐字零改·分子层物理零改）＋__probe 只追加 arrowInfo 族版/arrowLive/simT）
+ * exp-atmos-core.js — C9 实验2「大气压两用装置」核心（R20a·2026-12-21·版本戳 20261221C9R20a 单源·R20a：T2(24-2) 气压计超顶三态溢流/喷射失液链——
+ *       临界单源每帧现算 p_crit1=p_sealed−ρg·H_top（H_top=盆面→管顶·g.liqY/g.topY 实读红线17）·p_crit2=p_crit1−0.5ρ·v_thr²（v_thr=V_THR=0.15m/s 单源）：
+ *       p_ext>p_crit1=正常柱（原式逐字零改）/ p_crit1≥p_ext>p_crit2=溢流（满管封顶+管顶翻沿外壁下淌回盆视觉·零净损盆面不动）/
+ *       p_ext≤p_crit2=喷射（v=√(2g·Δh_over)·Δh_over=(p_sealed−p_ext)/(ρg)−H_top·射流抛物落盆外=失液→盆面降→H_top涨→v涨正反馈·JET_LOSS_K 单源）/
+ *       盆面<管口=空气进口闩 airIn→柱自管口快排（BARO_DRAIN_MM 单源）→喷停·柱归盆面；读数液柱=实际柱高·托里拆利态（顶塞封 plugOpen=false）整条零改·
+ *       分子层/箭头/对比度零改·配置切换（setMode）失液链回初始＋__probe 只追加 baroOverflow）
  * 玩法：E2-P1 托里拆利「开始实验」全程倒置时间线（v4 C1：初始=管竖直立槽旁·满液+顶塞微浮→
  *       塞紧→提管→180°弧线倒转→管口入液→液下自动拔塞→液柱连续下降→760mm 稳定+真空段渐露·约3s·慢放0.2×可看·
  *       托里拆利演到760mm即终点）/
@@ -40,7 +45,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261220C9R19a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261221C9R20a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var PA=window.PROPS_ATMOS;
@@ -66,6 +71,9 @@ var LVL_OMEGA=6, LVL_ZETA=0.7;    /* 槽液面弹簧（管插入排开微升→�
 var LVL_MM_A=3, LVL_MM_B=8;       /* 槽液面抬升目标=A+B·depth（mm·视觉放大 LVL_AMP） */
 var LVL_AMP=2.2;                  /* 液面位移视觉放大系数（真排开量太小·教学可视） */
 var SEAL_RATIO=1.08;              /* 气压计配置：盆内封闭气压=SEAL_RATIO×p₀（盖密封微压缩·定性常量） */
+var V_THR=0.15;                   /* R20a 24-2：溢流→喷射临界出口速 m/s（单源常量·p_crit2=p_crit1−0.5ρ·v_thr²） */
+var JET_LOSS_K=0.9;               /* R20a 24-2：喷射失液链盆面降幅系数 mm/(m/s)/s（盆面降速=JET_LOSS_K×vJet·盆面降→H_top涨→v涨正反馈单源·实测定） */
+var BARO_DRAIN_MM=900;            /* R20a 24-2：空气进口后柱快排速率 mm/s（盆面<管口→柱顶自满管落至盆液面·连续禁跳锁⑭·实测定） */
 var FLY_T=0.6;                    /* 场景飞入 600ms 锁输入（四规范①） */
 var RHO_TRACK=6, DEP_TRACK=8, RAD_TRACK=10; /* 密度/插深/管径 连续追踪速率（1/s·禁跳变） */
 var LID_T=0.6;                    /* 盖开合/配置切换过渡 600ms */
@@ -152,6 +160,7 @@ var S={
   hMm:TUBE_MM, hV:0, phase:'hold', fallT:0, fallH0:0, fallHT:0,
   over:0, overMax:0, hTgtPrev:null, settled:true,
   lvl:0, lvlV:0,                    /* 槽液面抬升（mm） */
+  ovfSt:0, airIn:false, jetLossMm:0, vJet:0, pC1:0, pC2:0,  /* R20a 24-2：超顶三态 0=正常柱/1=溢流/2=喷射/3=空气进口快排·airIn 闩·失液量mm（盆面降）·出口速m/s·两临界Pa（每帧现算存证） */
   egg:false, eggFired:false,
   altTgt:0, altM:0, pExt:P0, boilC:100,   /* D4：海拔滑杆目标/追踪值·外气压粗算 Pa·沸点 ℃ */
   pPinned:false, pPinTgt:P0, pSrc:'alt',  /* R4c 8-12：大气压滑杆钉态（p<P_PIN）/钉态 pExt 目标 Pa/滑杆回写源（alt=海拔驱动·pres=气压驱动） */
@@ -216,7 +225,7 @@ function geom(){
   g.innerBot=g.basin.botY-wth*1.4;
   g.innerH=g.innerBot-g.innerTop;
   g.liqBaseY=g.innerTop+g.innerH*0.30;          /* 槽内静液面基准 */
-  g.liqY=g.liqBaseY-S.lvl*g.mmPx*LVL_AMP;        /* 当前液面（排开微升） */
+  g.liqY=Math.min(g.innerBot-2,g.liqBaseY-S.lvl*g.mmPx*LVL_AMP+S.jetLossMm*g.mmPx); /* 当前液面（排开微升＋R20a 24-2 喷射失液降项 jetLossMm·mm→px 1:1·插深/排开弹簧口径零改） */
   g.tubeR=L.H*(S.thick?TUBE_R_THICK:TUBE_R_THIN);
   g.rAnim=S.rCur;
   /* S2a：管位姿（立槽旁/时间线脚本/槽内支点 三态单源·tubeBotX/Y=轴端动画量） */
@@ -246,7 +255,11 @@ function hFullMm(g){ return TUBE_MM*Math.cos(S.tilt)-g.subMm; }
 function hTargetMm(g){
   g=g||geom();
   if(S.plugOpen){
-    if(S.lidSealed) return Math.min((SEAL_RATIO*P0-S.pExt)/(S.rhoCur*1000*G)*1000, hFullMm(g));
+    if(S.lidSealed){
+      if(S.airIn)return 0;                           /* R20a 24-2：盆面<管口空气进口→柱归盆液面（与盖开进空气同口径） */
+      if(S.ovfSt===1||S.ovfSt===2)return hFullMm(g); /* R20a 24-2：溢流/喷射期=满管封顶（读数液柱=实际柱高） */
+      return Math.min((SEAL_RATIO*P0-S.pExt)/(S.rhoCur*1000*G)*1000, hFullMm(g)); /* 正常柱原式逐字零改 */
+    }
     return 0;
   }
   if(!S.inverted) return hFullMm(g);
@@ -297,9 +310,35 @@ function stepSim(dt){
   var la=LVL_OMEGA*LVL_OMEGA*(lvlTgt-S.lvl)-2*LVL_ZETA*LVL_OMEGA*S.lvlV;
   S.lvlV+=la*dt; S.lvl+=S.lvlV*dt;
   /* 液柱高度：S2a 时间线脚本拍=密封满管连续追踪；否则 倒置缓落段（脚本化连续下落·交接速度连续）→ 欠阻尼弹簧段 */
-  var g=geom(), hT=hTargetMm(g);
+  var g=geom();
+  /* R20a 24-2：气压计超顶三态单源（每帧现算·gate=管顶开+盖密封+管口在盆（pivotInBasin）+非脚本拍·托里拆利态 plugOpen=false 整块零触）
+     p_crit1=p_sealed−ρg·H_top（p_sealed=SEAL_RATIO·P0·H_top=盆面→管顶 m）·p_crit2=p_crit1−0.5ρ·v_thr²（V_THR 单源）
+     0=正常柱（hTargetMm 原式零改）1=溢流（满管封顶+翻沿淌回盆视觉·零净损盆面不动）2=喷射（v=√(2g·Δh_over)·射流落盆外=失液→盆面降→H_top涨→v涨正反馈）
+     3=空气进口快排（盆面<管口世界y→闩 airIn·柱自管口快排至盆面·喷停） */
+  var baroNow=S.plugOpen&&S.lidSealed&&g.pivotInBasin&&!g.tlScript;
+  if(!baroNow){ S.ovfSt=0; S.vJet=0; }
+  else if(S.airIn){ S.ovfSt=3; S.vJet=0; }
+  else{
+    var rhoKg=S.rhoCur*1000, pSealed=SEAL_RATIO*P0;
+    var hTopM=Math.max(0,(g.liqY-g.topY)/g.mmPx)/1000;       /* 盆面→管顶 m（y轴向下·liqY>topY·红线17 每帧实读现算） */
+    S.pC1=pSealed-rhoKg*G*hTopM;
+    S.pC2=S.pC1-0.5*rhoKg*V_THR*V_THR;
+    if(S.pExt>S.pC1){ S.ovfSt=0; S.vJet=0; }
+    else if(S.pExt>S.pC2){ S.ovfSt=1; S.vJet=0; }            /* 溢流带（宽=0.5ρ·v_thr²·水≈11Pa）：零净损=jetLossMm 不动 */
+    else{
+      S.ovfSt=2;
+      var dHOver=(pSealed-S.pExt)/(rhoKg*G)-hTopM;           /* 超顶压头 m */
+      S.vJet=Math.sqrt(Math.max(0,2*G*dHOver));              /* 出口速单源 */
+      S.jetLossMm+=JET_LOSS_K*S.vJet*dt;                     /* 失液→盆面降（下帧 hTopM 涨→p_crit1 降→vJet 涨=正反馈） */
+      if(g.liqY>=g.tubeBotY){ S.airIn=true; S.ovfSt=3; S.vJet=0; } /* 盆面降到管口以下→空气进口闩（喷停） */
+    }
+  }
+  var hT=hTargetMm(g);
   if(g.tlScript){
     S.hMm=hFullMm(g); S.hV=0; S.phase='hold'; S.settled=true; S.hTgtPrev=hT;
+  }else if(S.ovfSt===3&&S.hMm>0){ /* R20a 24-2：空气进口柱快排（限速下降·快率单源 BARO_DRAIN_MM·连续禁跳锁⑭·喷停后柱归盆面） */
+    S.hMm=Math.max(0,S.hMm-BARO_DRAIN_MM*dt); S.hV=0; S.phase='hold';
+    S.settled=S.hMm<0.5; S.hTgtPrev=hT;
   }else{
     if(S.hTgtPrev!==null&&Math.abs(hT-S.hTgtPrev)>2){ S.over=0; if(S.phase==='fall'&&Math.abs(hT-S.fallHT)>2)S.phase='spring'; }
     S.hTgtPrev=hT;
@@ -899,8 +938,54 @@ function render(dt){
   /* R4c 8-11：管顶真空段橙色脉冲「真空」标签（分子层开关无关·vacuumMm 单判据·R17a-T2：描边走 contrastAt 按标签 y） */
   drawVacuumLabel(g,e);
 
+  /* R20a 24-2：超顶溢流/喷射视觉（纯视觉层·零涉读数/分子层/箭头/对比度·溢流=翻沿外壁下淌回盆/喷射=抛物落盆外+失液由 jetLossMm 盆面单源承载） */
+  if(S.ovfSt===1||S.ovfSt===2)drawBaroSpill(ctx,g,S.ovfSt,e);
+
   /* D4 T3：四联读数牌（常驻·最后绘制=不压分子层） */
   drawPanel(g,e,dt,uc);
+}
+
+/* ---------- R20a 24-2：超顶溢流/喷射绘制体（core 自绘·props-atmos 零改·色随密度 rhoFrac 水蓝→水银银灰线性插值） ---------- */
+function spillRGB(g,a){
+  var f=g.rhoFrac;
+  return 'rgba('+Math.round(110+(196-110)*f)+','+Math.round(170+(203-170)*f)+','+Math.round(228+(212-228)*f)+','+a.toFixed(2)+')';
+}
+function drawBaroSpill(ctx,g,st,e){
+  var r=Math.max(g.rAnim,1), tx=g.topX, ty=g.topY;
+  ctx.save(); ctx.globalAlpha=e;
+  if(st===1){
+    /* 溢流：管顶翻沿外溢鼓包＋两侧细流沿管外壁下淌至盆盖（淌回盆·零净损=无失液项） */
+    var yEnd=g.basin.topY-r*0.4;
+    ctx.strokeStyle=spillRGB(g,0.55); ctx.lineWidth=Math.max(1.2,r*0.34); ctx.lineCap='round';
+    [-1,1].forEach(function(s){
+      var x0=tx+s*r*0.72;
+      ctx.beginPath(); ctx.moveTo(tx+s*r*0.3,ty-r*0.2);
+      ctx.quadraticCurveTo(x0+s*r*0.28,(ty+yEnd)/2,x0,yEnd);
+      ctx.stroke();
+    });
+    ctx.fillStyle=spillRGB(g,0.6);
+    ctx.beginPath(); ctx.ellipse(tx,ty-r*0.15,r*1.05,r*0.5,0,0,Math.PI*2); ctx.fill();
+  }else{
+    /* 喷射：出口速 vJet 视觉标度（12m/s 满档钳位）·抛物线射流自管顶落盆外＋沿弧飞沫（t 参数化连续禁跳）＋落地溅花 */
+    var vN=Math.min(1,S.vJet/12);
+    var rise=Math.min(L.H*0.30,L.H*0.03+S.vJet*L.H*0.018);
+    var xMid=tx+(g.basin.cx+g.basin.w*0.5+L.W*0.07-tx)*0.30, xLand=g.basin.cx+g.basin.w*0.5+L.W*0.07;
+    var yLand=g.basin.botY+r*0.5;
+    ctx.strokeStyle=spillRGB(g,0.5+0.35*vN); ctx.lineWidth=Math.max(1.4,r*(0.5+0.5*vN)); ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(tx,ty-r*0.3);
+    ctx.quadraticCurveTo(xMid,ty-rise,xLand,yLand);
+    ctx.stroke();
+    ctx.fillStyle=spillRGB(g,0.7);
+    for(var i=0;i<4;i++){
+      var u=((S.t*1.4+i*0.25)%1);
+      var px=(1-u)*(1-u)*tx+2*(1-u)*u*xMid+u*u*xLand;
+      var py=(1-u)*(1-u)*(ty-r*0.3)+2*(1-u)*u*(ty-rise)+u*u*yLand;
+      ctx.beginPath(); ctx.arc(px,py,Math.max(1,r*0.22*(1-u*0.5)),0,Math.PI*2); ctx.fill();
+    }
+    ctx.fillStyle=spillRGB(g,0.25+0.3*vN);
+    ctx.beginPath(); ctx.ellipse(xLand,yLand,r*(1.6+vN),r*0.5,0,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
 }
 
 /* ---------- 主循环 ---------- */
@@ -1008,6 +1093,7 @@ function syncUi(){
 function setMode(m){
   if(S.mode===m||tlActive())return; /* S2a：时间线拍锁配置切换 */
   S.mode=m;
+  S.airIn=false; S.jetLossMm=0; S.ovfSt=0; S.vJet=0; /* R20a 24-2：配置切换=失液链回初始（盆面回基准·闩清） */
   if(m==='barometer'){ /* 盆盖密封＋管顶塞子打开＝盆内封闭气 */
     S.lidSealed=true; S.plugOpen=true;
     if(SFX_ON()){ if(window.playBasinLid)playBasinLid(false); if(window.playPlugOut)playPlugOut(); }
@@ -1116,6 +1202,7 @@ function resetAll(){
   S.tilt=0; S.tiltV=0; S.tiltTgt=0; S.drag=null; S.pdown=null;
   S.phase='hold'; S.fallT=0; S.over=0; S.overMax=0; S.hTgtPrev=null;
   S.lvl=0; S.lvlV=0;             /* 液面从基准起振→排开微升回落平衡（连续动画） */
+  S.ovfSt=0; S.airIn=false; S.jetLossMm=0; S.vJet=0; S.pC1=0; S.pC2=0; /* R20a 24-2：超顶三态链回初始（盆面回基准·闩清） */
   S.egg=false; S.eggFired=false;
   S.altTgt=0; S.altM=0; S.pExt=P0; S.boilC=100;   /* D4：海拔回海平面（p_ext≡P0=D3 原值） */
   S.pPinned=false; S.pPinTgt=P0; S.pSrc='alt'; uiPres=null; /* R4c 8-12：大气压滑杆回海拔驱动相（构造初值·非动画赋值） */
@@ -1318,7 +1405,15 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
     contrastAt:function(y){ var c=contrastAt(y); return {lum:+c.lum.toFixed(4),dark:c.dark,hText:c.hText,hLine:c.hLine,edgeCol:c.edgeCol}; }, /* R17a-T2（只追加）：双色旗+描边色 */
     hRulerUC:function(){ return lastHUC?{y:+lastHUC.y.toFixed(1),lum:+lastHUC.lum.toFixed(4),dark:lastHUC.dark,hText:lastHUC.hText,hLine:lastHUC.hLine,edgeCol:lastHUC.edgeCol}:null; }, /* R17a-T2（只追加）：h=标尺本帧实绘局部对比度（未绘=null） */
     vacuumUC:function(){ return lastVacUC?{y:+lastVacUC.y.toFixed(1),lum:+lastVacUC.lum.toFixed(4),dark:lastVacUC.dark,edgeCol:lastVacUC.edgeCol}:null; }, /* R17a-T2（只追加）：真空标签本帧描边取证 */
-    deskBands:function(){ return {hz:+(L.deskY*SCY_HZ_FRAC).toFixed(1),deskY:+L.deskY.toFixed(1),H:+L.H.toFixed(1)}; } /* R17a-T2（只追加）：场景三段 y 区间单源（天空0..hz/海草山hz..deskY/地deskY..H） */
+    deskBands:function(){ return {hz:+(L.deskY*SCY_HZ_FRAC).toFixed(1),deskY:+L.deskY.toFixed(1),H:+L.H.toFixed(1)}; }, /* R17a-T2（只追加）：场景三段 y 区间单源（天空0..hz/海草山hz..deskY/地deskY..H） */
+    /* ---- R20a 24-2 追加只读取证面（既有成员签名零改·append-only）：气压计超顶三态溢流/喷射失液链 ---- */
+    baroOverflow:function(){var g=geom();
+      return {st:S.ovfSt,airIn:S.airIn,pExt:Math.round(S.pExt),pSealed:Math.round(SEAL_RATIO*P0),
+        pC1:Math.round(S.pC1),pC2:Math.round(S.pC2),vThr:V_THR,lossK:JET_LOSS_K,drainMmS:BARO_DRAIN_MM,
+        hTopMm:+((g.liqY-g.topY)/g.mmPx).toFixed(1),vJet:+S.vJet.toFixed(3),jetLossMm:+S.jetLossMm.toFixed(2),
+        liqY:+g.liqY.toFixed(2),tubeBotY:+g.tubeBotY.toFixed(2),topY:+g.topY.toFixed(2),mmPx:+g.mmPx.toFixed(5),
+        hMm:+S.hMm.toFixed(2),hFullMm:+hFullMm(g).toFixed(2),rho:+S.rhoCur.toFixed(3),
+        pivotInBasin:g.pivotInBasin,tlScript:g.tlScript};}
   };
 }
 })();

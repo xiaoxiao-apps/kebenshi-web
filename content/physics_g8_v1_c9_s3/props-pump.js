@@ -1,5 +1,5 @@
 /* ============================================================================
- * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（R19b·2026-12-20·版本戳 20261220C9R19b）
+ * props-pump.js — C9 实验3「活塞抽水机」器件自绘库（R20a·2026-12-21·版本戳 20261221C9R20a）
  * 一件：piston_pump 逼真剖面（洗涤液瓶改圆筒／筷子活塞带手柄／塑料片阀A(活塞阀)／玻璃球阀B(底部进水阀)／出水管／下方水盆／右侧接水杯）
  * S3 v4 追加：支点压杆（leverGeom/leverEnd/fOfLever/thetaOfF/drawLever·纯追加零改既有签名）＋
  *       出水管-主体接口贯通修形（锁⑧：开口同高对齐/已连接侧不画端帽/内壁贯通）＋主体水平居中（3-3·cx=W*0.50）。
@@ -156,6 +156,7 @@ function partRects(G,f){
  *      lowFill 0..1 下腔充水 · upFill 0..1 上腔水位 · jarFill 0..1 接水杯水位 ·
  *      outFlow 0..1 出水强度(股流+粒子由页面画) · portOpen 上腔水面是否已到出水口(R3d·缺省true) · leakOn/bidirOn 故障视觉提示 ·
  *      pipeV 0..1 出水管竖段存水柱剩余分数(R19b 23-4③·缺省1=静置满存水=旧基线·core 闲置排空链单源) ·
+ *      horizV 0..1 出水管横段存水分数(R20a 24-1·缺省1=满存·非 wet 期横管水左缘=elbowX−horizV×(elbowX−xL) 朝弯头退) ·
  *      pipeFlow 0..1 闲置排空管口视觉细流强度(R19b·纯视觉·与 outFlow 股流无关) ·
  *      label:{on,idx,hot} 标注层 · t 时间(波纹/股流动画) · alpha}
  * ========================================================================== */
@@ -272,7 +273,7 @@ function drawPump(ctx,G,opt){
   drawRod(ctx,G,f,t);
 
   /* ---- 出水管（透明软管+肘弯+下水口·管内存水随 outFlow×portOpen·R3d 6-3 到口才充管） ---- */
-  drawOutlet(ctx,G,outFlow,t,opt.portOpen,opt.pipeV);
+  drawOutlet(ctx,G,outFlow,t,opt.portOpen,opt.pipeV,opt.horizV);
 
   /* ---- 接水杯（玻璃杯+水位 jarFill） ---- */
   drawJar(ctx,G,jarFill,t);
@@ -620,7 +621,7 @@ function drawLever(ctx,G,opt){
  * R3d 6-2 等径一体：连接段=等径圆管直插筒壁（上下外壁为 portY±outR 水平直边·原底边 arcTo(rr*0.6) 楔形收细删除）、
  * 接口贯通带=全径高（原 r*1.60 窄于管径→改 2r·管外壁与筒壁外廓直接相接无锥度）、
  * 管内充水加 portOpen 门控（R3d 6-3：水面未到出水口=管内无水）。 */
-function drawOutlet(ctx,G,outFlow,t,portOpen,pipeV){
+function drawOutlet(ctx,G,outFlow,t,portOpen,pipeV,horizV){
   var r=G.outR;
   var xL=G.cx+G.innerW*0.10;                /* 管口左端＝内腔里（与 flowPaths.outlet 起点同 x·贯通） */
   function tubePath(inset){
@@ -655,10 +656,13 @@ function drawOutlet(ctx,G,outFlow,t,portOpen,pipeV){
   var wet=portOpen!==false&&outFlow>0.02;
   /* R19b 23-4③：竖段存水柱顶 y=静置顶+(1−pipeV)×(管口−静置顶)（pipeV 状态单源在 core·闲置排空下移至管口流尽·pipeV=1 恒等旧基线） */
   var pv=(pipeV===undefined||pipeV===null)?1:clamp01(pipeV);
+  /* R20a 24-1：横段存水分数 horizV（缺省1=满存·非 wet 期左缘朝弯头退＝「横空竖满」不物理快照消除·相A横部分+竖满/相B横空+竖柱落） */
+  var hv=(horizV===undefined||horizV===null)?1:clamp01(horizV);
   var restTop=G.portY+r*0.6;
   var wTop=wet?G.portY-r*0.8:restTop+(1-pv)*(G.spoutY-restTop);
   ctx.fillRect(G.elbowX-r*0.66,wTop,r*1.32,G.spoutY-wTop);
   if(wet)ctx.fillRect(xL,G.portY-r*0.66,G.elbowX-xL,r*1.32);   /* 跨接口连续水柱（3-1） */
+  else if(hv>0.01){ var xR=G.elbowX-hv*(G.elbowX-xL); ctx.fillRect(xR,G.portY-r*0.66,G.elbowX-xR,r*1.32); } /* R20a 24-1：横管水=horizV 分数（右缘钉弯头·左缘退） */
   ctx.restore();
   tubePath(0);
   ctx.strokeStyle='rgba(146,164,180,0.85)'; ctx.lineWidth=Math.max(1,r*0.16); ctx.stroke();

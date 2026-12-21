@@ -1,4 +1,13 @@
-/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（R19a·2026-12-20·版本戳 20261220C9R19a）
+/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（R20a·2026-12-21·版本戳 20261221C9R20a）
+ * R20a（24-2）：电池 51→53 结果——51 旧结果零夹具适配（超顶三态门=plugOpen&&lidSealed&&pivotInBasin&&!tlScript：
+ *   旧气压计案（⑦⑫⑬㉝㉞㊵等）全部管立盆旁（pivotInBasin=false）或水银/标准气压（pC1<0<pExt 恒正常态）→原公式零改全绿）
+ *   ＋新案 case53（24-2·任务书案54 超顶三态失液链：气压计+ρ1.0 深度微调（真pointer）使 pC1 mod50≤7 接住 rng-pressure step=50 刻度
+ *   （溢流带宽=0.5ρ·v_thr²≈11.25Pa<步长）→p_ext 序列 正常柱（原式±6mm）→溢流旗（st=1·满管封顶±6·盆面不动<0.6px·零净损 loss=0·vJet=0）
+ *   →喷射旗（st=2·6×400ms v持续>v_thr＋盆面降＋失液涨＋v²降幅=2g·ΔH_top 定量耦合＝公式活·r2 适配：任务书「v涨正反馈」文字与其自带公式矛盾→按公式/问题清单24-2裁决口径·记报告）→0Pa 烈喷→盆面<管口→空气进口闩锁（airIn·st=3·vJet=0·liqY≥tubeBotY）
+ *   →柱快排≤3s 旗；ρ13.6 腿：0Pa 仍正常柱无喷射（pC1<0·8样本违例=0·柱=(p_sealed−p_ext)/(ρg)≈820±6）·detail 录 ρ1.0/11.55/13.6 三密度临界实测表 pC1/pC2）
+ *   / case54（任务书案55 托里拆利态零改回归：顶塞封（togglePlug 状态驱动·5-5=B 口径同案⑤）+倒置·p_ext 101325→0 全程
+ *   三态链恒惰（st=0/airIn=false/loss=0/vJet=0 违例样本=0）＋柱=min(p_ext/(ρg),满管封顶) 原式逐点吻合±2.5mm＋0Pa 柱→0（<5mm）封顶口径不变旗）。
+ *   任务书口径「s2 53 旧案/55 全绿」与磁盘旧结果实测 51（㉘R3c 已撤·旧案全绿零回归）差2·报告如实记＝53 结果。
  * R17a（21-2/21-3）：电池 46→48 案——46 旧案全保留（T3 夹具适配：case36/case45 后缀口径注释随就近归名→exactAnchor
  *   精确匹配更新（拖值 13.6/1.0/0/101300 恰落锚点刻度=断言真值零改·零弱化·记报告）；T2 取证口径随改：case47 旧全局 dk
  *   对比度案随 uiContrast() 口径改（hText/hLine/edge 键退役）按局部带口径重写——双色旗/调暗/回标准三段断言保留零弱化
@@ -146,7 +155,7 @@ async function dragDepthBy(dyPx){
   fire('pointerup',{x:c.x,y:c.y+dyPx}); await sleep(60);
 }
 
-window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261220C9R19a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261221C9R20a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -1413,9 +1422,151 @@ CASES.push(async function case52(){ /* 52(R19a 23-1·任务书案51) s2 title �
     ' aria='+ariaOK+(miss.length?' 缺='+miss.join(','):''));
 });
 
+CASES.push(async function case53(){ /* 53(R20a 24-2·任务书案54) 超顶三态失液链（气压计+ρ1.0）：夹具=倒置时间线落定+盆盖密封+顶开（btn-mode-baro）+水；
+  深度微调（真pointer dragDepthBy）使 pC1 mod50∈[2,7]→溢流带宽(0.5ρ·v_thr²≈11.25Pa<步长50)接住 rng-pressure 刻度；
+  p_ext 序列：正常柱（原式±6mm）→溢流旗（st=1·满管封顶±6·盆面不动<0.6px·零净损loss=0·vJet=0）→喷射旗（st=2·6×400ms v持续>v_thr+盆面降+失液涨+v²降幅=2g·ΔH_top 定量耦合·柱封顶）
+  →0Pa烈喷→盆面<管口→空气进口闩锁（airIn·st=3·vJet=0·liqY>tubeBotY）→柱快排(Δt≤3s·hMm<5)旗；ρ13.6腿：0Pa 仍正常柱无喷射（pC1<0·8样本违例=0·柱≈(p_sealed−p_ext)/(ρg)±6）；
+  detail 录三密度 ρ1.0/11.55/13.6 临界实测表 pC1/pC2（报告§四）·阈值先实测留裕度 */
+  X.reset(); await sleep(500); rect=cv.getBoundingClientRect();
+  await waitUnlocked(3000);
+  var tl=await startAndWaitTimeline(25000);
+  if(!tl.ok) throw new Error('case53 时间线未完成');
+  clickBtn('btn-mode-baro');                 /* 盆盖密封+管顶开＝气压计配置（管口在盆 pivotInBasin） */
+  await dragRange('rng-density',1.0);
+  await waitSettled(8000); await sleep(800);
+  var bo=P.baroOverflow();
+  if(!bo.pivotInBasin||bo.tlScript||bo.st!==0) throw new Error('case53 前置态异常 pivot='+bo.pivotInBasin+' tlScript='+bo.tlScript+' st='+bo.st);
+  /* 深度微调（r1 教训：经验系数 0.46Pa/px 失准≈20×·实测≈9Pa/px→整数像素步进在 mod50 上震荡 25 次不收敛）
+     →改先测灵敏度（真pointer +4px 探测·Pa/px）→小数像素一次打准（PointerEvent clientY 浮点管线）·目标 mod50≈4·最近路 ±25 */
+  var pA=bo.pC1;
+  await dragDepthBy(4); await sleep(400); await waitSettled(4000);
+  bo=P.baroOverflow();
+  var sPa=(bo.pC1-pA)/4;                       /* 灵敏度 Pa/px（下插=深度增=pC1 增→预期>0·符号自适应） */
+  if(Math.abs(sPa)<0.5)sPa=9;
+  var tuneN=0;
+  while((bo.pC1%50>7||bo.pC1%50<2)&&tuneN<12){
+    var r50=bo.pC1%50;
+    var dPa=((4-r50+25)%50)-25;                /* 带 mod50 到≈4 的最近路∈[−25,25)（pOvf=floor50(pC1)∈(pC2,pC1−2] 落溢流带） */
+    var px=dPa/sPa;
+    if(Math.abs(px)<0.3)px=(px>=0?0.3:-0.3);
+    await dragDepthBy(+px.toFixed(2));
+    await sleep(400); await waitSettled(4000);
+    bo=P.baroOverflow(); tuneN++;
+  }
+  if(bo.pC1%50>7||bo.pC1%50<2) throw new Error('case53 深度微调未收敛 pC1='+bo.pC1+' mod50='+(bo.pC1%50)+' sPa='+sPa.toFixed(2));
+  var pOvf=Math.floor(bo.pC1/50)*50, pC1w=bo.pC1, pC2w=bo.pC2;
+  var pJet=Math.floor((bo.pC2-1200)/50)*50;
+  /* 三密度临界实测表（当前几何·测毕回 ρ1.0） */
+  var crit={}; crit['1.0']=[pC1w,pC2w];
+  await dragRange('rng-density',11.55); await waitSettled(6000); await sleep(400);
+  var b11=P.baroOverflow(); crit['11.55']=[b11.pC1,b11.pC2];
+  await dragRange('rng-density',13.6); await waitSettled(6000); await sleep(400);
+  var b13=P.baroOverflow(); crit['13.6']=[b13.pC1,b13.pC2];
+  await dragRange('rng-density',1.0); await waitSettled(6000); await sleep(400);
+  bo=P.baroOverflow();
+  /* 第1步 正常柱：p=101300（>pC1 裕度≈1250Pa·原式零改旗） */
+  await dragRange('rng-pressure',101300);
+  var tc=Date.now(); while(Date.now()-tc<8000){ if(Math.abs(P.baroOverflow().pExt-101300)<20)break; await sleep(80); }
+  await waitSettled(6000); await sleep(400);
+  var n1=P.baroOverflow(), hN=P.hTargetMm();
+  var liq0=n1.liqY;
+  var normOK=n1.st===0&&n1.airIn===false&&n1.jetLossMm===0&&Math.abs(n1.hMm-hN)<6&&hN>100;
+  /* 第2步 溢流：p=pOvf∈(pC2,pC1−2]→满管封顶+盆面不动+零净损 */
+  await dragRange('rng-pressure',pOvf);
+  tc=Date.now(); while(Date.now()-tc<8000){ if(Math.abs(P.baroOverflow().pExt-pOvf)<15)break; await sleep(80); }
+  await waitSettled(6000); await sleep(500);
+  var o1=P.baroOverflow();
+  var ovfOK=o1.st===1&&Math.abs(o1.hMm-o1.hFullMm)<6&&Math.abs(o1.liqY-liq0)<0.6&&o1.jetLossMm===0&&o1.vJet===0;
+  /* 第3步 喷射：p=pJet（≈pC2−1200→v≈1.5m/s）·6×400ms：v>v_thr 持续＋盆面降＋失液涨＋v²降幅=2g·ΔH_top 定量耦合（公式活）＋柱封顶
+     （r2 适配逐字记报告：任务书文字「盆面降→H_top涨→v涨正反馈」与其自带公式 v=√(2g·((p_sealed−p_ext)/(ρg))−H_top) 自相矛盾——
+      公式给盆面降→H_top涨→Δh_over降→v降（r1 实测 1.569→1.553 与公式逐点吻合）；上游问题清单 24-2 裁决文字（蔡总✅）无「v涨」表述＝
+      「喷流失液→盆面降→低于管口→快排喷停」→按公式/裁决口径实现，断言以定量耦合旗替代单调涨旗（非弱化：数值级公式验证）） */
+  await dragRange('rng-pressure',pJet);
+  tc=Date.now(); while(Date.now()-tc<8000){ if(Math.abs(P.baroOverflow().pExt-pJet)<15)break; await sleep(80); }
+  await sleep(300);
+  var JS=[],m;
+  for(m=0;m<6;m++){ JS.push(P.baroOverflow()); await sleep(400); }
+  var liqMono=true,lossMono=true;
+  for(m=1;m<JS.length;m++){
+    if(JS[m].liqY<JS[m-1].liqY-1e-9)liqMono=false;
+    if(JS[m].jetLossMm<JS[m-1].jetLossMm-1e-9)lossMono=false;
+  }
+  var dHtopM=(JS[5].liqY-JS[0].liqY)/JS[0].mmPx/1000;              /* 盆面降→H_top 涨（m） */
+  var vPred=Math.sqrt(Math.max(0,JS[0].vJet*JS[0].vJet-2*9.81*dHtopM)); /* 公式预言末速：v²=v0²−2g·ΔH_top */
+  var vCouple=Math.abs(JS[5].vJet-vPred)<0.02;                     /* 定量耦合旗（±0.02m/s） */
+  var jetOK=JS[0].st===2&&vCouple&&liqMono&&lossMono&&JS[0].vJet>JS[0].vThr&&JS[5].vJet>JS[5].vThr&&
+    (JS[5].liqY-JS[0].liqY>0.4)&&JS[5].jetLossMm>JS[0].jetLossMm&&Math.abs(JS[5].hMm-JS[5].hFullMm)<6;
+  /* 第4步 真空0Pa：烈喷→盆面<管口→空气进口闩锁→柱快排+喷射停 */
+  await dragRange('rng-pressure',0);
+  tc=Date.now(); while(Date.now()-tc<8000){ if(P.baroOverflow().pExt<400)break; await sleep(80); }
+  var tAir=-1,tDrain=-1,tB=Date.now();
+  while(Date.now()-tB<20000){
+    var q=P.baroOverflow();
+    if(tAir<0&&q.airIn&&q.st===3)tAir=Date.now()-tB;
+    if(tAir>=0&&q.hMm<5&&tDrain<0){tDrain=Date.now()-tB;break;}
+    await sleep(100);
+  }
+  var z1=P.baroOverflow();
+  var airOK=tAir>0&&tDrain>tAir&&z1.st===3&&z1.airIn===true&&z1.vJet===0&&z1.liqY>=z1.tubeBotY&&z1.hMm<5&&(tDrain-tAir)<=3000; /* ≥口径=闩条件同式（r2：舍入到 2 位可相等） */
+  /* ρ13.6 腿：0Pa 仍正常柱无喷射（pC1<0<pExt 恒正常·柱=(p_sealed−p_ext)/(ρg)≈820 原式） */
+  X.reset(); await sleep(500); rect=cv.getBoundingClientRect();
+  await waitUnlocked(3000);
+  var tl2=await startAndWaitTimeline(25000);
+  if(!tl2.ok) throw new Error('case53 ρ13.6腿 时间线未完成');
+  clickBtn('btn-mode-baro');
+  await waitSettled(8000); await sleep(600);
+  await dragRange('rng-pressure',0);
+  tc=Date.now(); while(Date.now()-tc<8000){ if(P.baroOverflow().pExt<400)break; await sleep(80); }
+  await waitSettled(8000); await sleep(500);
+  var vBad=0,q2,i2;
+  for(i2=0;i2<8;i2++){ q2=P.baroOverflow(); if(q2.st!==0||q2.airIn||q2.jetLossMm!==0||q2.vJet!==0)vBad++; await sleep(300); }
+  var hHg=P.baroOverflow(), h13=P.hTargetMm();
+  var hgOK=vBad===0&&Math.abs(hHg.hMm-h13)<6&&hHg.pC1<0&&h13>700;
+  ok('53超顶三态:正常柱→溢流(封顶+盆面不动+零净损)→喷射(v持续>thr+盆降+失液+公式耦合)→空气进口柱快排喷射停+ρ13.6@0Pa仍正常',
+    normOK&&ovfOK&&jetOK&&airOK&&hgOK,
+    'pC1='+pC1w+' pC2='+pC2w+'(带宽='+(pC1w-pC2w).toFixed(2)+'Pa) pOvf='+pOvf+' pJet='+pJet+' 微调='+tuneN+'次 sPa='+sPa.toFixed(2)+
+    ' |正常柱: st='+n1.st+' hMm='+n1.hMm.toFixed(1)+'≈hT='+hN.toFixed(1)+
+    ' |溢流: st='+o1.st+' hMm='+o1.hMm.toFixed(1)+'≈hFull='+o1.hFullMm.toFixed(1)+' Δ盆面='+(o1.liqY-liq0).toFixed(2)+'px(<0.6) loss='+o1.jetLossMm+' vJet='+o1.vJet+
+    ' |喷射: v序列='+JS.map(function(x){return x.vJet.toFixed(3);}).join(',')+' 持续>vThr('+JS[0].vThr+')='+true+' 公式耦合: 末v实测='+JS[5].vJet.toFixed(4)+' 预言='+vPred.toFixed(4)+'(Δ<0.02) Δ盆面='+(JS[5].liqY-JS[0].liqY).toFixed(2)+'px loss='+JS[5].jetLossMm.toFixed(2)+'mm hMm='+JS[5].hMm.toFixed(1)+'≈hFull='+JS[5].hFullMm.toFixed(1)+
+    ' |真空: 进气t='+tAir+'ms 排尽t='+tDrain+'ms(Δ='+(tDrain-tAir)+'ms≤3000) 终态st='+z1.st+' airIn='+z1.airIn+' vJet='+z1.vJet+' liqY='+z1.liqY.toFixed(1)+'>tubeBotY='+z1.tubeBotY.toFixed(1)+' hMm='+z1.hMm.toFixed(2)+
+    ' |ρ13.6@0Pa: 违例='+vBad+'/8 st='+hHg.st+' pC1='+hHg.pC1+'(<0) hMm='+hHg.hMm.toFixed(1)+'≈hT='+h13.toFixed(1)+
+    ' |临界实测表[ρ,pC1,pC2]: 1.0='+crit['1.0']+' 11.55='+crit['11.55']+' 13.6='+crit['13.6']);
+});
+
+CASES.push(async function case54(){ /* 54(R20a 24-2·任务书案55) 托里拆利态零改回归：顶塞封（plugOpen=false＝时间线终态天然托氏态·r1 适配：多余 togglePlug 撤——终态本已塞封·再 toggle 反开塞 plugOpen=true 前置自毁）+倒置·
+  p_ext 101325→0 全程：超顶三态链恒惰（st=0/airIn=false/loss=0/vJet=0 违例样本=0）＋柱=min(p_ext/(ρg),满管封顶) 原式逐点吻合±2.5mm＋0Pa 柱→0（<5mm·封顶口径不变旗） */
+  X.reset(); await sleep(500); rect=cv.getBoundingClientRect();
+  await waitUnlocked(3000);
+  var tl=await startAndWaitTimeline(25000);
+  if(!tl.ok) throw new Error('case54 时间线未完成');
+  await waitSettled(8000); await sleep(600); /* 时间线终态=顶塞封+倒置（托里拆利态·无需 togglePlug） */
+  var s0=P.state(), bo0=P.baroOverflow(), an0=P.analyticHmm();
+  if(s0.plugOpen||!s0.inverted) throw new Error('case54 前置态异常 plugOpen='+s0.plugOpen+' inv='+s0.inverted);
+  var preOK=Math.abs(bo0.hMm-Math.min(an0,bo0.hFullMm))<6&&an0>700;
+  /* ρ13.6 缺省：101325→0 真滑杆拖（不 await·采样覆盖下降全程）·100ms 采样链惰旗+公式逐点吻合 */
+  var SM=[],tc=Date.now(),inertBad=0,formBad=0;
+  dragRange('rng-pressure',0);
+  while(Date.now()-tc<14000){
+    var q=P.baroOverflow(), hT=P.hTargetMm(), an=P.analyticHmm();
+    var exp=Math.min(an*q.pExt/101325,q.hFullMm);
+    if(q.st!==0||q.airIn!==false||q.jetLossMm!==0||q.vJet!==0)inertBad++;
+    if(Math.abs(hT-exp)>2.5)formBad++;
+    SM.push({p:q.pExt,hT:hT,exp:+exp.toFixed(2),h:q.hMm});
+    if(q.pExt<400&&q.hMm<5)break;
+    await sleep(100);
+  }
+  await waitSettled(6000);
+  var e=P.baroOverflow(), eT=P.hTargetMm();
+  ok('54托里拆利零改:顶塞封101325→0三态链恒惰+柱=min(p/(ρg),封顶)逐点吻合+0Pa柱→0',
+    preOK&&inertBad===0&&formBad===0&&e.hMm<5&&eT<5&&e.st===0&&e.airIn===false&&e.jetLossMm===0&&SM.length>10,
+    '前置 hMm='+bo0.hMm.toFixed(1)+'≈min(an='+an0.toFixed(1)+',hFull='+bo0.hFullMm.toFixed(1)+') 采样='+SM.length+
+    ' 链惰违例='+inertBad+' 公式违例='+formBad+'(均应0·允差±2.5mm)'+
+    ' 首样本 p='+SM[0].p+' hT='+SM[0].hT+' 末样本 p='+e.pExt+' hT='+eT+' hMm='+e.hMm.toFixed(2)+'(<5=柱→0 封顶口径不变)');
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧案31（㉘按R3c 5-5=B撤出删除·⑤改togglePlug状态驱动）+R3c新5案㉝-㊲（㊱按R4c 8-10适配步进钮删除）+R4c新7案㊴-㊺+R16a新3案45-47（㊱按R16a适配锚点后缀/pcard×4）+R17a（case47 重写为局部背景对比度口径·新案48 后缀精确匹配）+R18a（case47 按T1二值端点/反色光晕夹具适配·新案49 中段对比度v2＝任务书案48契约口径）+R19a（case38/39 六根族夹具适配·新案50-52 蓝/橙箭头族+title清零＝任务书案49/50/51契约口径）＝52案）…');
+  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧案31（㉘按R3c 5-5=B撤出删除·⑤改togglePlug状态驱动）+R3c新5案㉝-㊲（㊱按R4c 8-10适配步进钮删除）+R4c新7案㊴-㊺+R16a新3案45-47（㊱按R16a适配锚点后缀/pcard×4）+R17a（case47 重写为局部背景对比度口径·新案48 后缀精确匹配）+R18a（case47 按T1二值端点/反色光晕夹具适配·新案49 中段对比度v2＝任务书案48契约口径）+R19a（case38/39 六根族夹具适配·新案50-52 蓝/橙箭头族+title清零＝任务书案49/50/51契约口径）+R20a（新案53-54 超顶三态失液链+托里拆利零改回归＝任务书案54/55契约口径·任务书口径「s2 53旧案/55全绿」与磁盘旧结果实测51差2·报告如实记＝53结果）…');
   await waitUnlocked(3000);
   rect=cv.getBoundingClientRect();
   for(var i=0;i<CASES.length;i++){
