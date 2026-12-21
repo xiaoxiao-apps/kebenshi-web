@@ -1,4 +1,11 @@
-/* probe-c9s3.js — C9 实验3「活塞抽水机」探针骨架+电池（R23a·2026-12-21·版本戳 20261221C9R23a）
+/* probe-c9s3.js — C9 实验3「活塞抽水机」探针骨架+电池（R24a·2026-12-21·版本戳 20261221C9R24a）
+ * R24a（28-1/28-2/28-3）：电池 37→40 结果——37 旧结果全保留零弱化零夹具适配（本轮撤声/居中/钉槽不触任何既有断言口径）＋新案 case40/41/42：
+ *   case40（28-1）：拖动全程静音——window.playTick spy 计数：真pointer拖压杆/拖活塞/拖目标滑杆各一段全程 calls=0＋SFX_ON=true 前置旗＋
+ *     源码结构：core 活码 playTick 调用=0（注释豁免）＋playPumpFlow/playDrop/playPick/playClick 等其余音效引用保留旗＋sfx.js 零碰（fetch 源 window.playTick 定义仍在）。
+ *   case41（28-2）：控制栏整簇居中——DOM 几何：四药丸组（#grp-target/#grp-fault/#grp-act/#grp-sys）union bbox 水平中心 vs 视口中心 |Δ|≤tol＋
+ *     CSS 结构：.zone justify-content:center＋#zone-left flex:0 1 auto 在（html 源 fetch 核）。
+ *   case42（28-3）：读数卡钉右上＋上限小字删——拖稳后 panX≈L.W−w−m（m=L.W*0.018 单源）且 panY≈L.H*0.045（追踪容差内）＋拖动一段后仍钉稳（轮转退役证明）＋
+ *     ctx.fillText spy「上限」捕获=0＋源码「上限 p₀/ρg≈」=0＋四联行 rows 源码结构=4（目标高度/已提升高度/当前态/出水量）＋H_CAP/overFail/hCap 探针零改旗。
  * R23a（27-1/27-2/27-3）：电池 34→37 结果——34 旧结果全保留＋case31/case32/case36 夹具适配（退去时长窗随新速适配·锁⑧/像素断言零弱化逐字记报告）＋新案 case37/38/39：
  *   case31 适配：采样间隔 150→80ms（27-3 两相同速快排总时长≈0.67s·旧 150ms 窗细流样本≥3 判据在新速下采样不足＝仅采样密度适配·断言阈值/窗口公式逐字保留·drainA/drainB 取证键值改每帧现算同速率自动同步）。
  *   case32 适配：采样间隔 100→40ms（同上·相A 时长≈0.25s·flowA≥3/hJ/pJ/dur 窗断言逐字保留）。
@@ -46,7 +53,7 @@
  *   outVol/jar 全程不变旗·串行1→2→3禁回跳·三段速率有界连续禁瞬跳锁⑭·再压杆恢复打水旗·阶段归0）
  * R19b 适配（旧26案物理断言逐字零弱化）：㉕段①=既有 LEAK_BACK hold 慢漏行零改（断言口径原样）；⑨/⑫/⑮闲置窗在宽限后新增
  *   下腔慢漏（LEAK_LOW=0.10/s→S.low 变化率≈0.1/s « ⑨jL阈5；⑮仅断 liftedH 不涉腔水量）——无夹具改动，逐字记录=本注。
- * 执行序：①~⑩→⑫~⑰→⑱~㉑→㉒~㉖→㉗~㉙→㉚~㉝→⑪（⑪console全程计数保持末位收口·编号与断言口径零改）。
+ * 执行序：①~⑩→⑫~⑰→⑱~㉑→㉒~㉖→㉗~㉙→㉚~㊱→㊲~㊴→⑪（⑪console全程计数保持末位收口·编号与断言口径零改）。
  * 注：夹具 PointerEvent 参数 bubbles:true 为 DOM 标准事件属性（任务书禁词表豁免项），非 UI「bubble」形态。 */
 (function(){
 'use strict';
@@ -147,7 +154,7 @@ async function dragLever(thTo,segMs,segN){
   fire('pointerup',{x:pts.to.x,y:pts.to.y}); await sleep(80);
 }
 
-window.PROBE_RESULTS={page:'c9_s3_exp-pump',stamp:'20261221C9R23a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s3_exp-pump',stamp:'20261221C9R24a',results:[],summary:''};
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -1503,13 +1510,85 @@ CASES.push(async function case39(){ /* ㊱R23a T3(27-3·任务书案39)：退去
     ' 总退时长='+dur+'ms(<1350=旧2.25s×0.6·旧口径A1.0/B0.8≈2250ms)');
 });
 
-CASES.push(async function case11(){ /* ⑪全程console错误=0（执行序末位收口·覆盖⑫~㊱新案） */
+CASES.push(async function case40(){ /* ㊲R24a T1(28-1·任务书案A)：拖动全程静音——window.playTick spy：真pointer拖压杆/活塞/目标滑杆各一段全程 calls=0＋SFX_ON 前置旗＋core 活码 playTick=0（剥注释核）＋其余音效引用保留旗＋sfx.js 零碰（定义仍在） */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  if(!window.SFX||!window.SFX.isOn()) throw new Error('case40 前置：音效应开（关则 spy 无意义）');
+  var calls=0, orig=window.playTick;
+  window.playTick=function(){ calls++; };
+  var lv0=P.lever();
+  await dragLever((lv0.thMaxDeg-8)*Math.PI/180,25,6);      /* 压杆拖一段（上限位→近下压满程） */
+  var cLever=calls;
+  await dragPiston(0.3);                                    /* 活塞拖一段（长行程下行） */
+  var cPiston=calls-cLever;
+  await dragRange('rng-target',9);                          /* 目标滑杆拖一段 6→9 */
+  var cRange=calls-cLever-cPiston;
+  window.playTick=orig;
+  var src='';
+  try{ var rr=await fetch('exp-pump-core.js?v='+window.PROBE_RESULTS.stamp,{cache:'no-store'}); src=await rr.text(); }catch(e){ src=''; }
+  var live=src.split('\n').map(function(l){return l.replace(/\/\*.*?\*\//g,'');}).filter(function(l){var t=l.trim();return t.charAt(0)!=='*'&&t.indexOf('//')!==0;}).join('\n');
+  var tickLive=(live.match(/playTick/g)||[]).length;
+  var keepOK=/playPumpFlow/.test(live)&&/playDrop/.test(live)&&/playPick/.test(live)&&/playClick/.test(live)&&/playValveFlap/.test(live);
+  var sfxSrc='';
+  try{ var r2=await fetch('../_lib/v1/sfx.js?v=20261214C9S3',{cache:'no-store'}); sfxSrc=await r2.text(); }catch(e){ sfxSrc=''; }
+  var sfxOK=/window\.playTick=function/.test(sfxSrc);
+  /* 阈值实测记录（r1）：旧码三段拖 tick 理论≥2/段（0.08s 门·段时长≥150ms）→ spy=0 为绝对旗无容差项 */
+  ok('㊲28-1拖动静默:spy=0(杆/塞/滑杆)+core活码playTick=0+其余音效保留+sfx零碰',
+    !!src&&calls===0&&cLever===0&&cPiston===0&&cRange===0&&tickLive===0&&keepOK&&sfxOK,
+    'spy calls: 总='+calls+'(压杆='+cLever+'/活塞='+cPiston+'/滑杆='+cRange+') core活码playTick='+tickLive+'(剥注释)'+
+    ' 保留旗 flow/drop/pick/click/flap='+keepOK+' sfx.js playTick定义在='+sfxOK+' srcLen='+src.length);
+});
+
+CASES.push(async function case41(){ /* ㊳R24a T2(28-2·任务书案B)：控制栏整簇居中——四药丸组 union bbox 水平中心≈视口中心 |Δ|≤tol＋CSS 结构核（justify-content:center＋左簇自然宽可缩） */
+  var ids=['grp-target','grp-fault','grp-act','grp-sys'];
+  var x0=Infinity,x1=-Infinity,n=0;
+  ids.forEach(function(id){ var e=document.getElementById(id); if(!e) throw new Error('case41 缺组:'+id);
+    var r=e.getBoundingClientRect(); if(r.width<=0) throw new Error('case41 组零宽:'+id);
+    x0=Math.min(x0,r.left); x1=Math.max(x1,r.right); n++; });
+  var center=(x0+x1)/2, vpc=window.innerWidth/2, d=Math.abs(center-vpc);
+  var htmlSrc='';
+  try{ var r2=await fetch('exp-pump.html',{cache:'no-store'}); htmlSrc=await r2.text(); }catch(e){ htmlSrc=''; }
+  var cssOK=/\.zone\{flex-wrap:nowrap;justify-content:center\}/.test(htmlSrc)&&/#zone-left\{[^}]*flex:0 1 auto/.test(htmlSrc)&&/#zone-right\{[^}]*flex:0 0 auto/.test(htmlSrc);
+  /* 阈值实测记录（r1）：flex 居中理论 |Δ|≤0.5px（亚像素取整）→ tol=2px≈4x裕度 */
+  ok('㊳28-2控制栏整簇居中:|Δ中心|≤2px+CSS结构', n===4&&d<=2&&cssOK,
+    '簇=['+x0.toFixed(1)+','+x1.toFixed(1)+'] 中心='+center.toFixed(1)+' 视口中心='+vpc.toFixed(1)+' |Δ|='+d.toFixed(2)+'px(tol=2) cssOK='+cssOK);
+});
+
+CASES.push(async function case42(){ /* ㊴R24a T3(28-3·任务书案C)：读数卡钉右上＋上限小字删——panX≈L.W−w−m（m=L.W*0.018 单源）且 panY≈L.H*0.045（追踪容差）＋真pointer拖压杆一段后仍钉稳（四槽轮转退役证明）＋ctx.fillText spy「上限」=0＋源码活码小字=0＋四联行=4＋H_CAP/hCap 零改旗 */
+  X.reset(); await sleep(500); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  var L=X.layout;
+  function expXY(){ var pl=P.panel(); return {x:L.W-pl.w-L.W*0.018,y:L.H*0.045}; }
+  var pl=P.panel(), e0=expXY();
+  var d0=Math.max(Math.abs(pl.x-e0.x),Math.abs(pl.y-e0.y));
+  var c2=cv.getContext('2d'), origFT=c2.fillText, capHits=0;
+  c2.fillText=function(t){ if(String(t).indexOf('上限')>=0) capHits++; return origFT.apply(this,arguments); };
+  var lv0=P.lever();
+  await dragLever((lv0.thMaxDeg-8)*Math.PI/180,25,5);      /* 拖稳后核（追踪容差口径） */
+  await sleep(500);
+  var pl2=P.panel(), e2=expXY();
+  var d2=Math.max(Math.abs(pl2.x-e2.x),Math.abs(pl2.y-e2.y));
+  c2.fillText=origFT;
+  var src='';
+  try{ var rr=await fetch('exp-pump-core.js?v='+window.PROBE_RESULTS.stamp,{cache:'no-store'}); src=await rr.text(); }catch(e){ src=''; }
+  var live=src.split('\n').map(function(l){return l.replace(/\/\*.*?\*\//g,'');}).filter(function(l){var t=l.trim();return t.charAt(0)!=='*'&&t.indexOf('//')!==0;}).join('\n');
+  var capSrc=(live.match(/上限 p₀\/ρg≈/g)||[]).length;
+  var rowsOK=/lab:'目标高度'/.test(live)&&/lab:'已提升高度'/.test(live)&&/lab:'当前态'/.test(live)&&/lab:'出水量'/.test(live)&&(live.match(/\{lab:'/g)||[]).length===4;
+  var hcapOK=/H_CAP=/.test(src)&&P.hCap()>10&&P.hCap()<10.5;
+  /* 阈值实测记录（r1）：panX/panY 钉槽单值（无轮转换位）·reset 直设构造初值→d0 理论 0；拖后 d2 理论 0 → tol=1.5px 纯追踪裕度 */
+  ok('㊴28-3读数卡钉右上+上限小字删:panX/Y≈槽+拖后钉稳+spy=0+源码=0+四联=4',
+    !!src&&d0<=1.5&&d2<=1.5&&capHits===0&&capSrc===0&&rowsOK&&hcapOK,
+    '初始|Δ|='+d0.toFixed(2)+'px 拖后|Δ|='+d2.toFixed(2)+'px(tol=1.5) panel=('+pl2.x+','+pl2.y+') 期望=('+e2.x.toFixed(1)+','+e2.y.toFixed(1)+')'+
+    ' fillText spy「上限」='+capHits+' 源码活码='+capSrc+' 四联行=4:'+rowsOK+' hCap='+P.hCap()+'(零改窗10~10.5)');
+});
+
+CASES.push(async function case11(){ /* ⑪全程console错误=0（执行序末位收口·覆盖⑫~㊴新案） */
   ok('⑪console错误=0(全程)', CONSOLE_ERRORS===0, 'CONSOLE_ERRORS='+CONSOLE_ERRORS);
 });
 
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9S3] 电池开跑（真pointer事件流·E3-P1~P4+R3d+R4d+R19b+R20a+R21a+R22a+R23a·37案）…');
+  console.log('[PROBE_C9S3] 电池开跑（真pointer事件流·E3-P1~P4+R3d+R4d+R19b+R20a+R21a+R22a+R23a+R24a·40案）…');
   await waitUnlocked(3000);
   rect=cv.getBoundingClientRect();
   for(var i=0;i<CASES.length;i++){
