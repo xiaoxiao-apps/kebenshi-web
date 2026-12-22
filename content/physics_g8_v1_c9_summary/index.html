@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-stamp="20261223C9R29b">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>本章小结 · 第9章 压强</title>
+<script>window.__consoleErrors=[];window.addEventListener('error',function(e){window.__consoleErrors.push('error: '+e.message);});window.addEventListener('unhandledrejection',function(e){window.__consoleErrors.push('rejection: '+(e.reason&&e.reason.message||e.reason));});var _ce=console.error;console.error=function(){window.__consoleErrors.push([].join.call(arguments,' '));_ce.apply(console,arguments);};</script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(180deg,#f7fbff 0%,#eef4f9 100%); color:#1f2937;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh; overflow-y:auto;
+  }
+  .wrap { max-width:860px; margin:0 auto; padding:28px 20px 60px; }
+  .back-btn {
+    display:inline-flex; align-items:center; margin-bottom:14px; padding:8px 14px; min-height:40px;
+    border-radius:10px; background:#fff; border:1px solid rgba(17,24,39,.12);
+    color:#2563eb; text-decoration:none; font-size:14px; font-weight:600;
+  }
+  .back-btn:hover { text-decoration:underline; }
+  header h1 { font-size:26px; font-weight:800; letter-spacing:1px; color:#111827; }
+  header .sub { margin-top:8px; font-size:13px; color:#6b7280; line-height:1.7; }
+  .sec { margin-top:30px; }
+  .sec-head { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+  .sec-head h2 { font-size:20px; font-weight:800; color:#111827; }
+  .sec-head .chip { font-size:11px; font-weight:600; color:#2563eb; background:rgba(37,99,235,.1); padding:3px 10px; border-radius:99px; }
+  .kb {
+    background:#fff; border:1px solid rgba(17,24,39,.07); border-radius:14px;
+    box-shadow:0 2px 8px rgba(0,0,0,.05);
+    padding:16px 18px; margin-bottom:12px;
+  }
+  .kb h3 { font-size:15px; font-weight:700; color:#2563eb; margin-bottom:10px; }
+  .kb p, .kb li { font-size:14px; line-height:1.9; color:#374151; }
+  .kb p { margin-bottom:6px; }
+  .kb ul, .kb ol { padding-left:22px; margin-bottom:4px; }
+  .kb li { margin-bottom:6px; }
+  .kb b { color:#b45309; font-weight:700; }
+  .tbl { width:100%; border-collapse:collapse; margin:10px 0 4px; font-size:13px; }
+  .tbl th, .tbl td { border:1px solid rgba(17,24,39,.14); padding:7px 8px; text-align:center; color:#374151; }
+  .tbl th { color:#2563eb; font-weight:700; background:rgba(37,99,235,.06); }
+  .tree {
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,"PingFang SC",monospace;
+    font-size:12.5px; line-height:1.7; color:#374151;
+    background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;
+    padding:12px 14px; overflow-x:auto; white-space:pre;
+  }
+  .note { margin-top:36px; font-size:12px; color:#9ca3af; line-height:1.8; border-top:1px dashed rgba(17,24,39,.18); padding-top:14px; }
+  @media (max-width:560px){
+    .wrap { padding:20px 14px 48px; }
+    header h1 { font-size:22px; }
+    .kb { padding:14px; }
+    .tbl { font-size:12px; }
+    .tbl th, .tbl td { padding:6px 4px; }
+    .tree { font-size:11px; padding:10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back-btn" href="../physics_g8_v1_c9_s1/index.html">← 返回本章</a>
+  <header>
+    <h1>📋 本章小结</h1>
+    <div class="sub">八年级下册 · 第9章 压强 ｜ 收录：「压强」、「液体的压强」、「大气压强」、「跨学科实践：制作简易活塞式抽水机」、「流体压强与流速的关系」</div>
+  </header>
+  <main id="summaryRoot"></main>
+  <div class="note">本页为第9章「压强」纯知识点速记小结，内容依据本章各节已审核的讲解页与实验卡整理，数字/单位逐字对照（g=9.8 N/kg）。配套题目见「本章练习」。</div>
+</div>
+<script>
+/* ===== 本章小结数据（第9章 压强） ===== STAMP 20261223C9R29b
+ * 结构：SUMMARIES 数组，每项含 section 字段；页面由数组渲染。
+ * 块类型：lines=段落（数组，支持 <b> 加粗）、list=有序/无序列表（{ordered,items}）、table={head,rows}、pre=等宽树状文本。
+ * 内容依据：R29素材/小结-内容.md ①-⑥ 逐字（**加粗**→<b>；F<G液 的 < 转义为 &lt;）；⑦29点自查表仅入报告不进页面。
+ * 零题目：本页为纯概念/公式/方法速记，练习题见 physics_g8_v1_c9_practice。
+ */
+const TREE = `压强（p=F/S，单位 Pa）—— 描述压力作用效果的比值定义量
+│
+├─ 9.1 固体的压强
+│   ├─ 压力：垂直作用在受力面上；方向垂直于接触面
+│   ├─ 作用效果由两个量共同决定：压力大小 ＋ 受力面积
+│   │   └─ 探究方法：海绵/小桌对比，控制变量（同面积比压力、同压力比面积）
+│   ├─ p=F/S：1 Pa 很小（两张纸平摊桌面约 1 Pa 量级）
+│   ├─ 增大/减小压强四法：「一刀一履带」
+│   │   ├─ 增大：加大压力 或 减小受力面积（刀刃磨薄）
+│   │   └─ 减小：减小压力 或 加大受力面积（履带/雪橇/多轴车）
+│   └─ 压强有限度：超载、轴重超限压坏路面（10t 限重标志）
+│
+├─ 9.2 液体的压强
+│   ├─ 产生原因：液体受重力 ＋ 有流动性 → 对容器底、侧壁、内部各方向都有压强
+│   ├─ 规律（压强计三探究）：同深各向相等；越深越大；同深密度越大压强越大
+│   ├─ p=ρgh（液柱推导：设想一段液柱，p=F/S=G/S=ρgV/S=ρgh）
+│   │   ├─ 只认 ρ 和 h，不认液体多少、容器形状（异形容器同深压强相同）
+│   │   └─ 深度 h：从自由液面竖直往下量（深度≠高度）
+│   ├─ 连通器：上端开口、下部连通、同种液体、静止 → 液面齐平
+│   │   └─ 任一管口塞住 → 条件破坏 → 液面可不齐平
+│   └─ 应用：茶壶（壶嘴与壶身齐高）、下水道存水弯（水封隔臭）、船闸（一句带过）
+│
+├─ 9.3 大气压强
+│   ├─ 存在四证据：吸盘挂物（扎孔就掉→反证是大气压不是吸力）、覆杯、铁桶压扁、马德堡半球
+│   ├─ 测量：托里拆利实验 → 大气压托住约 760 mm 水银柱
+│   ├─ 标准大气压 p₀=1.013×10⁵ Pa≈760 mmHg≈10 m 水柱（粗算 1×10⁵ Pa）
+│   ├─ 不变量：管倾斜/换粗管/插深插浅 → 竖直高度差不变；唯一变小情形=管内进空气
+│   ├─ 随海拔减小：每升高 10 m 约减 100 Pa；高原沸点低于 90℃ → 压力锅
+│   └─ 气压计：水银气压计；自制气压计（瓶内封闭气托水柱，上电梯水柱升高）
+│
+├─ 9.4 活塞抽水机（跨学科实践：人借大气压干活）
+│   ├─ 结构：圆筒＋活塞＋两道只能向上开的阀门 A/B＋出水管
+│   ├─ 三态循环：提（A关B开，大气压送水进下腔）→ 压（B关A开，水上移）→ 再提（上腔出水＋下腔再进水）
+│   └─ 上限：吸水扬程≈10 m（h=p₀/ρg）；深水井把泵放进井水里从下往上推即可不受限
+│
+└─ 9.5 流体压强与流速
+    ├─ 流体＝液体＋气体统称
+    ├─ 核心结论：流速越大的位置，压强越小（气体、液体都成立）
+    │   └─ 体验链：吹纸条上飘、两纸中间吹气靠拢、漏斗吹乒乓球不掉
+    ├─ 机翼升力：上弯下平 → 上方流速大压强小 → 上下压强差 → 升力（姿态、速度也影响）
+    └─ 应用：高铁安全线（压强差把人推向列车）、船吸（两船平行疾驶相吸）、喷雾器（横吹竖吸）`;
+
+const SUMMARIES = [
+  {
+    section: '① 章首钩子回收',
+    chip: '奋斗者号 · 万米深海 · 2000人',
+    blocks: [
+      {
+        title: '万米深海，2000 人踩你脚背',
+        lines: [
+          '章首我们问过一个问题：「奋斗者」号潜入<b>万米级深海</b>，如果把一只脚伸出到海水里，海水对脚背的压力相当于 <b>2000 个人叠起来踩在脚上</b>——真有这么夸张？现在你手里有全章的工具，可以亲手把这笔账算清楚。',
+          '万米深处海水压强：p=ρgh=1.0×10³ kg/m³×9.8 N/kg×10⁴ m=<b>9.8×10⁷ Pa</b>（约是标准大气压的 970 倍——每平方厘米上压着近 100 kg 的力气）。',
+          '脚背面积近似取 S=120 cm²=1.2×10⁻² m²，脚背所受压力 F=pS=9.8×10⁷ Pa×1.2×10⁻² m²=<b>1.176×10⁶ N</b>。',
+          '一个成年人质量约 60 kg，重 G=mg=60 kg×9.8 N/kg=588 N；n=1.176×10⁶ N÷588 N=<b>2000（个）</b>。账算下来分毫不差：万米深海对脚背的压力，确实相当于 2000 个人所受的重力。',
+          '这笔账只用了两条公式：<b>p=ρgh</b>（液体压强随深度增大）和 <b>F=pS</b>（压强乘面积得压力）。整章知识，就是从这两条公式长出来的一棵树。'
+        ]
+      }
+    ]
+  },
+  {
+    section: '② 知识网络',
+    chip: '一棵树 · 9.1-9.5',
+    blocks: [
+      { title: '一棵树看懂全章', pre: TREE }
+    ]
+  },
+  {
+    section: '③ 公式表',
+    chip: '8 行 × 4 列',
+    blocks: [
+      {
+        title: '全章公式一张表',
+        table: {
+          head: ['公式', '适用对象', '单位（各量）', '易错点'],
+          rows: [
+            ['p=F/S', '压强的定义式，普遍适用；固体压水平面首选路径', 'p：Pa；F：N；S：m²', 'S 必须换算成 m²（1 cm²=10⁻⁴ m²）；水平面上 F=G总 成立，非水平/有其他力时 F≠G'],
+            ['p=ρgh', '液体内部压强；液体对容器底、侧壁', 'p：Pa；ρ：kg/m³；h：m；g=9.8 N/kg', 'h 是<b>从液面竖直向下</b>量到研究点的深度，不是高度、不是管长；与容器形状、液体总量无关'],
+            ['F=pS（由 p=ρgh 而来）', '求液体对容器底/壁的压力', 'F：N', '液体压力一般<b>不等于</b>液体重力：口大底小 F&lt;G液，口小底大 F&gt;G液，仅直柱形容器 F=G液'],
+            ['p₀=ρ水银gh=13.6×10³×9.8×0.76≈1.013×10⁵ Pa', '标准大气压的数值（托里拆利测得）', 'Pa', '≈760 mm 水银柱≈10 m 水柱；粗算题可用 1×10⁵ Pa；大气压不是定值，随海拔、天气变'],
+            ['h=p₀/(ρ水g)≈10.3 m≈10 m', '大气压能托起的水柱高；活塞泵吸水扬程上限', 'm', '10 m 只限"从水面<b>吸</b>到泵口"这段；水进泵后再往上<b>推</b>不受此限'],
+            ['Δp=ρgΔh', '液面升降引起的液体压强变化量', 'Pa', '只认液面变化量 Δh，与容器形状、原水深无关；配套 ΔF=Δp·S'],
+            ['Δp=ΔF/S', '受力面积不变时，固体压力增减引起的压强变化', 'Pa', '先确认 S 不变，才能这么算'],
+            ['p=ρ物g h物', '密度均匀的柱体（圆柱/长方体）压水平面', 'Pa', 'ρ 是<b>物体</b>密度、h 是<b>物体高度</b>，不是液体的——形似 p=ρgh，张冠李戴必错']
+          ]
+        }
+      }
+    ]
+  },
+  {
+    section: '④ 三个实验 · 结论回收',
+    chip: '各一句带走',
+    blocks: [
+      {
+        title: '三个实验，三句话带走',
+        list: {
+          ordered: false,
+          items: [
+            '<b>实验1「水管沙盒」</b>：水往下压、往四面八方压，<b>越深压得越猛</b>、同深各向一样大；管子怎么拼，静止时连通器液面必齐平、窄处流速大压强小——液体压强只认 ρ 和 h。',
+            '<b>实验2「大气压两用装置」</b>：看不见摸不着的<b>空气会往上托</b>——它托住了玻璃管里的液柱，量出来恰好约 <b>760 mm</b> 水银柱，这就是大气压的数值；倾斜、换粗管都不变，只有进了空气才变小。',
+            '<b>实验3「活塞抽水机」</b>：<b>人借大气压干活</b>——活塞制造气压差、单向阀规定单行道，大气压把水一路压上来；这份力气有天花板：吸水扬程最多约 <b>10 m</b>。'
+          ]
+        }
+      }
+    ]
+  },
+  {
+    section: '⑤ 易错点清单',
+    chip: '8 条',
+    blocks: [
+      {
+        title: '考场八个坑，一个都别踩',
+        list: {
+          ordered: true,
+          items: [
+            '<b>深度≠高度</b>：p=ρgh 的 h 从<b>自由液面竖直往下</b>量到研究点；把"离容器底的高度"或"管中液柱长度"当 h，必错。',
+            '<b>容器形状无关</b>：液体压强只认 ρ 和 h——异形容器同深度压强相同；"水多压强就大""细管压强就小"都是错觉。但液体<b>压力</b> F=pS 一般<b>不等于</b>液体重力（口大底小 F&lt;G液、口小底大 F&gt;G液），求液体压力必须先 p 后 F。',
+            '<b>连通器塞口失效</b>："上端开口"是硬条件——任一管口塞住就不再是连通器，液面可以不齐平；判断齐平前先数一数开口的管口。',
+            '<b>托里拆利"三不变一变小"</b>：管倾斜、换粗管、插深插浅，<b>竖直高度差都不变</b>（倾斜后管中水银变长，但竖直高度不变）；唯一让高度差变小的情形是<b>管内进了空气</b>。',
+            '<b>抽水机 10 m 上限</b>：h=p₀/(ρg)≈10 m 是<b>吸水扬程</b>（井水面到泵吸水口）的上限，不是出水高度的上限；超过 10 m 井水面，泵架再高也抽不上——解法是把泵放进井水里从下往上推。',
+            '<b>窄处压强小</b>：流速越大的位置压强越<b>小</b>——变径管窄处、两纸中间、人车之间，全是"流速大→压强小→物体被压向流速大的一侧"；写成"流速大压强大"整题报废。',
+            '<b>单位换算 10⁻⁴</b>：S 用 cm² 代进 p=F/S 是头号事故点——1 cm²=10⁻⁴ m²（先换 m² 再除）；ρ 必须 kg/m³、h 必须 m，才算得出 Pa。',
+            '<b>公式选用顺序</b>：问"液体对容器底"→先 p=ρgh 再 F=pS；问"容器对桌面"→先 F=G总 再 p=F/S——两问同桌不同路，别拿一套公式打天下。'
+          ]
+        }
+      }
+    ]
+  },
+  {
+    section: '⑥ 方法归类',
+    chip: '三块方法',
+    blocks: [
+      {
+        title: '块一：固体/液体公式选用（先问"谁压谁"）',
+        list: {
+          ordered: false,
+          items: [
+            '判定流程：<b>谁压谁？→ 固体压水平面走"F→p"，液体压容器底/壁走"p→F" → 再问"求变化量吗？"</b>',
+            '固体路径：水平面上 F=G总（含内容物）→ p=F/S；密度均匀柱体可走捷径 p=ρ物g h物。',
+            '液体路径：p=ρgh（h=液面到研究点竖直深度）→ 需要压力再 F=pS，切记 F 一般≠G液。',
+            '同一只装水容器常出"双问题"：水对杯底（液体路径）与杯对桌面（固体路径）各算各的，数字通常不相等。'
+          ]
+        }
+      },
+      {
+        title: '块二：Δp 分析套路（抓变化量，不重算两遍）',
+        list: {
+          ordered: false,
+          items: [
+            '液面升降类（加水/放水/浸入物体）：<b>Δp=ρgΔh</b>，只认液面变化量 Δh，与容器形状无关；配套 ΔF=Δp·S。',
+            '固体加减载类（S 不变）：<b>Δp=ΔF/S</b>。',
+            '三步走：①找哪个量变了（Δh 还是 ΔF）→ ②代对应公式 → ③单位体检（cm→m、cm²→m²）。',
+            '自检技巧：直柱形容器中加水，ΔF 应恰等于新加水的重——两法对上，答案才稳。'
+          ]
+        }
+      },
+      {
+        title: '块三：U形管题型（连通器的三连问）',
+        list: {
+          ordered: false,
+          items: [
+            '<b>倾斜问</b>：整管倾斜（液不外流），水从竖直高度暂时偏高的一侧流向偏低一侧，稳定后液面<b>仍齐平</b>——比竖直高度，不比管中长度。',
+            '<b>加液问</b>：两边齐平时从任一管口再加同种液体，短暂流动后<b>仍齐平、一起升高</b>。',
+            '<b>塞口问</b>：塞紧一口→"上端开口"条件破坏→不再是连通器→液面<b>可不齐平</b>（封闭空气被压缩顶住水面）；拔塞恢复开口才恢复齐平。'
+          ]
+        }
+      }
+    ]
+  }
+];
+
+/* ===== 渲染：SUMMARIES 数组 → 页面 ===== */
+function renderBlock(b){
+  let inner = '';
+  if (b.lines && b.lines.length){
+    inner += b.lines.map(l => `<p>${l}</p>`).join('');
+  }
+  if (b.list){
+    const tag = b.list.ordered ? 'ol' : 'ul';
+    inner += `<${tag}>` + b.list.items.map(it => `<li>${it}</li>`).join('') + `</${tag}>`;
+  }
+  if (b.table){
+    inner += '<table class="tbl"><tr>' + b.table.head.map(h => `<th>${h}</th>`).join('') + '</tr>'
+      + b.table.rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('')
+      + '</table>';
+  }
+  if (b.pre !== undefined){
+    inner += `<pre class="tree"></pre>`;
+  }
+  return `<div class="kb"><h3>${b.title}</h3>${inner}</div>`;
+}
+function renderSummary(){
+  const root = document.getElementById('summaryRoot');
+  if (!root) return;
+  root.innerHTML = SUMMARIES.map(sec =>
+    `<section class="sec">`
+    + `<div class="sec-head"><h2>${sec.section}</h2><span class="chip">${sec.chip}</span></div>`
+    + sec.blocks.map(renderBlock).join('')
+    + '</section>'
+  ).join('');
+  // pre 树状文本用 textContent 注入（等宽逐字，不经 innerHTML）
+  document.querySelectorAll('.kb pre.tree').forEach((pre, i) => {
+    const blocks = SUMMARIES.flatMap(s => s.blocks).filter(b => b.pre !== undefined);
+    if (blocks[i]) pre.textContent = blocks[i].pre;
+  });
+}
+document.addEventListener('DOMContentLoaded', renderSummary);
+</script>
+<script>
+/* ===== 探针（?probe=1 → window.PROBE_RESULTS，格式同 R29a：summary 'DONE pass=N fail=M'） STAMP 20261223C9R29b ===== */
+(function(){
+'use strict';
+if(location.search.indexOf('probe=1')<0) return;
+var STAMP='20261223C9R29b';
+var BANNED=['帕斯卡定律','伯努利','连续性方程','波义耳'];
+var SECTIONS=['章首钩子回收','知识网络','公式表','三个实验','易错点清单','方法归类'];
+var VERBATIM=[
+'账算下来分毫不差：万米深海对脚背的压力，确实相当于 2000 个人所受的重力。',
+'只认 ρ 和 h，不认液体多少、容器形状（异形容器同深压强相同）',
+'任一管口塞住就不再是连通器，液面可以不齐平',
+'三步走：①找哪个量变了（Δh 还是 ΔF）→ ②代对应公式 → ③单位体检（cm→m、cm²→m²）'
+];
+function strip(s){return String(s).replace(/\s+/g,'');}
+function run(){
+  var results=[];
+  function add(name,ok,detail){results.push({name:name,ok:!!ok,detail:detail===undefined?'':String(detail)});}
+  add('S1.stamp', document.documentElement.getAttribute('data-stamp')===STAMP && STAMP==='20261223C9R29b',
+      'html=' + document.documentElement.getAttribute('data-stamp'));
+  var cerr=window.__consoleErrors||[];
+  add('S2.console0', cerr.length===0, JSON.stringify(cerr));
+  var h2=[].map.call(document.querySelectorAll('.sec-head h2'),function(x){return x.textContent;});
+  var secsOk=h2.length===6 && SECTIONS.every(function(s){return h2.some(function(t){return t.indexOf(s)>=0;});});
+  add('S3.sections①-⑥', secsOk, 'h2=' + h2.length + ' ' + JSON.stringify(h2));
+  // 禁词扫描剔除 script 节点（探针自身 BANNED 字面量在 inline script 里，不算页面内容）
+  var scan=document.body.cloneNode(true);
+  [].forEach.call(scan.querySelectorAll('script'),function(s){s.parentNode.removeChild(s);});
+  var body=strip(scan.textContent||'');
+  var hits=BANNED.filter(function(w){return body.indexOf(strip(w))>=0;});
+  add('S4.banned0', hits.length===0, hits.join(','));
+  VERBATIM.forEach(function(s,i){
+    add('S5.verbatim'+(i+1), body.indexOf(strip(s))>=0, s.slice(0,18)+'…');
+  });
+  var tblRows=document.querySelectorAll('.tbl tr').length; // 1 head + 8 rows
+  var treeOk=document.querySelectorAll('pre.tree').length===1 && (document.querySelector('pre.tree').textContent||'').indexOf('压强（p=F/S，单位 Pa）')===0;
+  var olLi=document.querySelectorAll('.kb ol li').length;
+  add('S6.structure', tblRows===9 && treeOk && olLi===8, 'tblTr='+tblRows+' tree='+treeOk+' olLi='+olLi);
+  var failed=results.filter(function(r){return !r.ok;}).map(function(r){return r.name+(r.detail?'('+r.detail+')':'');});
+  window.PROBE_RESULTS={stamp:STAMP,page:'summary',results:results,failed:failed,
+    summary:'DONE pass='+results.filter(function(r){return r.ok;}).length+' fail='+failed.length};
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',run);}else{run();}
+})();
+</script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>

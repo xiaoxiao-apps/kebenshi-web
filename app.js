@@ -571,7 +571,7 @@
   });
 
   /* ---------- 启动 ---------- */
-  fetch('data/catalog.json?v=20261223T1')
+  fetch('data/catalog.json?v=20261223T2')
     .then(function (r) { return r.json(); })
     .then(function (data) {
       catalog = data.subjects || {};

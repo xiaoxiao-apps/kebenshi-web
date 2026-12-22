@@ -1041,6 +1041,102 @@
     "path": "content/physics_g8_v1_c9_s3/exp-pump.html",
     "voice": true,
     "thumb": "content/physics_g8_v1_c9_s3/thumb-pump.svg"
+   },
+   {
+    "id": "physics_g8_v1_c9_explain/explain-l1",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第9章 压强",
+    "section": "9.1 压强",
+    "type": "讲解",
+    "title": "压强",
+    "path": "content/physics_g8_v1_c9_explain/explain-l1.html",
+    "thumb": "content/physics_g8_v1_c9_explain/thumb-explain-l1.svg"
+   },
+   {
+    "id": "physics_g8_v1_c9_explain/explain-l2",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第9章 压强",
+    "section": "9.2 液体的压强",
+    "type": "讲解",
+    "title": "液体的压强",
+    "path": "content/physics_g8_v1_c9_explain/explain-l2.html",
+    "thumb": "content/physics_g8_v1_c9_explain/thumb-explain-l2.svg"
+   },
+   {
+    "id": "physics_g8_v1_c9_explain/explain-l3",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第9章 压强",
+    "section": "9.3 大气压强",
+    "type": "讲解",
+    "title": "大气压强",
+    "path": "content/physics_g8_v1_c9_explain/explain-l3.html",
+    "thumb": "content/physics_g8_v1_c9_explain/thumb-explain-l3.svg"
+   },
+   {
+    "id": "physics_g8_v1_c9_explain/explain-l4",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第9章 压强",
+    "section": "9.4 活塞抽水机",
+    "type": "讲解",
+    "title": "活塞抽水机",
+    "path": "content/physics_g8_v1_c9_explain/explain-l4.html",
+    "thumb": "content/physics_g8_v1_c9_explain/thumb-explain-l4.svg"
+   },
+   {
+    "id": "physics_g8_v1_c9_explain/explain-l5",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第9章 压强",
+    "section": "9.5 流体压强与流速",
+    "type": "讲解",
+    "title": "流体压强与流速",
+    "path": "content/physics_g8_v1_c9_explain/explain-l5.html",
+    "thumb": "content/physics_g8_v1_c9_explain/thumb-explain-l5.svg"
+   },
+   {
+    "id": "physics_g8_v1_c9_explain/explain-l6",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第9章 压强",
+    "section": "综合方法",
+    "type": "讲解",
+    "title": "综合方法",
+    "path": "content/physics_g8_v1_c9_explain/explain-l6.html",
+    "thumb": "content/physics_g8_v1_c9_explain/thumb-explain-l6.svg"
+   },
+   {
+    "id": "physics_g8_v1_c9_practice/index",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第9章 压强",
+    "section": "本章练习",
+    "type": "练习",
+    "title": "压强 · 本章练习",
+    "path": "content/physics_g8_v1_c9_practice/index.html",
+    "thumb": "content/physics_g8_v1_c9_practice/thumb-practice.svg"
+   },
+   {
+    "id": "physics_g8_v1_c9_summary/index",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第9章 压强",
+    "section": "本章小结",
+    "type": "小结",
+    "title": "压强 · 本章小结",
+    "path": "content/physics_g8_v1_c9_summary/index.html",
+    "thumb": "content/physics_g8_v1_c9_summary/thumb1.svg"
    }
   ],
   "math": [

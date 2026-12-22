@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <!-- thumb1.svg · C9 本章小结 · STAMP 20261223C9R29b -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5f9fd"/><stop offset="1" stop-color="#e4ecf4"/></linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f4f8fd"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4f2"/><stop offset="1" stop-color="#3b82c4"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <!-- 摊开笔记本 -->
+  <rect x="44" y="62" width="552" height="252" rx="12" fill="#2c5a8e"/>
+  <rect x="54" y="72" width="532" height="232" rx="6" fill="url(#page)"/>
+  <rect x="312" y="72" width="16" height="232" fill="#d8e4f0"/>
+  <g stroke="#b6cade" stroke-width="2">
+    <line x1="312" y1="96" x2="328" y2="96"/><line x1="312" y1="140" x2="328" y2="140"/>
+    <line x1="312" y1="184" x2="328" y2="184"/><line x1="312" y1="228" x2="328" y2="228"/>
+    <line x1="312" y1="272" x2="328" y2="272"/>
+  </g>
+  <g stroke="#e5eef7" stroke-width="2">
+    <line x1="74" y1="128" x2="300" y2="128"/><line x1="74" y1="288" x2="300" y2="288"/>
+    <line x1="340" y1="150" x2="566" y2="150"/><line x1="340" y1="184" x2="566" y2="184"/>
+    <line x1="340" y1="218" x2="566" y2="218"/><line x1="340" y1="252" x2="566" y2="252"/>
+  </g>
+  <!-- 左页：水槽三孔喷水（越深喷越远） -->
+  <rect x="96" y="150" width="86" height="122" rx="6" fill="url(#water)" stroke="#2f6ea8" stroke-width="3"/>
+  <rect x="92" y="142" width="94" height="12" rx="4" fill="#c7dcf0" stroke="#2f6ea8" stroke-width="2"/>
+  <g stroke="#2563eb" stroke-width="4" stroke-linecap="round" fill="none">
+    <path d="M182,182 q34,4 52,16"/><path d="M182,214 q44,6 66,24"/><path d="M182,246 q54,8 80,26"/>
+  </g>
+  <circle cx="182" cy="182" r="4" fill="#1d4ed8"/><circle cx="182" cy="214" r="4" fill="#1d4ed8"/><circle cx="182" cy="246" r="4" fill="#1d4ed8"/>
+  <line x1="76" y1="154" x2="76" y2="246" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="76,256 70,240 82,240" fill="#dc2626"/>
+  <text x="62" y="200" font-size="14" font-weight="700" fill="#dc2626" font-family="sans-serif">h</text>
+  <!-- 右页：压强公式笔记 -->
+  <text x="340" y="124" font-size="20" font-weight="700" fill="#2c5a8e" font-family="sans-serif">压强</text>
+  <text x="340" y="178" font-size="18" fill="#3f4a5a" font-family="sans-serif">固体 p = F / S</text>
+  <text x="340" y="212" font-size="18" fill="#3f4a5a" font-family="sans-serif">液体 p = ρ g h</text>
+  <text x="340" y="246" font-size="14" fill="#3f4a5a" font-family="sans-serif">大气压 ≈ 760 mm 水银柱 ≈ 10 m 水柱</text>
+  <line x1="340" y1="270" x2="500" y2="270" stroke="#cdd6e2" stroke-width="2" stroke-linecap="round"/>
+  <!-- 标题与脚注 -->
+  <text x="320" y="42" font-size="24" font-weight="700" fill="#1f4e79" text-anchor="middle" font-family="sans-serif">压强 · 本章小结</text>
+  <text x="320" y="338" font-size="14" fill="#8a97a6" text-anchor="middle" font-family="sans-serif">固体压强 / 液体压强 / 大气压强 / 活塞抽水机 / 流体流速 知识速记</text>
+</svg>
