@@ -1,4 +1,6 @@
-/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（R26a·2026-12-22·版本戳 20261222C9R26a）
+/* probe-c9s2.js — C9 实验2「大气压两用装置」探针骨架+电池（R28a·2026-12-22·版本戳 20261222C9R28a）
+ * R28aF（33-1 续单·夹具鲁棒化·版本戳保持 R28a 单源不动·产物零碰）：case61（Q2 打断语义冒烟）夹具时序修复——setMode(core L1094) 在 tlActive() 拍锁内 early-return，s2-a1 门 inverted&&settled 在 'unplug' 拍即成立（RS.settled=true·core L337/L382）致单击 btn-mode-baro 被拒→s2-a6 哑火（尾=[s2-a1]·dev+控制器两轮复现）；改重试点击＋轮询 lidSealed&&plugOpen 状态门（≤15s/100ms），15s 未同真＝产物级疑点 throw 带快照；终断言逐字零弱化·waitClip 放宽15000·不在 h1 后补 rearmPending（防 s2-a1 重播污染 between）。
+ * R28a（33-1）：电池 58→61 案——58 旧案全保留零夹具适配（queue 断言=0 已核·case59 断言 trigger 字面非 queue 键）＋新案 case60/61/62：Q1 queue 清零（steps=9 内 queue 计数=0＋主线7条逐条无键＋repeat=2 零改）／Q2 打断语义冒烟（btn-start 时间线落定触发 s2-a1→起播中真click切气压计触发 s2-a6→钩子捕获序[s2-a1,s2-a6]＋curClipId 旧→新单点切换·rearmPending 重武装·断言走钩子非真出声·蔡总 12-22 22:20 铁律）／Q3 after 延时条保留（s2-end trigger==='after:s2-a8@26000' 字面零改＋queue 键已摘）。
  * R26a（T4/T6）：电池 57→58 案——旧案全保留（夹具适配 2 处逐字记报告：case55 EXP 表 s2-guide→s2-pressure（T4 链重排·mp3 已删 9c8c252·磁盘 10 条同数同 id）；case57 冒烟派发 id s2-guide→s2-pressure（audios 表无 s2-guide 键·断言口径零弱化））＋新案 case59：
  *   case59（R26a-④）s2 链重排：guide step/键清零＋pressure 在（event:input:#rng-pressure·repeat）＋end=after:s2-a8@26000＋a1~a8 trigger 与 R25a 基线逐字对比零改＋steps=9。
  * R25a（29-1/T2）：s2 语音引导链从零接线（guide-data.js 新建＋html guide-layer/GUIDE_CFG/engine-core/vB-core 装载）——旧结果全保留＋case52 夹具适配＋新案 case55~58：
@@ -164,7 +166,7 @@ async function dragDepthBy(dyPx){
   fire('pointerup',{x:c.x,y:c.y+dyPx}); await sleep(60);
 }
 
-window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261222C9R26a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s2_exp-atmos',stamp:'20261222C9R28a',results:[],summary:''};
 /* R25a-V3 夹具：探针顶层注册 __gvbClipHook 被动捕获（script 顺序 probe 先于 guide-data/engine-core/vB-core 加载=intro 派发起零漏捕；append-only 钩子·零行为改动） */
 var CLIP_LOG=[];
 window.__gvbClipHook=function(kind,audioId){ CLIP_LOG.push({kind:kind,audioId:audioId,t:Date.now()}); };
@@ -1660,9 +1662,65 @@ CASES.push(async function case59(){ /* 59(R26a-④) s2 链重排：s2-guide step
     'guide清零='+noGuide+' pressure='+prOK+' end@26000='+enOK+' trigger零改='+tgOK+' steps='+steps.length+'(/9)');
 });
 
+CASES.push(async function case60(){ /* 60(R28a-Q1·33-1) queue 清零：steps=9 内 queue===true 计数=0（蔡总 12-22 22:20 铁律·语音不排队新播报掐旧）＋repeat=2 自由条零改（a2/pressure·本就打断语义）＋主线7条逐条 queue===undefined（数据断言） */
+  var GD=window.C9S2_GUIDE, steps=(GD&&GD.atmos&&GD.atmos.steps)||[];
+  var nQ=steps.filter(function(x){return x.queue===true;}).length;
+  var nR=steps.filter(function(x){return x.repeat===true;}).length;
+  var main=steps.filter(function(x){return x.repeat!==true;});
+  var clean=main.length===7&&main.every(function(x){return x.queue===undefined;});
+  ok('60 R28a-Q1 queue清零:steps=9内queue计数=0+repeat=2+主线7条逐条无queue键', steps.length===9&&nQ===0&&nR===2&&clean,
+    'steps='+steps.length+'(/9) queue='+nQ+'(/0) repeat='+nR+'(/2) 主线='+main.length+'(/7) 逐条无键='+clean);
+});
+
+CASES.push(async function case61(){ /* 61(R28a-Q2·33-1) 打断语义冒烟（断言走 __gvbClipHook 非真出声）：真pointer连续触发两条主线——点开始实验时间线落定触发 s2-a1（inverted&&settled）→其起播中真click切气压计触发 s2-a6（lidSealed&&plugOpen）→钩子捕获序[s2-a1,s2-a6]（间无第三主线条）＋切换前 curClipId=s2-a1（第一条在播）＋s2-a6 派发后 curClipId 已切 s2-a6（引擎打断＝旧id→新id 单点切换）·GuideEngine.rearmPending() 重武装·夹具=case1/2 btn-start＋case39 btn-mode-baro 同式 */
+  X.reset(); await sleep(500); rect=cv.getBoundingClientRect();
+  await waitUnlocked();
+  window.GuideEngine.rearmPending();
+  await sleep(200);
+  var n0=CLIP_LOG.length;
+  async function waitClip(id,ms){ var t0=Date.now(); while(Date.now()-t0<ms){ for(var i=n0;i<CLIP_LOG.length;i++){ if(CLIP_LOG[i].audioId===id) return CLIP_LOG[i]; } await sleep(60); } return null; }
+  P.resetOver();
+  clickBtn('btn-start');
+  var h1=await waitClip('s2-a1',22000);
+  if(!h1) throw new Error('case61 s2-a1 未捕获（尾='+JSON.stringify(CLIP_LOG.slice(n0).map(function(e){return e.audioId;}))+'）');
+  var st1=window.__gvbAudioState?window.__gvbAudioState():null;
+  /* R28aF-T3（夹具时序）：setMode(core L1094) 在 tlActive()（S.tl!=='idle'&&!=='done'）时 early-return——s2-a1 门 inverted&&settled 在时间线 'unplug' 拍即成立（tlScript 拍 S.settled=true/phase='hold'→RS.settled=true·core L337/L382），此刻 S.tl 仍 'unplug'/'fall'（tlActive=true），单击 btn-mode-baro 被时间线拍锁拒→lidSealed/plugOpen 永不置真→s2-a6 哑火（尾=[s2-a1]·dev battery2+控制器两轮复现红）。
+     改重试点击（setMode 幂等：mode 已 barometer 或 tlActive 内均 no-op）＋轮询 lidSealed&&plugOpen 状态门（≤15s/100ms）：时间线一松锁（fall→done）即切换成功·门成立即停；15s 内从未同真＝产物级疑点→throw 带状态快照（禁改产物）。终断言逐字禁动禁弱化·waitClip 放宽 15000（等待非断言）。不在 h1 后补 rearmPending——其清 firedSteps 会令 s2-a1 门（仍真）重播污染捕获序 between。 */
+  var tg61=Date.now(), gate61=false, sg=null;
+  while(Date.now()-tg61<15000){
+    clickBtn('btn-mode-baro');
+    await sleep(100);
+    sg=P.state();
+    if(sg.lidSealed===true&&sg.plugOpen===true){ gate61=true; break; }
+  }
+  if(!gate61) throw new Error('case61 状态门 lidSealed&&plugOpen 15s内从未同真（产物级疑点·禁改夹具外）state快照='+JSON.stringify(sg)+' baroT='+(P.baroT?P.baroT():'n/a'));
+  var gateMs61=Date.now()-tg61;
+  var h2=await waitClip('s2-a6',15000);
+  if(!h2) throw new Error('case61 s2-a6 未捕获（尾='+JSON.stringify(CLIP_LOG.slice(n0).map(function(e){return e.audioId;}))+'）');
+  var sw=false, t1=Date.now();
+  while(Date.now()-t1<3000){ var st2=window.__gvbAudioState?window.__gvbAudioState():null; if(st2&&st2.clipId==='s2-a6'){ sw=true; break; } await sleep(50); }
+  var seq=CLIP_LOG.slice(n0).map(function(e){return e.audioId;});
+  var i1=seq.indexOf('s2-a1'), i2=seq.indexOf('s2-a6');
+  var MAIN=['s2-a1','s2-a3','s2-a5','s2-a6','s2-a7','s2-a8','s2-end'];
+  var between=i1>=0&&i2>i1?seq.slice(i1+1,i2).filter(function(a){return MAIN.indexOf(a)>=0;}):[];
+  var gap=(i1>=0&&i2>i1)?(h2.t-h1.t):-1;
+  ok('61 R28a-Q2打断语义冒烟:钩子序[s2-a1,s2-a6]+切换前clipId=a1+a6起播后已切a6',
+    i1>=0&&i2>i1&&between.length===0&&!!st1&&st1.clipId==='s2-a1'&&sw&&gap>=0&&gap<15000,
+    '捕获序='+JSON.stringify(seq)+' 主线条间插='+between.length+' gateWait='+gateMs61+'ms gap='+gap+'ms(<15s=第一条未播完被掐断) st1.clipId='+(st1?st1.clipId:'n/a')+'(isPlaying='+(st1?st1.isPlaying:'n/a')+') a6起播已切='+sw);
+});
+
+CASES.push(async function case62(){ /* 62(R28a-Q3·33-1) after: 延时条保留：s2-end 存在且 trigger 字面==='after:s2-a8@26000'（含 after:@ 零改·链尾收束衔接非排队·用户中途动作照样被新事件打断）＋audio=s2-end＋say 非空＋queue 键已摘（数据断言） */
+  var GD=window.C9S2_GUIDE, steps=(GD&&GD.atmos&&GD.atmos.steps)||[];
+  var en=steps.filter(function(x){return x.id==='s2-end';})[0];
+  var okT=!!en&&en.trigger==='after:s2-a8@26000'&&/^after:[A-Za-z0-9_-]+@\d+$/.test(en.trigger)&&en.audio==='s2-end'&&typeof en.say==='string'&&en.say.length>0&&en.queue===undefined;
+  var nAfter=steps.filter(function(x){return typeof x.trigger==='string'&&x.trigger.indexOf('after:')===0;}).length;
+  ok('62 R28a-Q3 after延时条保留:s2-end trigger=after:s2-a8@26000字面零改+queue键已摘', okT&&nAfter===1,
+    'end存在='+!!en+' trigger='+(en?en.trigger:'-')+' audio='+(en?en.audio:'-')+' say长='+(en&&en.say?en.say.length:0)+' queue='+(en?String(en.queue):'-')+' after条数='+nAfter+'(/1)');
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧案31（㉘按R3c 5-5=B撤出删除·⑤改togglePlug状态驱动）+R3c新5案㉝-㊲（㊱按R4c 8-10适配步进钮删除）+R4c新7案㊴-㊺+R16a新3案45-47（㊱按R16a适配锚点后缀/pcard×4）+R17a（case47 重写为局部背景对比度口径·新案48 后缀精确匹配）+R18a（case47 按T1二值端点/反色光晕夹具适配·新案49 中段对比度v2＝任务书案48契约口径）+R19a（case38/39 六根族夹具适配·新案50-52 蓝/橙箭头族+title清零＝任务书案49/50/51契约口径）+R20a（新案53-54 超顶三态失液链+托里拆利零改回归＝任务书案54/55契约口径·任务书口径「s2 53旧案/55全绿」与磁盘旧结果实测51差2·报告如实记＝53结果）+R25a（case52 fab豁免适配·新案55-58＝任务书案V1/V2/V3/V4契约口径·s2语音链从零接线）+R26a（case55/57 夹具适配 s2-guide→s2-pressure·新案59＝任务书案④链重排契约口径）＝五十八案…');
+  console.log('[PROBE_C9S2] 电池开跑（真pointer事件流·E2-P1~P9·旧案31（㉘按R3c 5-5=B撤出删除·⑤改togglePlug状态驱动）+R3c新5案㉝-㊲（㊱按R4c 8-10适配步进钮删除）+R4c新7案㊴-㊺+R16a新3案45-47（㊱按R16a适配锚点后缀/pcard×4）+R17a（case47 重写为局部背景对比度口径·新案48 后缀精确匹配）+R18a（case47 按T1二值端点/反色光晕夹具适配·新案49 中段对比度v2＝任务书案48契约口径）+R19a（case38/39 六根族夹具适配·新案50-52 蓝/橙箭头族+title清零＝任务书案49/50/51契约口径）+R20a（新案53-54 超顶三态失液链+托里拆利零改回归＝任务书案54/55契约口径·任务书口径「s2 53旧案/55全绿」与磁盘旧结果实测51差2·报告如实记＝53结果）+R25a（case52 fab豁免适配·新案55-58＝任务书案V1/V2/V3/V4契约口径·s2语音链从零接线）+R26a（case55/57 夹具适配 s2-guide→s2-pressure·新案59＝任务书案④链重排契约口径）+R28a（新案60-62＝Q1 queue清零/Q2 打断语义冒烟/Q3 after延时条保留·旧案零夹具适配）＝六十一案…');
   var gsl0=document.querySelector('.gvb-'+'start'); /* R25a 夹具：语音启动层一次性真 click 打消（仅 autoplay 被拦才弹·全屏层会挡真pointer；驱动 --autoplay-policy 放开=无层零影响·s1 case71 同口径） */
   if(gsl0){ gsl0.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); await sleep(250); }
   await waitUnlocked(3000);
