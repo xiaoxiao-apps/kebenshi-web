@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-11",
+ "generated": "2026-12-23",
  "subjects": {
   "physics": [
    {
@@ -999,6 +999,48 @@
     "title": "运动和力 · 本章小结",
     "path": "content/physics_g8_v1_c8_summary/index.html",
     "thumb": "content/physics_g8_v1_c8_summary/thumb1.svg"
+   },
+   {
+    "id": "physics_g8_v1_c9_s1/exp-fluid",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第9章 压强",
+    "section": "液体的压强",
+    "type": "实验",
+    "title": "液体压强探究馆·连通器与流速",
+    "desc": "两米深探究池量水的力气，退出再拼U形管玩连通器与流速",
+    "path": "content/physics_g8_v1_c9_s1/exp-fluid.html",
+    "voice": true,
+    "thumb": "content/physics_g8_v1_c9_s1/thumb-fluid.svg"
+   },
+   {
+    "id": "physics_g8_v1_c9_s2/exp-atmos",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第9章 压强",
+    "section": "大气压强",
+    "type": "实验",
+    "title": "大气压探究馆·托里拆利与气压计",
+    "desc": "倒管量出七百六十毫米，换水、上高原、看分子撞出气压",
+    "path": "content/physics_g8_v1_c9_s2/exp-atmos.html",
+    "voice": true,
+    "thumb": "content/physics_g8_v1_c9_s2/thumb-atmos.svg"
+   },
+   {
+    "id": "physics_g8_v1_c9_s3/exp-pump",
+    "subject": "物理",
+    "grade": "八年级",
+    "volume": "下册",
+    "chapter": "第9章 压强",
+    "section": "大气压强",
+    "type": "实验",
+    "title": "活塞抽水机工坊·大气压的应用",
+    "desc": "瓶子筷子做水泵，一提一压看大气压把水请上十米天花板",
+    "path": "content/physics_g8_v1_c9_s3/exp-pump.html",
+    "voice": true,
+    "thumb": "content/physics_g8_v1_c9_s3/thumb-pump.svg"
    }
   ],
   "math": [
