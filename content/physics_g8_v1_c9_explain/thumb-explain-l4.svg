@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f9fd"/><stop offset="1" stop-color="#dcebf7"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cc3f5"/><stop offset="1" stop-color="#2a6fc4"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="360" fill="url(#bg)"/>
+  <g stroke="#7a9ec2" stroke-opacity="0.18" stroke-width="1">
+    <path d="M60 40V320M120 40V320M180 40V320M240 40V320M300 40V320M360 40V320M420 40V320M480 40V320M540 40V320"/>
+    <path d="M40 60H560M40 120H560M40 180H560M40 240H560M40 300H560"/>
+  </g>
+  <rect x="40" y="40" width="520" height="280" fill="none" stroke="#466e9b" stroke-opacity="0.55" stroke-width="2"/>
+  <rect x="240" y="90" width="110" height="180" rx="10" fill="#eef4f9" stroke="#466e9b" stroke-width="3"/>
+  <rect x="246" y="200" width="98" height="64" fill="url(#water)" opacity="0.85"/>
+  <rect x="246" y="150" width="98" height="18" fill="#8b98a5" stroke="#3d4f61" stroke-width="3"/>
+  <rect x="282" y="66" width="18" height="84" fill="#5d7186"/>
+  <rect x="258" y="52" width="66" height="16" rx="6" fill="#3d4f61"/>
+  <path d="M295 44V20" stroke="#3a7d44" stroke-width="7"/><path d="M295 12l-13 20h26z" fill="#3a7d44"/>
+  <path d="M262 168q14 -12 28 0" fill="none" stroke="#b45309" stroke-width="5"/>
+  <text x="230" y="176" text-anchor="end" font-size="22" font-weight="800" fill="#b45309" font-family="-apple-system,'PingFang SC',sans-serif">A</text>
+  <path d="M246 250h-56q-20 0 -20 22v30h84" fill="none" stroke="#466e9b" stroke-width="5"/>
+  <path d="M216 240l20 14 -20 14z" fill="#2a6fc4"/>
+  <text x="150" y="240" text-anchor="middle" font-size="22" font-weight="800" fill="#b45309" font-family="-apple-system,'PingFang SC',sans-serif">B</text>
+  <path d="M350 158h60q14 0 14 14v18" fill="none" stroke="#466e9b" stroke-width="5"/>
+  <path d="M424 190q16 40 -8 70" fill="none" stroke="#2a6fc4" stroke-width="6"/>
+  <circle cx="414" cy="268" r="5" fill="#2a6fc4"/><circle cx="404" cy="284" r="5" fill="#2a6fc4"/>
+  <text x="470" y="290" font-size="20" font-weight="800" fill="#0e7490" font-family="-apple-system,'PingFang SC',sans-serif">≈10 m</text>
+</svg>

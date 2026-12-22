@@ -1,0 +1,298 @@
+<!-- explain-l6.html — C9 R29a 线6「综合方法」（公式选用 · Δp · U形管）讲解页 STAMP 20261223C9R29a -->
+<!DOCTYPE html>
+<html lang="zh-CN" data-stamp="20261223C9R29a">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>综合方法 — 物理八年级 · 第9章讲解</title>
+<script>window.__consoleErrors=[];(function(){var ce=console.error.bind(console);console.error=function(){window.__consoleErrors.push([].slice.call(arguments).join(' '));ce.apply(null,arguments)};window.addEventListener('error',function(e){window.__consoleErrors.push('onerror: '+(e.message||e))});window.addEventListener('unhandledrejection',function(){window.__consoleErrors.push('unhandledrejection')})})();</script>
+<link rel="stylesheet" href="explain-shared.css?v=20261223C9R29a">
+</head>
+<body>
+<a class="back-btn" href="/index.html">‹ 返回总站</a>
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">综合方法</h1>
+    <p class="page-subtitle">公式选用 · Δp · U形管 · 一张流程图打通全章</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="e1">同杯两问</button>
+    <button class="tab-btn" data-tab="e2">Δp 分析套路</button>
+    <button class="tab-btn" data-tab="e3">U形管三问</button>
+    <button class="tab-btn" data-tab="e4">例题与小结</button>
+  </div>
+
+  <!-- E1 同杯两问：公式选用 -->
+  <div class="tab-panel active" id="panel-e1">
+    <div class="card">
+      <h2>6.1 同一只水杯，两问各走哪条路？ <span class="chip brown">导入</span></h2>
+      <p>同一只装了水的杯子放在桌面上，考两问：<strong>水对杯底的压强</strong>多大？<strong>杯子对桌面的压强</strong>多大？</p>
+      <p>不少同学两问都用 p=F/S，或者两问都用 p=ρgh——总有一问掉坑里。这一线不学新知识，专门磨三把"解题的刀"：<strong>公式怎么选、变化量怎么算、U形管怎么答</strong>。磨完这三把刀，全章的题就都是一个套路。</p>
+    </div>
+    <div class="card">
+      <h2>6.2 固体液体两套公式，先问"谁压谁" <span class="chip brown">核心方法</span></h2>
+      <p><strong>两条路径</strong>：</p>
+      <ul>
+        <li><strong>固体路径（容器/物体 → 支撑面）</strong>：容器放水平桌面上，桌面被"固体"压着。先找<strong>压力 F</strong>（水平面上无其他力时 F=G总＝容器重＋内容物重），再算 <strong>p=F/S</strong>。p=F/S 是压强的定义式，什么时候都能用，但对固体它最好用。</li>
+        <li><strong>液体路径（液体 → 容器底/壁）</strong>：水对杯底的压强，先算 <strong>p=ρgh</strong>（h 是液面到杯底的竖直深度），需要压力时再 <strong>F=pS</strong>。</li>
+      </ul>
+      <figure class="fig">
+        <svg class="fig-svg" id="l6-fig2" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="两条路径对照">
+          <rect width="640" height="250" fill="#f4f9fd"/>
+          <g>
+            <path d="M70 80h120l-24 100H94z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+            <path d="M76 110h108l-18 70h-72z" fill="#7cc3f5" opacity="0.8"/>
+            <rect x="50" y="180" width="160" height="12" fill="#b6c2cd" stroke="#3d4f61" stroke-width="2"/>
+            <path d="M130 40v26" stroke="#3a7d44" stroke-width="5"/><path d="M130 72l-8 -14h16z" fill="#3a7d44"/>
+            <text x="146" y="56" font-size="13" fill="#3a7d44">G总</text>
+            <text x="130" y="222" text-anchor="middle" font-size="12.5" fill="#3a7d44">容器→桌面（固体路径）</text>
+          </g>
+          <g>
+            <path d="M390 80h120l-24 100h-72z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+            <path d="M396 110h108l-18 70h-72z" fill="#7cc3f5" opacity="0.8"/>
+            <rect x="370" y="180" width="160" height="12" fill="#b6c2cd" stroke="#3d4f61" stroke-width="2"/>
+            <path d="M540 110v70" stroke="#3d3830" stroke-width="2"/><path d="M540 106l-5 8h10zM540 184l-5 -8h10z" fill="#3d3830"/>
+            <text x="552" y="150" font-size="13" fill="#3d3830">h</text>
+            <rect x="560" y="132" width="72" height="30" rx="8" fill="#e9f4ea" stroke="#3a7d44" stroke-width="2"/>
+            <text x="596" y="152" text-anchor="middle" font-size="13" fill="#3a7d44">p=ρgh</text>
+            <text x="450" y="222" text-anchor="middle" font-size="12.5" fill="#0e7490">水→容器底（液体路径）</text>
+          </g>
+        </svg>
+        <figcaption class="figcap">图 L6-fig2 两条路径对照（原创矢量剪影）</figcaption>
+      </figure>
+      <p><strong>为什么液体不能"先 F"？</strong> 因为液体对容器底的压力<strong>不一定等于液体重力</strong>：口大底小的容器，侧壁斜着托住了一部分水，F&lt;G液；口小底大的容器，侧壁把水往斜下方"别"着，水反过来多压了底，F&gt;G液。只有<strong>直柱形容器</strong>才恰好 F=G液。所以对液体，永远先 p=ρgh——它只认密度和深度，不管容器长什么样、装了多少水。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l6-fig3" viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三形容器对比 F 与 G液">
+          <rect width="640" height="240" fill="#fffdf7"/>
+          <g stroke="#466e9b" stroke-width="2.5">
+            <path d="M50 50h150l-40 120H90z" fill="#eef4f9"/>
+            <path d="M57 90h136l-29 80H86z" fill="#7cc3f5" opacity="0.75" stroke="none"/>
+            <rect x="255" y="50" width="110" height="120" fill="#eef4f9"/>
+            <rect x="258" y="90" width="104" height="77" fill="#7cc3f5" opacity="0.75" stroke="none"/>
+            <path d="M450 50h60l40 120H410z" fill="#eef4f9"/>
+            <path d="M462 90h36l29 80h-94z" fill="#7cc3f5" opacity="0.75" stroke="none"/>
+          </g>
+          <g stroke="#b45309" stroke-width="3">
+            <path d="M125 170v-26"/><path d="M125 138l-6 10h12z" fill="#b45309" stroke="none"/>
+            <path d="M310 170v-26"/><path d="M310 138l-6 10h12z" fill="#b45309" stroke="none"/>
+            <path d="M480 170v-26"/><path d="M480 138l-6 10h12z" fill="#b45309" stroke="none"/>
+          </g>
+          <g font-size="13" fill="#3d3830" text-anchor="middle">
+            <text x="125" y="200">F&lt;G液</text>
+            <text x="310" y="200">F=G液</text>
+            <text x="480" y="200">F&gt;G液</text>
+            <text x="125" y="226" fill="#6f6455" font-size="12">口大底小</text>
+            <text x="310" y="226" fill="#6f6455" font-size="12">直柱</text>
+            <text x="480" y="226" fill="#6f6455" font-size="12">口小底大</text>
+          </g>
+        </svg>
+        <figcaption class="figcap">图 L6-fig3 三形容器对比（原创矢量剪影）</figcaption>
+      </figure>
+      <p><strong>特例加速器</strong>：密度均匀的<strong>柱体</strong>（圆柱、长方体）放在水平面上，可以推导出一条捷径：p=F/S=G/S=ρ物gV/S=<strong>ρ物g h物</strong>（h物＝物体自身高度）——形式和液体公式一样，但 ρ 是<strong>物体</strong>的密度、h 是<strong>物体</strong>的高度，别张冠李戴。</p>
+      <p><strong>判定流程图（文字版）</strong>：</p>
+      <div class="flow-pre">【第1问】题目研究的压强，是谁压谁？
+ ├─ 固体（容器/人/砖/柱体）压水平支撑面
+ │    → 固体路径：先 F（水平面 F=G总）→ 再 p=F/S
+ │    └─ 追问：是密度均匀的柱体吗？
+ │         是 → 捷径 p=ρ物 g h物（h=物体高度）
+ │         否 → 只用 p=F/S
+ └─ 液体压容器底 / 容器壁 / 液体内部某点
+      → 液体路径：先 p=ρgh（h=液面到研究点的竖直深度）
+      → 再按需 F=pS（此时 F 一般 ≠ G液！）
+
+【第2问】题目问的是"变化了多少"（Δ）吗？
+ ├─ 液面升降（加水/放水/浸入物体）→ Δp=ρ g Δh（只看液面变化量）
+ └─ 固体加减负载（受力面积不变）→ Δp=ΔF / S</div>
+      <figure class="fig">
+        <svg class="fig-svg" id="l6-fig1" viewBox="0 0 640 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="判定流程图（矢量流程卡）">
+          <rect width="640" height="330" fill="#f4f9fd"/>
+          <path d="M320 16l110 40 -110 40 -110 -40z" fill="#fff4d6" stroke="#b45309" stroke-width="2.5"/>
+          <text x="320" y="62" text-anchor="middle" font-size="14" font-weight="700" fill="#b45309">谁压谁？</text>
+          <path d="M240 96L150 130M400 96l90 34" stroke="#6f6455" stroke-width="2.5"/>
+          <rect x="40" y="130" width="220" height="52" rx="10" fill="#e9f4ea" stroke="#3a7d44" stroke-width="2.5"/>
+          <text x="150" y="152" text-anchor="middle" font-size="12.5" fill="#3a7d44">固体压面</text>
+          <text x="150" y="172" text-anchor="middle" font-size="12.5" fill="#3a7d44">先F后p</text>
+          <rect x="380" y="130" width="220" height="52" rx="10" fill="#e2f3fa" stroke="#0e7490" stroke-width="2.5"/>
+          <text x="490" y="152" text-anchor="middle" font-size="12.5" fill="#0e7490">液压容器底</text>
+          <text x="490" y="172" text-anchor="middle" font-size="12.5" fill="#0e7490">先p后F</text>
+          <path d="M320 182v40" stroke="#6f6455" stroke-width="2.5"/>
+          <path d="M320 222l96 34 -96 34 -96 -34z" fill="#fff4d6" stroke="#b45309" stroke-width="2.5"/>
+          <text x="320" y="262" text-anchor="middle" font-size="13.5" font-weight="700" fill="#b45309">问变化量？</text>
+          <path d="M224 256H120M416 256h104" stroke="#6f6455" stroke-width="2.5"/>
+          <rect x="20" y="276" width="200" height="38" rx="9" fill="#e2f3fa" stroke="#0e7490" stroke-width="2"/>
+          <text x="120" y="300" text-anchor="middle" font-size="12.5" fill="#0e7490">Δp=ρgΔh</text>
+          <rect x="420" y="276" width="200" height="38" rx="9" fill="#e9f4ea" stroke="#3a7d44" stroke-width="2"/>
+          <text x="520" y="300" text-anchor="middle" font-size="12.5" fill="#3a7d44">Δp=ΔF/S</text>
+        </svg>
+        <figcaption class="figcap">图 L6-fig1 判定流程图（原创矢量流程卡）</figcaption>
+      </figure>
+      <div class="question-box">
+        <h4>💬 Q1</h4>
+        <p>装水的杯子放桌上，"水对杯底"和"杯对桌面"两问，各先套哪个公式？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：水对杯底＝<strong>液体路径</strong>，先 p=ρgh 再 F=pS；杯对桌面＝<strong>固体路径</strong>，先 F=G总 再 p=F/S。一句口诀：<strong>问谁压谁——液压先 ρgh，固压先找 F</strong>。</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>💬 Q2</h4>
+        <p>口大底小的碗装水，水对碗底的压力等于水的重力吗？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：<strong>小于</strong>。碗的斜壁托住了一部分水的重，碗底只挨着 p=ρgh×S 那么多压力。想验证：先 p=ρgh 算压强、再 F=pS 算压力，和 G水=mg 一比就知道——这正是"液体永远先 p 后 F"的原因。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E2 Δp 分析套路 -->
+  <div class="tab-panel" id="panel-e2">
+    <div class="card">
+      <h2>6.3 Δp 分析套路 <span class="chip brown">核心方法</span></h2>
+      <p>凡是"<strong>变了多少</strong>"的题，别重算两遍再相减，抓变化量一步到位：</p>
+      <ul>
+        <li><strong>液面升降类</strong>：往容器里加水/放水/放入物体使液面变化 Δh → 底部压强变化 <strong>Δp=ρgΔh</strong>。它只跟液面变化量有关，<strong>与容器形状无关</strong>（形状影响的是 F 与 G 的关系，不影响 p-ρgh 这条命脉）。再要压力变化：ΔF=Δp·S。</li>
+        <li><strong>固体加压类</strong>：受力面积不变、增减压力 → <strong>Δp=ΔF/S</strong>（如往桌上的箱子里再装货）。</li>
+        <li>三步套路：<strong>①找哪个量变了（Δh 还是 ΔF）→ ②代对应公式 → ③单位体检</strong>（ρ 用 kg/m³、h 用 m、S 用 m²，cm²→m² 乘 10⁻⁴）。</li>
+      </ul>
+      <figure class="fig">
+        <svg class="fig-svg" id="l6-fig4" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Δp 液面上升">
+          <rect width="640" height="250" fill="#fffdf7"/>
+          <rect x="140" y="40" width="150" height="160" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+          <rect x="143" y="120" width="144" height="77" fill="#7cc3f5" opacity="0.85"/>
+          <path d="M143 120h144" stroke="#0e7490" stroke-width="2.5"/>
+          <path d="M143 84h144" stroke="#0e7490" stroke-width="2" stroke-dasharray="7 5"/>
+          <path d="M320 84v36" stroke="#b45309" stroke-width="2.5"/>
+          <path d="M320 80l-5 8h10zM320 124l-5 -8h10z" fill="#b45309"/>
+          <text x="336" y="108" font-size="14" fill="#b45309">Δh</text>
+          <rect x="400" y="150" width="180" height="22" rx="6" fill="#bcdcf5" stroke="#466e9b" stroke-width="1.6"/>
+          <text x="490" y="166" text-anchor="middle" font-size="12" fill="#3d4f61">原压强</text>
+          <rect x="400" y="184" width="180" height="26" rx="6" fill="#2a6fc4"/>
+          <text x="490" y="202" text-anchor="middle" font-size="12" fill="#fff">增大（490 Pa 量级）</text>
+          <text x="215" y="228" text-anchor="middle" font-size="12.5" fill="#3d3830">实线＝原水位 · 虚线＝新水位</text>
+        </svg>
+        <figcaption class="figcap">图 L6-fig4 Δp 液面上升（原创矢量剪影）</figcaption>
+      </figure>
+      <div class="question-box">
+        <h4>💬 Q3</h4>
+        <p>水面上升了 3 cm，杯底压强增加了多少？跟杯子胖瘦有关吗？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：Δp=ρgΔh=1.0×10³×9.8×0.03=294 Pa，<strong>与杯子形状、原有水深都无关</strong>，只认液面变化量。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E3 U形管三问 -->
+  <div class="tab-panel" id="panel-e3">
+    <div class="card">
+      <h2>6.4 U形管操作题 <span class="chip brown">核心题型</span></h2>
+      <p>U形管是连通器的标准考题脸。三问三答：</p>
+      <p><strong>1. 倾斜问</strong>：静止时两边液面齐平；把整个管倾斜（水不流出），水怎么流？稳定后还齐平吗？<br><strong>答法</strong>：连通器的结论只认"<strong>同种液体静止时，各容器液面保持在同一水平面</strong>"——它不关心管子歪不歪、管内水柱有多长。倾斜瞬间哪边液面的<strong>竖直高度</strong>暂时偏高，水就从高的一侧流向低的一侧，稳定后两边液面<strong>仍然齐平</strong>。判断口诀：<strong>比竖直高度，不比管中长度</strong>。</p>
+      <p><strong>2. 加液问</strong>：两边齐平，从左管口再倒进一些水，稳定后什么局面？<br><strong>答</strong>：水先让左管暂时偏高，随即流向右管，稳定后<strong>两边仍旧齐平、一起升高</strong>。从哪边加都一样。</p>
+      <p><strong>3. 塞口问</strong>：把一边管口用塞子塞紧再操作，还齐平吗？<br><strong>答</strong>：不齐平了。<strong>上端开口</strong>是连通器的成立条件之一，塞住一口，那侧液面上方封闭的空气被压缩或撑住，液面可以停在不齐平的位置——连通器变式，实验1的"塞口"玩法干的就是这件事。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l6-fig5" viewBox="0 0 660 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="U形管三连">
+          <rect width="660" height="240" fill="#f4f9fd"/>
+          <g fill="none" stroke="#466e9b" stroke-width="3">
+            <path d="M40 40v90q0 30 30 30h40q30 0 30 -30V40"/>
+            <path d="M260 44q52 6 56 52l6 44q4 28 30 20l36 -12q24 -8 16 -34l-14 -48q-4 -20 12 -26"/>
+            <path d="M480 60l40 84q12 26 38 14l34 -16q24 -12 12 -36L566 30"/>
+          </g>
+          <path d="M43 96v34q0 27 27 27h40q27 0 27 -27V96z" fill="#7cc3f5" opacity="0.85"/>
+          <path d="M268 100q46 8 50 46l5 36q2 20 20 14l30 -10q18 -6 12 -24l-12 -40q-8 -24 4 -30" fill="#7cc3f5" opacity="0.85" stroke="none"/>
+          <path d="M494 92l30 64q10 20 28 12l26 -12q18 -8 10 -26L558 72" fill="#7cc3f5" opacity="0.85" stroke="none"/>
+          <path d="M20 96h160" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="6 5"/>
+          <path d="M440 106h210" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="6 5"/>
+          <path d="M200 60q26 -14 40 6" fill="none" stroke="#b45309" stroke-width="2.5"/><path d="M244 70l-10 -8 0 14z" fill="#b45309"/>
+          <g font-size="12" fill="#3d3830" text-anchor="middle">
+            <text x="95" y="212">①竖直齐平</text>
+            <text x="330" y="222">②倾斜瞬间：高侧流向低侧</text>
+            <text x="560" y="212">③稳定后：仍同一水平面</text>
+          </g>
+          <text x="560" y="232" text-anchor="middle" font-size="11.5" fill="#0e7490">比竖直高度，不比长度</text>
+        </svg>
+        <figcaption class="figcap">图 L6-fig5 U形管三连（原创矢量剪影）</figcaption>
+      </figure>
+      <div class="question-box">
+        <h4>💬 Q4</h4>
+        <p>U形管向右倾斜，管里的水会一直流个不停吗？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：不会。水短暂地从竖直高度偏高的一侧流向偏低的一侧，一旦两边液面回到同一水平面，流动就停——<strong>齐平是终点</strong>，倾斜改变的是管中水柱长度，改变不了液面的竖直高度差为零。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E4 例题与小结 -->
+  <div class="tab-panel" id="panel-e4">
+    <div class="card">
+      <h2>6.6 例题（3 道，分步解析） <span class="chip green">学以致用</span></h2>
+      <div class="question-box">
+        <h4>✏️ 例题1 · 两条路径同题对比（计算）</h4>
+        <p>一只口大底小的玻璃容器重 200 g，底面积 S=20 cm²，装水 400 g，水深 h=0.15 m，放在水平桌面上。求：①水对容器底的压强和压力；②容器对桌面的压强。（ρ水=1.0×10³ kg/m³，g=9.8 N/kg）</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 分步解：</p>
+          <p><strong>①液体路径（先 p 后 F）</strong>：</p>
+          <p>p₁=ρgh=1.0×10³ kg/m³×9.8 N/kg×0.15 m=<strong>1470 Pa</strong>；</p>
+          <p>S=20 cm²=20×10⁻⁴ m²=2×10⁻³ m²（单位换算陷阱，先迈过去）；</p>
+          <p>F₁=p₁S=1470 Pa×2×10⁻³ m²=<strong>2.94 N</strong>。</p>
+          <p>对照：G水=m水g=0.4 kg×9.8 N/kg=3.92 N——果然 <strong>F₁&lt;G水</strong>（口大底小，斜壁托走一部分），液体压力不等于液体重力，先 p 后 F 才不掉坑。</p>
+          <p><strong>②固体路径（先 F 后 p）</strong>：</p>
+          <p>水平桌面上 F₂=G总=(0.2+0.4) kg×9.8 N/kg=5.88 N；</p>
+          <p>p₂=F₂/S=5.88 N÷2×10⁻³ m²=<strong>2940 Pa</strong>。</p>
+          <p>答：水对底 1470 Pa、2.94 N；容器对桌面 2940 Pa。两问数字不同、路径不同，各有各的道。</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>✏️ 例题2 · Δp 套路（计算）</h4>
+        <p>直圆柱形容器底面积 S=50 cm²，装水深 0.2 m。再倒入一些水，水面升高 5 cm。求：①容器底压强的增加量；②容器底压力的增加量。（g=9.8 N/kg）</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 分步解：</p>
+          <p>①液面升降类，抓 Δh：Δh=5 cm=0.05 m，</p>
+          <p>Δp=ρgΔh=1.0×10³ kg/m³×9.8 N/kg×0.05 m=<strong>490 Pa</strong>（不用重算前后两遍压强再相减）；</p>
+          <p>②ΔF=Δp·S=490 Pa×5×10⁻³ m²=<strong>2.45 N</strong>。</p>
+          <p>自检：直柱形容器里，新加水的重恰好全压在底上——ΔF 应等于加水重：m加=ρ·S·Δh=1.0×10³×5×10⁻³×0.05 kg=0.25 kg，G加=0.25×9.8=2.45 N ✓。两法对上，答案稳了。</p>
+          <p>（末态压强顺手可得：p=ρgh′=1.0×10³×9.8×0.25=2450 Pa。）</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>✏️ 例题3 · U形管操作（说理）</h4>
+        <p>U形管内装水，静止时两边液面齐平。①把整个管缓缓向右倾斜（水不流出），管内水将怎样流动？稳定后两边液面还在同一水平面上吗？②若改为把左管口用塞子塞紧，再从右管口加水，两边液面还能齐平吗？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 分步解：</p>
+          <p>①倾斜瞬间，比较两边液面到同一水平基准的<strong>竖直高度</strong>：暂时偏高一侧的水越过底部弯管流向偏低一侧；流动直到两边液面回到<strong>同一水平面</strong>才停。稳定后<strong>仍然齐平</strong>——U形管上端开口、底部连通、同种液体、静止，连通器条件全在，结论就作数；管倾斜只改变管中水柱的长度，不改变"液面等高"。</p>
+          <p>②塞紧左口后，"上端开口"条件被破坏，<strong>不再是连通器</strong>：右管加水，左侧封闭空气被压缩顶住水面，左管液面停在低处，两边<strong>不齐平</strong>。想恢复齐平？拔掉塞子让左口重新通大气即可。</p>
+        </div>
+      </div>
+      <div class="key-point">
+        <p class="kp-title">要点框（5 块）</p>
+        <ul>
+          <li><strong>选公式先问"谁压谁"</strong>：液压容器底→先 p=ρgh 再 F=pS；固压水平面→先 F=G总 再 p=F/S。p=F/S 是万能定义式，但用错顺序就掉坑。</li>
+          <li><strong>液体压力≠液体重力</strong>：口大底小 F&lt;G液，口小底大 F&gt;G液，只有直柱形容器 F=G液。这就是液体必须"先 p 后 F"的全部理由。</li>
+          <li><strong>均匀柱体捷径</strong>：p=ρ物g h物（h=物体高度、ρ=物体密度），只对密度均匀的柱体压水平面成立。</li>
+          <li><strong>Δp 两步套路</strong>：液面升降→Δp=ρgΔh（与容器形状无关）；固体加减载→Δp=ΔF/S。先找变化量，再代公式，最后单位体检。</li>
+          <li><strong>U形管三问</strong>：倾斜→液面仍齐平（比竖直高度，不比管中长度）；加液→从哪边加最终都齐平一起升高；塞口→不再是连通器，可不齐平。</li>
+        </ul>
+      </div>
+      <div class="echo-box">
+        <p class="echo-title">实验呼应句</p>
+        <p>这三把刀你在<strong>实验1「水管沙盒」</strong>里都见过活的：把 U 形管件歪着拼，水面照样齐平——倾斜不变量你亲眼看过；给任意一个管口塞上塞子，齐平立刻失效——连通器条件被破坏的变式你亲手做过；异形容器拼在同深度，压强计读数一样大——"只认 ρ 和 h"你亲手量过。题型不过是把这些动手瞬间，换成了纸上的问法。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="explain-shared.js?v=20261223C9R29a"></script>
+<script src="probe-explain.js?v=20261223C9R29a" defer></script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>

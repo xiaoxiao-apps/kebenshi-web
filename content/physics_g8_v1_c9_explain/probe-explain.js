@@ -1,0 +1,82 @@
+/* probe-explain.js — C9 R29a 六线讲解页探针（STAMP 20261223C9R29a）
+ * 六页 ?probe=1 → window.PROBE_RESULTS。静态案（页内自查）：
+ *   P1 戳同值（html data-stamp === 探针 STAMP === '20261223C9R29a'）
+ *   P2 console=0（页内 head 捕获器 window.__consoleErrors）
+ *   P3 禁词 DOM textContent 扫描=0（帕斯卡定律/伯努利/连续性方程/波义耳）
+ *   P4 内联插图 svg 数≥素材清单对应数（l1:7 l2:8 l3:9 l4:5 l5:7 l6:5，插图一律 class=fig-svg）
+ *   P5 文本逐字抽查：每线 3 句与素材 md 全等（比较口径：两侧剔除全部空白字符后子串全等；句源=R29素材/讲解-线1-3.md、讲解-线4-6.md）
+ *   P6 tabs≥2 且 reveal-btn≥1（真pointer 切换/揭示案由 harness /tmp/c9_r29a_harness.js 承载）
+ *   P7 窄屏 390×844 无横向溢出（harness 承载，电池 DONE 后才 resize）
+ * summary 格式：'DONE pass=N fail=M'（harness 轮询 DONE）。 */
+(function(){
+'use strict';
+if(location.search.indexOf('probe=1')<0) return;
+var STAMP='20261223C9R29a';
+var m=location.pathname.match(/explain-l([1-6])\.html/);
+var PAGE=m?m[1]:'0';
+var EXPECT_SVG={'1':7,'2':8,'3':9,'4':5,'5':7,'6':5};
+var BANNED=['帕斯卡定律','伯努利','连续性方程','波义耳'];
+var VERBATIM={
+'1':[
+'看来，压力的作用效果不能只看压力的大小，背后还藏着一个因素。',
+'每次只让一个因素变、其他因素保持不变，这就是控制变量',
+'同一个人，姿势一变，压强天差地别——变的从来不是重力，是"摊开的面积"。'
+],
+'2':[
+'同样多的物质，固态时只压袋底，变成液态却"到处挤"——液体压强跟固体压强，脾气完全不同。',
+'做题先画一条从液面出发的竖直箭头指到研究点，标上 h，再动笔。',
+'推导里从没出现过管子的粗细和形状——所以它们说了不算。'
+],
+'3':[
+'我们生活在空气海洋的底部，空气像液体一样会流动、有重力，它对浸在其中的物体向各个方向都有压强',
+'一句话记：倾斜、粗细、插深都不变；只有进空气，才会变小。',
+'水开得再欢，温度上不去，面条煮半天还是夹生的'
+],
+'4':[
+'泵不是把水"吸"上来的，是大气压把水"压"上来的',
+'一句话：吸有上限，推没有——把"吸"这一段取消，天花板就拆掉了。',
+'比一比哪组做得运转最流畅，并想一想：各部件为什么非它不可？'
+],
+'5':[
+'在气体和液体中，流速越大的位置，压强越小。',
+'上百吨的飞机凭什么离开地面？',
+'所以列车驶过时必须站在黄线以外，"离车远一点"不够，要"离线远一点"。'
+],
+'6':[
+'磨完这三把刀，全章的题就都是一个套路。',
+'判断口诀：比竖直高度，不比管中长度。',
+'题型不过是把这些动手瞬间，换成了纸上的问法。'
+]
+};
+function strip(s){return String(s).replace(/\s+/g,'');}
+function run(){
+  var results=[];
+  function add(name,ok,detail){results.push({name:name,ok:!!ok,detail:detail===undefined?'':String(detail)});}
+  add('P1.stamp', document.documentElement.getAttribute('data-stamp')===STAMP && STAMP==='20261223C9R29a',
+      'html=' + document.documentElement.getAttribute('data-stamp'));
+  var cerr=window.__consoleErrors||[];
+  add('P2.console0', cerr.length===0, JSON.stringify(cerr));
+  var body=strip(document.body.textContent||'');
+  var hits=BANNED.filter(function(w){return body.indexOf(strip(w))>=0;});
+  add('P3.banned0', hits.length===0, hits.join(','));
+  var svgN=document.querySelectorAll('svg.fig-svg').length;
+  add('P4.svgCount>='+(EXPECT_SVG[PAGE]||0), svgN>=(EXPECT_SVG[PAGE]||0), 'count='+svgN);
+  (VERBATIM[PAGE]||[]).forEach(function(s,i){
+    add('P5.verbatim'+(i+1), body.indexOf(strip(s))>=0, s.slice(0,18)+'…');
+  });
+  var tabs=document.querySelectorAll('#tabs .tab-btn').length;
+  var panels=document.querySelectorAll('.tab-panel').length;
+  var reveals=document.querySelectorAll('.reveal-btn').length;
+  add('P6.tabsPanels', tabs>=2 && tabs===panels, 'tabs='+tabs+' panels='+panels);
+  add('P6.reveals', reveals>=1, 'reveals='+reveals);
+  var failed=results.filter(function(r){return !r.ok;}).map(function(r){return r.name+(r.detail?'('+r.detail+')':'');});
+  window.PROBE_RESULTS={
+    stamp:STAMP,
+    page:'l'+PAGE,
+    results:results,
+    failed:failed,
+    summary:'DONE pass='+results.filter(function(r){return r.ok;}).length+' fail='+failed.length
+  };
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',run);}else{run();}
+})();

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f9fd"/><stop offset="1" stop-color="#dcebf7"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="360" fill="url(#bg)"/>
+  <g stroke="#7a9ec2" stroke-opacity="0.18" stroke-width="1">
+    <path d="M60 40V320M120 40V320M180 40V320M240 40V320M300 40V320M360 40V320M420 40V320M480 40V320M540 40V320"/>
+    <path d="M40 60H560M40 120H560M40 180H560M40 240H560M40 300H560"/>
+  </g>
+  <rect x="40" y="40" width="520" height="280" fill="none" stroke="#466e9b" stroke-opacity="0.55" stroke-width="2"/>
+  <rect x="80" y="250" width="440" height="18" rx="4" fill="#5d7186"/>
+  <rect x="200" y="150" width="200" height="100" rx="10" fill="#8b98a5" stroke="#3d4f61" stroke-width="3"/>
+  <path d="M300 60v66" stroke="#b03a3a" stroke-width="10"/><path d="M300 138l-18 -26h36z" fill="#b03a3a"/>
+  <text x="330" y="96" font-size="34" font-weight="800" fill="#b03a3a" font-family="-apple-system,'PingFang SC',sans-serif">F</text>
+  <path d="M180 286h240" stroke="#0e7490" stroke-width="6"/>
+  <path d="M180 276v20M420 276v20" stroke="#0e7490" stroke-width="4"/>
+  <text x="300" y="316" text-anchor="middle" font-size="26" font-weight="800" fill="#0e7490" font-family="-apple-system,'PingFang SC',sans-serif">S</text>
+  <text x="300" y="30" text-anchor="middle" font-size="0" fill="none">.</text>
+</svg>

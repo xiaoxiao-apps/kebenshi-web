@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f9fd"/><stop offset="1" stop-color="#dcebf7"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="360" fill="url(#bg)"/>
+  <g stroke="#7a9ec2" stroke-opacity="0.18" stroke-width="1">
+    <path d="M60 40V320M120 40V320M180 40V320M240 40V320M300 40V320M360 40V320M420 40V320M480 40V320M540 40V320"/>
+    <path d="M40 60H560M40 120H560M40 180H560M40 240H560M40 300H560"/>
+  </g>
+  <rect x="40" y="40" width="520" height="280" fill="none" stroke="#466e9b" stroke-opacity="0.55" stroke-width="2"/>
+  <path d="M120 210q150 -84 330 -38 46 12 46 26 0 16 -46 22 -180 20 -330 -4z" fill="#5d7186" stroke="#3d4f61" stroke-width="3"/>
+  <g stroke="#0e7490" stroke-width="4" fill="none">
+    <path d="M60 90q160 6 250 26 130 28 250 16"/>
+    <path d="M60 120q170 4 260 24 130 28 240 20"/>
+    <path d="M60 150q180 2 270 20 130 26 230 22"/>
+  </g>
+  <g stroke="#2a6fc4" stroke-width="3" fill="none" stroke-dasharray="10 9">
+    <path d="M60 270q220 -20 480 -10"/>
+    <path d="M60 300q220 -20 480 -10"/>
+  </g>
+  <path d="M300 130V72" stroke="#b03a3a" stroke-width="5"/><path d="M300 62l-11 18h22z" fill="#b03a3a"/>
+  <path d="M300 252v60" stroke="#3a7d44" stroke-width="9"/><path d="M300 322l-14 -24h28z" fill="#3a7d44"/>
+  <text x="330" y="86" font-size="20" font-weight="800" fill="#b03a3a" font-family="-apple-system,'PingFang SC',sans-serif">流速大 p小</text>
+  <text x="330" y="308" font-size="20" font-weight="800" fill="#3a7d44" font-family="-apple-system,'PingFang SC',sans-serif">升力</text>
+</svg>

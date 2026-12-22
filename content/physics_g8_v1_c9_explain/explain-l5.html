@@ -1,0 +1,311 @@
+<!-- explain-l5.html — C9 R29a 线5「流体压强与流速」（9.5）讲解页 STAMP 20261223C9R29a -->
+<!DOCTYPE html>
+<html lang="zh-CN" data-stamp="20261223C9R29a">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>流体压强与流速 — 物理八年级 · 第9章讲解</title>
+<script>window.__consoleErrors=[];(function(){var ce=console.error.bind(console);console.error=function(){window.__consoleErrors.push([].slice.call(arguments).join(' '));ce.apply(null,arguments)};window.addEventListener('error',function(e){window.__consoleErrors.push('onerror: '+(e.message||e))});window.addEventListener('unhandledrejection',function(){window.__consoleErrors.push('unhandledrejection')})})();</script>
+<link rel="stylesheet" href="explain-shared.css?v=20261223C9R29a">
+</head>
+<body>
+<a class="back-btn" href="/index.html">‹ 返回总站</a>
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">流体压强与流速</h1>
+    <p class="page-subtitle">9.5 · 流动起来，压强会变</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="e1">不听话的纸条</button>
+    <button class="tab-btn" data-tab="e2">三个体验一个结论</button>
+    <button class="tab-btn" data-tab="e3">机翼的升力</button>
+    <button class="tab-btn" data-tab="e4">应用三张卡</button>
+    <button class="tab-btn" data-tab="e5">例题与小结</button>
+  </div>
+
+  <!-- E1 不听话的纸条（导入） -->
+  <div class="tab-panel active" id="panel-e1">
+    <div class="card">
+      <h2>5.1 导入钩子（先猜后做） <span class="chip brown">导入</span></h2>
+      <p>手拿一张纸条，让它自然下垂。<strong>在纸条上方朝水平方向用力吹气</strong>——先别做，猜猜：纸条会被吹得向下飘，还是向上飘？</p>
+      <p>多数人的直觉：气从上往下吹，当然把纸条<strong>吹下去</strong>。<br>动手一试：纸条偏偏<strong>向上飘起来</strong>，一停吹又垂下去。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l5-fig1" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="吹纸条：纸条向上飘">
+          <rect width="640" height="250" fill="#f4f9fd"/>
+          <path d="M120 60q30 0 44 20 10 16 6 34l-14 -6q4 -14 -4 -24 -10 -12 -32 -12z" fill="#6f6455"/>
+          <path d="M150 96h10q6 8 -2 12h-10z" fill="#6f6455"/>
+          <g stroke="#0e7490" stroke-width="2.5" stroke-dasharray="8 6">
+            <path d="M190 56h120M190 70h140M190 84h110"/>
+            <path d="M316 56l-10 -5v10zM336 70l-10 -5v10zM306 84l-10 -5v10z" fill="#0e7490" stroke="none"/>
+          </g>
+          <path d="M360 90h100" stroke="#6f6455" stroke-width="3"/>
+          <path d="M400 90q40 -30 90 -34" fill="none" stroke="#b45309" stroke-width="6" stroke-linecap="round"/>
+          <path d="M492 54l-16 -2 4 14z" fill="#b45309"/>
+          <path d="M440 44v-18" stroke="#3a7d44" stroke-width="3"/><path d="M440 20l-7 12h14z" fill="#3a7d44"/>
+          <text x="430" y="112" text-anchor="middle" font-size="12.5" fill="#0e7490">上方流速大压强小</text>
+          <text x="430" y="140" text-anchor="middle" font-size="12.5" fill="#b03a3a">下方压强大</text>
+          <path d="M520 150v-24" stroke="#b03a3a" stroke-width="3"/><path d="M520 120l-7 12h14z" fill="#b03a3a"/>
+        </svg>
+        <figcaption class="figcap">图 L5-fig1 吹纸条（原创矢量剪影）</figcaption>
+      </figure>
+      <p>气明明是"往下压"着吹的，纸条却往上走——说明纸条上、下两面的受力情况变了。哪里变了？这一线就从这张不听话的纸条开始。</p>
+      <div class="question-box">
+        <h4>💬 Q1（接 5.1）</h4>
+        <p>吹纸条，纸条向下还是向上？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：<strong>向上飘</strong>。上方空气流动、压强变小，下方静止空气压强较大，把纸条托了上去。你的直觉"气往哪吹物往哪飘"在这里失灵了——要看的是<strong>压强差</strong>，不是风的方向。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E2 三个体验一个结论 -->
+  <div class="tab-panel" id="panel-e2">
+    <div class="card">
+      <h2>5.2 三个体验，一个结论 <span class="chip brown">核心规律</span></h2>
+      <p><strong>体验① 吹纸条</strong>：纸条上方空气被吹得流动起来，下方空气基本没动。纸条向上飘，说明上方气体对它的压力<strong>变小</strong>了——流动的空气，压强比静止时小。</p>
+      <p><strong>体验② 两张纸靠拢</strong>：两张纸平行下垂、中间留几厘米，向<strong>中间</strong>吹气。猜：吹开还是吸拢？做：两张纸<strong>向中间靠拢</strong>。纸外侧的空气没动、压强照旧；中间空气流速大、压强变小，外侧较大的压强把两张纸<strong>压到了一起</strong>。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l5-fig2" viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="两纸靠拢">
+          <rect width="640" height="240" fill="#fffdf7"/>
+          <path d="M240 30h160" stroke="#6f6455" stroke-width="3"/>
+          <path d="M280 30q-6 80 -4 150M360 30q6 80 4 150" fill="none" stroke="#b45309" stroke-width="6" stroke-linecap="round"/>
+          <g stroke="#0e7490" stroke-width="2.5" stroke-dasharray="7 6">
+            <path d="M320 40v40M304 40v36M336 40v36"/>
+            <path d="M320 86l-5 -10h10zM304 82l-5 -10h10zM336 82l-5 -10h10z" fill="#0e7490" stroke="none"/>
+          </g>
+          <path d="M262 120h-24M378 120h24" stroke="#b03a3a" stroke-width="3.5"/>
+          <path d="M232 120l8 -6v12zM408 120l-8 -6v12z" fill="#b03a3a"/>
+          <text x="180" y="110" text-anchor="middle" font-size="12.5" fill="#b03a3a">压强大</text>
+          <text x="460" y="110" text-anchor="middle" font-size="12.5" fill="#b03a3a">压强大</text>
+          <text x="320" y="216" text-anchor="middle" font-size="12.5" fill="#0e7490">中间：流速大→压强小</text>
+        </svg>
+        <figcaption class="figcap">图 L5-fig2 两纸靠拢（原创矢量剪影）</figcaption>
+      </figure>
+      <p><strong>体验③ 漏斗托乒乓球</strong>：漏斗口朝下罩住乒乓球，从漏斗细管用力吹气——球<strong>不掉</strong>，反而被"吸"在漏斗口。气流从球和漏斗壁的窄缝里挤过去，缝里流速大、压强小；球下方是几乎不动的空气、压强大，向上的压力差把球托住了。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l5-fig3" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="漏斗托乒乓球">
+          <rect width="640" height="260" fill="#f4f9fd"/>
+          <path d="M260 40h120l-46 80h-28z" fill="#dcebf7" stroke="#466e9b" stroke-width="2.5"/>
+          <rect x="306" y="16" width="28" height="28" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+          <path d="M320 8v-0" stroke="#0e7490" stroke-width="3"/>
+          <path d="M312 6h16M320 -2v10" stroke="#0e7490" stroke-width="0"/>
+          <circle cx="320" cy="146" r="26" fill="#fff" stroke="#b45309" stroke-width="2.5"/>
+          <g stroke="#0e7490" stroke-width="2" stroke-dasharray="4 4" fill="none">
+            <path d="M282 124q-14 20 -6 44M358 124q14 20 6 44"/>
+          </g>
+          <path d="M320 220v-34" stroke="#3a7d44" stroke-width="5"/><path d="M320 178l-9 14h18z" fill="#3a7d44"/>
+          <text x="352" y="216" font-size="13" fill="#3a7d44">托住</text>
+          <text x="446" y="140" font-size="12.5" fill="#0e7490">缝里：流速大压强小</text>
+          <path d="M440 136h-60" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="4 4"/>
+        </svg>
+        <figcaption class="figcap">图 L5-fig3 漏斗乒乓球（原创矢量剪影）</figcaption>
+      </figure>
+      <p><strong>归纳（核心结论）</strong>：物理学里把有流动性的液体和气体统称<strong>流体</strong>。三个体验都指向同一句话——</p>
+      <p class="formula">在气体和液体中，流速越大的位置，压强越小。</p>
+      <p>液体也一样：你在实验1第二幕亲眼见过——水挤过变窄的管段，粒子变密、跑得更快，压强计在窄处的读数反而<strong>更小</strong>；换成风机吹气，窄处气流粒子挤密提速、风声音调升高，压强同样变小。气体、液体，一个道理。</p>
+      <p><strong>白话理解</strong>（不超纲）：流体安静时，压强来自四面八方分子的碰撞；一旦整体流动起来，它对"侧面"的挤压劲头就小了——所以流速大的地方，往旁边压的压强小。（点到为止，不做定量。）</p>
+      <div class="question-box">
+        <h4>💬 Q2</h4>
+        <p>向两张纸中间吹气，纸为什么不是被吹开、反而靠拢？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：中间流速大压强小，外侧流速小压强大，压力差<strong>从外向内</strong>压纸。"吹"的效果不取决于气吹向哪，取决于哪里流速大。</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>💬 Q3</h4>
+        <p>漏斗朝下吹乒乓球，球为什么不掉？越用力吹反而吸得越紧？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：球与漏斗壁窄缝里气流速大、压强小，下方大气压把球往上托。越用力吹，缝里流速更大、压强更小，上下的压强差更大，球吸得更紧。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E3 机翼的升力 -->
+  <div class="tab-panel" id="panel-e3">
+    <div class="card">
+      <h2>5.3 机翼的升力 <span class="chip brown">核心应用</span></h2>
+      <p>上百吨的飞机凭什么离开地面？关键在<strong>机翼的横截面形状：上表面弯曲、下表面比较平</strong>。</p>
+      <p>链条（分步折叠呈现）：</p>
+      <ol>
+        <li>飞机前进，气流迎面流过机翼，被分成上、下两股；</li>
+        <li>上方路程弯、气流被挤，<strong>流速大</strong>；下方路平，<strong>流速小</strong>；</li>
+        <li>流速大→对机翼上表面的<strong>压强小</strong>；流速小→对下表面的<strong>压强大</strong>；</li>
+        <li>上、下表面出现<strong>压强差</strong>→产生向上的<strong>压力差</strong>→这就是<strong>升力</strong>的主要来源。</li>
+      </ol>
+      <figure class="fig">
+        <svg class="fig-svg" id="l5-fig4" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="机翼流线与升力">
+          <rect width="640" height="260" fill="#f4f9fd"/>
+          <path d="M140 150q120 -66 300 -30 60 12 60 24 0 14 -60 18 -180 14 -300 -6z" fill="#8b98a5" stroke="#3d4f61" stroke-width="2.5"/>
+          <g stroke="#0e7490" stroke-width="2.5" fill="none">
+            <path d="M60 70q140 4 220 20 120 22 300 14"/>
+            <path d="M60 92q150 2 230 18 130 24 290 18"/>
+            <path d="M60 114q160 0 240 14 140 24 280 22"/>
+            <path d="M356 74l-12 -4 2 12zM368 98l-12 -4 2 12zM380 122l-12 -4 2 12z" fill="#0e7490" stroke="none"/>
+          </g>
+          <g stroke="#2a6fc4" stroke-width="2" fill="none" stroke-dasharray="8 7">
+            <path d="M60 200q200 -16 480 -8"/>
+            <path d="M60 224q200 -16 480 -8"/>
+          </g>
+          <path d="M300 96v-40" stroke="#b03a3a" stroke-width="2.5"/><path d="M300 50l-6 10h12z" fill="#b03a3a"/>
+          <text x="312" y="62" font-size="12.5" fill="#b03a3a">F₁（细·压强小）</text>
+          <path d="M300 168v52" stroke="#3a7d44" stroke-width="5"/><path d="M300 226l-8 -14h16z" fill="#3a7d44"/>
+          <text x="316" y="212" font-size="13" fill="#3a7d44">F₂（粗·压强大）</text>
+          <text x="520" y="46" font-size="13" fill="#0e7490">上：流线密·流速大</text>
+          <text x="520" y="248" font-size="13" fill="#2a6fc4">下：流线疏·流速小</text>
+          <text x="120" y="40" font-size="13" font-weight="700" fill="#3d3830">压强差→升力</text>
+        </svg>
+        <figcaption class="figcap">图 L5-fig4 机翼流线（原创翼型矢量剪影）</figcaption>
+      </figure>
+      <p><strong>留一句严谨</strong>：升力大小还跟飞行姿态（机翼迎风的仰角）、飞行速度等有关，这里只讲"形状造成流速差"这一条主线。</p>
+    </div>
+  </div>
+
+  <!-- E4 应用收官（三张场景卡） -->
+  <div class="tab-panel" id="panel-e4">
+    <div class="card">
+      <h2>5.4 应用收官（三张场景卡） <span class="chip green">应用</span></h2>
+      <p><strong>高铁安全线</strong>：站台边缘那条黄线不是装饰。列车高速进站时，车身带动人和车之间的空气飞速流动，那一窄条里流速大、压强小；人背后站台侧的空气流速小、压强大——<strong>压强差把人推向列车</strong>。所以列车驶过时必须站在黄线以外，"离车远一点"不够，要"离线远一点"。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l5-fig5" viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="高铁安全线">
+          <rect width="640" height="230" fill="#fffdf7"/>
+          <rect x="0" y="170" width="640" height="60" fill="#e8e2d4"/>
+          <rect x="330" y="158" width="310" height="14" fill="#e8c840" stroke="#b45309" stroke-width="1.5"/>
+          <g>
+            <rect x="20" y="60" width="300" height="80" rx="20" fill="#b6c2cd" stroke="#3d4f61" stroke-width="2.5"/>
+            <rect x="50" y="74" width="40" height="26" rx="4" fill="#dcebf7"/><rect x="110" y="74" width="40" height="26" rx="4" fill="#dcebf7"/><rect x="170" y="74" width="40" height="26" rx="4" fill="#dcebf7"/>
+            <path d="M330 150h40M330 130h56M330 110h40" stroke="#0e7490" stroke-width="2.5" stroke-dasharray="10 8"/>
+            <circle cx="70" cy="146" r="10" fill="#33414f"/><circle cx="260" cy="146" r="10" fill="#33414f"/>
+          </g>
+          <g fill="#6f6455">
+            <circle cx="430" cy="96" r="10"/><path d="M430 106v34M430 116l-16 12M430 116l16 10M430 140l-12 26M430 140l12 26" stroke="#6f6455" stroke-width="3" fill="none"/>
+          </g>
+          <path d="M470 116h-30" stroke="#b03a3a" stroke-width="5"/><path d="M434 116l10 -7v14z" fill="#b03a3a"/>
+          <text x="500" y="112" font-size="12.5" fill="#b03a3a">被空气推向列车</text>
+          <text x="386" y="196" font-size="12.5" fill="#b45309">人车之间：流速大压强小</text>
+          <text x="490" y="150" font-size="12.5" fill="#6f6455">黄色安全线</text>
+        </svg>
+        <figcaption class="figcap">图 L5-fig5 高铁安全线（原创矢量剪影）</figcaption>
+      </figure>
+      <p><strong>船吸事故</strong>：1911 年，巨轮奥林匹克号全速航行，一艘小得多的军舰霍克号沿几乎平行的航线疾驶，两船相距约百米时竟不由自主相互靠拢，最后撞在一起、军舰把巨轮撞出大洞。原因：两船之间的水道变窄，水流速大、压强小；两船外侧水流速小、压强大——<strong>内外压强差把两条船推向中间</strong>。所以航海规矩：两船禁止近距离平行疾驶。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l5-fig6" viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="两船相吸（俯视）">
+          <rect width="640" height="230" fill="#dcebf7"/>
+          <path d="M90 60q140 -16 280 0 40 4 60 14l-60 12q-140 14 -280 0 -30 -4 -30 -13t30 -13z" fill="#8b98a5" stroke="#3d4f61" stroke-width="2.5"/>
+          <path d="M140 150q110 -12 220 0 30 4 46 10l-46 10q-110 12 -220 0 -24 -4 -24 -10t24 -10z" fill="#6f6455" stroke="#33414f" stroke-width="2.5"/>
+          <g stroke="#2a6fc4" stroke-width="2.5" fill="none">
+            <path d="M120 110q140 -10 300 0M140 124q140 -8 280 0M160 136q120 -6 240 0"/>
+          </g>
+          <g stroke="#7a9ec2" stroke-width="2" fill="none" stroke-dasharray="8 8">
+            <path d="M60 30h520M60 200h520"/>
+          </g>
+          <path d="M300 84v18M300 186v-16" stroke="#b03a3a" stroke-width="4"/>
+          <path d="M300 106l-7 -12h14zM300 166l-7 12h14z" fill="#b03a3a"/>
+          <text x="480" y="122" font-size="12.5" fill="#0e7490">中间水道：流速大压强小</text>
+          <text x="470" y="26" font-size="12.5" fill="#466e9b">外侧：流速小压强大</text>
+        </svg>
+        <figcaption class="figcap">图 L5-fig6 两船相吸·俯视（原创矢量剪影）</figcaption>
+      </figure>
+      <p><strong>喷雾器</strong>：一根吸管 A 插在水杯里，另一根吸管 B 横着、管口贴靠在 A 的上端管口，往 B 里用力吹气——A 管里的水面上升，猛吹时水从管口喷出、被气流打散成雾。道理：B 吹出的气流掠过 A 管口，管口处流速大、压强小；杯面水上受着大气压，就把水沿 A 管<strong>压了上来</strong>。香水喷壶、农药喷雾器都是它的放大版。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l5-fig7" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="喷雾器">
+          <rect width="640" height="250" fill="#fffdf7"/>
+          <path d="M240 110h160v110q0 12 -12 12H252q-12 0 -12 -12z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+          <path d="M243 150h154v70q0 9 -9 9H252q-9 0 -9 -9z" fill="#7cc3f5" opacity="0.8"/>
+          <rect x="300" y="60" width="14" height="130" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
+          <rect x="303" y="84" width="8" height="102" fill="#7cc3f5"/>
+          <rect x="314" y="64" width="110" height="12" rx="4" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
+          <g stroke="#0e7490" stroke-width="2.5" stroke-dasharray="7 5">
+            <path d="M440 70h60"/>
+            <path d="M494 70l-10 -5v10z" fill="#0e7490" stroke="none"/>
+          </g>
+          <text x="480" y="56" font-size="12.5" fill="#0e7490">吹气</text>
+          <g fill="#7cc3f5">
+            <circle cx="296" cy="50" r="3.5"/><circle cx="286" cy="40" r="3"/><circle cx="304" cy="34" r="4"/><circle cx="272" cy="48" r="2.6"/><circle cx="314" cy="44" r="2.6"/><circle cx="290" cy="28" r="2.4"/>
+          </g>
+          <text x="304" y="18" text-anchor="middle" font-size="12.5" fill="#2a6fc4">雾</text>
+          <text x="430" y="176" font-size="12.5" fill="#3a7d44">大气压把水压上来</text>
+          <path d="M424 172h-16" stroke="#3a7d44" stroke-width="1.6"/>
+          <text x="268" y="102" font-size="12.5" fill="#3d3830">A</text>
+          <text x="360" y="58" font-size="12.5" fill="#3d3830">B</text>
+        </svg>
+        <figcaption class="figcap">图 L5-fig7 喷雾器（原创矢量剪影）</figcaption>
+      </figure>
+      <div class="question-box">
+        <h4>💬 Q4</h4>
+        <p>列车进站，人站在黄线内、离车厢还有一米，为什么也危险？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：危险的不是"被车碰到"，是<strong>被空气推过去</strong>：人车之间空气流速大压强小，人背后压强大，一米宽的压强差足以把成年人推向列车。安全线防的是看不见的压力差。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E5 例题与小结 -->
+  <div class="tab-panel" id="panel-e5">
+    <div class="card">
+      <h2>5.6 例题 <span class="chip green">学以致用</span></h2>
+      <div class="question-box">
+        <h4>✏️ 例题1 · 安全线说理（三段式）</h4>
+        <p>用"流速→压强→压力差"三步解释：为什么列车高速驶过站台时，乘客必须站在安全线以外？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 分步解：</p>
+          <p>① 列车驶过，人与列车之间的空气随车<strong>高速流动</strong>，人背后的空气基本静止；</p>
+          <p>② 流速大处压强小——人车之间压强<strong>小</strong>，人背后压强<strong>大</strong>；</p>
+          <p>③ 前后压强差形成<strong>指向列车的压力</strong>，人可能被推向车厢，十分危险。所以必须站在安全线以外。</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>✏️ 例题2 · 船吸说理</h4>
+        <p>两艘船近距离平行疾驶为什么容易相撞？哪艘船"更主动"地撞向对方？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 分步解：</p>
+          <p>① 两船之间水道窄，水流被挤着加速，<strong>两船之间水流速大</strong>；船外侧水域开阔，流速小；</p>
+          <p>② 流速大处压强小——两船之间水压强<strong>小</strong>，外侧水压强<strong>大</strong>；</p>
+          <p>③ 外侧水把两船<strong>往中间压</strong>，两船不由自主靠拢。质量小、惯性小的船（霍克号）运动状态更容易被改变，看起来像它"主动"冲向大船。</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>✏️ 例题3 · 吹水成雾（说理＋实用价值）</h4>
+        <p>横吸管 B 贴靠竖吸管 A 上端吹气，A 管中的水为什么会上升甚至喷出？这个原理有什么实用价值？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 分步解：</p>
+          <p>① B 管吹出的气流快速掠过 A 管口，A 管口处空气<strong>流速大、压强小</strong>；</p>
+          <p>② 杯中水面上方是静止空气、压强较大（大气压），这个压强差把水<strong>沿 A 管压上来</strong>；</p>
+          <p>③ 水一到管口就被气流打散成雾。实用价值：香水喷壶、农药喷雾器、化油器类装置，都靠"横吹竖吸"把液体雾化——不用泵，一口气就能出雾。</p>
+        </div>
+      </div>
+      <div class="key-point">
+        <p class="kp-title">要点框（5 块）</p>
+        <ul>
+          <li><strong>流体</strong>＝液体＋气体的统称（都有流动性）。</li>
+          <li><strong>核心结论</strong>：在气体和液体中，<strong>流速越大的位置，压强越小</strong>。气体、液体都成立——实验1的变径管和风机模式两边都验过。</li>
+          <li><strong>机翼升力链</strong>：上弯下平 → 上方流速大 → 上方压强小 → 上下压强差 → 向上升力。姿态、速度也影响升力大小（严谨备注）。</li>
+          <li><strong>应用一句话</strong>：安全线、船吸、喷雾器全是同一个套路——<strong>找流速大的地方 → 那里压强小 → 物体被压向流速大的一侧</strong>。</li>
+          <li><strong>易混警示</strong>：不是"风把东西吹向哪"，而是"压强差把东西推向流速大的一侧"；窄处压强<strong>小</strong>，不是大。</li>
+        </ul>
+      </div>
+      <div class="echo-box">
+        <p class="echo-title">实验呼应句</p>
+        <p>这条规律你在<strong>实验1「水管沙盒」</strong>里亲手量过：第二幕拼一段变窄的管，水流挤过窄处粒子变密、跑得更快，把电子压强计放到窄处——读数<strong>变小</strong>；抽掉水、架起风机吹气，窄处气流粒子挤密提速、色阶转暖、风声音调升高，压强照样变小。液体版、气体版，同一个道理，你都摸过了。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="explain-shared.js?v=20261223C9R29a"></script>
+<script src="probe-explain.js?v=20261223C9R29a" defer></script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>

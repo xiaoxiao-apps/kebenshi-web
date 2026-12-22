@@ -1,0 +1,346 @@
+<!-- explain-l1.html — C9 R29a 线1「压强」（9.1 全节）讲解页 STAMP 20261223C9R29a -->
+<!DOCTYPE html>
+<html lang="zh-CN" data-stamp="20261223C9R29a">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>压强 — 物理八年级 · 第9章讲解</title>
+<script>window.__consoleErrors=[];(function(){var ce=console.error.bind(console);console.error=function(){window.__consoleErrors.push([].slice.call(arguments).join(' '));ce.apply(null,arguments)};window.addEventListener('error',function(e){window.__consoleErrors.push('onerror: '+(e.message||e))});window.addEventListener('unhandledrejection',function(){window.__consoleErrors.push('unhandledrejection')})})();</script>
+<link rel="stylesheet" href="explain-shared.css?v=20261223C9R29a">
+</head>
+<body>
+<a class="back-btn" href="/index.html">‹ 返回总站</a>
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">压强</h1>
+    <p class="page-subtitle">9.1 全节 · 压力 · p=F/S · 增减与限度</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="e1">雪地里的疑问</button>
+    <button class="tab-btn" data-tab="e2">压力与"效果"</button>
+    <button class="tab-btn" data-tab="e3">p=F/S</button>
+    <button class="tab-btn" data-tab="e4">互动算例</button>
+    <button class="tab-btn" data-tab="e5">增减与限度</button>
+    <button class="tab-btn" data-tab="e6">例题小结</button>
+  </div>
+
+  <!-- E1 雪地里的疑问（导入） -->
+  <div class="tab-panel active" id="panel-e1">
+    <div class="card">
+      <h2>同样踩在雪地上，为什么一个陷、一个不陷？ <span class="chip brown">导入</span></h2>
+      <p>冬天的雪地上走过两个人：一个踩着滑雪板，轻盈地滑过去了；另一个穿着普通靴子步行，每一步都深深陷进雪里。奇怪的是，两个人的体重差不多，对雪地向下的压力也差不多——雪地受到的"力"明明差不多大，效果怎么天差地别？</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l1-fig1" viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="雪地两人：滑雪板不陷、靴子深陷">
+          <rect width="640" height="280" fill="#f4f9fd"/>
+          <path d="M0 200q160 -14 320 0t320 0v80H0z" fill="#e8f1f8" stroke="#9db9d2" stroke-width="2"/>
+          <text x="320" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#3d3830">压力差不多 · 一个不陷一个陷</text>
+          <g stroke="#3d3830" stroke-width="3" fill="#3d3830">
+            <circle cx="150" cy="88" r="12" fill="none"/><path d="M150 100v44M150 112l-20 18M150 112l22 14M150 144l-16 30M150 144l16 30" fill="none"/>
+            <path d="M104 182h96" stroke="#0e7490" stroke-width="6" stroke-linecap="round"/>
+            <path d="M108 196q42 6 84 0" stroke="#9db9d2" stroke-width="2" fill="none"/>
+          </g>
+          <text x="152" y="226" text-anchor="middle" font-size="13" fill="#0e7490">受力面积大→压强小</text>
+          <path d="M152 216v-8" stroke="#0e7490" stroke-width="2" marker-end="none"/>
+          <g stroke="#3d3830" stroke-width="3" fill="#3d3830">
+            <circle cx="470" cy="86" r="12" fill="none"/><path d="M470 98v44M470 110l-22 16M470 110l20 20M470 142l-14 34M470 142l14 34" fill="none"/>
+            <path d="M450 176h14v10h-14zM478 176h14v10h-14z"/>
+          </g>
+          <path d="M436 186q14 26 30 0M470 186q16 30 32 0" fill="#d7e6f2" stroke="#7a9ec2" stroke-width="2"/>
+          <text x="470" y="240" text-anchor="middle" font-size="13" fill="#b03a3a">受力面积小→压强大</text>
+          <path d="M424 190l-10 14M516 190l10 14" stroke="#b03a3a" stroke-width="2"/>
+        </svg>
+        <figcaption class="figcap">图1 雪地两人（原创矢量剪影）</figcaption>
+      </figure>
+      <p>看来，压力的作用效果不能只看压力的大小，背后还藏着一个因素。这个因素是什么？怎样把它说清楚、算出来？这一节我们就来认识物理学里专门描述"压力作用效果"的量——<strong>压强</strong>。</p>
+      <div class="question-box">
+        <h4>💬 设问1</h4>
+        <p>雪地上两个人对雪地的压力差不多，为什么穿滑雪板的不陷、走路的陷进去了？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>因为<strong>受力面积</strong>不同。滑雪板把人的重量摊在很大的面积上，单位面积上的压力小，压强小，雪扛得住；靴子底面积小，压力集中在脚底那一小块，压强大，雪就被压塌了。压力的作用效果，光看压力大小不够，还要看摊在多大的面积上。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E2 压力与"效果"（核心概念） -->
+  <div class="tab-panel" id="panel-e2">
+    <div class="card">
+      <h2>1.1 压力：垂直压在接触面上的力 <span class="chip brown">核心概念</span></h2>
+      <p>两个物体相互接触并挤压时，接触面上会产生一种<strong>垂直于接触面、指向被压物体</strong>的力，这就是压力。</p>
+      <p>压力的方向只跟<strong>接触面</strong>有关，跟重力方向没有必然联系：物体放在水平桌面上，压力竖直向下；物体放在斜面上，压力垂直于斜面、斜着指向坡里；手把图钉按进竖直的墙，压力是水平的。一句话记：<strong>压力永远"垂直戳"在接触面上</strong>。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l1-fig2" viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="压力方向三联：水平面、斜面、竖直墙">
+          <rect width="640" height="240" fill="#fffdf7"/>
+          <g stroke="#6f6455" stroke-width="2">
+            <path d="M30 180h160M240 180l140 -70M470 40v170"/>
+            <path d="M30 180h160M470 40v170" stroke-dasharray="5 5" opacity="0.55"/>
+            <path d="M240 180l140 -70" stroke-dasharray="5 5" opacity="0.55"/>
+          </g>
+          <rect x="80" y="148" width="56" height="32" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+          <path d="M108 128v14" stroke="#b03a3a" stroke-width="3" marker-end="none"/><path d="M108 148l-5 -8h10z" fill="#b03a3a"/>
+          <text x="122" y="122" font-size="13" fill="#b03a3a">F</text>
+          <g transform="translate(300 150) rotate(-26.57)">
+            <rect x="-28" y="-30" width="56" height="30" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <path d="M0 -6v22" stroke="#b03a3a" stroke-width="3"/><path d="M0 20l-5 -8h10z" fill="#b03a3a"/>
+          </g>
+          <text x="316" y="112" font-size="13" fill="#b03a3a">F</text>
+          <rect x="438" y="90" width="32" height="44" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+          <path d="M410 112h22" stroke="#b03a3a" stroke-width="3"/><path d="M436 112l-8 -5v10z" fill="#b03a3a"/>
+          <text x="398" y="106" font-size="13" fill="#b03a3a">F</text>
+          <path d="M470 96l-8 -6M470 128l-8 6" stroke="#6f6455" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="320" y="222" text-anchor="middle" font-size="14" font-weight="700" fill="#3a7d44">F ⊥ 接触面</text>
+          <text x="536" y="150" text-anchor="middle" font-size="12" fill="#b45309">压力≠重力</text>
+        </svg>
+        <figcaption class="figcap">图2 压力方向三联（原创矢量剪影）</figcaption>
+      </figure>
+      <p>还要分清：只有当物体静止在<strong>水平面</strong>上、且竖直方向只受重力和支持力时，压力大小才恰好等于重力（F=G）。压力本身不是重力——它是接触面之间的挤压，施力物体是压它的那个物体。</p>
+      <div class="question-box">
+        <h4>💬 设问2</h4>
+        <p>把木块按在竖直的墙面上，木块对墙的压力方向朝哪儿？是竖直向下吗？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>不是。<strong>压力垂直于接触面</strong>。木块压在竖直墙面上，接触面是竖直的，压力就是<strong>水平</strong>的，指向墙里。只有在水平面上时，压力才恰好竖直向下、大小恰好等于重力。别把压力和重力混成一回事。</p>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>1.2 海绵小桌：怎样公平地比"效果" <span class="chip green">探究</span></h2>
+      <p>想知道压力的作用效果跟哪些因素有关，可以让海绵来"发言"：把一张四条腿的小桌放在软海绵上，桌腿陷进去多深，就说明压力的作用效果有多明显。做三次对比：</p>
+      <ul>
+        <li><strong>第一次</strong>：小桌桌腿朝下，直接放在海绵上——海绵陷下去一些。</li>
+        <li><strong>第二次</strong>：还是桌腿朝下，桌面上加一个钩码——海绵陷得更深。<strong>这两次受力面积相同（都是四条桌腿的尖端），只有压力不同</strong>：压力大，效果明显。</li>
+        <li><strong>第三次</strong>：换成桌面朝下放，桌上同样放那个钩码——海绵几乎没怎么陷。<strong>这两次压力相同（桌重＋钩码重），只有受力面积不同</strong>：整个桌面贴海绵，面积大了几十倍，效果就弱得多。</li>
+      </ul>
+      <figure class="fig">
+        <svg class="fig-svg" id="l1-fig3" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="海绵小桌三对比：控制变量">
+          <rect width="640" height="260" fill="#fffdf7"/>
+          <rect x="120" y="16" width="400" height="26" rx="13" fill="#e9f4ea" stroke="#3a7d44" stroke-width="2"/>
+          <text x="320" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#3a7d44">控制变量</text>
+          <g stroke="#3d4f61" stroke-width="2">
+            <rect x="40" y="150" width="140" height="56" rx="8" fill="#f2d9a8"/>
+            <path d="M72 150q8 12 16 0M116 150q8 14 16 0" fill="#e8c487" stroke="#b45309"/>
+            <rect x="78" y="106" width="64" height="10" fill="#8b98a5"/><path d="M86 116v34M134 116v30" stroke-width="4"/>
+            <rect x="250" y="150" width="140" height="56" rx="8" fill="#f2d9a8"/>
+            <path d="M282 150q10 24 20 0M326 150q10 26 20 0" fill="#e0b36a" stroke="#b45309"/>
+            <rect x="288" y="106" width="64" height="10" fill="#8b98a5"/><path d="M296 116v34M344 116v34" stroke-width="4"/>
+            <rect x="306" y="88" width="28" height="18" rx="4" fill="#6f6455"/>
+            <rect x="460" y="150" width="140" height="56" rx="8" fill="#f2d9a8"/>
+            <path d="M486 150q34 8 68 0" fill="#f7e6c4" stroke="#b45309"/>
+            <rect x="478" y="138" width="104" height="12" fill="#8b98a5"/>
+            <rect x="516" y="120" width="28" height="18" rx="4" fill="#6f6455"/>
+          </g>
+          <text x="110" y="236" text-anchor="middle" font-size="13" fill="#3d3830">甲</text>
+          <text x="320" y="236" text-anchor="middle" font-size="13" fill="#3d3830">乙</text>
+          <text x="530" y="236" text-anchor="middle" font-size="13" fill="#3d3830">丙</text>
+          <text x="215" y="128" text-anchor="middle" font-size="12.5" fill="#b45309">同 S 比 F</text>
+          <text x="425" y="128" text-anchor="middle" font-size="12.5" fill="#b45309">同 F 比 S</text>
+        </svg>
+        <figcaption class="figcap">图3 海绵小桌三对比（原创矢量剪影）</figcaption>
+      </figure>
+      <p>每次只让一个因素变、其他因素保持不变，这就是<strong>控制变量</strong>——上一章探究阻力对运动的影响时你已经用过它，这次它又立功了。结论：压力的作用效果，既跟<strong>压力大小</strong>有关，又跟<strong>受力面积</strong>有关。</p>
+    </div>
+  </div>
+
+  <!-- E3 p=F/S（核心规律） -->
+  <div class="tab-panel" id="panel-e3">
+    <div class="card">
+      <h2>1.3 压强：一位"比值定义"的老朋友 <span class="chip brown">核心规律</span></h2>
+      <p>要公平地比效果，就得把两个因素合成一个量：<strong>取单位面积上受到的压力</strong>。物体所受压力的大小与受力面积之比，叫作<strong>压强</strong>：</p>
+      <p class="formula">p = F/S（p：压强；F：压力；S：受力面积）</p>
+      <p>这个定义方式你很眼熟：<strong>速度 = 路程÷时间</strong>，<strong>密度 = 质量÷体积</strong>，<strong>压强 = 压力÷受力面积</strong>——都是"两个量相除、定义一个新量"的<strong>比值定义法</strong>，物理学里的老朋友。比值定义的量描述的是"密集程度"：速度是运动的快慢程度，密度是物质的疏密程度，压强就是<strong>压力的集中程度</strong>——同样大的力，摊在越小的面积上，就越"扎人"。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l1-fig4" viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="比值定义家族三卡片">
+          <rect width="640" height="240" fill="#f4f9fd"/>
+          <g>
+            <rect x="40" y="40" width="170" height="130" rx="14" fill="#fffdf7" stroke="#9db9d2" stroke-width="2"/>
+            <circle cx="125" cy="86" r="7" fill="#3d3830"/><path d="M125 93v22M125 100l-16 12M125 100l18 8M125 115l-14 22M125 115l16 20" stroke="#3d3830" stroke-width="3" fill="none"/>
+            <text x="125" y="160" text-anchor="middle" font-size="17" font-weight="700" fill="#0e7490">v = s/t</text>
+            <rect x="235" y="40" width="170" height="130" rx="14" fill="#fffdf7" stroke="#9db9d2" stroke-width="2"/>
+            <rect x="292" y="70" width="42" height="42" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <path d="M292 70l14 -12h42l-14 12M334 70l14 -12v42l-14 12" fill="#b6c2cd" stroke="#3d4f61" stroke-width="2"/>
+            <text x="320" y="160" text-anchor="middle" font-size="17" font-weight="700" fill="#0e7490">ρ = m/V</text>
+            <rect x="430" y="40" width="170" height="130" rx="14" fill="#fffdf7" stroke="#9db9d2" stroke-width="2"/>
+            <path d="M480 74h34M514 74l30 22" stroke="#3d3830" stroke-width="6" stroke-linecap="round"/><path d="M544 96l16 12 -10 12z" fill="#6f6455"/>
+            <rect x="556" y="106" width="26" height="8" fill="#b45309"/>
+            <text x="515" y="160" text-anchor="middle" font-size="17" font-weight="700" fill="#0e7490">p = F/S</text>
+          </g>
+          <path d="M40 196h560" stroke="#3a7d44" stroke-width="2.5"/>
+          <text x="320" y="222" text-anchor="middle" font-size="14" font-weight="700" fill="#3a7d44">老朋友：比值定义法</text>
+        </svg>
+        <figcaption class="figcap">图4 比值定义家族（原创矢量剪影）</figcaption>
+      </figure>
+      <p>压强的单位：压力用牛（N）、面积用平方米（m²），压强的单位就是<strong>牛每平方米</strong>，专门的名字叫<strong>帕斯卡</strong>，简称<strong>帕</strong>，符号 <strong>Pa</strong>。1 Pa = 1 N/m²。</p>
+    </div>
+    <div class="card">
+      <h2>1.4 1 Pa 有多小？ <span class="chip cyan">量级标尺</span></h2>
+      <p>1 Pa 是个很小的压强：把两张纸平摊在桌面上，纸对桌面的压强大约就是 1 Pa 的量级。一张纸轻飘飘，摊开的面积又不小，压力一摊薄，压强就小得可怜。反过来，成年人双脚站立在地面上，对地面的压强约是 1 万多帕——差了一万倍。记住这个"标尺"，以后算出的压强是几帕还是几万帕，心里就有数了。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l1-fig5" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1 Pa 标尺：两张纸、一杯水、人站立">
+          <rect width="640" height="260" fill="#fffdf7"/>
+          <path d="M40 210h230" stroke="#6f6455" stroke-width="3"/>
+          <path d="M70 202h84v6H70zM80 194h84v6H80z" fill="#e8e2d4" stroke="#b0a894" stroke-width="1.5"/>
+          <text x="150" y="238" text-anchor="middle" font-size="12.5" fill="#6f6455">两张纸平摊桌面</text>
+          <path d="M360 40v180" stroke="#3d4f61" stroke-width="3"/>
+          <g font-size="13" fill="#3d3830">
+            <path d="M352 200h16" stroke="#3d4f61" stroke-width="2"/><text x="382" y="205">两张纸 ≈1 Pa</text>
+            <path d="M352 130h16" stroke="#3d4f61" stroke-width="2"/><text x="382" y="135">一杯水 ≈2000 Pa</text>
+            <path d="M352 60h16" stroke="#3d4f61" stroke-width="2"/><text x="382" y="65">人站立 ≈1.6×10⁴ Pa</text>
+          </g>
+          <path d="M330 196V66" stroke="#b03a3a" stroke-width="2.5"/><path d="M330 62l-5 10h10z" fill="#b03a3a"/><path d="M330 200l-5 -10h10z" fill="#b03a3a"/>
+          <text x="316" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#b03a3a" transform="rotate(-90 316 130)">差一万倍</text>
+        </svg>
+        <figcaption class="figcap">图5 1 Pa 标尺（原创矢量剪影）</figcaption>
+      </figure>
+      <div class="question-box">
+        <h4>💬 设问3</h4>
+        <p>压强 p=F/S、速度 v=s/t、密度 ρ=m/V，这三个公式的"长相"为什么这么像？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>因为它们都是<strong>比值定义</strong>——用两个物理量相除，定义出一个描述"密集/快慢程度"的新物理量。速度描述位置变化的快慢，密度描述物质分布的疏密，压强描述压力分布的集中程度。以后遇到"某某之比叫作某某"的定义，都可以归进这个老朋友家族。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E4 互动算例 -->
+  <div class="tab-panel" id="panel-e4">
+    <div class="card">
+      <h2>互动算例：cm²→m² 陷阱，现场算一遍 <span class="chip green">物理锁⑫</span></h2>
+      <p>题目：一杯水连杯总质量 0.4 kg，杯底与水平桌面的接触面积是 20 cm²。这杯水对桌面的压强是多少？（g 取 9.8 N/kg）</p>
+      <ul class="steps">
+        <li><button class="st-head" type="button">第 1 步（点开）｜先找压力 F</button><div class="st-body">杯子静止在水平桌面上，竖直方向只受重力和支持力，所以压力大小等于总重力：F = G = mg = 0.4 kg × 9.8 N/kg = <strong>3.92 N</strong>。</div></li>
+        <li><button class="st-head" type="button">第 2 步（点开）｜再换面积 S——全章最阴的陷阱在这</button><div class="st-body">公式 p=F/S 里，F 的单位是 N、S 的单位必须是 <strong>m²</strong>，算出来才是 Pa。题给的是 20 cm²，不能直接代！因为 1 m = 100 cm，所以 1 m² = 100 cm × 100 cm = 10000 cm² = 10⁴ cm²，反过来 <strong>1 cm² = 10⁻⁴ m²</strong>。换算：S = 20 cm² = 20 × 10⁻⁴ m² = <strong>2 × 10⁻³ m²</strong>。（注意是"乘 10⁻⁴"，不是"除以 100"——面积是长度的平方，换算因子也要平方！）</div></li>
+        <li><button class="st-head" type="button">第 3 步（点开）｜代入公式</button><div class="st-body">p = F/S = 3.92 N ÷ (2 × 10⁻³ m²) = <strong>1960 Pa</strong>。</div></li>
+        <li><button class="st-head" type="button">第 4 步（点开）｜自查量级</button><div class="st-body">1960 Pa，约两千帕，比"两张纸的 1 Pa"大三倍数量级，比"人站立的 1 万多帕"小一个数量级——一杯水对桌面，量级合理。✓ 答：这杯水对桌面的压强是 <strong>1960 Pa</strong>。</div></li>
+      </ul>
+      <div class="question-box">
+        <h4>⚠️ 错误示范（点开看翻车现场）</h4>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>有同学直接算 3.92 ÷ 20 = 0.196，还说单位是 Pa——错！那 0.196 的单位其实是 N/cm²，不是 Pa。差了多少倍？正好差 10⁴ 倍（1960 ÷ 0.196 = 10000）。<strong>面积单位不换，答案必错四个数量级</strong>，这就是本算例要刻进肌肉记忆的一件事。</p>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>动手估算：你站立时对地面的压强有多大？ <span class="chip green">动手</span></h2>
+      <p>方法（照做就能算出你自己的数）：</p>
+      <ol>
+        <li>称出（或估出）自己的质量 m，压力 F = G = mg（g 取 9.8 N/kg）；</li>
+        <li>把一只鞋踩在方格纸上描出轮廓，数格子算出<strong>一只鞋底</strong>的面积 S₁（大于半格算一格、小于半格不算）；站立是<strong>两只脚</strong>着地，受力面积 S = 2S₁；</li>
+        <li>把 S 从 cm² 换算成 m²（乘 10⁻⁴），代入 p = F/S。</li>
+      </ol>
+      <p>示范演算（质量 50 kg、单鞋底 150 cm² 的同学）：</p>
+      <ul>
+        <li>F = G = 50 kg × 9.8 N/kg = 490 N；</li>
+        <li>S = 2 × 150 cm² = 300 cm² = 300 × 10⁻⁴ m² = 3 × 10⁻² m²；</li>
+        <li>p = F/S = 490 N ÷ (3 × 10⁻² m²) ≈ <strong>1.63 × 10⁴ Pa</strong>。</li>
+      </ul>
+      <p>约 1.6 万帕——是"两张纸"的 1 万多倍。再想一想：这位同学如果<strong>抬起一只脚单脚站立</strong>，压力不变、受力面积减半，压强翻倍，约 3.3 × 10⁴ Pa；如果<strong>平躺在地上</strong>，受力面积大出好几倍，压强就小好几倍。同一个人，姿势一变，压强天差地别——变的从来不是重力，是"摊开的面积"。</p>
+    </div>
+  </div>
+
+  <!-- E5 增减与限度 -->
+  <div class="tab-panel" id="panel-e5">
+    <div class="card">
+      <h2>1.5 增大、减小压强的四把"钥匙"：一刀一履带 <span class="chip brown">方法</span></h2>
+      <p>p=F/S 里有两个量可以动，所以增大压强有两条路：<strong>增大压力</strong>，或者<strong>减小受力面积</strong>；减小压强同样两条路：<strong>减小压力</strong>，或者<strong>增大受力面积</strong>。一共四法。</p>
+      <p>生活里最常见的组合可以叫"<strong>一刀一履带</strong>"：</p>
+      <ul>
+        <li><strong>"一刀"路线（减小 S，增大 p）</strong>：菜刀磨得薄薄的、图钉做得尖尖的、破窗锤的头是锥形的——都是把力集中到很小的面积上，压强瞬间放大，好切、好钉、好砸。</li>
+        <li><strong>"一履带"路线（增大 S，减小 p）</strong>：推土机不装轮子装宽宽的履带、铁轨下面垫一根根枕木、北极熊过薄冰时趴下身子四肢摊开——都是把力摊到很大的面积上，压强变小，不陷、不压坏、不压破冰面。</li>
+      </ul>
+      <figure class="fig">
+        <svg class="fig-svg" id="l1-fig6" viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="一刀一履带四象限">
+          <rect width="640" height="300" fill="#f4f9fd"/>
+          <rect x="40" y="44" width="560" height="30" rx="8" fill="#fff4d6" stroke="#b45309" stroke-width="1.5"/>
+          <text x="320" y="64" text-anchor="middle" font-size="13.5" font-weight="700" fill="#b45309">减小受力面积 → 增大压强</text>
+          <rect x="40" y="234" width="560" height="30" rx="8" fill="#e9f4ea" stroke="#3a7d44" stroke-width="1.5"/>
+          <text x="320" y="254" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3a7d44">增大受力面积 → 减小压强</text>
+          <g stroke="#3d4f61" stroke-width="2" fill="#8b98a5">
+            <path d="M90 110l110 34 -110 12z"/><rect x="196" y="132" width="40" height="10" rx="3" fill="#6f6455"/>
+            <text x="150" y="176" text-anchor="middle" font-size="12.5" fill="#3d3830" stroke="none">菜刀薄刃</text>
+            <path d="M380 106l14 40 -28 0z"/><rect x="378" y="146" width="8" height="26" fill="#6f6455"/>
+            <text x="388" y="192" text-anchor="middle" font-size="12.5" fill="#3d3830" stroke="none">破窗锤尖头</text>
+            <rect x="80" y="196" width="0" height="0"/>
+          </g>
+          <g stroke="#3d4f61" stroke-width="2">
+            <path d="M86 214h96l10 -18h-92z" fill="#b45309"/><circle cx="104" cy="220" r="8" fill="#6f6455"/><circle cx="164" cy="220" r="8" fill="#6f6455"/>
+            <text x="134" y="226" text-anchor="middle" font-size="12" fill="#3d3830" stroke="none"> </text>
+            <path d="M360 216h120M368 208h14v8h-14zM396 208h14v8h-14zM424 208h14v8h-14zM452 208h14v8h-14z" fill="#6f6455"/>
+            <text x="420" y="196" text-anchor="middle" font-size="12.5" fill="#3d3830" stroke="none">铁轨枕木</text>
+          </g>
+          <text x="134" y="212" text-anchor="middle" font-size="12.5" fill="#3d3830">推土机宽履带</text>
+          <text x="66" y="98" font-size="11.5" fill="#b45309">"一刀路线"</text>
+          <text x="500" y="98" font-size="11.5" fill="#b45309">"一刀路线"</text>
+          <text x="66" y="288" font-size="11.5" fill="#3a7d44">"一履带路线"</text>
+          <text x="490" y="288" font-size="11.5" fill="#3a7d44">"一履带路线"</text>
+        </svg>
+        <figcaption class="figcap">图6 一刀一履带（原创矢量剪影）</figcaption>
+      </figure>
+      <div class="question-box">
+        <h4>💬 设问4</h4>
+        <p>电影里有人要走过结冰的湖面，冰面咔咔作响，他应该跑过去还是趴下爬过去？为什么？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p><strong>趴下爬过去</strong>。人的重力（压力）没法变小，但趴下后身体与冰面的接触面积比双脚站立大得多，p=F/S，受力面积增大，压强减小，冰面就不容易压破。跑起来反而危险：单脚着地的瞬间受力面积只有站立时的一半，压强翻倍。这就是"一履带"路线的保命版。</p>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>1.6 压强也有限度：路口的"10t"标志 <span class="chip cyan">限度</span></h2>
+      <p>任何物体能承受的压强都有一个<strong>限度</strong>，超过了就会损坏——路面、桥梁、冰面、桌面，全都如此。货车超载，车对路面的压强超出路面能扛的限度，路面就会被压坏。所以交通管理部门在有些路段立起<strong>限制轴重标志</strong>：红圈里写着"10t"，意思是每根车轴平均分到的载货质量不能超过 10 吨——把总重限制住，压强才不会超标。</p>
+      <p>要运不可拆分的大型设备怎么办？看那些平板运输车：<strong>车轴特别多</strong>，几十条轴、上百个轮子一起分担重量，每块路面挨到的压力和压强就都小了。这不是炫技，是"增大受力面积、减小压强"的教科书级操作。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l1-fig7" viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="限轴重标志与多轴平板车">
+          <rect width="640" height="240" fill="#fffdf7"/>
+          <circle cx="120" cy="100" r="62" fill="#fff" stroke="#b03a3a" stroke-width="10"/>
+          <text x="120" y="96" text-anchor="middle" font-size="30" font-weight="800" fill="#3d3830">10t</text>
+          <path d="M92 118h56M100 126h10M140 126h10" stroke="#3d4f61" stroke-width="4"/>
+          <text x="120" y="196" text-anchor="middle" font-size="13" fill="#b03a3a">每轴平均承载 ≤10 t</text>
+          <g stroke="#3d4f61" stroke-width="2">
+            <rect x="250" y="120" width="350" height="14" fill="#8b98a5"/>
+            <rect x="262" y="70" width="150" height="50" rx="6" fill="#b6c2cd"/>
+            <path d="M430 92h60l20 28v14" fill="#6e8296"/>
+            <g fill="#33414f">
+              <circle cx="288" cy="146" r="10"/><circle cx="316" cy="146" r="10"/><circle cx="344" cy="146" r="10"/>
+              <circle cx="440" cy="146" r="10"/><circle cx="468" cy="146" r="10"/><circle cx="496" cy="146" r="10"/><circle cx="524" cy="146" r="10"/>
+            </g>
+          </g>
+          <text x="420" y="196" text-anchor="middle" font-size="13" fill="#3a7d44">轴多→面积大→压强小</text>
+        </svg>
+        <figcaption class="figcap">图7 限轴重与多轴平板车（原创矢量剪影）</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <!-- E6 例题小结 -->
+  <div class="tab-panel" id="panel-e6">
+    <div class="card">
+      <h2>要点框 <span class="chip green">小结</span></h2>
+      <div class="key-point">
+        <p class="kp-title">本节要点（5 条）</p>
+        <ul>
+          <li><strong>压力垂直于接触面</strong>、指向被压物体；只有静止在水平面上时才恰好有 F=G，压力和重力是两回事。</li>
+          <li><strong>压强 p = F/S</strong>，单位帕斯卡（Pa），1 Pa = 1 N/m²；它和速度、密度一样是"比值定义"的物理量，描述压力的集中程度。</li>
+          <li><strong>单位铁律</strong>：F 用 N、S 用 m² 才能算出 Pa；cm²→m² 要乘 10⁻⁴（面积换算，因子平方）。</li>
+          <li><strong>增减压强四法</strong>：增大压力或减小受力面积→增大压强（"一刀"）；减小压力或增大受力面积→减小压强（"一履带"）。</li>
+          <li><strong>物体承受压强有限度</strong>：超载压坏路面，所以要限轴重（10t 标志）、多轴车分重。</li>
+        </ul>
+      </div>
+      <div class="echo-box">
+        <p class="echo-title">与实验的呼应</p>
+        <p>线1 无对应交互实验（三缺角裁决①：9.1 属概念类内容，讲解页承载即可）。可在页尾放一句跳转引导："想亲手感受'面积小压强大'？去练习卡的估算题里，用你自己的鞋底算一算。"</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="explain-shared.js?v=20261223C9R29a"></script>
+<script src="probe-explain.js?v=20261223C9R29a" defer></script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f9fd"/><stop offset="1" stop-color="#dcebf7"/>
+    </linearGradient>
+    <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9c6d1"/><stop offset="1" stop-color="#6e8296"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="360" fill="url(#bg)"/>
+  <g stroke="#7a9ec2" stroke-opacity="0.18" stroke-width="1">
+    <path d="M60 40V320M120 40V320M180 40V320M240 40V320M300 40V320M360 40V320M420 40V320M480 40V320M540 40V320"/>
+    <path d="M40 60H560M40 120H560M40 180H560M40 240H560M40 300H560"/>
+  </g>
+  <rect x="40" y="40" width="520" height="280" fill="none" stroke="#466e9b" stroke-opacity="0.55" stroke-width="2"/>
+  <rect x="180" y="270" width="240" height="44" rx="8" fill="#eef4f9" stroke="#466e9b" stroke-width="3"/>
+  <rect x="188" y="284" width="224" height="24" fill="url(#hg)"/>
+  <rect x="272" y="60" width="44" height="228" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="3"/>
+  <rect x="278" y="110" width="32" height="172" fill="url(#hg)"/>
+  <rect x="278" y="66" width="32" height="44" fill="#f4f9fd"/>
+  <text x="330" y="94" font-size="20" fill="#6f6455" font-family="-apple-system,'PingFang SC',sans-serif">真空</text>
+  <path d="M220 110v172" stroke="#b03a3a" stroke-width="5"/>
+  <path d="M220 102l-10 16h20zM220 290l-10 -16h20z" fill="#b03a3a"/>
+  <text x="196" y="200" text-anchor="middle" font-size="24" font-weight="800" fill="#b03a3a" font-family="-apple-system,'PingFang SC',sans-serif">760</text>
+  <text x="196" y="224" text-anchor="middle" font-size="18" fill="#b03a3a" font-family="-apple-system,'PingFang SC',sans-serif">mm</text>
+  <path d="M470 300v-190" stroke="#0e7490" stroke-width="4" stroke-dasharray="8 6"/>
+  <text x="470" y="86" text-anchor="middle" font-size="20" font-weight="800" fill="#0e7490" font-family="-apple-system,'PingFang SC',sans-serif">p₀</text>
+</svg>

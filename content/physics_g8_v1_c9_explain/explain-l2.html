@@ -1,0 +1,401 @@
+<!-- explain-l2.html — C9 R29a 线2「液体的压强」（9.2）讲解页 STAMP 20261223C9R29a -->
+<!DOCTYPE html>
+<html lang="zh-CN" data-stamp="20261223C9R29a">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>液体的压强 — 物理八年级 · 第9章讲解</title>
+<script>window.__consoleErrors=[];(function(){var ce=console.error.bind(console);console.error=function(){window.__consoleErrors.push([].slice.call(arguments).join(' '));ce.apply(null,arguments)};window.addEventListener('error',function(e){window.__consoleErrors.push('onerror: '+(e.message||e))});window.addEventListener('unhandledrejection',function(){window.__consoleErrors.push('unhandledrejection')})})();</script>
+<link rel="stylesheet" href="explain-shared.css?v=20261223C9R29a">
+</head>
+<body>
+<a class="back-btn" href="/index.html">‹ 返回总站</a>
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">液体的压强</h1>
+    <p class="page-subtitle">9.2 · 流动性 · p=ρgh · 连通器</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="e1">撑鼓的袋子</button>
+    <button class="tab-btn" data-tab="e2">液体压强的特点</button>
+    <button class="tab-btn" data-tab="e3">p=ρgh</button>
+    <button class="tab-btn" data-tab="e4">深度陷阱与异形容器</button>
+    <button class="tab-btn" data-tab="e5">连通器</button>
+    <button class="tab-btn" data-tab="e6">例题小结</button>
+  </div>
+
+  <!-- E1 撑鼓的袋子（导入） -->
+  <div class="tab-panel active" id="panel-e1">
+    <div class="card">
+      <h2>冰块不挤袋子，水却把袋子撑得鼓鼓的 <span class="chip brown">导入</span></h2>
+      <p>把一块方方正正的冰块装进薄塑料袋，放在地上：冰块安安静静待在袋底，四个侧面根本不去挤压袋子——固体嘛，形状固定，重力全压在袋底那一小块上。可等冰化成水，怪事来了：<strong>塑料袋被撑得鼓鼓的</strong>，四面八方的袋壁都被水顶着、绷着。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l2-fig1" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="冰与水两只袋">
+          <rect width="640" height="250" fill="#f4f9fd"/>
+          <path d="M100 50q-14 70 -6 120 4 26 56 28 52 -2 56 -28 8 -50 -6 -120z" fill="#eef4f9" stroke="#6f6455" stroke-width="2.5"/>
+          <path d="M120 120l44 -14 30 30 -20 38 -50 2z" fill="#cfe3f2" stroke="#466e9b" stroke-width="2"/>
+          <path d="M400 50q-40 60 -34 110 4 34 84 38 80 -4 84 -38 6 -50 -34 -110z" fill="#dcebf7" stroke="#6f6455" stroke-width="2.5"/>
+          <path d="M372 110q28 14 56 0t56 0 56 0v70q-84 12 -168 0z" fill="#7cc3f5" opacity="0.75"/>
+          <g stroke="#2a6fc4" stroke-width="2.5">
+            <path d="M352 120h-22M352 156h-24M568 120h22M568 156h24M410 196l-10 18M510 196l10 18M460 66V44"/>
+          </g>
+          <text x="150" y="228" text-anchor="middle" font-size="13" fill="#3d3830">固体：只压袋底</text>
+          <text x="460" y="234" text-anchor="middle" font-size="13" fill="#3d3830">液体：流动性→四面八方都挤</text>
+        </svg>
+        <figcaption class="figcap">图1 冰与水两只袋（原创矢量剪影）</figcaption>
+      </figure>
+      <p>同样多的物质，固态时只压袋底，变成液态却"到处挤"——液体压强跟固体压强，脾气完全不同。这一节就来摸清它的脾气：液体压强朝哪儿有？跟什么有关？多大怎么算？</p>
+      <div class="question-box">
+        <h4>💬 设问1</h4>
+        <p>为什么冰块不挤塑料袋的侧面，化成水后袋子却被撑得鼓鼓的？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>冰是固体，形状固定，只把重力压在袋底；水是液体，<strong>具有流动性</strong>，每一部分都想往四周流走，被袋壁挡住就挤压袋壁——所以液体对容器底<strong>和侧壁</strong>都有压强，内部向各个方向都有压强。袋子是被"想到处流"的水从四面八方撑鼓的。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E2 液体压强的特点 -->
+  <div class="tab-panel" id="panel-e2">
+    <div class="card">
+      <h2>2.1 液体为什么会"到处挤"：流动性 <span class="chip brown">核心概念</span></h2>
+      <p>固体有固定形状，被支撑时压力主要沿接触面传；液体没有固定形状，<strong>会流动</strong>——每一个部分都"坐不住"，都想往下、往旁边流走。结果就是：液体不仅对<strong>容器底</strong>有压强（受重力、往下压），还对<strong>容器侧壁</strong>有压强（要往旁边流、被壁挡住就挤压壁）。</p>
+      <p>看两个现象：装了水的瓶子，侧壁扎个孔，水"嗤"地喷出来——侧壁被水压着；喷泉的水柱能<strong>向上</strong>喷——液体内部连向上的方向都有压强。一句话：<strong>由于液体具有流动性，液体内部向各个方向都有压强</strong>。这是液体压强区别于固体压强的第一条特点。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l2-fig2" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="侧孔喷水与喷泉">
+          <rect width="640" height="260" fill="#f4f9fd"/>
+          <path d="M120 40h90v170q0 16 -45 16t-45 -16z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+          <path d="M122 90h86v80q0 14 -43 14t-43 -14z" fill="#7cc3f5" opacity="0.8"/>
+          <g fill="#2a6fc4">
+            <circle cx="210" cy="100" r="3"/><circle cx="210" cy="130" r="3"/><circle cx="210" cy="160" r="3"/>
+          </g>
+          <path d="M210 100q40 14 66 60M210 130q52 20 84 76M210 160q64 24 104 66" fill="none" stroke="#2a6fc4" stroke-width="2.5" stroke-dasharray="6 5"/>
+          <text x="238" y="92" font-size="12.5" fill="#3d3830">h₁&lt;h₂&lt;h₃</text>
+          <text x="240" y="242" font-size="12.5" fill="#0e7490">喷得越远→压强越大</text>
+          <path d="M470 226h80M510 226v-16" stroke="#6f6455" stroke-width="3"/>
+          <path d="M498 210q12 -90 0 -140M522 210q-12 -90 0 -140" fill="none" stroke="#2a6fc4" stroke-width="2.5"/>
+          <path d="M510 66q-20 -26 -40 -6M510 66q20 -26 40 -6" fill="none" stroke="#7cc3f5" stroke-width="3"/>
+          <text x="510" y="252" text-anchor="middle" font-size="12.5" fill="#0e7490">向上也有压强</text>
+        </svg>
+        <figcaption class="figcap">图2 侧孔喷水与喷泉（原创矢量剪影）</figcaption>
+      </figure>
+    </div>
+    <div class="card">
+      <h2>2.2 压强计：把看不见的压强"翻译"成看得见的高度差 <span class="chip green">探究</span></h2>
+      <p>液体内部的压强看不见摸不着，怎么研究？用一个巧仪器——<strong>压强计</strong>：探头是一个蒙着橡皮膜的空金属盒，用软管连着一根 U 形玻璃管。把探头伸进液体，液体压探头上的膜，膜一凹陷，就把压强"传"进 U 形管，两边液面立刻出现<strong>高度差</strong>。膜受到的压强越大，高度差越大。</p>
+      <p>这里的巧思叫<strong>转换法</strong>：把不好直接观察的"压强大小"，转换成一眼就能看的"两液面高度差"。探究就靠它了，三步走——</p>
+      <ul>
+        <li><strong>探究一（方向）</strong>：探头停在水中同一深度，把膜的朝向转来转去：朝下、朝侧、朝上。三次 U 形管高度差<strong>一样大</strong>→ 液体内部<strong>同一深度，向各个方向的压强相等</strong>。</li>
+        <li><strong>探究二（深度）</strong>：探头朝同一方向，逐渐往深处放。深度越大，高度差越大→ <strong>深度越大，压强越大</strong>。</li>
+        <li><strong>探究三（密度）</strong>：探头放在同样深度，把水换成盐水（或酒精）。密度大的液体里高度差更大→ <strong>深度相同时，液体密度越大，压强越大</strong>。</li>
+      </ul>
+      <figure class="fig">
+        <svg class="fig-svg" id="l2-fig3" viewBox="0 0 660 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="压强计三探究">
+          <rect width="660" height="280" fill="#fffdf7"/>
+          <rect x="130" y="14" width="400" height="28" rx="14" fill="#e2f3fa" stroke="#0e7490" stroke-width="2"/>
+          <text x="330" y="33" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0e7490">转换法：压强→高度差</text>
+          <g font-size="12" fill="#3d3830">
+            <rect x="24" y="120" width="130" height="110" fill="#dcebf7" stroke="#466e9b" stroke-width="2"/>
+            <rect x="150" y="70" width="14" height="150" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
+            <rect x="182" y="70" width="14" height="150" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
+            <path d="M152 150v66h44V150z" fill="#7cc3f5" opacity="0.85"/><path d="M184 130v86h10v-86z" fill="#7cc3f5" opacity="0.85"/>
+            <path d="M164 150q0 -30 30 -34" fill="none" stroke="#6f6455" stroke-width="2.5"/>
+            <rect x="70" y="160" width="26" height="18" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <path d="M96 169h34q14 0 14 -14v-4" fill="none" stroke="#6f6455" stroke-width="2.5"/>
+            <g opacity="0.45"><rect x="70" y="130" width="26" height="18" rx="3" fill="#8b98a5"/><rect x="70" y="192" width="26" height="18" rx="3" fill="#8b98a5"/></g>
+            <text x="103" y="256" text-anchor="middle" fill="#0e7490">同深·各方向相等</text>
+            <rect x="234" y="120" width="130" height="110" fill="#dcebf7" stroke="#466e9b" stroke-width="2"/>
+            <rect x="360" y="70" width="14" height="150" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
+            <rect x="392" y="70" width="14" height="150" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
+            <path d="M362 165v51h44v-51z" fill="#7cc3f5" opacity="0.85"/><path d="M394 118v98h10v-98z" fill="#7cc3f5" opacity="0.85"/>
+            <rect x="262" y="132" width="24" height="16" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <rect x="316" y="196" width="24" height="16" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <path d="M286 140h52q14 0 16 12M340 204h6q10 0 12 -10" fill="none" stroke="#6f6455" stroke-width="2.5"/>
+            <text x="313" y="256" text-anchor="middle" fill="#0e7490">越深越大</text>
+            <rect x="444" y="120" width="86" height="110" fill="#dcebf7" stroke="#466e9b" stroke-width="2"/>
+            <rect x="548" y="120" width="86" height="110" fill="#e5ecf7" stroke="#466e9b" stroke-width="2"/>
+            <text x="487" y="248" text-anchor="middle" fill="#3d3830">水</text>
+            <text x="591" y="248" text-anchor="middle" fill="#3d3830">盐水</text>
+            <rect x="470" y="180" width="22" height="15" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <rect x="574" y="180" width="22" height="15" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <rect x="500" y="70" width="12" height="130" rx="5" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="614" y="70" width="12" height="130" rx="5" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <path d="M502 150v46h8v-46z" fill="#7cc3f5"/><path d="M616 120v76h8v-76z" fill="#7cc3f5"/>
+            <text x="552" y="266" text-anchor="middle" fill="#0e7490">同深·ρ大p大</text>
+          </g>
+        </svg>
+        <figcaption class="figcap">图3 压强计三探究（原创矢量剪影）</figcaption>
+      </figure>
+      <p>每条探究都只动一个变量——又是控制变量法在把关。</p>
+      <div class="question-box">
+        <h4>💬 设问2</h4>
+        <p>压强计探头转个方向，U 形管高度差纹丝不动，这说明什么？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>说明<strong>液体内部同一深度，向各个方向的压强相等</strong>——朝下压膜、朝上顶膜、朝侧挤膜，压强一样大。这跟"液体压强由该点上方液柱决定"是自洽的：同深度处，四周液体互相挤压达到平衡，哪个方向都不吃亏。（注意：转的是探头<strong>朝向</strong>，深度没变；深度一变，读数立刻就变。）</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E3 p=ρgh -->
+  <div class="tab-panel" id="panel-e3">
+    <div class="card">
+      <h2>2.3 p=ρgh：从液柱一步步推出来 <span class="chip brown">核心规律</span></h2>
+      <p>液体压强到底多大？不用死记，可以自己推。办法是<strong>在液体内部"想象"出一根液柱</strong>（演绎推理：从一般结论推出具体公式）：</p>
+      <ul class="steps">
+        <li><button class="st-head" type="button">第 1 步｜设一个平面</button><div class="st-body">在液面下深度 h 处，想象有一个水平的小平面，面积 S。要算这个平面受到的液体压强。</div></li>
+        <li><button class="st-head" type="button">第 2 步｜圈出液柱</button><div class="st-body">平面正上方直到液面的那部分液体，恰好组成一根竖直液柱：高 h、底面积 S。</div></li>
+        <li><button class="st-head" type="button">第 3 步｜压力 = 液柱重力</button><div class="st-body">这根液柱稳稳压在平面上，对平面的压力就等于液柱自身的重力：F = G = mg = ρVg = ρ(Sh)g = <strong>ρShg</strong>。</div></li>
+        <li><button class="st-head" type="button">第 4 步｜套定义</button><div class="st-body">p = F/S = ρShg / S = <strong>ρgh</strong>。</div></li>
+      </ul>
+      <figure class="fig">
+        <svg class="fig-svg" id="l2-fig4" viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="液柱演绎推 p=ρgh">
+          <rect width="640" height="280" fill="#f4f9fd"/>
+          <path d="M60 60h220v170q0 14 -14 14H74q-14 0 -14 -14z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+          <path d="M62 100h216v130q0 12 -12 12H74q-12 0 -12 -12z" fill="#7cc3f5" opacity="0.7"/>
+          <rect x="140" y="100" width="60" height="130" fill="#2a6fc4" opacity="0.35" stroke="#0e7490" stroke-width="2" stroke-dasharray="7 5"/>
+          <path d="M128 230h84" stroke="#0e7490" stroke-width="3"/>
+          <text x="170" y="252" text-anchor="middle" font-size="13" fill="#0e7490">S</text>
+          <path d="M212 100v130" stroke="#3d3830" stroke-width="2"/><text x="222" y="170" font-size="13" fill="#3d3830">h</text>
+          <path d="M170 130v70" stroke="#b03a3a" stroke-width="3"/><path d="M170 206l-6 -10h12z" fill="#b03a3a"/>
+          <text x="150" y="170" font-size="13" fill="#b03a3a">G</text>
+          <g font-size="14" fill="#3d3830">
+            <rect x="340" y="70" width="250" height="42" rx="10" fill="#fffdf7" stroke="#9db9d2" stroke-width="2"/>
+            <text x="465" y="97" text-anchor="middle" font-weight="700">F=G=ρShg</text>
+            <rect x="340" y="126" width="250" height="42" rx="10" fill="#fffdf7" stroke="#9db9d2" stroke-width="2"/>
+            <text x="465" y="153" text-anchor="middle" font-weight="700">p=F/S</text>
+            <rect x="340" y="182" width="250" height="42" rx="10" fill="#e9f4ea" stroke="#3a7d44" stroke-width="2"/>
+            <text x="465" y="209" text-anchor="middle" font-weight="800" fill="#3a7d44">p=ρgh</text>
+          </g>
+          <text x="170" y="46" text-anchor="middle" font-size="13" fill="#0e7490">想象一根液柱</text>
+          <text x="465" y="252" text-anchor="middle" font-size="12.5" fill="#6f6455">只出现 ρ 和 h</text>
+        </svg>
+        <figcaption class="figcap">图4 液柱演绎推 p=ρgh（原创矢量剪影）</figcaption>
+      </figure>
+      <p>于是得到液体压强公式：<strong>p = ρgh</strong>（ρ：液体密度，单位 kg/m³；g：9.8 N/kg；h：<strong>深度</strong>，单位 m；算出 p 的单位才是 Pa——单位旁注务必遵守，这也是全章计算的单位纪律）。</p>
+      <p>推导里没有出现过"液体总量""容器形状"任何字样——公式自己就把答案剧透了：<strong>液体压强只跟密度 ρ 和深度 h 有关</strong>。</p>
+    </div>
+    <div class="card">
+      <h2>2.4 只认 ρ 和 h：不管水多水少、容器长什么样 <span class="chip cyan">辨析</span></h2>
+      <p>由 p=ρgh 可得三条"不认"：</p>
+      <ul>
+        <li><strong>不认液体的多少</strong>：一大湖水和一根细高水柱，只要水深相同，底部压强就相同。</li>
+        <li><strong>不认容器的形状</strong>：粗的、细的、歪脖的、喇叭口的，同种液体、同一深度，压强全一样。</li>
+        <li><strong>不认容器的轻重</strong>：公式里根本没有容器。</li>
+      </ul>
+      <figure class="fig">
+        <svg class="fig-svg" id="l2-fig5" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="异形容器对照">
+          <rect width="640" height="250" fill="#fffdf7"/>
+          <path d="M60 100h300" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="6 5"/>
+          <path d="M60 60h160l-40 130H100z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+          <path d="M66 100h148l-34 90h-80z" fill="#7cc3f5" opacity="0.7"/>
+          <rect x="260" y="60" width="70" height="130" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+          <rect x="262" y="100" width="66" height="88" fill="#7cc3f5" opacity="0.7"/>
+          <path d="M400 60h90v40q0 30 -25 40v50h-40v-50q-25 -10 -25 -40z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+          <path d="M404 100h82v38q-24 10 -24 40v10h-34v-10q0 -30 -24 -40z" fill="#7cc3f5" opacity="0.7"/>
+          <g fill="#8b98a5" stroke="#3d4f61" stroke-width="1.6">
+            <rect x="128" y="176" width="24" height="12" rx="2"/><rect x="283" y="176" width="24" height="12" rx="2"/><rect x="433" y="176" width="24" height="12" rx="2"/>
+          </g>
+          <g font-size="11.5" fill="#fff">
+            <circle cx="140" cy="206" r="13" fill="#0e7490"/><text x="140" y="210" text-anchor="middle">p</text>
+            <circle cx="295" cy="206" r="13" fill="#0e7490"/><text x="295" y="210" text-anchor="middle">p</text>
+            <circle cx="445" cy="206" r="13" fill="#0e7490"/><text x="445" y="210" text-anchor="middle">p</text>
+          </g>
+          <text x="320" y="236" text-anchor="middle" font-size="13" fill="#3d3830">液面同高→底部同深→读数相同 · 不认形状·不认水量</text>
+        </svg>
+        <figcaption class="figcap">图5 异形容器对照（原创矢量剪影）</figcaption>
+      </figure>
+      <p>所以比较液体压强，只抓两个量：<strong>是不是同种液体（ρ）、深度是否相同（h）</strong>。ρ 相同看 h，h 相同看 ρ，两个都不同就老老实实代公式。</p>
+      <div class="question-box">
+        <h4>💬 设问3</h4>
+        <p>一大桶水和一根细细的长管，桶里的水多得多，为什么桶底压强反而可能比管底小？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>因为 p=ρgh <strong>只认密度和深度，不认水的多少</strong>。细管里的水虽然少，但液面高、深度大，h 大压强就大。历史上有名的"细管撑裂酒桶"游戏玩的就是这个：一根几米长的细管插进满桶水的桶盖，往管里灌几杯水，管内液面升得很高，桶底压强猛增，桶就被撑裂了——用的水还没桶里的零头多。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E4 深度陷阱与异形容器 -->
+  <div class="tab-panel" id="panel-e4">
+    <div class="card">
+      <h2>2.5 深度从液面往下量：全章最容易踩的坑 <span class="chip brown">易错</span></h2>
+      <p>h 叫<strong>深度</strong>：从<strong>自由液面</strong>竖直往下量到研究点的距离。它<strong>不是</strong>"研究点离容器底的高度"！</p>
+      <p>容器里水深 2 m，问离底 0.5 m 处那一点的压强：深度 h = 2 − 0.5 = 1.5 m，不是 0.5 m。液面在上面，深度从上往下数；离底的高度从下往上数——方向反了，答案就全反了。做题先画一条从液面出发的竖直箭头指到研究点，标上 h，再动笔。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l2-fig6" viewBox="0 0 640 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="深度不等于高度（易错图）">
+          <rect width="640" height="270" fill="#f4f9fd"/>
+          <path d="M180 40h260v190q0 14 -14 14H194q-14 0 -14 -14z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+          <path d="M182 84h256v146q0 12 -12 12H194q-12 0 -12 -12z" fill="#7cc3f5" opacity="0.7"/>
+          <circle cx="310" cy="170" r="6" fill="#b03a3a"/>
+          <text x="330" y="174" font-size="14" font-weight="700" fill="#b03a3a">P</text>
+          <path d="M270 84v82" stroke="#3a7d44" stroke-width="3"/><path d="M270 172l-6 -12h12z" fill="#3a7d44"/>
+          <text x="150" y="128" font-size="12.5" fill="#3a7d44">深度 h（√ 从液面向下量）</text>
+          <path d="M350 174v58" stroke="#6f6455" stroke-width="2.5" stroke-dasharray="6 5"/><path d="M350 238l-6 -12h12z" fill="#6f6455"/>
+          <path d="M340 196l20 20M360 196l-20 20" stroke="#b03a3a" stroke-width="3"/>
+          <text x="382" y="216" font-size="12.5" fill="#6f6455">离底高度（× 不是它）</text>
+          <text x="310" y="262" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3d3830">深度从上往下量</text>
+        </svg>
+        <figcaption class="figcap">图6 深度≠高度·易错图（原创矢量剪影）</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <!-- E5 连通器 -->
+  <div class="tab-panel" id="panel-e5">
+    <div class="card">
+      <h2>2.6 连通器：液面为什么总是齐平 <span class="chip brown">核心规律</span></h2>
+      <p><strong>上端开口、下端连通</strong>的容器，叫<strong>连通器</strong>。茶壶的壶身和壶嘴、洗手池下面的存水弯、锅炉的水位计，都是连通器。</p>
+      <p>连通器有一个漂亮性质：装<strong>同一种液体</strong>、液体<strong>不流动</strong>时，各容器里的液面<strong>总是相平</strong>——不管各支管粗细如何、形状如何、歪成什么样。</p>
+      <p>为什么？用<strong>液片法</strong>推一遍：想象连通器底部连通处有一个竖直的、很薄的"液片"。液片静止不动，说明它左右两侧受到的压力平衡：F₁ = F₂。左侧液柱给的压强是 ρgh₁，右侧是 ρgh₂，两侧都乘同一个液片面积 S：ρgh₁S = ρgh₂S，约掉 ρ、g、S，得 <strong>h₁ = h₂</strong>——两边液面到液片的高度相同，也就是液面齐平。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l2-fig7" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="液片法推齐平">
+          <rect width="640" height="260" fill="#fffdf7"/>
+          <path d="M120 50h56v120q0 26 26 26h140q26 0 26 -26V90q0 -22 22 -26l60 -12v98q0 26 -26 26" fill="none" stroke="#466e9b" stroke-width="0"/>
+          <g fill="none" stroke="#466e9b" stroke-width="3">
+            <path d="M120 50v130q0 30 30 30h150q30 0 30 -30V50"/>
+            <path d="M390 40q60 10 60 60v80q0 30 -30 30"/>
+          </g>
+          <path d="M123 110v70q0 27 27 27h150q27 0 27 -27v-70z" fill="#7cc3f5" opacity="0.75"/>
+          <path d="M392 106q55 9 55 54v20q0 27 -27 27h-90q-27 0 -27 -27v-30" fill="#7cc3f5" opacity="0.75"/>
+          <path d="M100 110h380" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="6 5"/>
+          <rect x="243" y="176" width="14" height="34" fill="#2a6fc4" stroke="#0e7490" stroke-width="2.5"/>
+          <path d="M236 193h-30M264 193h30" stroke="#b45309" stroke-width="3"/>
+          <path d="M200 193l8 -5v10zM300 193l-8 -5v10z" fill="#b45309"/>
+          <text x="188" y="182" font-size="13" fill="#b45309">F₁</text><text x="296" y="182" font-size="13" fill="#b45309">F₂</text>
+          <path d="M98 110v86" stroke="#3d3830" stroke-width="2"/><text x="78" y="160" font-size="13" fill="#3d3830">h₁</text>
+          <path d="M492 106v80" stroke="#3d3830" stroke-width="2"/><text x="500" y="150" font-size="13" fill="#3d3830">h₂</text>
+          <text x="320" y="246" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3a7d44">F₁=F₂ → ρgh₁S=ρgh₂S → h₁=h₂</text>
+        </svg>
+        <figcaption class="figcap">图7 液片法推齐平（原创矢量剪影）</figcaption>
+      </figure>
+      <p>注意成立条件缺一不可：上端开口、下端连通、同种液体、静止不流动。任何一条被破坏（比如把一支管口塞住），液面就可以不齐平——实验1 里你亲手塞过管口，见过"不齐平"的变式。</p>
+      <div class="question-box">
+        <h4>💬 设问4</h4>
+        <p>连通器各支管粗细不同、形状不同，液面为什么还能齐平？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>用液片法看：底部连通处的薄液片静止，说明两侧压力平衡 F₁=F₂，即 ρgh₁S = ρgh₂S，约去 ρ、g、S 得 h₁=h₂。推导里<strong>从没出现过管子的粗细和形状</strong>——所以它们说了不算。反过来说，只要有人破坏条件（塞住管口、装两种液体、让液体流动），"齐平"就不再保证。</p>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>2.7 生活中的连通器：茶壶、存水弯、船闸 <span class="chip green">应用</span></h2>
+      <ul>
+        <li><strong>茶壶</strong>：壶嘴和壶身下部相通、上端都开口（壶盖上还有个小孔通气），是标准连通器。所以壶嘴必须做得跟壶身差不多高——壶嘴矮了，水装不到壶身满就漏；倾斜倒水时，壶身和壶嘴的液面始终保持齐平，水才顺畅流出。</li>
+        <li><strong>存水弯</strong>：洗手池、地漏下面那段 U 形弯管，永远存着一段水。它一边通池子、一边通下水道，是连通器；这段"水封"把下水道的臭气、小虫严严实实挡在水的那一边——利用的正是"液面齐平、气体过不去"。</li>
+        <li><strong>船闸</strong>：大坝上下游水位差几十米，船怎么过？船闸靠闸室和上下游阀门、闸门轮流开合，让闸室先后与上游、下游构成连通器，水面一次次"自己找平"，船就像坐电梯一样逐级升降（原理一句话：<strong>反复制造连通器，让水面自动齐平</strong>；具体过程在科学世界栏目，不展开）。</li>
+      </ul>
+      <figure class="fig">
+        <svg class="fig-svg" id="l2-fig8" viewBox="0 0 660 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="生活连通器三联：茶壶、存水弯、船闸">
+          <rect width="660" height="240" fill="#f4f9fd"/>
+          <g stroke="#3d4f61" stroke-width="2.5" fill="#eef4f9">
+            <path d="M60 90q0 60 20 74h76q20 -14 20 -74z"/>
+            <path d="M156 100q40 4 44 34" fill="none"/>
+            <path d="M60 90h116" fill="none"/>
+            <path d="M100 74h36v16h-36z" fill="#b6c2cd"/>
+            <circle cx="118" cy="80" r="3" fill="#fff"/>
+          </g>
+          <path d="M66 120q24 8 48 0t48 0" fill="none" stroke="#7cc3f5" stroke-width="6" opacity="0.85"/>
+          <path d="M196 128q10 6 22 30" fill="none" stroke="#2a6fc4" stroke-width="3"/>
+          <text x="118" y="200" text-anchor="middle" font-size="12" fill="#3d3830">壶嘴与壶身齐高</text>
+          <g stroke="#466e9b" stroke-width="10" fill="none" stroke-linecap="round">
+            <path d="M280 60v60q0 40 40 40t40 -40V60"/>
+          </g>
+          <g stroke="#7cc3f5" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.9">
+            <path d="M280 120q0 34 40 34t40 -34"/>
+          </g>
+          <path d="M248 66h20M368 66h20" stroke="#6f6455" stroke-width="2.5"/>
+          <text x="240" y="52" font-size="11.5" fill="#6f6455">通池子</text>
+          <text x="356" y="52" font-size="11.5" fill="#6f6455">通下水道</text>
+          <path d="M392 100q14 -8 26 -22" stroke="#b03a3a" stroke-width="2.5" fill="none"/>
+          <path d="M392 100l14 6 -2 12z" fill="#b03a3a"/>
+          <path d="M404 84l14 14M418 84l-14 14" stroke="#b03a3a" stroke-width="3"/>
+          <text x="330" y="200" text-anchor="middle" font-size="12" fill="#3d3830">水封挡臭气</text>
+          <g stroke="#3d4f61" stroke-width="2.5" fill="#b6c2cd">
+            <path d="M450 60v90h40V60zM600 100v50h-40v-50z"/>
+          </g>
+          <path d="M490 110h70v40h-70z" fill="#dcebf7" stroke="#466e9b" stroke-width="2"/>
+          <path d="M500 128h50l-8 14h-34z" fill="#6f6455"/>
+          <path d="M452 130h36v20h-36z" fill="#7cc3f5" opacity="0.8"/>
+          <path d="M562 120h36v30h-36z" fill="#7cc3f5" opacity="0.8"/>
+          <text x="545" y="200" text-anchor="middle" font-size="12" fill="#3d3830">闸室轮流与上下游连通→水面找平</text>
+        </svg>
+        <figcaption class="figcap">图8 生活连通器三联（原创矢量剪影）</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <!-- E6 例题小结 -->
+  <div class="tab-panel" id="panel-e6">
+    <div class="card">
+      <h2>例题 <span class="chip green">学以致用</span></h2>
+      <div class="question-box">
+        <h4>✏️ 例题1（数值，g=9.8 N/kg）</h4>
+        <p>题目：游泳池水深 2 m。求：(1) 水对池底的压强；(2) 距池底 0.5 m 处一点，水对它的压强。（ρ水=1.0×10³ kg/m³）</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>分步解析：</p>
+          <p>(1) 池底的深度就是水深：h = 2 m。p = ρgh = 1.0×10³ kg/m³ × 9.8 N/kg × 2 m = <strong>1.96 × 10⁴ Pa</strong>。</p>
+          <p>(2) 该点的深度从液面往下量：h′ = 2 m − 0.5 m = 1.5 m。p′ = ρgh′ = 1.0×10³ × 9.8 × 1.5 = <strong>1.47 × 10⁴ Pa</strong>。</p>
+          <p>答：池底 1.96×10⁴ Pa；该点 1.47×10⁴ Pa。</p>
+          <p>易错提醒：第 (2) 问的 h 是"液面到该点"的 1.5 m，<strong>不是</strong>"该点到池底"的 0.5 m——深度从上往下量，量反了答案就差出三倍。</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>✏️ 例题2（数值＋概念，g=9.8 N/kg）</h4>
+        <p>题目：两个容器装着<strong>质量相同</strong>的水：甲是矮而宽的盘子形，水深 5 cm；乙是细高的圆柱形，水深 15 cm。哪个容器底受到的水的压强大？大多少倍？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>分步解析：</p>
+          <p>抓公式：都是水，ρ 相同；比压强只看深度 h。</p>
+          <p>甲：h = 5 cm = 0.05 m，p甲 = ρgh = 1.0×10³ × 9.8 × 0.05 = <strong>490 Pa</strong>。</p>
+          <p>乙：h = 15 cm = 0.15 m，p乙 = ρgh = 1.0×10³ × 9.8 × 0.15 = <strong>1470 Pa</strong>。</p>
+          <p>1470 ÷ 490 = 3，乙是甲的 3 倍（h 是 3 倍，p 就是 3 倍）。</p>
+          <p>答：细高的乙容器底受到的压强大，是甲的 3 倍。</p>
+          <p>易错提醒："质量相同"是干扰条件！液体对容器底的压强<strong>不认水的多少</strong>，只认 ρ 和 h。谁的水深，谁底部压强就大。（顺带想一想：容器对<strong>桌面</strong>的压强呢？那走的是固体路径 p=F/S，两容器总重相同，反而要另比接触面积——两套公式别串门，线6 专门讲选用顺序。）</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>✏️ 例题3（概念）</h4>
+        <p>题目：家里的地漏用久了，卫生间有时会返下水道的臭味。有的地漏里面有一个"存水杯"结构（一段常存水的 U 形通道）。请用连通器知识解释：存水杯为什么能防臭？如果长时间不用，存水杯干了，会发生什么？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>分步解析：</p>
+          <p>存水杯的 U 形段一侧通卫生间、一侧通下水道，上端开口、下端连通，是连通器，U 形弯里常存一段水。</p>
+          <p>液面齐平的性质让这段水稳稳停在弯管里，形成"水封"：下水道的臭气要进屋，必须先"穿过"这段水——气体被水挡住，过不去。</p>
+          <p>水干了，水封消失，存水杯变成一根上下连通、没有阻拦的空管，臭气畅通无阻地倒灌进屋。所以长期不用的地漏要偶尔倒杯水，把水封补上。</p>
+          <p>答：存水杯靠"连通器存水形成水封"挡住臭气；水干则水封失效、臭气倒灌。</p>
+          <p>易错提醒：防臭靠的是<strong>水</strong>这一段，不是弯管的形状本身——形状只是用来"存住水"的。</p>
+        </div>
+      </div>
+      <div class="key-point">
+        <p class="kp-title">本节要点（5 条）</p>
+        <ul>
+          <li>液体由于受重力且<strong>具有流动性</strong>，对容器底和侧壁都有压强，<strong>内部向各个方向都有压强</strong>。</li>
+          <li>压强计用<strong>转换法</strong>（膜的形变→U 形管高度差）探明三特点：<strong>同一深度各方向压强相等；深度越大压强越大；深度相同时密度越大压强越大</strong>。</li>
+          <li><strong>p = ρgh</strong>：由液柱重力演绎推出；<strong>只与 ρ 和 h 有关</strong>，与液体多少、容器形状、粗细无关。计算时 ρ 用 kg/m³、h 用 m，p 的单位才是 Pa。</li>
+          <li><strong>深度 h 从自由液面竖直往下量</strong>到研究点，不是"离容器底的高度"——全章第一易错点。</li>
+          <li><strong>连通器</strong>：上端开口、下端连通、同种液体、不流动→液面齐平（液片法：F₁=F₂→h₁=h₂）；茶壶、存水弯、船闸都是它的应用。</li>
+        </ul>
+      </div>
+      <div class="echo-box">
+        <p class="echo-title">与实验的呼应（实验1 深水槽）</p>
+        <p>"压强计三探究的每一条结论，你都在实验1『水管沙盒』里亲手验证过：把电子压强计拖进深水槽，换朝向读数纹丝不动，往下拖读数节节升高，把液体密度调大——同深度读数立刻变大。"</p>
+        <p>"连通器的'齐平'也在沙盒里：拼一段 U 形管或任意歪管，灌上水，无论管子怎么歪、哪支粗哪支细，水面静止后永远找平；把某个管口塞住，齐平立刻被打破——四条件缺一不可，塞口变式你已经玩过了。"</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="explain-shared.js?v=20261223C9R29a"></script>
+<script src="probe-explain.js?v=20261223C9R29a" defer></script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>

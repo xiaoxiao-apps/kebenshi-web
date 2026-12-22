@@ -1,0 +1,299 @@
+<!-- explain-l4.html — C9 R29a 线4「活塞抽水机」（9.4 跨学科实践）讲解页 STAMP 20261223C9R29a -->
+<!DOCTYPE html>
+<html lang="zh-CN" data-stamp="20261223C9R29a">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>活塞抽水机 — 物理八年级 · 第9章讲解</title>
+<script>window.__consoleErrors=[];(function(){var ce=console.error.bind(console);console.error=function(){window.__consoleErrors.push([].slice.call(arguments).join(' '));ce.apply(null,arguments)};window.addEventListener('error',function(e){window.__consoleErrors.push('onerror: '+(e.message||e))});window.addEventListener('unhandledrejection',function(){window.__consoleErrors.push('unhandledrejection')})})();</script>
+<link rel="stylesheet" href="explain-shared.css?v=20261223C9R29a">
+</head>
+<body>
+<a class="back-btn" href="/index.html">‹ 返回总站</a>
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">活塞抽水机</h1>
+    <p class="page-subtitle">9.4 跨学科实践 · 借大气压干活的泵</p>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="e1">注射器的矛盾</button>
+    <button class="tab-btn" data-tab="e2">三态循环破题</button>
+    <button class="tab-btn" data-tab="e3">自己动手做一台</button>
+    <button class="tab-btn" data-tab="e4">10 米天花板</button>
+    <button class="tab-btn" data-tab="e5">例题与小结</button>
+  </div>
+
+  <!-- E1 注射器的矛盾（导入） -->
+  <div class="tab-panel active" id="panel-e1">
+    <div class="card">
+      <h2>4.1 老式手压井：水是被谁"拿"上来的？ <span class="chip brown">导入</span></h2>
+      <p>老家院子里有一种老式手压井：一根压杆上下扳动，井水就一股一股从管口涌出来。井水面在地下好几米，人站在井台上，中间隔着长长的井管——<strong>水到底是被谁"拿"上来的？</strong> 人明明没碰到水。</p>
+      <p>这一线我们先把一台泵"拆开看懂"，再亲手用洗涤液瓶做一台，最后算一笔账：这台泵的力气，天花板到底有多高。</p>
+      <h2>4.2 注射器的矛盾 <span class="chip brown">体验</span></h2>
+      <p><strong>现象</strong>：把注射器的针头插进水盆，向上拉活塞，水乖乖跟着活塞往上爬，从低处升到了高处；可再把活塞<strong>压回去</strong>，水又全被挤回盆里了。</p>
+      <figure class="fig">
+        <svg class="fig-svg" id="l4-fig1" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="手持注射器：拉水上、压水回">
+          <rect width="640" height="250" fill="#f4f9fd"/>
+          <path d="M380 190h220v40H380q-14 0 -14 -20t14 -20z" fill="#dcebf7" stroke="#466e9b" stroke-width="2.5"/>
+          <path d="M372 196h220v10H372z" fill="#7cc3f5" opacity="0.8"/>
+          <g transform="rotate(-38 250 130)">
+            <rect x="180" y="106" width="150" height="34" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+            <rect x="186" y="122" width="120" height="14" fill="#7cc3f5" opacity="0.85"/>
+            <rect x="150" y="112" width="30" height="22" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <rect x="90" y="118" width="60" height="10" fill="#6f6455"/>
+            <rect x="330" y="118" width="70" height="8" fill="#94a3b2" stroke="#3d4f61" stroke-width="1.6"/>
+          </g>
+          <path d="M112 96V58" stroke="#3a7d44" stroke-width="4"/><path d="M112 50l-8 14h16z" fill="#3a7d44"/>
+          <text x="128" y="66" font-size="13" fill="#3a7d44">拉：水上</text>
+          <path d="M186 60q40 20 44 62" fill="none" stroke="#b03a3a" stroke-width="3" stroke-dasharray="6 5"/>
+          <path d="M230 130l-10 -10M230 130l2 -14" stroke="#b03a3a" stroke-width="3"/>
+          <text x="266" y="94" font-size="13" fill="#b03a3a">压回去→水回盆</text>
+          <text x="320" y="240" text-anchor="middle" font-size="12.5" fill="#6f6455">一来一回全白干：水在注射器里"坐往返电梯"</text>
+        </svg>
+        <figcaption class="figcap">图 L4-fig1 手持注射器的矛盾（原创矢量剪影）</figcaption>
+      </figure>
+      <p><strong>矛盾点</strong>：拉，水上；压，水下。一来一回全白干——水在注射器里"坐往返电梯"，永远出不了口。</p>
+      <p><strong>追问</strong>：要想让水"只上不下"，得在水的路上装一个什么样的机关？</p>
+      <div class="question-box">
+        <h4>💬 Q1（接 4.2）</h4>
+        <p>怎么才能让水"只上不下"？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：在水路上装<strong>只能向上开的阀门</strong>。向上的门：水从下面顶，开得；水从上面压，越压关得越紧。方向一锁死，往返运动就变成了单向输送。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E2 三态循环破题 -->
+  <div class="tab-panel" id="panel-e2">
+    <div class="card">
+      <h2>4.3 三态循环破题 <span class="chip brown">核心原理</span></h2>
+      <p>活塞抽水机的答案：<strong>在水的路上装两道"只许向上开"的单向门（阀门 A、B）</strong>，让一提一压各干各的活，水就一步步只进不退。</p>
+      <p>三态循环（对应实验3剖面动画的三个状态，逐步折叠呈现）：</p>
+      <ul class="steps">
+        <li><button class="st-head" type="button">提起活塞</button><div class="st-body">活塞上方的水把阀门 A 压得死死的（A 关）；活塞下方筒内空气变稀薄、气压变小，盆面水面上受着大气压，外面的大气压就把水沿着进水管<strong>顶开阀门 B</strong> 压进下腔（B 开，进水）。</div></li>
+        <li><button class="st-head" type="button">压下活塞</button><div class="st-body">下腔的水被挤压，反手把阀门 B 关上（B 关，退路封死）；水无路可走，只能<strong>冲开阀门 A</strong>，跑到活塞上面去（A 开，水上移）。</div></li>
+        <li><button class="st-head" type="button">再提起活塞</button><div class="st-body">活塞上面的水把 A 压关；这批水随着活塞上抬，到了出水管口就<strong>流出去</strong>；与此同时，活塞下方又变稀薄，盆里的水<strong>再次顶开 B</strong> 进来——循环成立，水连续出水。</div></li>
+      </ul>
+      <figure class="fig">
+        <svg class="fig-svg" id="l4-fig2" viewBox="0 0 660 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三态循环三联画">
+          <rect width="660" height="280" fill="#fffdf7"/>
+          <g>
+            <rect x="60" y="60" width="70" height="150" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+            <rect x="64" y="150" width="62" height="56" fill="#7cc3f5" opacity="0.8"/>
+            <rect x="64" y="100" width="62" height="12" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <rect x="88" y="40" width="12" height="60" fill="#6f6455"/>
+            <path d="M94 34V14" stroke="#3a7d44" stroke-width="3.5"/><path d="M94 10l-7 12h14z" fill="#3a7d44"/>
+            <path d="M64 210h-24q-10 0 -10 12v20h44" fill="none" stroke="#466e9b" stroke-width="2"/>
+            <path d="M76 204l10 8 -10 8z" fill="#2a6fc4"/>
+            <path d="M84 156q8 -8 16 0" fill="none" stroke="#b45309" stroke-width="3"/>
+            <text x="60" y="252" font-size="12" fill="#3d3830">提：A关 B开·进水</text>
+            <text x="94" y="272" text-anchor="middle" font-size="11.5" fill="#6f6455"> </text>
+          </g>
+          <g transform="translate(220 0)">
+            <rect x="60" y="60" width="70" height="150" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+            <rect x="64" y="120" width="62" height="86" fill="#7cc3f5" opacity="0.8"/>
+            <rect x="64" y="150" width="62" height="12" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <rect x="88" y="76" width="12" height="74" fill="#6f6455"/>
+            <path d="M94 168v18" stroke="#b03a3a" stroke-width="3.5"/><path d="M94 190l-7 -12h14z" fill="#b03a3a"/>
+            <path d="M84 144q8 8 16 0" fill="none" stroke="#b45309" stroke-width="3"/>
+            <path d="M100 140q14 -6 20 6" fill="none" stroke="#2a6fc4" stroke-width="2.5"/>
+            <text x="60" y="252" font-size="12" fill="#3d3830">压：B关 A开·水上移</text>
+          </g>
+          <g transform="translate(440 0)">
+            <rect x="60" y="60" width="70" height="150" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+            <rect x="64" y="160" width="62" height="46" fill="#7cc3f5" opacity="0.8"/>
+            <rect x="64" y="90" width="62" height="12" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <rect x="88" y="34" width="12" height="56" fill="#6f6455"/>
+            <path d="M94 28V10" stroke="#3a7d44" stroke-width="3.5"/><path d="M94 6l-7 12h14z" fill="#3a7d44"/>
+            <path d="M130 96h30q8 0 8 8v8" fill="none" stroke="#466e9b" stroke-width="2"/>
+            <path d="M168 112q10 22 -4 40" fill="none" stroke="#2a6fc4" stroke-width="3"/>
+            <circle cx="164" cy="158" r="3" fill="#2a6fc4"/><circle cx="158" cy="170" r="3" fill="#2a6fc4"/><circle cx="150" cy="180" r="3" fill="#2a6fc4"/>
+            <path d="M64 210h-24q-10 0 -10 12v20h44" fill="none" stroke="#466e9b" stroke-width="2"/>
+            <path d="M76 204l10 8 -10 8z" fill="#2a6fc4"/>
+            <text x="56" y="252" font-size="12" fill="#3d3830">再提：出水＋再进水·循环成立</text>
+          </g>
+        </svg>
+        <figcaption class="figcap">图 L4-fig2 三态循环三联画（原创矢量剪影）</figcaption>
+      </figure>
+      <p><strong>本质一句话</strong>：泵不是把水"吸"上来的，是<strong>大气压把水"压"上来的</strong>；活塞的活儿只是不断制造"下方气压变小"的机会，再靠两道单向门规定水的单行道。</p>
+      <p><strong>循环成立的命门</strong>：阀门<strong>只能向上开启</strong>。若能双向开，压活塞时水原路退回盆里，循环立刻破产——这正是实验3里"故意弄坏"泵的故障开关之一。</p>
+      <div class="question-box">
+        <h4>💬 Q2</h4>
+        <p>提起活塞时，活塞下面并没有人拉水，水为什么自己跟上来？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：提活塞让下腔空气变稀薄、气压变小，盆面水面受着大气压——<strong>里小外大</strong>，是外面的大气压把水从进水管压进来的。泵的"吸"，本质是大气压的"推"。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E3 自己动手做一台（跨学科实践） -->
+  <div class="tab-panel" id="panel-e3">
+    <div class="card">
+      <h2>4.4 自己动手做一台 <span class="chip green">跨学科实践</span></h2>
+      <p>选材清单（身边材料，思路参考，鼓励自己出方案）：</p>
+      <table class="mat-table">
+        <thead><tr><th>部件</th><th>材料</th><th>干什么用</th></tr></thead>
+        <tbody>
+          <tr><td>圆筒</td><td>洗涤液瓶（剪掉瓶底，瓶身上部作筒）</td><td>活塞的跑道，要密封性好</td></tr>
+          <tr><td>活塞</td><td>再剪一小片瓶底，外径与瓶身内径吻合</td><td>上下移动制造气压差</td></tr>
+          <tr><td>连杆</td><td>筷子（穿过活塞中央孔固定）</td><td>手提着上下拉动</td></tr>
+          <tr><td>活塞阀（对应原理图阀门 A）</td><td>塑料片，一边用胶布粘在活塞上，盖住活塞上的另一个孔</td><td>只能向上掀开</td></tr>
+          <tr><td>底部阀（对应原理图阀门 B）</td><td>玻璃球，放在瓶内、坐在朝下的瓶口上</td><td>水顶球进、压时球封口</td></tr>
+          <tr><td>出水管</td><td>侧壁打孔插一段塑料管</td><td>上腔的水从这里走</td></tr>
+        </tbody>
+      </table>
+      <figure class="fig">
+        <svg class="fig-svg" id="l4-fig3" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="自制材料平铺">
+          <rect width="640" height="250" fill="#f4f9fd"/>
+          <g stroke="#3d4f61" stroke-width="2">
+            <path d="M70 60q-10 50 -6 90 2 20 34 22 32 -2 34 -22 4 -40 -6 -90z" fill="#dcebf7"/>
+            <path d="M84 52h32v10H84z" fill="#8b98a5"/>
+            <ellipse cx="220" cy="80" rx="42" ry="14" fill="#b6c2cd"/>
+            <path d="M260 150h120" stroke-width="7" stroke-linecap="round" stroke="#a5794a"/>
+            <path d="M420 60q40 8 44 34l-52 6q2 -26 -10 -32z" fill="#e9f4ea"/>
+            <circle cx="540" cy="80" r="18" fill="#dcebf7"/>
+            <path d="M528 72q10 -8 20 2" fill="none" stroke="#fff" stroke-width="3"/>
+            <path d="M60 190q60 -14 120 0" fill="none" stroke="#0e7490" stroke-width="6" stroke-linecap="round"/>
+          </g>
+          <g font-size="12" fill="#3d3830">
+            <path d="M104 176v18" stroke="#6f6455" stroke-width="1.4"/><text x="104" y="212" text-anchor="middle">洗涤液瓶（圆筒）</text>
+            <path d="M220 96v18" stroke="#6f6455" stroke-width="1.4"/><text x="220" y="130" text-anchor="middle">瓶底圆片（活塞）</text>
+            <path d="M320 158v16" stroke="#6f6455" stroke-width="1.4"/><text x="320" y="192" text-anchor="middle">筷子（连杆）</text>
+            <path d="M444 100v16" stroke="#6f6455" stroke-width="1.4"/><text x="444" y="134" text-anchor="middle">塑料片（活塞阀A）</text>
+            <path d="M540 100v16" stroke="#6f6455" stroke-width="1.4"/><text x="540" y="134" text-anchor="middle">玻璃球（底部阀B）</text>
+            <path d="M120 184v40" stroke="#6f6455" stroke-width="0"/>
+            <text x="120" y="240" text-anchor="middle">软管（出水管）</text>
+          </g>
+        </svg>
+        <figcaption class="figcap">图 L4-fig3 自制材料平铺（原创矢量剪影·自组构图）</figcaption>
+      </figure>
+      <p>用法：瓶口朝下浸入水中，上下拉动筷子活塞，水就从侧壁出水管涌出。比一比哪组做得运转最流畅，并想一想：各部件为什么非它不可？</p>
+    </div>
+  </div>
+
+  <!-- E4 10 米天花板 -->
+  <div class="tab-panel" id="panel-e4">
+    <div class="card">
+      <h2>4.6 例题1 · 算一算泵的天花板 <span class="chip brown">计算</span></h2>
+      <div class="question-box">
+        <h4>💬 Q3</h4>
+        <p>如果把这台泵架在离井水面 15 m 高的地方，拼命压杆，水能上来吗？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：上不来。大气压最多只能把水托到约 10 m 高（算式见 4.6 例题1），15 m 超过了它的力气上限，下腔再稀薄水也爬不到泵口。</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>✏️ 例题1 · 算一算泵的天花板（计算）</h4>
+        <p>标准大气压 p₀=1.013×10⁵ Pa，水的密度 ρ=1.0×10³ kg/m³，g=9.8 N/kg。这台泵最多能把水托多高？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 分步解：</p>
+          <p>水柱产生的压强 p=ρgh，托到最高时恰好等于大气压：ρgh=p₀，</p>
+          <p>所以 h=p₀/(ρg)=1.013×10⁵ Pa ÷ (1.0×10³ kg/m³ × 9.8 N/kg)=1.013×10⁵ ÷ 9.8×10³ m ≈ <strong>10.3 m ≈ 10 m</strong>。</p>
+          <p>答：最多托约 10 m 水柱。这个 10 m 就是<strong>吸水扬程</strong>的上限——吸水扬程指<strong>井水面到泵吸水口（下阀）的竖直高度</strong>，不是出水管能伸多高。水进了泵以后，再靠压活塞往上送，送多高都行；卡脖子的只是"从水面到泵口"这一段。</p>
+        </div>
+      </div>
+      <figure class="fig">
+        <svg class="fig-svg" id="l4-fig4" viewBox="0 0 640 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="10 m 水柱对比">
+          <rect width="640" height="290" fill="#fffdf7"/>
+          <rect x="120" y="240" width="130" height="26" rx="5" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
+          <rect x="124" y="248" width="122" height="14" fill="#7cc3f5" opacity="0.8"/>
+          <rect x="172" y="30" width="22" height="216" rx="4" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
+          <rect x="175" y="44" width="16" height="200" fill="#7cc3f5"/>
+          <path d="M183 262v-22" stroke="#3a7d44" stroke-width="6"/><path d="M183 234l-9 14h18z" fill="#3a7d44"/>
+          <text x="183" y="284" text-anchor="middle" font-size="12.5" fill="#3a7d44">大气压向上托</text>
+          <rect x="360" y="140" width="160" height="126" fill="#e8e2d4" stroke="#b0a894" stroke-width="2"/>
+          <path d="M360 140l80 -46 80 46M360 186h160M360 228h160" stroke="#b0a894" stroke-width="2" fill="none"/>
+          <path d="M200 36h150" stroke="#6f6455" stroke-width="1.6" stroke-dasharray="5 5"/>
+          <text x="300" y="28" text-anchor="middle" font-size="13" fill="#3d3830">≈10 m＝大气压的力气上限</text>
+        </svg>
+        <figcaption class="figcap">图 L4-fig4 10 m 水柱对比（原创矢量剪影）</figcaption>
+      </figure>
+      <h2>4.6 例题3 · 深水井怎么办 <span class="chip green">应用说理</span></h2>
+      <div class="question-box">
+        <h4>✏️ 例题3 · 深水井怎么办（应用说理）</h4>
+        <p>山区打的水井，水面离地面常常超过 10 m，活塞泵架在井台上就抽不上水。工程师的办法是：把泵直接<strong>放进球井水里</strong>，让它从下往上推水。这样为什么就不受 10 m 限制了？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 分步解：</p>
+          <p>① 10 m 上限卡的是"大气压把水从低处<strong>顶上来</strong>进泵口"这一段——靠的是里外气压差；</p>
+          <p>② 泵泡在井水里，进水口就在水面之下，水靠自身重力直接灌满泵腔，<strong>不再需要大气压往上顶</strong>；</p>
+          <p>③ 之后的提升全靠泵的活塞（或叶轮）对水<strong>加压往上推</strong>，推水是"直接使劲"，不再借大气压的力，所以想送多高送多高（只受泵的强度和功率限制）。</p>
+          <p>一句话：<strong>吸有上限，推没有</strong>——把"吸"这一段取消，天花板就拆掉了。</p>
+        </div>
+      </div>
+      <figure class="fig">
+        <svg class="fig-svg" id="l4-fig5" viewBox="0 0 640 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="深水井方案">
+          <rect width="640" height="290" fill="#f4f9fd"/>
+          <path d="M0 90h640v200H0z" fill="#e8e2d4"/>
+          <rect x="280" y="90" width="80" height="200" fill="#d3c9b4" stroke="#a89878" stroke-width="2"/>
+          <rect x="284" y="170" width="72" height="116" fill="#7cc3f5" opacity="0.85"/>
+          <path d="M260 90h120v-14H260z" fill="#8b98a5"/>
+          <rect x="420" y="30" width="90" height="46" rx="6" fill="#b6c2cd" stroke="#3d4f61" stroke-width="2"/>
+          <path d="M440 76v60h-80" fill="none" stroke="#466e9b" stroke-width="3"/>
+          <path d="M404 96l18 18M422 96l-18 18" stroke="#b03a3a" stroke-width="4"/>
+          <text x="465" y="20" text-anchor="middle" font-size="12.5" fill="#b03a3a">＞10 m 抽不上</text>
+          <rect x="294" y="210" width="52" height="60" rx="6" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+          <path d="M320 206V120" stroke="#3a7d44" stroke-width="5"/><path d="M320 112l-9 14h18z" fill="#3a7d44"/>
+          <text x="200" y="240" text-anchor="middle" font-size="12.5" fill="#0e7490">从下往上推，不受限</text>
+          <path d="M254 236h20" stroke="#0e7490" stroke-width="2"/>
+        </svg>
+        <figcaption class="figcap">图 L4-fig5 深水井方案（原创矢量剪影）</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <!-- E5 例题与小结 -->
+  <div class="tab-panel" id="panel-e5">
+    <div class="card">
+      <h2>例题2 · 故障归因 <span class="chip brown">说理</span></h2>
+      <div class="question-box">
+        <h4>✏️ 例题2 · 故障归因（说理）</h4>
+        <p>小明做的泵，提压半天一滴水不出。检查发现他的塑料片阀门粘反了，向下也能掀开。用三态循环解释为什么抽不出水。</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 分步解：</p>
+          <p>① 提活塞时 B 开进水，这一步还正常；</p>
+          <p>② 压活塞时，本该"下阀 B 关、水上移"，但活塞阀能向下开——水被活塞一压，<strong>原路退回下腔、甚至退回盆里</strong>，上不去；</p>
+          <p>③ 再提活塞，上腔根本没存住水，出水管自然不出水。</p>
+          <p>结论：阀门单向开启是循环成立的命门，一道门双向开，整条"单行道"报废。（实验3里把故障开关拨到"双向阀"，看到的就是这个病。）</p>
+        </div>
+      </div>
+      <div class="question-box">
+        <h4>💬 Q4</h4>
+        <p>新泵第一次用，往往要先从出水口灌点水进去（"灌引水"），为什么？</p>
+        <button class="reveal-btn" type="button">💡 点击揭晓答案</button>
+        <div class="reveal-ans">
+          <p>💡 揭晓：筒内和进水管先充满水，能把里面的空气赶走、密封更好，提活塞时下方气压才能降得足够低；这也解释了实验3里"停手后水柱极慢回落"的漏气真实感——密封不完美，气压差就会慢慢泄掉。</p>
+        </div>
+      </div>
+      <div class="key-point">
+        <p class="kp-title">要点框（4 块）</p>
+        <ul>
+          <li><strong>三态循环口诀</strong>：提——A 关 B 开，大气压送水进下腔；压——B 关 A 开，水被挤上活塞头；再提——上腔水出管，下腔又进水。活塞不停，出水不断。</li>
+          <li><strong>动力真相</strong>：把水从低处送进泵口的力是<strong>大气压</strong>，不是活塞的"吸力"；阀门只能向上开，是循环成立的关键。</li>
+          <li><strong>天花板</strong>：h=p₀/(ρg)≈10.3 m≈10 m。吸水扬程＝井水面到泵吸水口的竖直高度，超过就抽不上；新泵要先灌引水赶空气保密封。</li>
+          <li><strong>工程解法</strong>：深水井把泵放进水里、从下往上推，取消"吸"的环节，就不受 10 m 限制。</li>
+        </ul>
+      </div>
+      <div class="echo-box">
+        <p class="echo-title">实验呼应句</p>
+        <p>这台泵你在<strong>实验3「活塞抽水机」</strong>里亲手压过：拖支点压杆，阀门 A/B 的开闭和水流全程跟着你走；你也把它<strong>故意弄坏过</strong>——拨开"漏气""双向阀"故障开关，看它怎么罢工、再归因是哪一环断了。目标高度滑杆拖过 10 m 那条线，它就抽不上水给你看；停手不压，水柱还会极慢地回落井里——那就是"灌引水"这个生活常识的物理原型。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="explain-shared.js?v=20261223C9R29a"></script>
+<script src="probe-explain.js?v=20261223C9R29a" defer></script>
+<script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
+</body>
+</html>
