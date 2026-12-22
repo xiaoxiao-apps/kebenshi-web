@@ -1,4 +1,6 @@
-/* probe-c9s3.js — C9 实验3「活塞抽水机」探针骨架+电池（R25a·2026-12-22·版本戳 20261222C9R25a）
+/* probe-c9s3.js — C9 实验3「活塞抽水机」探针骨架+电池（R26a·2026-12-22·版本戳 20261222C9R26a）
+ * R26a（T5/T6）：电池 43→44 案——43 旧案全保留零弱化零夹具适配（T5 只换 say/intro 文案＋?v= 戳·trigger 全部零改·旧案无 say 全文断言：既有 case（s3-c7 含「引水/漏气」关键词断言）在新文案下仍真——「重新引水」「轻微漏气回水」逐字在）＋新案 case46：
+ *   case46（R26a-⑤）say 与文本表逐字一致：抽3条 welcome/c4/c7·期望串=node 从 派单/R26a-语音文本.json screen 字段逐字嵌入（禁手抄）。
  * R25a（29-1）：电池 40→43 案——40 旧案全保留零弱化零夹具适配（语音接线=数据层 audios/audio 字段+html 戳·物理/玩法/断言口径零改）＋新案 case43/44/45（V1 覆盖率审计：audios=8 条=磁盘 mp3 同数同 id＋intro+steps7 出话条目 audio 字段缺失=0·V2 mp3 可达：逐条 fetch 200·V3 voice 冒烟：__gvbClipHook intro 捕获='s3-welcome'＋playClip 真路径 clipId 置位·断言走钩子不走真出声）＋run() 语音启动层打消夹具（仅 autoplay 被拦才弹·驱动放开=零影响）；新案插在 case11 console 收口之前=⑪保持末位。
  * R24a（28-1/28-2/28-3）：电池 37→40 结果——37 旧结果全保留零弱化零夹具适配（本轮撤声/居中/钉槽不触任何既有断言口径）＋新案 case40/41/42：
  *   case40（28-1）：拖动全程静音——window.playTick spy 计数：真pointer拖压杆/拖活塞/拖目标滑杆各一段全程 calls=0＋SFX_ON=true 前置旗＋
@@ -155,7 +157,7 @@ async function dragLever(thTo,segMs,segN){
   fire('pointerup',{x:pts.to.x,y:pts.to.y}); await sleep(80);
 }
 
-window.PROBE_RESULTS={page:'c9_s3_exp-pump',stamp:'20261222C9R25a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s3_exp-pump',stamp:'20261222C9R26a',results:[],summary:''};
 /* R25a-V3 夹具：探针顶层注册 __gvbClipHook 被动捕获（script 顺序 probe 先于 guide-data/engine-core/vB-core 加载=intro 派发起零漏捕；append-only 钩子·零行为改动） */
 var CLIP_LOG=[];
 window.__gvbClipHook=function(kind,audioId){ CLIP_LOG.push({kind:kind,audioId:audioId,t:Date.now()}); };
@@ -1587,7 +1589,7 @@ CASES.push(async function case42(){ /* ㊴R24a T3(28-3·任务书案C)：读数�
 });
 
 
-CASES.push(async function case43(){ /* 43(R25a-V1·29-1) 覆盖率审计：audios 8 条=磁盘 mp3 同数同 id（c3a7f1a 落盘实读）&&全部出话条目（intro+steps 7 条）audio 字段缺失=0&&零孤儿键&&字段→表映射零缺失 */
+CASES.push(async function case43(){ /* 43(R26a-V1·29-1) 覆盖率审计：audios 8 条=磁盘 mp3 同数同 id（c3a7f1a 落盘实读）&&全部出话条目（intro+steps 7 条）audio 字段缺失=0&&零孤儿键&&字段→表映射零缺失 */
   var GD=window.GUIDE_DATA||window.C9S3_GUIDE;
   if(!GD||!GD.pump) throw new Error('case43 GUIDE_DATA/pump 缺失');
   var EXP=["s3-welcome","s3-c1","s3-c2","s3-c3","s3-c4","s3-c5","s3-c6","s3-c7"];
@@ -1597,12 +1599,12 @@ CASES.push(async function case43(){ /* 43(R25a-V1·29-1) 覆盖率审计：audio
   var missField=[];
   if(!GD.pump.intro||!GD.pump.intro.audio)missField.push('intro');
   (GD.pump.steps||[]).forEach(function(st){ if(!st.audio)missField.push(st.id); else if(!audios[st.audio])missField.push(st.id+'→'+st.audio+'缺表'); });
-  ok('43 R25a-V1覆盖率审计:audios=8条=mp3同数+出话条目缺audio字段=0',
+  ok('43 R26a-V1覆盖率审计:audios=8条=mp3同数+出话条目缺audio字段=0',
     keys.length===8&&missTable.length===0&&orphan.length===0&&missField.length===0,
     'audios='+keys.length+'(/8) 缺表='+missTable.length+' 孤儿键='+orphan.length+' 缺audio字段='+missField.length+(missField.length?'['+missField.join(',')+']':''));
 });
 
-CASES.push(async function case44(){ /* 44(R25a-V2·29-1) mp3 可达：audios 表逐条 fetch（GET·no-store）状态 200=全数（async 案范式照既有 fetch 源案） */
+CASES.push(async function case44(){ /* 44(R26a-V2·29-1) mp3 可达：audios 表逐条 fetch（GET·no-store）状态 200=全数（async 案范式照既有 fetch 源案） */
   var GD=window.GUIDE_DATA||window.C9S3_GUIDE;
   var audios=(GD&&GD.audios)||{}, keys=Object.keys(audios), bad=[];
   for(var i=0;i<keys.length;i++){
@@ -1613,7 +1615,7 @@ CASES.push(async function case44(){ /* 44(R25a-V2·29-1) mp3 可达：audios 表
     'n='+keys.length+' bad='+bad.length+(bad.length?'['+bad.join(',')+']':''));
 });
 
-CASES.push(async function case45(){ /* 45(R25a-V3·29-1) voice 冒烟（断言走钩子不走真出声·驱动 muted+autoplay 放开=引擎启动层口径）：①__gvbClipHook（探针顶层注册）捕获 intro：audioId='s3-welcome' ②voice 模式（__gvbLyric.getMode）③playClip 返回 true 路径=__gvbLyric.say 派发后 __gvbAudioState().clipId 起播置位（AUDIOS 无 src 时 playClip 早退 false 不置位=真路径证明） */
+CASES.push(async function case45(){ /* 45(R26a-V3·29-1) voice 冒烟（断言走钩子不走真出声·驱动 muted+autoplay 放开=引擎启动层口径）：①__gvbClipHook（探针顶层注册）捕获 intro：audioId='s3-welcome' ②voice 模式（__gvbLyric.getMode）③playClip 返回 true 路径=__gvbLyric.say 派发后 __gvbAudioState().clipId 起播置位（AUDIOS 无 src 时 playClip 早退 false 不置位=真路径证明） */
   var intro=CLIP_LOG.filter(function(e){return e.kind==='intro';});
   var introOK=intro.length>=1&&intro[0].audioId==='s3-welcome';
   var gL=window.__gvbLyric;
@@ -1624,9 +1626,25 @@ CASES.push(async function case45(){ /* 45(R25a-V3·29-1) voice 冒烟（断言�
   var stt=window.__gvbAudioState?window.__gvbAudioState():null;
   var playOK=!!stt&&stt.clipId==='s3-c1';
   gL.clear();
-  ok('45 R25a-V3 voice冒烟:intro捕获=s3-welcome+voice模+playClip真路径(clipId置位)',
+  ok('45 R26a-V3 voice冒烟:intro捕获=s3-welcome+voice模+playClip真路径(clipId置位)',
     introOK&&modeOK&&playOK,
     'intro捕获='+JSON.stringify(intro.slice(0,1))+' mode='+gL.getMode()+' clipId='+(stt?stt.clipId:'n/a')+' CLIP_LOG总条数='+CLIP_LOG.length);
+});
+
+
+CASES.push(async function case46(){ /* 46(R26a-⑤) say 与文本表逐字一致（抽3条 welcome/c4/c7）——期望串=node 从 派单/R26a-语音文本.json screen 字段逐字嵌入（禁手抄）；trigger 零改自证走 git diff（报告） */
+  var GD=window.C9S3_GUIDE;
+  if(!GD||!GD.pump) throw new Error('case46 GUIDE_DATA/pump 缺失');
+  var EXP={
+    's3-welcome':"欢迎来到活塞抽水机工坊。不用一度电，怎么把井水抽到高处？这台抽水机全是身边的东西做的，装洗涤液的瓶子当圆筒，筷子当活塞杆，一片塑料和一颗玻璃球就是两个只朝上开的阀门。它靠什么力气把水提上来？咱们一步步揭开。点自动演示，先看它抽一个来回，特别注意两个阀门什么时候开什么时候关。手痒的话也可以直接握住左边红色手柄球自己一提一压。",
+    's3-c4':"怎么抽都上不去了吧，目标超过了十米。问题出在力气上。把水推上来的是大气压，一个标准大气压最多托起约十米水柱。实验2里咱们量过的那个十米，就是这台抽水机的天花板。想超过十米就得换思路，不从下往上吸，改成从下往上推。现实的深水井是把泵放进井水里，比如潜水泵、长杆井底泵筒或者链泵，从下往上推就不受十米限制。接下来咱们故意把这台泵弄坏，看它最怕哪儿出毛病。",
+    's3-c7':"你停手了。看出水管里的水柱很快退了回去，进水管里的水面慢慢降，一直降到跟盆里的水面齐平，连通器嘛，最终总要一样平。真实的抽水机阀片有磨损，轻微漏气回水属于正常现象。往泵筒里灌满水重新引水，把里面的空气赶出去，它就又能干活了。实验3完成。回头看这一章，三个实验其实是一件事。实验1认识了水往下压，实验2量出了空气往上托，实验3让大气压替我们干活。水往下压、空气往上托、人借力气，一章就串成了一个完整的环。"};
+  var st=GD.pump.steps||[];
+  var introOK=GD.pump.intro&&GD.pump.intro.text===EXP['s3-welcome'];
+  function sayOf(id){var s=st.filter(function(x){return x.id===id;})[0];return s?s.say:null;}
+  var c4OK=sayOf('s3-c4')===EXP['s3-c4'], c7OK=sayOf('s3-c7')===EXP['s3-c7'];
+  ok('46 R26a-⑤s3 say与文本表逐字一致(welcome/c4/c7)', introOK&&c4OK&&c7OK,
+    'welcome逐字='+introOK+' c4逐字='+c4OK+' c7逐字='+c7OK+'（期望串=node 从 R26a-语音文本.json 嵌入）');
 });
 
 CASES.push(async function case11(){ /* ⑪全程console错误=0（执行序末位收口·覆盖⑫~㊴新案） */
@@ -1635,7 +1653,7 @@ CASES.push(async function case11(){ /* ⑪全程console错误=0（执行序末�
 
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9S3] 电池开跑（真pointer事件流·E3-P1~P4+R3d+R4d+R19b+R20a+R21a+R22a+R23a+R24a+R25a新案43-45（V1/V2/V3）·43案）…');
+  console.log('[PROBE_C9S3] 电池开跑（真pointer事件流·E3-P1~P4+R3d+R4d+R19b+R20a+R21a+R22a+R23a+R24a+R25a新案43-45（V1/V2/V3）+R26a新案46（⑤say逐字一致·零夹具适配）·44案）…');
   var gsl0=document.querySelector('.gvb-'+'start'); /* R25a 夹具：语音启动层一次性真 click 打消（仅 autoplay 被拦才弹·全屏层会挡真pointer；驱动 --autoplay-policy 放开=无层零影响·s1 case71 同口径） */
   if(gsl0){ gsl0.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); await sleep(250); }
 

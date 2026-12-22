@@ -47,7 +47,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261222C9R25a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261222C9R26a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var PP=window.PROPS_PUMP;

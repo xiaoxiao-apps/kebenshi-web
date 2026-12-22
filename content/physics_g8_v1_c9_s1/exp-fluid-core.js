@@ -1,5 +1,6 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R19a·2026-12-20·版本戳 20261220C9R19a 单源·R19a-T1(23-1)：syncFullBtn b.title 写点撤·HTML title 属性全撤=页面层（本文件仅此一写点·物理/绘制零改））
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R26a·2026-12-22·版本戳 20261222C9R26a 单源·R26a-T1：深水三孔孔位方案A DEEP_K=[0.1,0.25,0.4]（孔深=比例×2.0m→0.2/0.5/0.8m·三孔全在上半水柱·射程 x∝√(h(H−h)) 单调增 浅<中<深（0.60/0.87/0.98）·初速 √h 亦单调增·旧 0.3/0.6/0.9（0.6/1.2/1.8m）废）·R26a-T2：RS 新4字段 deepProbeIn/deepProbeM/shapeChanged/atmChanged（全部从既有单源现算·禁存像素·guide trigger 状态门用）＋pr.deep 深水水样旗（probeSample smp.deep 同源追加·__probe 既有成员零改））
+ * R19a-T1(23-1)：syncFullBtn b.title 写点撤·HTML title 属性全撤=页面层（本文件仅此一写点·物理/绘制零改））
  * R18a（22-2/22-3）：推导层深水分支——drawDeriveDeep()（drawDerive 头部 deep.on 优先互斥·pr 选取扩深水口径 mode==='water' 水样·yTop=深水水面世界y deepGeom/S.deep.sp.h 单源（probeSample 同式）·yBot=针尖·柱体 clip 深水槽 poly 内·rPx 同口径·解析式 p=ρgh 用 (yBot−yTop)×DEEP_M_PER_CELL 与深水读数 probeTarget 同式同源（disc=1）·显示串同沙盒口径·S.deriveInfo 绘制取证（render 每帧清 null）/__probe.deriveDrawInfo 只读·renderDeep 增 drawDerive() 入口（drawProbes 后同沙盒序）·推导沙盒分支零改）
  *   ＋对照容器深水隐——syncPresetUi() 新单源（btn-preset display=deep.on?'none':''·frame 每帧缓存比较·syncAllUi 并入）＋syncVesselCard 显隐条件增补 !deep.on（原 vessel&&V>0 保留·已置 vessel 件零删零改·vessel 物理零改·回拼接恢复）。
  * R17a-T1(21-1)：推导钮水样门控——waterProbeAny() 单源（S.probes 任一 mode==='water'·深水水样同口径）·
@@ -14,7 +15,7 @@
  *   [x] D1-6 探针骨架（?probe=1 六量+电池夹具接口·真pointer事件流由 probe-c9.js 驱动·第22条铁律）
  *   [x] D2-T1~T10 压强计多实例/密度/风机气体/异形对照/推导层/工具玩法/探针⑧-⑫（D2 轮存档·戳见 git 史）
  *   [x] R1a-T1 持续水源件（替换 water_tank：预置位(0,tr)·无限水 S.tank.frac 恒1）——R4b(8-6) 该件整体退役删除，预置归零、tankFrac() 接口保留恒返1
- *   [x] R1a-T2 deep_tank 深水槽（点托盘进覆盖场景：米深度标尺+3侧孔(0.3/0.6/0.9满深)独立开关+一键回满(锁⑭连续回升)+退出保沙盒·喷射抛物线深孔更远·探头可入测 p=ρgh·E1-P11）
+ *   [x] R1a-T2 deep_tank 深水槽（点托盘进覆盖场景：米深度标尺+3侧孔(0.1/0.25/0.4满深·R26a方案A孔深0.2/0.5/0.8m)独立开关+一键回满(锁⑭连续回升)+退出保沙盒·喷射抛物线深孔更远·探头可入测 p=ρgh·E1-P11）
  *   [x] R1a-T3 pipe_straight_thin 细直管+自拼变径（对接自动匹配上一件管径：细接漏斗宽端自动变粗/粗接细锥形过渡段·粒子连续窄段提速·pipe_venturi 退役）
  *   [x] R1a-T4 pipe_u 退役（U形由弯管+直管拼）
  *   [x] R1a-T5 管网接口贯通（已连接端口端帽=0·内壁贯通·粒子跨接口连续·物理锁⑧ v4）
@@ -76,7 +77,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261222C9R25a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261222C9R26a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
@@ -114,7 +115,7 @@ var WIND_V=[0.10,0.34,0.55,0.78]; /* 风机档位0..3 基速（格/s·速度单�
 var VESSEL_V=0.9;           /* 异形对照预设注水体积（格³·两容器同值=同质量水·E1-P6） */
 var DERIVE_STEP_T=2.4;      /* 推导层每步驻留（s·连续淡入禁跳帧·锁⑭） */
 /* ---- R1a/R3a 深水槽常量（单点定义） ---- */
-var DEEP_K=[0.3,0.6,0.9];   /* 三侧孔深度=满深比例（从顶面往下量·R3a-T1：物理深度=比例×2.0m→0.6/1.2/1.8m） */
+var DEEP_K=[0.1,0.25,0.4];  /* 三侧孔深度=满深比例（从顶面往下量·R26a-T1 方案A：物理深度=比例×2.0m→0.2/0.5/0.8m·三孔全在上半水柱→射程 x∝√(h(H−h)) 与初速 √h 双单调增「越深越猛越远」） */
 var DEEP_M_PER_CELL=0.6;    /* R3a-T1 深水槽物理标度单源：1格=0.6m（满槽≈3.34格≈2.0m；沙盒 M_PER_CELL=0.1 另一套体系不动） */
 var DEEP_KO=0.05;           /* R3a-T3 侧孔出流系数（水位占比/s per √格水深）：单孔满排≈92s≥45s·N孔=N倍严格（7-1/7-3） */
 var DEEP_KJ=1.5;            /* 喷射初速系数（格/s per √格水深·抛物线弹道·初速=√(孔上水深) 口径不变） */
@@ -222,7 +223,8 @@ S.jetLands=[]; /* R9a-T1(13-1)：jet 落地记录（探针案80：落点 x 距�
 S.trayDrawn=0;S.deepLidDrawn=0;S.probeDragAlpha=null;S.jetDrawMaxY=0;S.deepStroke=null; /* R9a 绘制旗（案85/86/82：每帧 render 清零→drawTray 置1/顶盖段已删构造性恒0/拖影 alpha 现值）·R10a-T1(14-1)：股流绘制点最大y（renderDeep 每帧现算·案88）·R11a-T1(15-1)：槽体开放描边真值（案90） */
 var RS={valveOpen:false,netPieces:0,waterIn:0,stateMain:'EMPTY',balanced:false,plugged:0,tankFrac:1,
   probeN:0,probeSub:false,probeDeep:false,density:RHO_WATER,vesselPreset:false,deriveOn:false,
-  ventFlow:false,gasMode:false,fanLevel:0,fanRun:false,deepOn:false,deepHoles:0,deepRefilling:false};
+  ventFlow:false,gasMode:false,fanLevel:0,fanRun:false,deepOn:false,deepHoles:0,deepRefilling:false,
+  deepProbeIn:false,deepProbeM:0,shapeChanged:false,atmChanged:false}; /* R26a-T2：guide trigger 状态门新4字段（MRR 同步块单源现算·禁存像素） */
 window.MRR={mode:'fluid',s1:RS}; /* 原地mutate禁重赋值（engine-core契约） */
 
 /* ---------- 几何工具 ---------- */
@@ -1146,6 +1148,14 @@ function stepSim(dtRaw){
   RS.deepOn=S.deep.on;
   RS.deepHoles=S.deep.holes.filter(function(o){return o;}).length;
   RS.deepRefilling=S.deep.refill;
+  /* R26a-T2：新4字段单源现算（probeSample smp.deep→pr.deep 追加旗·深度米=depthPx/L.cell×DEEP_M_PER_CELL 探头读数同式·多探头取最深） */
+  var dpIn=false,dpM=0;
+  S.probes.forEach(function(pr){ if(pr.mode==='water'&&pr.deep){ dpIn=true; var m=pr.depthPx/L.cell*DEEP_M_PER_CELL; if(m>dpM)dpM=m; } });
+  RS.deepProbeIn=dpIn;
+  RS.deepProbeM=+dpM.toFixed(3);
+  var g0=S.deep.geom;
+  RS.shapeChanged=!(g0.mode===0&&g0.topW===1&&g0.botW===1&&g0.stretch===0);
+  RS.atmChanged=S.atmPa!==ATM_PA;
 }
 function stepSpring2(o,dt){ /* 水箱 frac 弹簧（同参） */
   var a=OMEGA*OMEGA*(o.target-o.h)-2*ZETA*OMEGA*o.v;
@@ -1205,9 +1215,9 @@ function resetDragGhost(){ /* R8a-T4(12-5)：拖影读数态归零（每次托�
 function addProbe(x,y,init){ /* R8a-T4(12-5)：init=拖影末值（可选）——松手无缝续接（disp/target/mode/sub/量程档位继承·锁⑭无跳变） */
   if(S.probes.length>=PROBE_MAX) return null; /* 上限3静默执行（照 c8 dock 范式·无横幅） */
   var pr={uid:S.probeSeq++,fx:x/L.W,fy:y/L.H,orient:1,disp:0,target:0,press:0,pressT:0,
-    memX:0,memY:1,mode:'none',sub:'',depthPx:0,levelY:null,areaF:1,rPx:RT*L.cell,rho:S.density,rangeIdx:0}; /* R3b：knobA 已删（朝向拨盘退役）·新增 mode（连续场介质态 water/air/atm）·sub=介质标签字符串·R8a-T8：rangeIdx 两档量程 */
+    memX:0,memY:1,mode:'none',sub:'',depthPx:0,levelY:null,areaF:1,rPx:RT*L.cell,rho:S.density,rangeIdx:0,deep:false}; /* R3b：knobA 已删（朝向拨盘退役）·新增 mode（连续场介质态 water/air/atm）·sub=介质标签字符串·R8a-T8：rangeIdx 两档量程·R26a-T2：deep=深水水样旗（RS.deepProbeIn/M 单源） */
   if(init){ pr.disp=init.disp; pr.target=init.target; pr.press=init.press; pr.pressT=init.pressT;
-    pr.mode=init.mode; pr.sub=init.sub; pr.depthPx=init.depthPx; pr.levelY=init.levelY; pr.areaF=init.areaF||1; pr.rangeIdx=init.rangeIdx||0; }
+    pr.mode=init.mode; pr.sub=init.sub; pr.depthPx=init.depthPx; pr.levelY=init.levelY; pr.areaF=init.areaF||1; pr.rangeIdx=init.rangeIdx||0; pr.deep=!!init.deep; }
   S.probes.push(pr);
   if(window.playProbePlace)playProbePlace();
   return pr;
@@ -1280,6 +1290,7 @@ function updateProbes(dtReal){
     var tp=probeTipXY(pr); /* R6a-T1(10-1)：采样点=针尖（读数/介质判定/深度 h 全按针尖·表体可在水面上） */
     var smp=probeSample(tp.x,tp.y);
     pr.mode=smp.mode; /* R3b(7-9)：连续场介质态 water/air(gasMode风洞梯度)/atm(空气=大气压) */
+    pr.deep=!!smp.deep; /* R26a-T2：深水水样旗（probeSample smp.deep 单源·RS.deepProbeIn/deepProbeM 消费） */
     pr.sub=smp.mode==='water'?'水压':(smp.mode==='air'?'静压·定性':(smp.mode==='atm'?'大气压':'')); /* sub=介质标签（㊵断言含「大气压」·旧案真值口径保持·R12a-T3(16-3)：气流=「静压·定性」） */
     pr.depthPx=smp.depthPx; pr.levelY=smp.levelY; pr.areaF=smp.areaF; pr.rPx=smp.rPx;
     /* R13a-T3(17-3)：折减生效旗（探头局部判·按针尖所在采样点）＝水样∧分量流水(FLOWING/OVERFLOW)∧areaF≠1±1e-6——与 probeTarget disc<1 判定同源·隐标尺单源 */
@@ -1923,7 +1934,7 @@ function renderDeep(){ /* 已处于 render 的 dpr 变换内：不再 save/scale
   ctx.fillStyle=mgd;ctx.fillRect(dg.px0-W2*1.5,dg.bottom+W2*0.5,(dg.px1-dg.px0)+W2*3,W2*1.5);
   ctx.strokeStyle='rgba(40,50,60,0.65)';ctx.lineWidth=1.2;
   ctx.strokeRect(dg.px0-W2*1.5,dg.bottom+W2*0.5,(dg.px1-dg.px0)+W2*3,W2*1.5);
-  /* 左壁深度标尺（T1：DEEP_M_PER_CELL 单源·每0.5m一刻·米数标注·孔深=0.6/1.2/1.8m 与 DEEP_K 同口径） */
+  /* 左壁深度标尺（T1：DEEP_M_PER_CELL 单源·每0.5m一刻·米数标注·孔深=0.2/0.5/0.8m 与 DEEP_K 同口径·R26a方案A） */
   ctx.font='600 10px sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';
   for(var md=0;md*cell<=H+1e-6;md+=0.5/DEEP_M_PER_CELL){
     var yy2=dg.top+md*cell, met=md*DEEP_M_PER_CELL, maj=Math.abs(met-Math.round(met))<1e-6;
@@ -2937,7 +2948,7 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
         w:+dg.w.toFixed(2),px0:+dg.px0.toFixed(2),px1:+dg.px1.toFixed(2),
         bandTop:+(dg.bottom-(dg.bottom-dg.top)*DEEP_BASE_STEP.jh).toFixed(2),step:{lw:DEEP_BASE_STEP.lw,rw:DEEP_BASE_STEP.rw,jh:DEEP_BASE_STEP.jh}};},
     deepBtnRect:function(which){var r=deepExitRect();return {left:+r.left.toFixed(1),top:+r.top.toFixed(1),right:+r.right.toFixed(1),bottom:+r.bottom.toFixed(1),hw:+r.hw.toFixed(1),hh:+r.hh.toFixed(1),cx:+r.x.toFixed(1),cy:+r.y.toFixed(1)};}, /* T4(13-4)：退出钮 rect 单源（案83 与 panelRect 零交叠断言） */
-    jetLandInfo:function(){var byHole=[null,null,null]; /* T1(13-1)：落地记录汇总（案80：y=floorY±容差+三股落点完整可比远近·中孔最远＝弹道射程物理口径） */
+    jetLandInfo:function(){var byHole=[null,null,null]; /* T1(13-1)：落地记录汇总（案80：y=floorY±容差+三股落点完整可比远近·R26a方案A三孔全在上半水柱→落点 x 序单调 浅<中<深＝弹道射程物理口径） */
       S.jetLands.forEach(function(j){var b=byHole[j.hole]||(byHole[j.hole]={hole:j.hole,n:0,sumX:0,y:j.y});b.n++;b.sumX+=j.x;});
       return {n:S.jetLands.length,byHole:byHole.map(function(b){return b?{hole:b.hole,n:b.n,meanX:+(b.sumX/b.n).toFixed(2),y:+b.y.toFixed(2)}:null;})};},
     puddleCount:function(){return S.puddles.length;}, /* T1(13-1)：落地小水洼在场数（案80 >0） */

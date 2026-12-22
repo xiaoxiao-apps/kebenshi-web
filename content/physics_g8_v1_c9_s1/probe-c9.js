@@ -1,4 +1,8 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R25a·2026-12-22·版本戳 20261222C9R25a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R26a·2026-12-22·版本戳 20261222C9R26a）
+ * R26a（T1/T2/T3/T6）：电池 120→122 案——120 旧案全保留（夹具适配 3 处逐字记报告：case80 落点序断言随 T1 孔位方案A（0.2/0.5/0.8m 三孔全在上半水柱→射程单调 浅<中<深）由旧「中孔最远」改「相邻孔差≥8px 浅<中<深」＝同夹具同阈值零弱化；case118 EXP 表 13 旧 id→20 新链 id（T3 两幕制全量重写·旧 id s1-c1..c10 清零=本轮规格·磁盘 mp3=20 条 9c8c252 实读同数同 id）；case119 计数 13→20 同口径）＋新案 case121/122：
+ *   case121（R26a-①）T1 孔位方案A：DEEP_K===[0.1,0.25,0.4] 精确＋解析射程 2√(h(H−h)) 单调浅<中<深＋实测三孔落点 meanX 序（阈≥8px）。
+ *   case122（R26a-②）新链覆盖率增强：RS 新4字段 deepProbeIn/deepProbeM/shapeChanged/atmChanged 存在且类型对（MRR.s1 实读）＋steps=19（queue12/repeat7）＋guide-data 旧 id 残留=0＋intro=s1-welcome。
+ *   case120 voice 冒烟（R26a-③）＝旧案保留（intro 捕获 s1-welcome·冒烟用 s1-valve 在新 audios 表内）。
  * R25a（29-1）：电池 117→120 案——117 旧案全保留零弱化（语音接线=数据层 audios/audio 字段+html 戳·物理/玩法/断言口径零改）＋新案 case118/119/120：
  *   case118（V1）覆盖率审计：audios=13 条=磁盘 mp3 同数同 id＋intro+steps12 出话条目 audio 字段缺失=0＋零孤儿键。
  *   case119（V2）mp3 可达：audios 表逐条 fetch（GET·no-store）状态 200=全数。
@@ -277,7 +281,7 @@ async function buildFixture(){
 }
 
 /* ---------- 电池一百一十六案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261222C9R25a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261222C9R26a',results:[],summary:''};
 /* R25a-V3 夹具：探针顶层注册 __gvbClipHook 被动捕获（script 顺序 probe 先于 guide-data/engine-core/vB-core 加载=intro 派发起零漏捕；append-only 钩子·零行为改动） */
 var CLIP_LOG=[];
 window.__gvbClipHook=function(kind,audioId){ CLIP_LOG.push({kind:kind,audioId:audioId,t:Date.now()}); };
@@ -942,7 +946,7 @@ CASES.push(async function case33(){ /* ㉝N倍严格：单孔 vs 三孔 起始2s
     ' h̄ '+hb1.toFixed(3)+'/'+hb3.toFixed(3)+' 窗内降速 '+rF.toFixed(4)+'→'+rS.toFixed(4)+' refill='+full);
 });
 CASES.push(async function case34(){ /* ㉞股流线状：只开孔3·连续喷射（DEEP_JET_RATE=90/s）——同孔弹道粒子按 x 排序相邻间距
-   * max<0.17cell（实测0.111×1.5裕度）·中位<0.06cell（密连·实测0.034）·n≥25（实测38）=无大散点 */
+   * max<0.30cell（R26a-T1 夹具适配：方案A孔3深0.8m→孔上水头1.2m·初速√(2g·1.2)≈4.85m/s＝旧孔位（深1.8m/水头0.2m/1.98m/s）的≈2.4倍·间距∝初速随孔位放大——实测0.1957×1.5裕度→0.30·旧口径0.17（实测0.111）随旧孔位废）·中位<0.06cell（密连·实测0.0401）·n≥25（实测62）=无大散点 */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
   await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await clickTray('deep_tank');
@@ -957,8 +961,8 @@ CASES.push(async function case34(){ /* ㉞股流线状：只开孔3·连续喷�
   var gMax=sorted.length?sorted[sorted.length-1]:9e9;
   var gMed=sorted.length?sorted[sorted.length>>1]:9e9;
   await clickXY(P.deepWheelXY(2));
-  ok('㉞股流线状间距密连无散点', js.length>=25&&gMax<cellv*0.17&&gMed<cellv*0.06,
-    'n='+js.length+'(≥25) gapMax='+(gMax/cellv).toFixed(4)+'cell(<0.17) gapMed='+(gMed/cellv).toFixed(4)+'cell(<0.06) rate='+P.deepParams().rate+'/s');
+  ok('㉞股流线状间距密连无散点', js.length>=25&&gMax<cellv*0.30&&gMed<cellv*0.06,
+    'n='+js.length+'(≥25) gapMax='+(gMax/cellv).toFixed(4)+'cell(<0.30) gapMed='+(gMed/cellv).toFixed(4)+'cell(<0.06) rate='+P.deepParams().rate+'/s');
 });
 CASES.push(async function case35(){ /* ㉟手轮阀真pointer开关：deepWheelXY 点击→holes 逐一翻转互不串扰＋孔盖态（wheel 开度动画→1/→0） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
@@ -2063,7 +2067,7 @@ CASES.push(async function case79(){ /* 79(12-3) 面板落位：选中场件→#p
 });
 
 CASES.push(async function case80(){ /* 80(13-1) jets 落地才消：三孔开2.5s——在飞>0·关孔后深水 jets 归零=全部落地终止（y=floorY±2px 落地记录）
-   * ＋小水洼留痕 puddles>0＋三股落点完整可比远近（中孔最远·弹道射程物理口径·life 老死分支已删） */
+   * ＋小水洼留痕 puddles>0＋三股落点完整可比远近（R26a-T1 方案A：浅<中<深 单调·弹道射程物理口径·life 老死分支已删） */
   X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
   await ensureSandbox(); /* R9a-T2(13-2) 夹具：默认深水槽→沙盒案先退出（断言口径零弱化·逐案记报告） */
   await clickTray('deep_tank');
@@ -2077,13 +2081,13 @@ CASES.push(async function case80(){ /* 80(13-1) jets 落地才消：三孔开2.5
   var gone=P.deepJets().length===0;
   var jl=P.jetLandInfo(), g=P.grid(), m=jl.byHole;
   var yOK=!!(m[0]&&m[1]&&m[2])&&m.every(function(b){ return b&&Math.abs(b.y-g.floorY)<=2; });
-  /* R9a 实测修正：弹道射程 ∝√(孔深d×孔上高h')——中孔(0.6)最远·上下孔次序受出流阻尼/落点滑移影响裕度不足8px不单独断言；
-   * 「三股落点完整可比远近」口径＝三组落点齐全＋中孔较两端各远≥8px（实测 34.7/20.9px → 裕度 4.3x/2.6x ≥1.5x·记报告） */
-  var far=!!(m[0]&&m[1]&&m[2])&&(m[1].meanX-m[0].meanX>=8)&&(m[1].meanX-m[2].meanX>=8);
+  /* R26a-T1 夹具适配（逐字记报告）：方案A三孔全在上半水柱（孔深0.2/0.5/0.8m）→弹道射程 x∝√(h(H−h)) 单调增·落点序=浅<中<深
+   * （旧 0.6/1.2/1.8m「中孔最远」口径退役·同阈值≥8px 零弱化·实测裕度记报告） */
+  var far=!!(m[0]&&m[1]&&m[2])&&(m[1].meanX-m[0].meanX>=8)&&(m[2].meanX-m[1].meanX>=8);
   var pud=P.puddleCount()>0;
-  ok('80 jets落地才消:终止=floorY+水洼>0+三股落点完整可比远近(中孔最远)', inFlight>0&&gone&&jl.n>0&&yOK&&far&&pud,
+  ok('80 jets落地才消:终止=floorY+水洼>0+三股落点完整可比远近(浅<中<深·R26a方案A)', inFlight>0&&gone&&jl.n>0&&yOK&&far&&pud,
     'inFlight(2.5s)='+inFlight+' allLanded='+gone+' lands='+jl.n+' meanX='+m.map(function(b){return b?b.meanX:'-';}).join('/')+
-    ' 中孔较两端='+((m[0]&&m[1]&&m[2])?((m[1].meanX-m[0].meanX).toFixed(1)+'/'+(m[1].meanX-m[2].meanX).toFixed(1)):'-')+'px(≥8)'+
+    ' 相邻差(中−浅/深−中)='+((m[0]&&m[1]&&m[2])?((m[1].meanX-m[0].meanX).toFixed(1)+'/'+(m[2].meanX-m[1].meanX).toFixed(1)):'-')+'px(≥8)'+
     ' yOK='+yOK+'(floorY='+g.floorY+') puddles='+P.puddleCount());
 });
 CASES.push(async function case81(){ /* 81(13-2) 默认深水槽：reset（=初始化同源 resetAll）后 deepOn=true·托盘 deep_tank 项保留（沙盒再入路径）·退出钮文案「管道拼接」（源码结构断言·任务书允许） */
@@ -2156,7 +2160,7 @@ CASES.push(async function case84(){ /* 84(13-5) 形状滑杆：deepSetParams 标
   /* 连续形变：排水至≈0.6（V<wH→标准收顶时水面可解且随参数连续升）后小步扫 topW */
   P.deepSetParams({mode:0,topW:1,botW:1,stretch:0}); await sleep(300);
   await clickXY(P.deepWheelXY(2));
-  var td=Date.now(); while(Date.now()-td<25000&&P.deepState().level>0.62) await sleep(100); /* R9a 实测修正：排水窗 8s→25s——headless 帧节流下 dt 钳制使模拟时间慢于墙钟（三轮实测 8s 窗两次达标一次仅到 0.865·lvl0<0.7 断言不动·时序夹具放宽） */
+  var td=Date.now(); while(Date.now()-td<90000&&P.deepState().level>0.62) await sleep(100); /* R9a 实测修正：排水窗 8s→25s——headless 帧节流下 dt 钳制使模拟时间慢于墙钟；R26a-T1 再放宽 25s→90s：方案A孔3 K=0.4→淹没闸在 level≈0.606（ownHead≤0.02cell 关闸）·出流∝√(level−0.6) 近目标渐慢（25s 窗实测停在 0.796·解析 1.0→0.62 模拟时≈34s×节流系数）——时序夹具放宽·lvl0<0.7 断言零弱化 */
   await clickXY(P.deepWheelXY(2)); await sleep(200);
   var lvl0=P.deepState().level;
   var ys=[], finite=true;
@@ -2225,7 +2229,7 @@ CASES.push(async function case87(){ /* 87(13-8) 深水面板换血：深水→le
     if(pr.mode==='atm'&&Math.abs(pr.disp-atm0)<50){ airOK=true; subOK=!!pr.sub&&pr.sub.indexOf('大气压')>=0; break; }
   }
   await clickXY(P.deepWheelXY(0));
-  var td=Date.now(); while(Date.now()-td<20000&&P.deepState().level>0.9) await sleep(100); /* R9a：排水窗 6s→20s（同案84 帧节流裕度·lvlLow<0.95 断言不动） */
+  var td=Date.now(); while(Date.now()-td<20000&&P.deepState().level>0.92) await sleep(100); /* R9a：排水窗 6s→20s（同案84 帧节流裕度·lvlLow<0.95 断言不动）；R26a-T1：目标 0.9→0.92——方案A孔1 K=0.1→淹没闸 level≈0.906（ownHead≤0.02cell 关闸）·旧目标 0.9 物理不可达（窗满空转 20s）·lvlLow<0.95 断言零弱化 */
   await clickXY(P.deepWheelXY(0));
   var lvlLow=P.deepState().level;
   clickBtn('btn-deep-refill'); await sleep(80);
@@ -3343,33 +3347,33 @@ CASES.push(async function case117(){ /* 117(R19a 23-1) title 清零：全交互�
 });
 
 
-CASES.push(async function case118(){ /* 118(R25a-V1·29-1) 覆盖率审计：audios 13 条=磁盘 mp3 同数同 id（c3a7f1a 落盘实读）&&全部出话条目（intro+steps 12 条）audio 字段缺失=0&&零孤儿键&&字段→表映射零缺失 */
+CASES.push(async function case118(){ /* 118(R26a-V1·T3 适配) 覆盖率审计：audios 20 条=磁盘 mp3 同数同 id（9c8c252 落盘实读·两幕制新链）&&全部出话条目（intro+steps 19 条）audio 字段缺失=0&&零孤儿键&&字段→表映射零缺失 */
   var GD=window.GUIDE_DATA||window.C9S1_GUIDE;
   if(!GD||!GD.fluid) throw new Error('case118 GUIDE_DATA/fluid 缺失');
-  var EXP=["s1-welcome","s1-c1","s1-c2","s1-c3","s1-c4","s1-c5","s1-c6","s1-c7","s1-c8","s1-c9","s1-c10","s1-valve","s1-overflow"];
+  var EXP=["s1-welcome","s1-d1","s1-d2","s1-d3","s1-d4","s1-d5","s1-d6","s1-d7","s1-p1","s1-p2","s1-p3","s1-p4","s1-p5","s1-df1","s1-df2","s1-df3","s1-valve","s1-overflow","s1-vessel","s1-multi"]; /* R26a-T3 适配：旧13 id（s1-c1..c10）清零→新20 id（磁盘 mp3 实读同数同 id·逐字记报告） */
   var audios=GD.audios||{}, keys=Object.keys(audios);
   var missTable=EXP.filter(function(id){return !audios[id];});
   var orphan=keys.filter(function(k){return EXP.indexOf(k)<0;});
   var missField=[];
   if(!GD.fluid.intro||!GD.fluid.intro.audio)missField.push('intro');
   (GD.fluid.steps||[]).forEach(function(st){ if(!st.audio)missField.push(st.id); else if(!audios[st.audio])missField.push(st.id+'→'+st.audio+'缺表'); });
-  ok('118 R25a-V1覆盖率审计:audios=13条=mp3同数+出话条目缺audio字段=0',
-    keys.length===13&&missTable.length===0&&orphan.length===0&&missField.length===0,
-    'audios='+keys.length+'(/13) 缺表='+missTable.length+' 孤儿键='+orphan.length+' 缺audio字段='+missField.length+(missField.length?'['+missField.join(',')+']':''));
+  ok('118 R26a-V1覆盖率审计:audios=20条=mp3同数+出话条目缺audio字段=0',
+    keys.length===20&&missTable.length===0&&orphan.length===0&&missField.length===0,
+    'audios='+keys.length+'(/20) 缺表='+missTable.length+' 孤儿键='+orphan.length+' 缺audio字段='+missField.length+(missField.length?'['+missField.join(',')+']':''));
 });
 
-CASES.push(async function case119(){ /* 119(R25a-V2·29-1) mp3 可达：audios 表逐条 fetch（GET·no-store）状态 200=全数（async 案范式照既有 fetch 源案） */
+CASES.push(async function case119(){ /* 119(R26a-V2·29-1) mp3 可达：audios 表逐条 fetch（GET·no-store）状态 200=全数（async 案范式照既有 fetch 源案） */
   var GD=window.GUIDE_DATA||window.C9S1_GUIDE;
   var audios=(GD&&GD.audios)||{}, keys=Object.keys(audios), bad=[];
   for(var i=0;i<keys.length;i++){
     try{ var r=await fetch(audios[keys[i]],{cache:'no-store'}); if(r.status!==200)bad.push(keys[i]+':'+r.status); }
     catch(e){ bad.push(keys[i]+':ERR'); }
   }
-  ok('119 R25a-V2 mp3可达:逐条fetch状态200', keys.length===13&&bad.length===0,
+  ok('119 R26a-V2 mp3可达:逐条fetch状态200', keys.length===20&&bad.length===0,
     'n='+keys.length+' bad='+bad.length+(bad.length?'['+bad.join(',')+']':''));
 });
 
-CASES.push(async function case120(){ /* 120(R25a-V3·29-1) voice 冒烟（断言走钩子不走真出声·驱动 muted+autoplay 放开=引擎启动层口径）：①__gvbClipHook（探针顶层注册）捕获 intro：audioId='s1-welcome' ②voice 模式（__gvbLyric.getMode）③playClip 返回 true 路径=__gvbLyric.say 派发后 __gvbAudioState().clipId 起播置位（AUDIOS 无 src 时 playClip 早退 false 不置位=真路径证明） */
+CASES.push(async function case120(){ /* 120(R26a-V3·29-1) voice 冒烟（断言走钩子不走真出声·驱动 muted+autoplay 放开=引擎启动层口径）：①__gvbClipHook（探针顶层注册）捕获 intro：audioId='s1-welcome' ②voice 模式（__gvbLyric.getMode）③playClip 返回 true 路径=__gvbLyric.say 派发后 __gvbAudioState().clipId 起播置位（AUDIOS 无 src 时 playClip 早退 false 不置位=真路径证明） */
   var intro=CLIP_LOG.filter(function(e){return e.kind==='intro';});
   var introOK=intro.length>=1&&intro[0].audioId==='s1-welcome';
   var gL=window.__gvbLyric;
@@ -3380,14 +3384,49 @@ CASES.push(async function case120(){ /* 120(R25a-V3·29-1) voice 冒烟（断言
   var stt=window.__gvbAudioState?window.__gvbAudioState():null;
   var playOK=!!stt&&stt.clipId==='s1-valve';
   gL.clear();
-  ok('120 R25a-V3 voice冒烟:intro捕获=s1-welcome+voice模+playClip真路径(clipId置位)',
+  ok('120 R26a-V3 voice冒烟:intro捕获=s1-welcome+voice模+playClip真路径(clipId置位)',
     introOK&&modeOK&&playOK,
     'intro捕获='+JSON.stringify(intro.slice(0,1))+' mode='+gL.getMode()+' clipId='+(stt?stt.clipId:'n/a')+' CLIP_LOG总条数='+CLIP_LOG.length);
 });
 
+
+CASES.push(async function case121(){ /* 121(R26a-①·T1) 孔位方案A：DEEP_K===[0.1,0.25,0.4] 精确（deepParams().k 单源实读）＋解析射程单调 x∝2√(h(H−h)) 浅<中<深（H=Hcells×mPerCell≈2.0m·孔深0.2/0.5/0.8m 全在上半水柱）＋实测三孔落点序（三孔开2.5s→关孔等全落地→jetLandInfo().byHole meanX 浅<中<深·阈≥8px 同 case80·实测裕度记报告） */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  var pm=P.deepParams(), Hm=pm.Hcells*pm.mPerCell;
+  var kOK=pm.k.length===3&&pm.k[0]===0.1&&pm.k[1]===0.25&&pm.k[2]===0.4;
+  var xa=pm.k.map(function(k){var h=k*Hm;return 2*Math.sqrt(h*(Hm-h));});
+  var anaOK=xa[0]<xa[1]&&xa[1]<xa[2];
+  if(!P.deepOn()) await clickTray('deep_tank');
+  if(!P.deepOn()) throw new Error('case121 未进入深水槽模式');
+  for(var i=0;i<3;i++) await clickXY(P.deepWheelXY(i));
+  await sleep(2500);
+  for(var i2=0;i2<3;i2++) await clickXY(P.deepWheelXY(i2)); /* 关孔·在飞全部自然落地 */
+  var t0=Date.now();
+  while(Date.now()-t0<6000&&P.deepJets().length>0) await sleep(100);
+  var jl=P.jetLandInfo(), m=jl.byHole;
+  var measOK=!!(m[0]&&m[1]&&m[2])&&(m[1].meanX-m[0].meanX>=8)&&(m[2].meanX-m[1].meanX>=8);
+  ok('121 R26a-①孔位方案A:DEEP_K=[0.1,0.25,0.4]+解析/实测射程单调浅<中<深', kOK&&anaOK&&measOK,
+    'k='+pm.k.join('/')+' H='+Hm.toFixed(2)+'m 解析x='+xa.map(function(v){return v.toFixed(3);}).join('<')+
+    ' 实测meanX='+m.map(function(b){return b?b.meanX:'-';}).join('/')+
+    ' 相邻差='+((m[0]&&m[1]&&m[2])?((m[1].meanX-m[0].meanX).toFixed(1)+'/'+(m[2].meanX-m[1].meanX).toFixed(1)):'-')+'px(≥8)');
+});
+
+CASES.push(async function case122(){ /* 122(R26a-②) 新链覆盖率增强：RS 新4字段存在且类型对（window.MRR.s1 实读：deepProbeIn/shapeChanged/atmChanged=boolean·deepProbeM=number）＋guide-data steps=19（queue12/repeat7 两幕制型分布）＋全文旧 id（s1-c*）残留=0＋intro audio=s1-welcome */
+  var rs=window.MRR&&window.MRR.s1;
+  var tOK=!!rs&&typeof rs.deepProbeIn==='boolean'&&typeof rs.deepProbeM==='number'&&typeof rs.shapeChanged==='boolean'&&typeof rs.atmChanged==='boolean';
+  var GD=window.C9S1_GUIDE, s=JSON.stringify(GD);
+  var oldRef=/s1-c\d/.test(s);
+  var steps=(GD&&GD.fluid&&GD.fluid.steps)||[];
+  var nQ=steps.filter(function(x){return x.queue===true;}).length, nR=steps.filter(function(x){return x.repeat===true;}).length;
+  var introOK=!!(GD&&GD.fluid&&GD.fluid.intro&&GD.fluid.intro.audio==='s1-welcome');
+  ok('122 R26a-②RS新4字段类型对+steps=19(queue12/repeat7)+旧id残留=0', tOK&&!oldRef&&steps.length===19&&nQ===12&&nR===7&&introOK,
+    'RS类型='+(rs?[typeof rs.deepProbeIn,typeof rs.deepProbeM,typeof rs.shapeChanged,typeof rs.atmChanged].join('/'):'MRR缺')+
+    ' steps='+steps.length+'(/19) queue='+nQ+'(/12) repeat='+nR+'(/7) 旧id残留='+oldRef+' intro=s1-welcome='+introOK);
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R19a 一百一十七案+R25a 新案118-120（V1覆盖率/V2 mp3可达/V3 voice冒烟）＝一百二十案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R19a 一百一十七案+R25a 新案118-120（V1覆盖率/V2 mp3可达/V3 voice冒烟）+R26a 新案121-122（①孔位方案A/②新链覆盖率增强·case80/118/119 夹具适配）＝一百二十二案）…');
   var gsl0=document.querySelector('.gvb-'+'start'); /* R25a 夹具：语音启动层一次性真 click 打消（仅 autoplay 被拦才弹·全屏层会挡真pointer；驱动 --autoplay-policy 放开=无层零影响·s1 case71 同口径） */
   if(gsl0){ gsl0.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); await sleep(250); }
 
