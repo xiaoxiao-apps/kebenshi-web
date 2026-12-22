@@ -1,4 +1,7 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R26a·2026-12-22·版本戳 20261222C9R26a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R27a·2026-12-22·版本戳 20261222C9R27a）
+ * R27a（32-1）：电池 122→124 案——122 旧案全保留零弱化（零夹具适配）＋新案 case123/124：
+ *   case123（R27a-①）深水 h 标签对账：真pointer拖压强计入深水稳定（紧收敛阈 max(1Pa,target×0.02%)）→|depthLabelCm−disp/(ρ×9.8)×100|≤0.25cm（水1000/盐水1030 rng-density 滑杆真 input 链各一次·收尾复原1000）＋depthLabelCm≈depthPx/cell×0.6×100 ±0.15（单源同式）＋core STAMP 源码提取=PROBE_RESULTS.stamp（红线18 戳同值断言）。
+ *   case124（R27a-②）沙盒 h 标签回归：btn-preset 对照容器+注水稳定（case104 同夹具）→水样探头 depthLabelCm≈depthPx/cell×0.1×100 ±0.15（防深水分支加反·显式反判据）→btn-preset 复原沙盒。
  * R26a（T1/T2/T3/T6）：电池 120→122 案——120 旧案全保留（夹具适配 3 处逐字记报告：case80 落点序断言随 T1 孔位方案A（0.2/0.5/0.8m 三孔全在上半水柱→射程单调 浅<中<深）由旧「中孔最远」改「相邻孔差≥8px 浅<中<深」＝同夹具同阈值零弱化；case118 EXP 表 13 旧 id→20 新链 id（T3 两幕制全量重写·旧 id s1-c1..c10 清零=本轮规格·磁盘 mp3=20 条 9c8c252 实读同数同 id）；case119 计数 13→20 同口径）＋新案 case121/122：
  *   case121（R26a-①）T1 孔位方案A：DEEP_K===[0.1,0.25,0.4] 精确＋解析射程 2√(h(H−h)) 单调浅<中<深＋实测三孔落点 meanX 序（阈≥8px）。
  *   case122（R26a-②）新链覆盖率增强：RS 新4字段 deepProbeIn/deepProbeM/shapeChanged/atmChanged 存在且类型对（MRR.s1 实读）＋steps=19（queue12/repeat7）＋guide-data 旧 id 残留=0＋intro=s1-welcome。
@@ -281,7 +284,7 @@ async function buildFixture(){
 }
 
 /* ---------- 电池一百一十六案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261222C9R26a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261222C9R27a',results:[],summary:''};
 /* R25a-V3 夹具：探针顶层注册 __gvbClipHook 被动捕获（script 顺序 probe 先于 guide-data/engine-core/vB-core 加载=intro 派发起零漏捕；append-only 钩子·零行为改动） */
 var CLIP_LOG=[];
 window.__gvbClipHook=function(kind,audioId){ CLIP_LOG.push({kind:kind,audioId:audioId,t:Date.now()}); };
@@ -3424,9 +3427,76 @@ CASES.push(async function case122(){ /* 122(R26a-②) 新链覆盖率增强：RS
     ' steps='+steps.length+'(/19) queue='+nQ+'(/12) repeat='+nR+'(/7) 旧id残留='+oldRef+' intro=s1-welcome='+introOK);
 });
 
+CASES.push(async function case123(){ /* 123(R27a-①·32-1) 深水 h 标签对账：真pointer拖压强计入深水稳定→|depthLabelCm−disp/(ρ×9.8)×100|≤0.25cm（水1000/盐水1030 各一次·紧收敛阈 max(1Pa,target×0.02%)＝0.5%旧阈在深水读数下≈49Pa→0.5cm 不够对账容差）＋depthLabelCm≈depthPx/cell×0.6×100 ±0.15（标签单源=probeTarget 同式辅证）＋core STAMP 源码提取=PROBE_RESULTS.stamp（红线18）·密度经 rng-density 滑杆真 input 链（case68/85 既有夹具同式）·收尾复原1000 */
+  X.reset(); await sleep(300); rect=cv.getBoundingClientRect();
+  if(!P.deepOn()) await clickTray('deep_tank');
+  if(!P.deepOn()) throw new Error('case123 未进入深水槽模式');
+  var sp=P.deepSampleXY(0.5);
+  await dragProbeTo(sp.x,sp.y);
+  var rngD=document.getElementById('rng-density');
+  function denBySlider(v){ rngD.value=v; rngD.dispatchEvent(new Event('input',{bubbles:true})); }
+  async function tightConvge(timeoutMs){ /* 紧收敛：|disp−target|≤max(1Pa,target×0.0002)——对账容差0.25cm≈24.5Pa@1m 需比 0.5% 旧阈更紧 */
+    var t0=Date.now();
+    while(Date.now()-t0<timeoutMs){
+      var ps=probesArr();
+      if(ps.length&&ps.every(function(p){return p.sub&&Math.abs(p.disp-p.target)<Math.max(1,p.target*0.0002);})) return true;
+      await sleep(100);
+    }
+    return false;
+  }
+  async function waitRho(v){ var t0=Date.now(); while(Date.now()-t0<6000&&Math.abs(P.density()-v)>0.5) await sleep(120); return Math.abs(P.density()-v)<=0.5; } /* S.density 弹簧逼近 densityTgt（rate 4/s·L835）·等实密度到位再紧收敛对账 */
+  async function sample(tag){
+    var conv=await tightConvge(8000);
+    var ps=probesArr(), pr=ps[ps.length-1];
+    if(!pr) throw new Error('case123 探头未放置');
+    var lbl=P.depthLabelCm(pr.uid);
+    if(lbl===null) throw new Error('case123 depthLabelCm 返回 null uid='+pr.uid);
+    var hFromP=pr.disp/(pr.rho*9.8)*100;
+    var d1=Math.abs(lbl-hFromP), d2=Math.abs(lbl-pr.depthPx/cell()*P.deepParams().mPerCell*100);
+    return {ok:conv&&pr.mode==='water'&&d1<=0.25&&d2<=0.15,
+      det:tag+':ρ='+pr.rho.toFixed(0)+' disp='+pr.disp.toFixed(1)+'Pa lbl='+lbl.toFixed(2)+'cm h(disp)='+hFromP.toFixed(2)+'cm Δ对账='+d1.toFixed(3)+'(≤0.25) Δ单源0.6式='+d2.toFixed(4)+'(≤0.15)'};
+  }
+  var rA=await sample('水1000');
+  denBySlider(1030); var rhoB=await waitRho(1030);
+  var rB=await sample('盐水1030');
+  denBySlider(1000); var rhoC=await waitRho(1000);
+  var src='';
+  try{ var r=await fetch('exp-fluid-core.js?v='+window.PROBE_RESULTS.stamp,{cache:'no-store'}); src=await r.text(); }catch(e){ src=''; }
+  var m=/var STAMP='([^']+)'/.exec(src), coreStamp=m?m[1]:'缺失';
+  var stampOK=coreStamp===window.PROBE_RESULTS.stamp;
+  ok('123 R27a-①深水h标签对账:水/盐水 |lbl−disp/(ρ9.8)×100|≤0.25+单源0.6式±0.15+戳同值', rA.ok&&rB.ok&&rhoB&&rhoC&&stampOK&&typeof P.depthLabelCm==='function',
+    rA.det+' | '+rB.det+' | ρ到位='+rhoB+'/'+rhoC+' 复原ρ='+P.density().toFixed(0)+' coreSTAMP='+coreStamp+'=probe='+window.PROBE_RESULTS.stamp+'→'+stampOK);
+});
+
+CASES.push(async function case124(){ /* 124(R27a-②·32-1) 沙盒 h 标签回归：btn-preset 对照容器＋一键注水稳定（case104 同夹具）→真pointer拖探头水样→depthLabelCm≈depthPx/cell×0.1×100 ±0.15（防深水分支加反：0.1式失配且0.6式命中=显式反判据）→btn-preset 复原沙盒 */
+  X.reset(); await sleep(400); rect=cv.getBoundingClientRect();
+  await ensureSandbox();
+  clickBtn('btn-preset'); await sleep(600);
+  if(P.presetName()!=='vessels') throw new Error('case124 对照容器预设未进入');
+  clickBtn('btn-vessel-fill'); await sleep(900);
+  var tS=Date.now(), lastV=P.volumes().reduce(function(a,b){return a+b;},0), stableT=0; /* 弹簧水面稳态等待（case104 同式） */
+  while(Date.now()-tS<8000){ await sleep(150); var curV=P.volumes().reduce(function(a,b){return a+b;},0);
+    if(Math.abs(curV-lastV)<1e-4){ stableT+=150; if(stableT>=500) break; } else { stableT=0; lastV=curV; } }
+  var spots=P.vesselSpots(0.5), cellv=cell(), tipOff=PROPS.FLUID.PROBE_VIS.tipLen*cellv;
+  if(spots.length<1) throw new Error('case124 取样点缺失 '+JSON.stringify(spots));
+  await dragProbeTo(spots[0].x,spots[0].y-tipOff);
+  var conv=await waitProbeConvge(8000);
+  var ps=probesArr(), pr=ps[ps.length-1];
+  if(!pr) throw new Error('case124 探头未放置');
+  var lbl=P.depthLabelCm(pr.uid);
+  if(lbl===null) throw new Error('case124 depthLabelCm 返回 null uid='+pr.uid);
+  var d1=Math.abs(lbl-pr.depthPx/cellv*0.1*100); /* 沙盒标度 M_PER_CELL=0.1（字面量=电池独立复算·非复制 core 公式第二份） */
+  var d2=Math.abs(lbl-pr.depthPx/cellv*0.6*100);
+  var branchFlipped=(pr.depthPx>0)&&d1>0.15&&d2<=0.15; /* 分支加反显式判据 */
+  clickBtn('btn-preset'); await sleep(500);
+  var restored=P.presetName()==='';
+  ok('124 R27a-②沙盒h标签回归:depthLabelCm≈depthPx/cell×0.1×100±0.15+分支未反+复原沙盒', conv&&pr.mode==='water'&&d1<=0.15&&!branchFlipped&&restored,
+    'conv='+conv+' mode='+pr.mode+' depthPx='+pr.depthPx.toFixed(2)+' lbl='+lbl.toFixed(3)+'cm Δ0.1式='+d1.toFixed(4)+'(≤0.15) Δ0.6式='+d2.toFixed(3)+' 分支反='+branchFlipped+' restored='+restored);
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R19a 一百一十七案+R25a 新案118-120（V1覆盖率/V2 mp3可达/V3 voice冒烟）+R26a 新案121-122（①孔位方案A/②新链覆盖率增强·case80/118/119 夹具适配）＝一百二十二案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R19a 一百一十七案+R25a 新案118-120（V1覆盖率/V2 mp3可达/V3 voice冒烟）+R26a 新案121-122（①孔位方案A/②新链覆盖率增强·case80/118/119 夹具适配）+R27a 新案123-124（①深水h标签对账/②沙盒h标签回归）＝一百二十四案）…');
   var gsl0=document.querySelector('.gvb-'+'start'); /* R25a 夹具：语音启动层一次性真 click 打消（仅 autoplay 被拦才弹·全屏层会挡真pointer；驱动 --autoplay-policy 放开=无层零影响·s1 case71 同口径） */
   if(gsl0){ gsl0.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); await sleep(250); }
 

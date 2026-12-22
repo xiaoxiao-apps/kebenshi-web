@@ -1,5 +1,6 @@
 /* ============================================================================
- * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R26a·2026-12-22·版本戳 20261222C9R26a 单源·R26a-T1：深水三孔孔位方案A DEEP_K=[0.1,0.25,0.4]（孔深=比例×2.0m→0.2/0.5/0.8m·三孔全在上半水柱·射程 x∝√(h(H−h)) 单调增 浅<中<深（0.60/0.87/0.98）·初速 √h 亦单调增·旧 0.3/0.6/0.9（0.6/1.2/1.8m）废）·R26a-T2：RS 新4字段 deepProbeIn/deepProbeM/shapeChanged/atmChanged（全部从既有单源现算·禁存像素·guide trigger 状态门用）＋pr.deep 深水水样旗（probeSample smp.deep 同源追加·__probe 既有成员零改））
+ * exp-fluid-core.js — C9 实验1「水管沙盒」核心（R27a·2026-12-22·版本戳 20261222C9R27a 单源·R27a-T1(32-1)：h 标尺标签补深水分支——depthLabelCmOf(pr) 单源提取（depthPx/cell×(pr.deep?DEEP_M_PER_CELL:M_PER_CELL)×100＝与 probeTarget 深水换算同式·drawDepthScale 绘制/__probe.depthLabelCm 暴露共用·禁第二份公式）＋__probe 追加只读 depthLabelCm(uid)（既有成员签名零改·案123/124）·旧标尺串 M_PER_CELL(0.1) 写死致深水标签=真深度1/6 已废·物理/玩法/绘制几何零改）
+ * R26a：深水三孔孔位方案A DEEP_K=[0.1,0.25,0.4]（孔深=比例×2.0m→0.2/0.5/0.8m·三孔全在上半水柱·射程 x∝√(h(H−h)) 单调增 浅<中<深（0.60/0.87/0.98）·初速 √h 亦单调增·旧 0.3/0.6/0.9（0.6/1.2/1.8m）废）·RS 新4字段 deepProbeIn/deepProbeM/shapeChanged/atmChanged（全部从既有单源现算·禁存像素·guide trigger 状态门用）＋pr.deep 深水水样旗（probeSample smp.deep 同源追加·__probe 既有成员零改））
  * R19a-T1(23-1)：syncFullBtn b.title 写点撤·HTML title 属性全撤=页面层（本文件仅此一写点·物理/绘制零改））
  * R18a（22-2/22-3）：推导层深水分支——drawDeriveDeep()（drawDerive 头部 deep.on 优先互斥·pr 选取扩深水口径 mode==='water' 水样·yTop=深水水面世界y deepGeom/S.deep.sp.h 单源（probeSample 同式）·yBot=针尖·柱体 clip 深水槽 poly 内·rPx 同口径·解析式 p=ρgh 用 (yBot−yTop)×DEEP_M_PER_CELL 与深水读数 probeTarget 同式同源（disc=1）·显示串同沙盒口径·S.deriveInfo 绘制取证（render 每帧清 null）/__probe.deriveDrawInfo 只读·renderDeep 增 drawDerive() 入口（drawProbes 后同沙盒序）·推导沙盒分支零改）
  *   ＋对照容器深水隐——syncPresetUi() 新单源（btn-preset display=deep.on?'none':''·frame 每帧缓存比较·syncAllUi 并入）＋syncVesselCard 显隐条件增补 !deep.on（原 vessel&&V>0 保留·已置 vessel 件零删零改·vessel 物理零改·回拼接恢复）。
@@ -77,7 +78,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261222C9R26a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261222C9R27a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
@@ -1356,6 +1357,9 @@ function drawProbes(){
     drawDepthScale(pr,q.x,probeTipXY(pr).y); /* R6a-T1(10-1)：深度标尺液面→针尖（h=针尖深度） */
   });
 }
+function depthLabelCmOf(pr){ /* R27a-T1(32-1)：h 标尺标签 cm 单源——depthPx/cell×(深水?DEEP_M_PER_CELL:M_PER_CELL)×100＝与 probeTarget 读数换算同式（smp.deep?0.6:0.1·L1275 同源）·drawDepthScale 绘制与 __probe.depthLabelCm 暴露共用此函数（禁复制公式第二份） */
+  return pr.depthPx/L.cell*(pr.deep?DEEP_M_PER_CELL:M_PER_CELL)*100;
+}
 function drawDepthScale(pr,px,py){ /* E1-P4 深度标尺：液面→针尖 标尺图（深度≠高度·从液面向下量）
   * R8a-T5(12-6) 标尺图四式：两端虚线水平基准线（长≈0.9cell·setLineDash）＋细实线竖直尺寸线（1px）＋两端小三角箭头＋h= 文字竖直线条侧中部；
   * R7a 外移单源 mkX=px+(dialR+0.25)*cell 保留·橙色系保留·红线17 PV/cell 现算 */
@@ -1379,7 +1383,7 @@ function drawDepthScale(pr,px,py){ /* E1-P4 深度标尺：液面→针尖 标�
     ctx.lineTo(mkX-3.5,e2[0]+e2[1]*7); ctx.lineTo(mkX+3.5,e2[0]+e2[1]*7);
     ctx.closePath(); ctx.fill();
   });
-  var cm=pr.depthPx/cell*M_PER_CELL*100;
+  var cm=depthLabelCmOf(pr); /* R27a-T1(32-1)：标签换算走单源（旧 M_PER_CELL 写死致深水标签=真深度1/6·已补 pr.deep 分支） */
   ctx.font='600 11px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
   ctx.fillStyle='rgba(180,80,30,0.95)';
   ctx.fillText('h='+cm.toFixed(1)+'cm',mkX+cell*0.06,(pr.levelY+py)/2);
@@ -3042,5 +3046,7 @@ if(/[?&](probe|debug)=1/.test(location.search)&&window.self===window.top){
       });
     });
     return {rate:WIND_RATE[Math.max(0,Math.min(3,S.fanLevel|0))]||0,fanLevel:S.fanLevel,routes:out};};
+  window.__probe.depthLabelCm=function(uid){ /* R27a-T1(32-1)：h 标签 cm 只读暴露（只追加）——与 drawDepthScale 绘制共用 depthLabelCmOf 单源（深水0.6/沙盒0.1 分支同源·供案123/124 断言）·无此 uid=null */
+    var pr=probeByUid(uid); return pr?+depthLabelCmOf(pr).toFixed(4):null;};
 }
 })();
