@@ -1,4 +1,9 @@
-/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R19a·2026-12-20·版本戳 20261220C9R19a）
+/* probe-c9.js — C9 实验1「水管沙盒+压强计」探针骨架+电池（R25a·2026-12-22·版本戳 20261222C9R25a）
+ * R25a（29-1）：电池 117→120 案——117 旧案全保留零弱化（语音接线=数据层 audios/audio 字段+html 戳·物理/玩法/断言口径零改）＋新案 case118/119/120：
+ *   case118（V1）覆盖率审计：audios=13 条=磁盘 mp3 同数同 id＋intro+steps12 出话条目 audio 字段缺失=0＋零孤儿键。
+ *   case119（V2）mp3 可达：audios 表逐条 fetch（GET·no-store）状态 200=全数。
+ *   case120（V3）voice 冒烟：探针顶层注册 __gvbClipHook 被动捕获 intro audioId='s1-welcome'＋voice 模＋playClip 返回 true 路径（__gvbLyric.say 派发后 __gvbAudioState().clipId 起播置位）——断言走钩子不走真出声（驱动 muted+autoplay 放开=引擎启动层口径）。
+ *   run() 夹具：语音启动层 .gvb-start 一次性真 click 打消（仅 autoplay 被拦才弹·驱动放开=零影响·case71 同口径）。
  * R19a（23-1）：电池 116→117 案——116 旧案全保留零夹具适配（title 全撤只删 HTML 属性+core syncFullBtn 写点：旧案零引用 title 属性·案58 全屏钮断言口径=textContent 零改）＋新案：
  *   117(23-1) title 清零（全 DOM [title] 属性=0·口径：引导引擎 vB-core fab（共享库白名单外）唯一豁免逐字记报告＋纯图标钮 aria-label 补齐（btn-mute=声音·tog-×6=折叠/展开））。
  * R18a：电池 114→116 案——114 旧案全保留零夹具适配（T2(22-2) 深水推导分支=renderDeep 新增绘制体·沙盒分支零改：旧案零引用；T3(22-3) 深水隐=btn-preset/card-vessel 显隐闸：旧案㉘/104 皆 ensureSandbox 前置=沙盒口径零改·深水案零引用两控件）＋新案：
@@ -272,7 +277,10 @@ async function buildFixture(){
 }
 
 /* ---------- 电池一百一十六案 ---------- */
-window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261220C9R19a',results:[],summary:''};
+window.PROBE_RESULTS={page:'c9_s1_exp-fluid',stamp:'20261222C9R25a',results:[],summary:''};
+/* R25a-V3 夹具：探针顶层注册 __gvbClipHook 被动捕获（script 顺序 probe 先于 guide-data/engine-core/vB-core 加载=intro 派发起零漏捕；append-only 钩子·零行为改动） */
+var CLIP_LOG=[];
+window.__gvbClipHook=function(kind,audioId){ CLIP_LOG.push({kind:kind,audioId:audioId,t:Date.now()}); };
 var CASES=[];
 function ok(name,pass,detail){
   window.PROBE_RESULTS.results.push({name:name,ok:!!pass,detail:detail||''});
@@ -3334,9 +3342,55 @@ CASES.push(async function case117(){ /* 117(R19a 23-1) title 清零：全交互�
     'title元素='+withTitle.length+' fab豁免='+exempt+' 违例='+bad.length+(bad.length?'['+bad.join(',')+']':'')+' aria='+ariaOK+(miss.length?' 缺='+miss.join(','):''));
 });
 
+
+CASES.push(async function case118(){ /* 118(R25a-V1·29-1) 覆盖率审计：audios 13 条=磁盘 mp3 同数同 id（c3a7f1a 落盘实读）&&全部出话条目（intro+steps 12 条）audio 字段缺失=0&&零孤儿键&&字段→表映射零缺失 */
+  var GD=window.GUIDE_DATA||window.C9S1_GUIDE;
+  if(!GD||!GD.fluid) throw new Error('case118 GUIDE_DATA/fluid 缺失');
+  var EXP=["s1-welcome","s1-c1","s1-c2","s1-c3","s1-c4","s1-c5","s1-c6","s1-c7","s1-c8","s1-c9","s1-c10","s1-valve","s1-overflow"];
+  var audios=GD.audios||{}, keys=Object.keys(audios);
+  var missTable=EXP.filter(function(id){return !audios[id];});
+  var orphan=keys.filter(function(k){return EXP.indexOf(k)<0;});
+  var missField=[];
+  if(!GD.fluid.intro||!GD.fluid.intro.audio)missField.push('intro');
+  (GD.fluid.steps||[]).forEach(function(st){ if(!st.audio)missField.push(st.id); else if(!audios[st.audio])missField.push(st.id+'→'+st.audio+'缺表'); });
+  ok('118 R25a-V1覆盖率审计:audios=13条=mp3同数+出话条目缺audio字段=0',
+    keys.length===13&&missTable.length===0&&orphan.length===0&&missField.length===0,
+    'audios='+keys.length+'(/13) 缺表='+missTable.length+' 孤儿键='+orphan.length+' 缺audio字段='+missField.length+(missField.length?'['+missField.join(',')+']':''));
+});
+
+CASES.push(async function case119(){ /* 119(R25a-V2·29-1) mp3 可达：audios 表逐条 fetch（GET·no-store）状态 200=全数（async 案范式照既有 fetch 源案） */
+  var GD=window.GUIDE_DATA||window.C9S1_GUIDE;
+  var audios=(GD&&GD.audios)||{}, keys=Object.keys(audios), bad=[];
+  for(var i=0;i<keys.length;i++){
+    try{ var r=await fetch(audios[keys[i]],{cache:'no-store'}); if(r.status!==200)bad.push(keys[i]+':'+r.status); }
+    catch(e){ bad.push(keys[i]+':ERR'); }
+  }
+  ok('119 R25a-V2 mp3可达:逐条fetch状态200', keys.length===13&&bad.length===0,
+    'n='+keys.length+' bad='+bad.length+(bad.length?'['+bad.join(',')+']':''));
+});
+
+CASES.push(async function case120(){ /* 120(R25a-V3·29-1) voice 冒烟（断言走钩子不走真出声·驱动 muted+autoplay 放开=引擎启动层口径）：①__gvbClipHook（探针顶层注册）捕获 intro：audioId='s1-welcome' ②voice 模式（__gvbLyric.getMode）③playClip 返回 true 路径=__gvbLyric.say 派发后 __gvbAudioState().clipId 起播置位（AUDIOS 无 src 时 playClip 早退 false 不置位=真路径证明） */
+  var intro=CLIP_LOG.filter(function(e){return e.kind==='intro';});
+  var introOK=intro.length>=1&&intro[0].audioId==='s1-welcome';
+  var gL=window.__gvbLyric;
+  if(!gL) throw new Error('case120 __gvbLyric 读口缺失（vB-core 未装载？）');
+  var modeOK=gL.getMode()==='voice';
+  gL.say('冒烟测试，无需处理。','s1-valve');
+  await sleep(300);
+  var stt=window.__gvbAudioState?window.__gvbAudioState():null;
+  var playOK=!!stt&&stt.clipId==='s1-valve';
+  gL.clear();
+  ok('120 R25a-V3 voice冒烟:intro捕获=s1-welcome+voice模+playClip真路径(clipId置位)',
+    introOK&&modeOK&&playOK,
+    'intro捕获='+JSON.stringify(intro.slice(0,1))+' mode='+gL.getMode()+' clipId='+(stt?stt.clipId:'n/a')+' CLIP_LOG总条数='+CLIP_LOG.length);
+});
+
 /* ---------- 自动跑 ---------- */
 async function run(){
-  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R19a 一百一十七案）…');
+  console.log('[PROBE_C9] 电池开跑（真pointer事件流·R19a 一百一十七案+R25a 新案118-120（V1覆盖率/V2 mp3可达/V3 voice冒烟）＝一百二十案）…');
+  var gsl0=document.querySelector('.gvb-'+'start'); /* R25a 夹具：语音启动层一次性真 click 打消（仅 autoplay 被拦才弹·全屏层会挡真pointer；驱动 --autoplay-policy 放开=无层零影响·s1 case71 同口径） */
+  if(gsl0){ gsl0.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true})); await sleep(250); }
+
   X.reset();
   await sleep(300);
   rect=cv.getBoundingClientRect(); /* reset/resize 后刷新换算基准 */

@@ -76,7 +76,7 @@
  * ========================================================================== */
 (function(){
 'use strict';
-var STAMP='20261220C9R19a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
+var STAMP='20261222C9R25a'; /* 红线18：版本戳单源（HTML ?v= 与此同值） */
 var cv=document.getElementById('scene'); if(!cv) return;
 var ctx=cv.getContext('2d');
 var FLUID=(window.PROPS&&PROPS.FLUID)||null; if(!FLUID){ console.error('[C9CORE] props-fluid 未加载'); return; }
