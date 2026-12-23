@@ -1,17 +1,19 @@
-/* probe-explain.js — C9 R29a 六线讲解页探针（STAMP 20261223C9R29a）
+/* probe-explain.js — C9 R30a 六线讲解页探针（STAMP 20261223C9R30a）
  * 六页 ?probe=1 → window.PROBE_RESULTS。静态案（页内自查）：
- *   P1 戳同值（html data-stamp === 探针 STAMP === '20261223C9R29a'）
+ *   P1 戳同值（html data-stamp === 探针 STAMP === '20261223C9R30a'）
  *   P2 console=0（页内 head 捕获器 window.__consoleErrors）
  *   P3 禁词 DOM textContent 扫描=0（帕斯卡定律/伯努利/连续性方程/波义耳）
  *   P4 内联插图 svg 数≥素材清单对应数（l1:7 l2:8 l3:9 l4:5 l5:7 l6:5，插图一律 class=fig-svg）
  *   P5 文本逐字抽查：每线 3 句与素材 md 全等（比较口径：两侧剔除全部空白字符后子串全等；句源=R29素材/讲解-线1-3.md、讲解-线4-6.md）
- *   P6 tabs≥2 且 reveal-btn≥1（真pointer 切换/揭示案由 harness /tmp/c9_r29a_harness.js 承载）
+ *   P6 tabs≥2 且 reveal-btn≥1（真pointer 切换/揭示案由 harness /tmp/c9_r30a_harness.js 承载）
  *   P7 窄屏 390×844 无横向溢出（harness 承载，电池 DONE 后才 resize）
+ *   R30-clip 重画16图内所有水色 fill（#7cc3f5/#2a6fc4）均带 clip-path=url(#…)（clipped 计数≥水fill 计数）
+ *   R30-txt 每幅 fig-svg 内 text 两两 getBoundingClientRect 相交=0（阈值0.01px 严格；测量时临时激活全部面板，测毕还原）
  * summary 格式：'DONE pass=N fail=M'（harness 轮询 DONE）。 */
 (function(){
 'use strict';
 if(location.search.indexOf('probe=1')<0) return;
-var STAMP='20261223C9R29a';
+var STAMP='20261223C9R30a';
 var m=location.pathname.match(/explain-l([1-6])\.html/);
 var PAGE=m?m[1]:'0';
 var EXPECT_SVG={'1':7,'2':8,'3':9,'4':5,'5':7,'6':5};
@@ -52,7 +54,7 @@ function strip(s){return String(s).replace(/\s+/g,'');}
 function run(){
   var results=[];
   function add(name,ok,detail){results.push({name:name,ok:!!ok,detail:detail===undefined?'':String(detail)});}
-  add('P1.stamp', document.documentElement.getAttribute('data-stamp')===STAMP && STAMP==='20261223C9R29a',
+  add('P1.stamp', document.documentElement.getAttribute('data-stamp')===STAMP && STAMP==='20261223C9R30a',
       'html=' + document.documentElement.getAttribute('data-stamp'));
   var cerr=window.__consoleErrors||[];
   add('P2.console0', cerr.length===0, JSON.stringify(cerr));
@@ -69,6 +71,40 @@ function run(){
   var reveals=document.querySelectorAll('.reveal-btn').length;
   add('P6.tabsPanels', tabs>=2 && tabs===panels, 'tabs='+tabs+' panels='+panels);
   add('P6.reveals', reveals>=1, 'reveals='+reveals);
+  var R30_FIGS=['l1-fig4','l1-fig6','l1-fig7','l2-fig1','l2-fig3','l2-fig5','l2-fig6','l2-fig7','l3-fig3','l3-fig8','l4-fig1','l4-fig3','l5-fig4','l5-fig6','l6-fig3','l6-fig5'];
+  var wTotal=0,wClipped=0,wMissing=[];
+  R30_FIGS.forEach(function(id){
+    var fig=document.getElementById(id);
+    if(!fig){return;}
+    var raw=fig.querySelectorAll('[fill="#7cc3f5"],[fill="#2a6fc4"]');
+    var ws=[];for(var k=0;k<raw.length;k++){if(raw[k].tagName.toLowerCase()!=='text'){ws.push(raw[k]);}}
+    for(var i=0;i<ws.length;i++){
+      wTotal++;
+      var cp=ws[i].getAttribute('clip-path')||'';
+      if(cp.indexOf('url(#')===0){wClipped++;}else{wMissing.push(id+':'+ws[i].tagName);}
+    }
+  });
+  add('R30-clip.waterClipped>=waterFills', wClipped>=wTotal && wMissing.length===0,
+      'clipped='+wClipped+'/'+wTotal+(wMissing.length?' miss='+wMissing.join(','):''));
+  var panelsAll=document.querySelectorAll('.tab-panel');
+  var savedCls=[];
+  for(var p=0;p<panelsAll.length;p++){savedCls.push(panelsAll[p].className);panelsAll[p].classList.add('active');}
+  var txtBad=[];
+  var svgs=document.querySelectorAll('svg.fig-svg');
+  for(var s=0;s<svgs.length;s++){
+    var ts=svgs[s].querySelectorAll('text');
+    var rs=[];
+    for(var a=0;a<ts.length;a++){rs.push({t:(ts[a].textContent||'').slice(0,10),r:ts[a].getBoundingClientRect()});}
+    for(var b=0;b<rs.length;b++){
+      for(var c=b+1;c<rs.length;c++){
+        var ox=Math.min(rs[b].r.right,rs[c].r.right)-Math.max(rs[b].r.left,rs[c].r.left);
+        var oy=Math.min(rs[b].r.bottom,rs[c].r.bottom)-Math.max(rs[b].r.top,rs[c].r.top);
+        if(ox>0.01&&oy>0.01){txtBad.push(svgs[s].id+':'+rs[b].t+'×'+rs[c].t);}
+      }
+    }
+  }
+  for(var q=0;q<panelsAll.length;q++){panelsAll[q].className=savedCls[q];}
+  add('R30-txt.textBboxIntersect0', txtBad.length===0, txtBad.length?txtBad.join(','):'svgs='+svgs.length);
   var failed=results.filter(function(r){return !r.ok;}).map(function(r){return r.name+(r.detail?'('+r.detail+')':'');});
   window.PROBE_RESULTS={
     stamp:STAMP,

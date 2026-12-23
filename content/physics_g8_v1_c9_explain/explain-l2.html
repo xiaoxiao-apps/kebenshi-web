@@ -1,6 +1,6 @@
-<!-- explain-l2.html — C9 R29a 线2「液体的压强」（9.2）讲解页 STAMP 20261223C9R29a -->
+<!-- explain-l2.html — C9 R30a 线2「液体的压强」（9.2）讲解页 STAMP 20261223C9R30a -->
 <!DOCTYPE html>
-<html lang="zh-CN" data-stamp="20261223C9R29a">
+<html lang="zh-CN" data-stamp="20261223C9R30a">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-store">
@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>液体的压强 — 物理八年级 · 第9章讲解</title>
 <script>window.__consoleErrors=[];(function(){var ce=console.error.bind(console);console.error=function(){window.__consoleErrors.push([].slice.call(arguments).join(' '));ce.apply(null,arguments)};window.addEventListener('error',function(e){window.__consoleErrors.push('onerror: '+(e.message||e))});window.addEventListener('unhandledrejection',function(){window.__consoleErrors.push('unhandledrejection')})})();</script>
-<link rel="stylesheet" href="explain-shared.css?v=20261223C9R29a">
+<link rel="stylesheet" href="explain-shared.css?v=20261223C9R30a">
 </head>
 <body>
 <a class="back-btn" href="/index.html">‹ 返回总站</a>
@@ -35,15 +35,23 @@
       <figure class="fig">
         <svg class="fig-svg" id="l2-fig1" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="冰与水两只袋">
           <rect width="640" height="250" fill="#f4f9fd"/>
-          <path d="M100 50q-14 70 -6 120 4 26 56 28 52 -2 56 -28 8 -50 -6 -120z" fill="#eef4f9" stroke="#6f6455" stroke-width="2.5"/>
+          <defs>
+            <clipPath id="c-l2f1-bagR"><path d="M400 52C372 96 366 140 372 166Q380 196 460 200Q540 196 548 166C554 140 548 96 520 52Q460 38 400 52Z"/></clipPath>
+          </defs>
+          <path d="M100 52C88 100 90 150 100 172Q108 194 150 196Q192 194 200 172C210 150 212 100 200 52Q150 40 100 52Z" fill="#eef4f9" stroke="#6f6455" stroke-width="2.5"/>
           <path d="M120 120l44 -14 30 30 -20 38 -50 2z" fill="#cfe3f2" stroke="#466e9b" stroke-width="2"/>
-          <path d="M400 50q-40 60 -34 110 4 34 84 38 80 -4 84 -38 6 -50 -34 -110z" fill="#dcebf7" stroke="#6f6455" stroke-width="2.5"/>
-          <path d="M372 110q28 14 56 0t56 0 56 0v70q-84 12 -168 0z" fill="#7cc3f5" opacity="0.75"/>
-          <g stroke="#2a6fc4" stroke-width="2.5">
-            <path d="M352 120h-22M352 156h-24M568 120h22M568 156h24M410 196l-10 18M510 196l10 18M460 66V44"/>
+          <path d="M400 52C372 96 366 140 372 166Q380 196 460 200Q540 196 548 166C554 140 548 96 520 52Q460 38 400 52Z" fill="#eef4f9" stroke="#6f6455" stroke-width="2.5"/>
+          <rect x="356" y="104" width="208" height="104" fill="#7cc3f5" opacity="0.8" clip-path="url(#c-l2f1-bagR)"/>
+          <path d="M372 104h176" stroke="#2a6fc4" stroke-width="2" clip-path="url(#c-l2f1-bagR)"/>
+          <g stroke="#2a6fc4" stroke-width="2.5" fill="none">
+            <path d="M364 122h-26M362 158h-26M556 122h26M558 158h26"/>
+            <clipPath id="c-l2f1-frame"><rect x="-10" y="-10" width="660" height="300"/></clipPath>
+          <path d="M334 122l8 -5v10zM332 158l8 -5v10zM586 122l-8 -5v10zM588 158l-8 -5v10z" fill="#2a6fc4" stroke="none" clip-path="url(#c-l2f1-frame)"/>
+            <path d="M460 44V26M414 204l-10 14M506 204l10 14"/>
+            <path d="M460 20l-5 8h10zM404 218l1 -10 8 6zM516 218l-1 -10 -8 6z" fill="#2a6fc4" stroke="none" clip-path="url(#c-l2f1-frame)"/>
           </g>
           <text x="150" y="228" text-anchor="middle" font-size="13" fill="#3d3830">固体：只压袋底</text>
-          <text x="460" y="234" text-anchor="middle" font-size="13" fill="#3d3830">液体：流动性→四面八方都挤</text>
+          <text x="460" y="236" text-anchor="middle" font-size="13" fill="#3d3830">液体：流动性→四面八方都挤</text>
         </svg>
         <figcaption class="figcap">图1 冰与水两只袋（原创矢量剪影）</figcaption>
       </figure>
@@ -98,34 +106,66 @@
           <rect width="660" height="280" fill="#fffdf7"/>
           <rect x="130" y="14" width="400" height="28" rx="14" fill="#e2f3fa" stroke="#0e7490" stroke-width="2"/>
           <text x="330" y="33" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0e7490">转换法：压强→高度差</text>
+          <defs>
+            <clipPath id="c-l2f3-b1"><rect x="26" y="132" width="92" height="96"/></clipPath>
+            <clipPath id="c-l2f3-u1"><rect x="143" y="63" width="8" height="144"/><rect x="143" y="199" width="40" height="8"/><rect x="175" y="63" width="8" height="144"/></clipPath>
+            <clipPath id="c-l2f3-b2"><rect x="242" y="122" width="96" height="106"/></clipPath>
+            <clipPath id="c-l2f3-u2"><rect x="359" y="63" width="8" height="144"/><rect x="359" y="199" width="40" height="8"/><rect x="391" y="63" width="8" height="144"/></clipPath>
+            <clipPath id="c-l2f3-b3a"><rect x="454" y="148" width="72" height="78"/></clipPath>
+            <clipPath id="c-l2f3-b3b"><rect x="570" y="148" width="72" height="78"/></clipPath>
+            <clipPath id="c-l2f3-u3a"><rect x="465" y="63" width="6" height="68"/><rect x="465" y="125" width="30" height="6"/><rect x="489" y="63" width="6" height="68"/></clipPath>
+            <clipPath id="c-l2f3-u3b"><rect x="585" y="63" width="6" height="68"/><rect x="585" y="125" width="30" height="6"/><rect x="609" y="63" width="6" height="68"/></clipPath>
+          </defs>
           <g font-size="12" fill="#3d3830">
-            <rect x="24" y="120" width="130" height="110" fill="#dcebf7" stroke="#466e9b" stroke-width="2"/>
-            <rect x="150" y="70" width="14" height="150" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
-            <rect x="182" y="70" width="14" height="150" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
-            <path d="M152 150v66h44V150z" fill="#7cc3f5" opacity="0.85"/><path d="M184 130v86h10v-86z" fill="#7cc3f5" opacity="0.85"/>
-            <path d="M164 150q0 -30 30 -34" fill="none" stroke="#6f6455" stroke-width="2.5"/>
-            <rect x="70" y="160" width="26" height="18" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
-            <path d="M96 169h34q14 0 14 -14v-4" fill="none" stroke="#6f6455" stroke-width="2.5"/>
-            <g opacity="0.45"><rect x="70" y="130" width="26" height="18" rx="3" fill="#8b98a5"/><rect x="70" y="192" width="26" height="18" rx="3" fill="#8b98a5"/></g>
-            <text x="103" y="256" text-anchor="middle" fill="#0e7490">同深·各方向相等</text>
-            <rect x="234" y="120" width="130" height="110" fill="#dcebf7" stroke="#466e9b" stroke-width="2"/>
-            <rect x="360" y="70" width="14" height="150" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
-            <rect x="392" y="70" width="14" height="150" rx="6" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
-            <path d="M362 165v51h44v-51z" fill="#7cc3f5" opacity="0.85"/><path d="M394 118v98h10v-98z" fill="#7cc3f5" opacity="0.85"/>
-            <rect x="262" y="132" width="24" height="16" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
-            <rect x="316" y="196" width="24" height="16" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
-            <path d="M286 140h52q14 0 16 12M340 204h6q10 0 12 -10" fill="none" stroke="#6f6455" stroke-width="2.5"/>
-            <text x="313" y="256" text-anchor="middle" fill="#0e7490">越深越大</text>
-            <rect x="444" y="120" width="86" height="110" fill="#dcebf7" stroke="#466e9b" stroke-width="2"/>
-            <rect x="548" y="120" width="86" height="110" fill="#e5ecf7" stroke="#466e9b" stroke-width="2"/>
-            <text x="487" y="248" text-anchor="middle" fill="#3d3830">水</text>
-            <text x="591" y="248" text-anchor="middle" fill="#3d3830">盐水</text>
-            <rect x="470" y="180" width="22" height="15" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
-            <rect x="574" y="180" width="22" height="15" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
-            <rect x="500" y="70" width="12" height="130" rx="5" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
-            <rect x="614" y="70" width="12" height="130" rx="5" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
-            <path d="M502 150v46h8v-46z" fill="#7cc3f5"/><path d="M616 120v76h8v-76z" fill="#7cc3f5"/>
-            <text x="552" y="266" text-anchor="middle" fill="#0e7490">同深·ρ大p大</text>
+            <rect x="24" y="130" width="96" height="100" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
+            <rect x="18" y="162" width="108" height="74" fill="#7cc3f5" opacity="0.45" clip-path="url(#c-l2f3-b1)"/>
+            <rect x="58" y="172" width="26" height="18" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <g stroke="#2a6fc4" stroke-width="2" fill="none">
+              <path d="M42 181h10M71 154v10M100 181h-10"/>
+              <clipPath id="c-l2f3-frame"><rect x="-10" y="-10" width="660" height="300"/></clipPath>
+            <path d="M54 181l-7 -4v8zM71 168l-4 -7h8zM88 181l7 -4v8z" fill="#2a6fc4" stroke="none" clip-path="url(#c-l2f3-frame)"/>
+            </g>
+            <path d="M84 190C110 190 116 203 138 203" fill="none" stroke="#6f6455" stroke-width="2.5"/>
+            <rect x="140" y="196" width="46" height="14" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="140" y="60" width="14" height="150" rx="4" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="172" y="60" width="14" height="150" rx="4" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="136" y="140" width="54" height="74" fill="#7cc3f5" opacity="0.85" clip-path="url(#c-l2f3-u1)"/>
+            <text x="100" y="252" text-anchor="middle" fill="#0e7490">同深·各方向相等</text>
+            <rect x="240" y="120" width="100" height="110" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
+            <rect x="234" y="150" width="112" height="86" fill="#7cc3f5" opacity="0.45" clip-path="url(#c-l2f3-b2)"/>
+            <rect x="272" y="192" width="26" height="18" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
+            <path d="M285 150v26" stroke="#6f6455" stroke-width="2" stroke-dasharray="5 4" fill="none"/><path d="M285 182l-5 -8h10z" fill="#6f6455"/>
+            <path d="M298 201C326 201 330 203 352 203" fill="none" stroke="#6f6455" stroke-width="2.5"/>
+            <rect x="356" y="196" width="46" height="14" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="356" y="60" width="14" height="150" rx="4" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="388" y="60" width="14" height="150" rx="4" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="352" y="152" width="22" height="62" fill="#7cc3f5" opacity="0.85" clip-path="url(#c-l2f3-u2)"/>
+            <rect x="384" y="122" width="22" height="92" fill="#7cc3f5" opacity="0.85" clip-path="url(#c-l2f3-u2)"/>
+            <rect x="352" y="196" width="54" height="18" fill="#7cc3f5" opacity="0.85" clip-path="url(#c-l2f3-u2)"/>
+            <text x="325" y="252" text-anchor="middle" fill="#0e7490">越深越大</text>
+            <rect x="462" y="122" width="36" height="12" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="462" y="60" width="12" height="74" rx="3" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="486" y="60" width="12" height="74" rx="3" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="458" y="96" width="20" height="40" fill="#7cc3f5" opacity="0.85" clip-path="url(#c-l2f3-u3a)"/>
+            <rect x="482" y="86" width="20" height="50" fill="#7cc3f5" opacity="0.85" clip-path="url(#c-l2f3-u3a)"/>
+            <rect x="458" y="120" width="44" height="18" fill="#7cc3f5" opacity="0.85" clip-path="url(#c-l2f3-u3a)"/>
+            <rect x="582" y="122" width="36" height="12" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="582" y="60" width="12" height="74" rx="3" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="606" y="60" width="12" height="74" rx="3" fill="#eef4f9" stroke="#466e9b" stroke-width="1.6"/>
+            <rect x="578" y="96" width="20" height="40" fill="#7cc3f5" opacity="0.85" clip-path="url(#c-l2f3-u3b)"/>
+            <rect x="602" y="76" width="20" height="60" fill="#7cc3f5" opacity="0.85" clip-path="url(#c-l2f3-u3b)"/>
+            <rect x="578" y="120" width="44" height="18" fill="#7cc3f5" opacity="0.85" clip-path="url(#c-l2f3-u3b)"/>
+            <rect x="452" y="146" width="76" height="82" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
+            <rect x="446" y="172" width="88" height="60" fill="#7cc3f5" opacity="0.45" clip-path="url(#c-l2f3-b3a)"/>
+            <rect x="568" y="146" width="76" height="82" fill="#eef4f9" stroke="#466e9b" stroke-width="2"/>
+            <rect x="562" y="172" width="88" height="60" fill="#7cc3f5" opacity="0.55" clip-path="url(#c-l2f3-b3b)"/>
+            <rect x="482" y="192" width="20" height="14" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="1.6"/>
+            <rect x="598" y="192" width="20" height="14" rx="3" fill="#8b98a5" stroke="#3d4f61" stroke-width="1.6"/>
+            <path d="M492 190C492 162 476 162 478 136" fill="none" stroke="#6f6455" stroke-width="2"/>
+            <path d="M608 190C608 162 592 162 594 136" fill="none" stroke="#6f6455" stroke-width="2"/>
+            <text x="490" y="246" text-anchor="middle">水</text>
+            <text x="606" y="246" text-anchor="middle">盐水</text>
+            <text x="548" y="268" text-anchor="middle" fill="#0e7490">同深·ρ大p大</text>
           </g>
         </svg>
         <figcaption class="figcap">图3 压强计三探究（原创矢量剪影）</figcaption>
@@ -191,22 +231,27 @@
       <figure class="fig">
         <svg class="fig-svg" id="l2-fig5" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="异形容器对照">
           <rect width="640" height="250" fill="#fffdf7"/>
-          <path d="M60 100h300" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="6 5"/>
+          <defs>
+            <clipPath id="c-l2f5-k1"><path d="M60 60h160l-40 130H100z"/></clipPath>
+            <clipPath id="c-l2f5-k2"><rect x="260" y="60" width="70" height="130"/></clipPath>
+            <clipPath id="c-l2f5-k3"><path d="M400 60h90v40q0 30 -25 40v50h-40v-50q-25 -10 -25 -40z"/></clipPath>
+          </defs>
+          <path d="M60 100h440" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="6 5"/>
           <path d="M60 60h160l-40 130H100z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
-          <path d="M66 100h148l-34 90h-80z" fill="#7cc3f5" opacity="0.7"/>
+          <rect x="56" y="100" width="170" height="94" fill="#7cc3f5" opacity="0.7" clip-path="url(#c-l2f5-k1)"/>
           <rect x="260" y="60" width="70" height="130" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
-          <rect x="262" y="100" width="66" height="88" fill="#7cc3f5" opacity="0.7"/>
+          <rect x="256" y="100" width="78" height="94" fill="#7cc3f5" opacity="0.7" clip-path="url(#c-l2f5-k2)"/>
           <path d="M400 60h90v40q0 30 -25 40v50h-40v-50q-25 -10 -25 -40z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
-          <path d="M404 100h82v38q-24 10 -24 40v10h-34v-10q0 -30 -24 -40z" fill="#7cc3f5" opacity="0.7"/>
+          <rect x="396" y="100" width="98" height="94" fill="#7cc3f5" opacity="0.7" clip-path="url(#c-l2f5-k3)"/>
           <g fill="#8b98a5" stroke="#3d4f61" stroke-width="1.6">
             <rect x="128" y="176" width="24" height="12" rx="2"/><rect x="283" y="176" width="24" height="12" rx="2"/><rect x="433" y="176" width="24" height="12" rx="2"/>
           </g>
           <g font-size="11.5" fill="#fff">
-            <circle cx="140" cy="206" r="13" fill="#0e7490"/><text x="140" y="210" text-anchor="middle">p</text>
-            <circle cx="295" cy="206" r="13" fill="#0e7490"/><text x="295" y="210" text-anchor="middle">p</text>
-            <circle cx="445" cy="206" r="13" fill="#0e7490"/><text x="445" y="210" text-anchor="middle">p</text>
+            <circle cx="140" cy="204" r="13" fill="#0e7490"/><text x="140" y="208" text-anchor="middle">p</text>
+            <circle cx="295" cy="204" r="13" fill="#0e7490"/><text x="295" y="208" text-anchor="middle">p</text>
+            <circle cx="445" cy="204" r="13" fill="#0e7490"/><text x="445" y="208" text-anchor="middle">p</text>
           </g>
-          <text x="320" y="236" text-anchor="middle" font-size="13" fill="#3d3830">液面同高→底部同深→读数相同 · 不认形状·不认水量</text>
+          <text x="320" y="238" text-anchor="middle" font-size="13" fill="#3d3830">液面同高→底部同深→读数相同 · 不认形状·不认水量</text>
         </svg>
         <figcaption class="figcap">图5 异形容器对照（原创矢量剪影）</figcaption>
       </figure>
@@ -232,15 +277,17 @@
         <svg class="fig-svg" id="l2-fig6" viewBox="0 0 640 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="深度不等于高度（易错图）">
           <rect width="640" height="270" fill="#f4f9fd"/>
           <path d="M180 40h260v190q0 14 -14 14H194q-14 0 -14 -14z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
-          <path d="M182 84h256v146q0 12 -12 12H194q-12 0 -12 -12z" fill="#7cc3f5" opacity="0.7"/>
+          <clipPath id="c-l2f6"><path d="M180 40h260v190q0 14 -14 14H194q-14 0 -14 -14z"/></clipPath>
+          <path d="M182 84h256v146q0 12 -12 12H194q-12 0 -12 -12z" fill="#7cc3f5" opacity="0.7" clip-path="url(#c-l2f6)"/>
           <circle cx="310" cy="170" r="6" fill="#b03a3a"/>
           <text x="330" y="174" font-size="14" font-weight="700" fill="#b03a3a">P</text>
-          <path d="M270 84v82" stroke="#3a7d44" stroke-width="3"/><path d="M270 172l-6 -12h12z" fill="#3a7d44"/>
-          <text x="150" y="128" font-size="12.5" fill="#3a7d44">深度 h（√ 从液面向下量）</text>
+          <path d="M310 84v76" stroke="#3a7d44" stroke-width="3"/><path d="M310 166l-6 -12h12z" fill="#3a7d44"/>
+          <text x="36" y="24" font-size="12.5" fill="#3a7d44">深度 h（√ 从液面竖直向下量）</text>
+          <text x="298" y="132" text-anchor="end" font-size="13" font-weight="700" fill="#3a7d44">h</text>
           <path d="M350 174v58" stroke="#6f6455" stroke-width="2.5" stroke-dasharray="6 5"/><path d="M350 238l-6 -12h12z" fill="#6f6455"/>
           <path d="M340 196l20 20M360 196l-20 20" stroke="#b03a3a" stroke-width="3"/>
-          <text x="382" y="216" font-size="12.5" fill="#6f6455">离底高度（× 不是它）</text>
-          <text x="310" y="262" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3d3830">深度从上往下量</text>
+          <text x="452" y="216" font-size="12.5" fill="#6f6455">离底高度（× 不是它）</text>
+          <text x="310" y="267" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3d3830">深度从上往下量</text>
         </svg>
         <figcaption class="figcap">图6 深度≠高度·易错图（原创矢量剪影）</figcaption>
       </figure>
@@ -257,20 +304,21 @@
       <figure class="fig">
         <svg class="fig-svg" id="l2-fig7" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="液片法推齐平">
           <rect width="640" height="260" fill="#fffdf7"/>
-          <path d="M120 50h56v120q0 26 26 26h140q26 0 26 -26V90q0 -22 22 -26l60 -12v98q0 26 -26 26" fill="none" stroke="#466e9b" stroke-width="0"/>
-          <g fill="none" stroke="#466e9b" stroke-width="3">
-            <path d="M120 50v130q0 30 30 30h150q30 0 30 -30V50"/>
-            <path d="M390 40q60 10 60 60v80q0 30 -30 30"/>
-          </g>
-          <path d="M123 110v70q0 27 27 27h150q27 0 27 -27v-70z" fill="#7cc3f5" opacity="0.75"/>
-          <path d="M392 106q55 9 55 54v20q0 27 -27 27h-90q-27 0 -27 -27v-30" fill="#7cc3f5" opacity="0.75"/>
-          <path d="M100 110h380" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="6 5"/>
-          <rect x="243" y="176" width="14" height="34" fill="#2a6fc4" stroke="#0e7490" stroke-width="2.5"/>
-          <path d="M236 193h-30M264 193h30" stroke="#b45309" stroke-width="3"/>
-          <path d="M200 193l8 -5v10zM300 193l-8 -5v10z" fill="#b45309"/>
-          <text x="188" y="182" font-size="13" fill="#b45309">F₁</text><text x="296" y="182" font-size="13" fill="#b45309">F₂</text>
-          <path d="M98 110v86" stroke="#3d3830" stroke-width="2"/><text x="78" y="160" font-size="13" fill="#3d3830">h₁</text>
-          <path d="M492 106v80" stroke="#3d3830" stroke-width="2"/><text x="500" y="150" font-size="13" fill="#3d3830">h₂</text>
+          <defs>
+            <clipPath id="c-l2f7"><path d="M122 112V180Q122 208 150 208H368L419 112Z"/></clipPath>
+          </defs>
+          <path d="M122 112V180Q122 208 150 208H368L419 112Z" fill="#7cc3f5" opacity="0.75" clip-path="url(#c-l2f7)"/>
+          <path d="M120 50V180Q120 210 150 210H370L452 50" fill="none" stroke="#466e9b" stroke-width="3"/>
+          <path d="M100 112h340" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="6 5"/>
+          <rect x="243" y="174" width="14" height="32" fill="#2a6fc4" stroke="#0e7490" stroke-width="2.5" clip-path="url(#c-l2f7)"/>
+          <path d="M237 190h-30M263 190h30" stroke="#b45309" stroke-width="3"/>
+          <path d="M205 190l8 -5v10zM295 190l-8 -5v10z" fill="#b45309"/>
+          <text x="186" y="182" font-size="13" fill="#b45309" text-anchor="end">F₁</text>
+          <text x="314" y="182" font-size="13" fill="#b45309">F₂</text>
+          <path d="M100 112v80" stroke="#3d3830" stroke-width="2"/><path d="M100 108l-4 8h8zM100 196l-4 -8h8z" fill="#3d3830"/>
+          <text x="92" y="158" text-anchor="end" font-size="13" fill="#3d3830">h₁</text>
+          <path d="M432 112v80" stroke="#3d3830" stroke-width="2"/><path d="M432 108l-4 8h8zM432 196l-4 -8h8z" fill="#3d3830"/>
+          <text x="440" y="158" font-size="13" fill="#3d3830">h₂</text>
           <text x="320" y="246" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3a7d44">F₁=F₂ → ρgh₁S=ρgh₂S → h₁=h₂</text>
         </svg>
         <figcaption class="figcap">图7 液片法推齐平（原创矢量剪影）</figcaption>
@@ -394,8 +442,8 @@
   </div>
 </div>
 
-<script src="explain-shared.js?v=20261223C9R29a"></script>
-<script src="probe-explain.js?v=20261223C9R29a" defer></script>
+<script src="explain-shared.js?v=20261223C9R30a"></script>
+<script src="probe-explain.js?v=20261223C9R30a" defer></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>
