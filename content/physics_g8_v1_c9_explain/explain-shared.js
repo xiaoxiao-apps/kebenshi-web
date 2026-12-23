@@ -1,4 +1,4 @@
-/* explain-shared.js — C9 R30a 六线讲解页共享交互（STAMP 20261223C9R30a）
+/* explain-shared.js — C9 R30a2 六线讲解页共享交互（STAMP 20261223C9R30a2）
  * 范式照 c8_s1/explain.html：tab 分节 + question-box 设问揭示 + steps 折叠。 */
 (function(){
 'use strict';

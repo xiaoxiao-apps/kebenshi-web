@@ -1,6 +1,6 @@
-<!-- explain-l5.html — C9 R30a 线5「流体压强与流速」（9.5）讲解页 STAMP 20261223C9R30a -->
+<!-- explain-l5.html — C9 R30a2 线5「流体压强与流速」（9.5）讲解页 STAMP 20261223C9R30a2 -->
 <!DOCTYPE html>
-<html lang="zh-CN" data-stamp="20261223C9R30a">
+<html lang="zh-CN" data-stamp="20261223C9R30a2">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-store">
@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>流体压强与流速 — 物理八年级 · 第9章讲解</title>
 <script>window.__consoleErrors=[];(function(){var ce=console.error.bind(console);console.error=function(){window.__consoleErrors.push([].slice.call(arguments).join(' '));ce.apply(null,arguments)};window.addEventListener('error',function(e){window.__consoleErrors.push('onerror: '+(e.message||e))});window.addEventListener('unhandledrejection',function(){window.__consoleErrors.push('unhandledrejection')})})();</script>
-<link rel="stylesheet" href="explain-shared.css?v=20261223C9R30a">
+<link rel="stylesheet" href="explain-shared.css?v=20261223C9R30a2">
 </head>
 <body>
 <a class="back-btn" href="/index.html">‹ 返回总站</a>
@@ -72,14 +72,20 @@
       <figure class="fig">
         <svg class="fig-svg" id="l5-fig2" viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="两纸靠拢">
           <rect width="640" height="240" fill="#fffdf7"/>
+          <defs>
+            <marker id="l5f2-arrIn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0 0 L10 5 L0 10 Z" fill="#b03a3a"/>
+            </marker>
+          </defs>
           <path d="M240 30h160" stroke="#6f6455" stroke-width="3"/>
-          <path d="M280 30q-6 80 -4 150M360 30q6 80 4 150" fill="none" stroke="#b45309" stroke-width="6" stroke-linecap="round"/>
+          <path d="M282 30 Q292 105 298 180" fill="none" stroke="#b45309" stroke-width="6" stroke-linecap="round"/>
+          <path d="M358 30 Q348 105 342 180" fill="none" stroke="#b45309" stroke-width="6" stroke-linecap="round"/>
           <g stroke="#0e7490" stroke-width="2.5" stroke-dasharray="7 6">
             <path d="M320 40v40M304 40v36M336 40v36"/>
             <path d="M320 86l-5 -10h10zM304 82l-5 -10h10zM336 82l-5 -10h10z" fill="#0e7490" stroke="none"/>
           </g>
-          <path d="M262 120h-24M378 120h24" stroke="#b03a3a" stroke-width="3.5"/>
-          <path d="M232 120l8 -6v12zM408 120l-8 -6v12z" fill="#b03a3a"/>
+          <path id="l5f2-arrL" d="M206 120 L262 120" stroke="#b03a3a" stroke-width="3.5" marker-end="url(#l5f2-arrIn)"/>
+          <path id="l5f2-arrR" d="M434 120 L378 120" stroke="#b03a3a" stroke-width="3.5" marker-end="url(#l5f2-arrIn)"/>
           <text x="180" y="110" text-anchor="middle" font-size="12.5" fill="#b03a3a">压强大</text>
           <text x="460" y="110" text-anchor="middle" font-size="12.5" fill="#b03a3a">压强大</text>
           <text x="320" y="216" text-anchor="middle" font-size="12.5" fill="#0e7490">中间：流速大→压强小</text>
@@ -143,24 +149,29 @@
       <figure class="fig">
         <svg class="fig-svg" id="l5-fig4" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="机翼流线与升力">
           <rect width="640" height="260" fill="#f4f9fd"/>
-          <path d="M140 150q120 -66 300 -30 60 12 60 24 0 14 -60 18 -180 14 -300 -6z" fill="#8b98a5" stroke="#3d4f61" stroke-width="2.5"/>
+          <text x="120" y="34" font-size="13" font-weight="700" fill="#3d3830">压强差→升力</text>
           <g stroke="#0e7490" stroke-width="2.5" fill="none">
-            <path d="M60 70q140 4 220 20 120 22 300 14"/>
-            <path d="M60 92q150 2 230 18 130 24 290 18"/>
-            <path d="M60 114q160 0 240 14 140 24 280 22"/>
-            <path d="M356 74l-12 -4 2 12zM368 98l-12 -4 2 12zM380 122l-12 -4 2 12z" fill="#0e7490" stroke="none"/>
+            <path d="M40 48 Q220 42 440 50"/>
+            <path d="M40 70 Q150 66 258 68M336 72 Q390 78 440 74"/>
+            <path d="M40 94 Q150 92 258 94M336 98 Q390 104 440 100"/>
+            <path d="M452 50l-12 -5v10zM452 74l-12 -5v10zM452 100l-12 -5v10z" fill="#0e7490" stroke="none"/>
           </g>
+          <path d="M130 152 C220 104 380 100 468 122 Q500 130 492 138 Q486 146 452 148 L152 160 Q126 162 130 152 Z" fill="#8b98a5" stroke="#3d4f61" stroke-width="2.5"/>
           <g stroke="#2a6fc4" stroke-width="2" fill="none" stroke-dasharray="8 7">
-            <path d="M60 200q200 -16 480 -8"/>
-            <path d="M60 224q78 -7 156 -10M440 214q50 0 100 2"/>
+            <path d="M40 214 Q140 208 250 208M340 208 Q430 210 490 214"/>
+            <path d="M40 244 Q140 238 250 238M340 238 Q430 240 490 244"/>
           </g>
-          <path d="M300 96v-40" stroke="#b03a3a" stroke-width="2.5"/><path d="M300 50l-6 10h12z" fill="#b03a3a"/>
-          <text x="312" y="62" font-size="12.5" fill="#b03a3a">F₁（细·压强小）</text>
-          <path d="M300 168v56" stroke="#3a7d44" stroke-width="5"/><path d="M300 230l-8 -14h16z" fill="#3a7d44"/>
-          <text x="316" y="236" font-size="13" fill="#3a7d44">F₂（粗·压强大）</text>
-          <text x="520" y="46" font-size="13" fill="#0e7490">上：流线密·流速大</text>
-          <text x="520" y="248" font-size="13" fill="#2a6fc4">下：流线疏·流速小</text>
-          <text x="120" y="40" font-size="13" font-weight="700" fill="#3d3830">压强差→升力</text>
+          <path id="l5f4-f1" d="M295 60 L295 100" stroke="#b03a3a" stroke-width="2.5"/>
+          <path d="M295 112l-6 -12h12z" fill="#b03a3a"/>
+          <text x="307" y="64" font-size="12.5" fill="#b03a3a">F₁（细·压强小）</text>
+          <path id="l5f4-f2" d="M295 250 L295 170" stroke="#3a7d44" stroke-width="5.5"/>
+          <path d="M295 155l-9 15h18z" fill="#3a7d44"/>
+          <text x="307" y="196" font-size="13" fill="#3a7d44">F₂（粗·压强大）</text>
+          <path d="M575 200 L575 104" stroke="#3d3830" stroke-width="6"/>
+          <path d="M575 92l-9 16h18z" fill="#3d3830"/>
+          <text x="575" y="222" text-anchor="middle" font-size="13" font-weight="700" fill="#3d3830">升力=F₂−F₁</text>
+          <text x="505" y="40" font-size="13" fill="#0e7490">上：流线密·流速大</text>
+          <text x="505" y="248" font-size="13" fill="#2a6fc4">下：流线疏·流速小</text>
         </svg>
         <figcaption class="figcap">图 L5-fig4 机翼流线（原创翼型矢量剪影）</figcaption>
       </figure>
@@ -304,8 +315,8 @@
   </div>
 </div>
 
-<script src="explain-shared.js?v=20261223C9R30a"></script>
-<script src="probe-explain.js?v=20261223C9R30a" defer></script>
+<script src="explain-shared.js?v=20261223C9R30a2"></script>
+<script src="probe-explain.js?v=20261223C9R30a2" defer></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>

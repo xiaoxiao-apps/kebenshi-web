@@ -1,19 +1,23 @@
-/* probe-explain.js — C9 R30a 六线讲解页探针（STAMP 20261223C9R30a）
+/* probe-explain.js — C9 R30a2 六线讲解页探针（STAMP 20261223C9R30a2）
  * 六页 ?probe=1 → window.PROBE_RESULTS。静态案（页内自查）：
- *   P1 戳同值（html data-stamp === 探针 STAMP === '20261223C9R30a'）
+ *   P1 戳同值（html data-stamp === 探针 STAMP === '20261223C9R30a2'）
  *   P2 console=0（页内 head 捕获器 window.__consoleErrors）
  *   P3 禁词 DOM textContent 扫描=0（帕斯卡定律/伯努利/连续性方程/波义耳）
  *   P4 内联插图 svg 数≥素材清单对应数（l1:7 l2:8 l3:9 l4:5 l5:7 l6:5，插图一律 class=fig-svg）
  *   P5 文本逐字抽查：每线 3 句与素材 md 全等（比较口径：两侧剔除全部空白字符后子串全等；句源=R29素材/讲解-线1-3.md、讲解-线4-6.md）
- *   P6 tabs≥2 且 reveal-btn≥1（真pointer 切换/揭示案由 harness /tmp/c9_r30a_harness.js 承载）
+ *   P6 tabs≥2 且 reveal-btn≥1（真pointer 切换/揭示案由 harness /tmp/c9_r30a2_harness.js 承载）
  *   P7 窄屏 390×844 无横向溢出（harness 承载，电池 DONE 后才 resize）
  *   R30-clip 重画16图内所有水色 fill（#7cc3f5/#2a6fc4）均带 clip-path=url(#…)（clipped 计数≥水fill 计数）
  *   R30-txt 每幅 fig-svg 内 text 两两 getBoundingClientRect 相交=0（阈值0.01px 严格；测量时临时激活全部面板，测毕还原）
+ *   R30a2-sem 效果达意语义案（DOM 断言）：
+ *     l1: 海绵顶面 path(#l1f3-top-a/b/c) 接触区 y 比未接触区低≥12px，且陷深梯度 乙>甲>丙
+ *     l5: fig2 两侧红箭头(#l5f2-arrL/R) 带 marker-end 且终点 x 比起点更靠近画布中线320（朝内推）
+ *     l5: fig4 F₁(#l5f4-f1) dy>0（朝下）且 F₂(#l5f4-f2) dy<0（朝上）且 |F₂|>|F₁|×1.8
  * summary 格式：'DONE pass=N fail=M'（harness 轮询 DONE）。 */
 (function(){
 'use strict';
 if(location.search.indexOf('probe=1')<0) return;
-var STAMP='20261223C9R30a';
+var STAMP='20261223C9R30a2';
 var m=location.pathname.match(/explain-l([1-6])\.html/);
 var PAGE=m?m[1]:'0';
 var EXPECT_SVG={'1':7,'2':8,'3':9,'4':5,'5':7,'6':5};
@@ -54,7 +58,7 @@ function strip(s){return String(s).replace(/\s+/g,'');}
 function run(){
   var results=[];
   function add(name,ok,detail){results.push({name:name,ok:!!ok,detail:detail===undefined?'':String(detail)});}
-  add('P1.stamp', document.documentElement.getAttribute('data-stamp')===STAMP && STAMP==='20261223C9R30a',
+  add('P1.stamp', document.documentElement.getAttribute('data-stamp')===STAMP && STAMP==='20261223C9R30a2',
       'html=' + document.documentElement.getAttribute('data-stamp'));
   var cerr=window.__consoleErrors||[];
   add('P2.console0', cerr.length===0, JSON.stringify(cerr));
@@ -105,6 +109,38 @@ function run(){
   }
   for(var q=0;q<panelsAll.length;q++){panelsAll[q].className=savedCls[q];}
   add('R30-txt.textBboxIntersect0', txtBad.length===0, txtBad.length?txtBad.join(','):'svgs='+svgs.length);
+  function dNums(el){if(!el)return null;var n=(el.getAttribute('d')||'').match(/-?\d+(?:\.\d+)?/g);return n?n.map(Number):null;}
+  function dYs(d){var y=[],cur=0,re=/([MLHV])([^MLHVZ]*)/gi,m;while((m=re.exec(d))){var nums=(m[2].match(/-?\d+(?:\.\d+)?/g)||[]).map(Number),cmd=m[1].toUpperCase();if(cmd==='M'){cur=nums[1];y.push(cur);}else if(cmd==='L'){for(var i=1;i<nums.length;i+=2){cur=nums[i];y.push(cur);}}else if(cmd==='V'){for(var j=0;j<nums.length;j++){cur=nums[j];y.push(cur);}}}return y;}
+  if(PAGE==='1'){
+    var sinks={},sinkOk=true,sinkDetail=[];
+    ['a','b','c'].forEach(function(k){
+      var el=document.getElementById('l1f3-top-'+k);
+      if(!el){sinkOk=false;sinkDetail.push(k+':missing');return;}
+      var ys=dYs(el.getAttribute('d')||'');
+      var depth=Math.max.apply(null,ys)-Math.min.apply(null,ys);
+      sinks[k]=depth;sinkDetail.push(k+'='+depth);
+      if(depth<12)sinkOk=false;
+    });
+    if(sinkOk&&!(sinks.b>sinks.a&&sinks.a>sinks.c))sinkOk=false;
+    add('R30a2-sem.l1f3.sink>=12+gradient', sinkOk, sinkDetail.join(','));
+  }
+  if(PAGE==='5'){
+    var inOk=true,inDetail=[];
+    [['L','l5f2-arrL'],['R','l5f2-arrR']].forEach(function(pair){
+      var el=document.getElementById(pair[1]);
+      var me=el?(el.getAttribute('marker-end')||''):'';
+      var n=el?dNums(el):null;
+      var ok=!!el&&me.indexOf('url(#')===0&&n&&n.length>=4&&Math.abs(n[n.length-2]-320)<Math.abs(n[0]-320);
+      if(!ok)inOk=false;
+      inDetail.push(pair[0]+':'+(n?n[0]+'→'+n[n.length-2]:'?')+(me?'':' noMarker'));
+    });
+    add('R30a2-sem.l5f2.arrowsInward', inOk, inDetail.join(','));
+    var f1=document.getElementById('l5f4-f1'),f2=document.getElementById('l5f4-f2');
+    var n1=f1?dNums(f1):null,n2=f2?dNums(f2):null;
+    var dy1=n1?n1[3]-n1[1]:0,dy2=n2?n2[3]-n2[1]:0;
+    var fOk=!!(n1&&n2)&&dy1>0&&dy2<0&&Math.abs(dy2)>Math.abs(dy1)*1.8;
+    add('R30a2-sem.l5f4.f1Down.f2Up.f2Longer', fOk, 'dy1='+dy1+' dy2='+dy2+' ratio='+(dy1?(Math.abs(dy2)/Math.abs(dy1)).toFixed(2):'?'));
+  }
   var failed=results.filter(function(r){return !r.ok;}).map(function(r){return r.name+(r.detail?'('+r.detail+')':'');});
   window.PROBE_RESULTS={
     stamp:STAMP,

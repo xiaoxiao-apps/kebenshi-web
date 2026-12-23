@@ -1,4 +1,4 @@
-/* explain-shared.css — C9 R30a 六线讲解页共享样式（STAMP 20261223C9R30a）
+/* explain-shared.css — C9 R30a2 六线讲解页共享样式（STAMP 20261223C9R30a2）
  * 范式照 content/physics_g8_v1_c8_s1/explain.html 现状（浅色单主题·同一套变量）；
  * 新增：.fig 插图容器 / .figcap 图注 / .mat-table 选材表 / .formula 公式牌 / .echo 实验呼应框。 */
 :root{--ink:#3d3830;--ink2:#6f6455;--green:#3a7d44;--green-bg:#e9f4ea;--brown:#b45309;--brown-bg:#fff4d6;--cyan:#0e7490;--cyan-bg:#e2f3fa;--red:#b03a3a;--card:#fffdf7;--card2:#f7f2e8;--line:rgba(0,0,0,.08)}
