@@ -20,7 +20,7 @@ if(location.search.indexOf('probe=1')<0) return;
 var STAMP='20261223C9R30a2';
 var m=location.pathname.match(/explain-l([1-6])\.html/);
 var PAGE=m?m[1]:'0';
-var EXPECT_SVG={'1':7,'2':8,'3':9,'4':5,'5':7,'6':5};
+var EXPECT_SVG={'1':5,'2':7,'3':7,'4':4,'5':6,'6':5};
 var BANNED=['帕斯卡定律','伯努利','连续性方程','波义耳'];
 var VERBATIM={
 '1':[
