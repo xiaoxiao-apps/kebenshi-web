@@ -1,6 +1,6 @@
-<!-- explain-l2.html — C9 R31 线2「液体的压强」（9.2）讲解页 STAMP 20261223C9R31 -->
+<!-- explain-l2.html — C9 R31b 线2「液体的压强」（9.2）讲解页 STAMP 20261223C9R31b -->
 <!DOCTYPE html>
-<html lang="zh-CN" data-stamp="20261223C9R31">
+<html lang="zh-CN" data-stamp="20261223C9R31b">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-store">
@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>液体的压强 — 物理八年级 · 第9章讲解</title>
 <script>window.__consoleErrors=[];(function(){var ce=console.error.bind(console);console.error=function(){window.__consoleErrors.push([].slice.call(arguments).join(' '));ce.apply(null,arguments)};window.addEventListener('error',function(e){window.__consoleErrors.push('onerror: '+(e.message||e))});window.addEventListener('unhandledrejection',function(){window.__consoleErrors.push('unhandledrejection')})})();</script>
-<link rel="stylesheet" href="explain-shared.css?v=20261223C9R31">
+<link rel="stylesheet" href="explain-shared.css?v=20261223C9R31b">
 </head>
 <body>
 <a class="back-btn" href="/index.html">‹ 返回总站</a>
@@ -74,7 +74,82 @@
       <p>固体有固定形状，被支撑时压力主要沿接触面传；液体没有固定形状，<strong>会流动</strong>——每一个部分都"坐不住"，都想往下、往旁边流走。结果就是：液体不仅对<strong>容器底</strong>有压强（受重力、往下压），还对<strong>容器侧壁</strong>有压强（要往旁边流、被壁挡住就挤压壁）。</p>
       <p>看两个现象：装了水的瓶子，侧壁扎个孔，水"嗤"地喷出来——侧壁被水压着；喷泉的水柱能<strong>向上</strong>喷——液体内部连向上的方向都有压强。一句话：<strong>由于液体具有流动性，液体内部向各个方向都有压强</strong>。这是液体压强区别于固体压强的第一条特点。</p>
       <figure class="fig">
-        <div class="fig-gen"><img src="assets/fig-c9l2f2.png?v=20261223C9R31" alt="侧孔喷水与喷泉"><p class="fg-note">喷得越远→压强越大·向上也有压强</p></div>
+        <svg class="fig-svg" id="l2-fig2" viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="侧孔喷水与喷泉">
+          <rect width="640" height="320" fill="#fffdf7"/>
+          <defs>
+            <linearGradient id="g31bmetal" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#cdd7e0"/><stop offset=".5" stop-color="#93a0ad"/><stop offset="1" stop-color="#68757f"/>
+            </linearGradient>
+            <clipPath id="c31bwater"><path d="M52,34 V292 Q52,299 59,299 H141 Q148,299 148,292 V34 Z"/></clipPath>
+          </defs>
+          <rect x="8" y="304" width="624" height="9" rx="2" fill="#ead9b8"/>
+          <path d="M8,304 H632" stroke="#9a7b52" stroke-width="2"/>
+          <ellipse cx="100" cy="305" rx="62" ry="3.4" fill="#7a5c33" opacity=".12"/>
+          <ellipse cx="592" cy="305" rx="42" ry="3" fill="#7a5c33" opacity=".12"/>
+          <path d="M46,34 V294 Q46,304 56,304 H144 Q154,304 154,294 V34 Z" fill="#dfeaf4" fill-opacity=".32"/>
+          <g clip-path="url(#c31bwater)">
+            <rect x="52" y="48" width="96" height="256" fill="#a9d8f4" fill-opacity=".78"/>
+            <rect x="52" y="278" width="96" height="26" fill="#5aa7d8" opacity=".18"/>
+            <rect x="52" y="48" width="96" height="10" fill="#e2f2fd" opacity=".35"/>
+          </g>
+          <ellipse class="water-line" cx="100" cy="48" rx="47" ry="5" fill="#e2f2fd" stroke="#7fb2d5" stroke-width="1.2"/>
+          <ellipse cx="86" cy="47" rx="14" ry="1.6" fill="#ffffff" opacity=".7"/>
+          <path d="M46,34 V294 Q46,304 56,304 H144 Q154,304 154,294 V34" fill="none" stroke="#466e9b" stroke-width="2.4"/>
+          <path d="M52,34 V292 Q52,299 59,299 H141 Q148,299 148,292 V34" fill="none" stroke="#8fb3cc" stroke-width="1"/>
+          <path d="M58,58 V288" stroke="#ffffff" stroke-width="2.2" opacity=".55"/>
+          <path d="M143,60 V286" stroke="#ffffff" stroke-width="1" opacity=".3"/>
+          <ellipse cx="100" cy="34" rx="54" ry="7" fill="#cfe0ec" stroke="#466e9b" stroke-width="1.4"/>
+          <ellipse cx="100" cy="34" rx="47" ry="4.8" fill="#9db9cb" opacity=".55"/>
+          <g fill="none" stroke-linecap="round">
+            <path class="jet-arc" data-k="1" d="M151,96 Q314,96 314,304" stroke="#7cc0ea" stroke-width="7" opacity=".85"/>
+            <path class="jet-arc" data-k="1" d="M151,96 Q314,96 314,304" stroke="#2e7fb8" stroke-width="2.4"/>
+            <path class="jet-arc" data-k="2" d="M151,144 Q410,144 410,304" stroke="#7cc0ea" stroke-width="8" opacity=".85"/>
+            <path class="jet-arc" data-k="2" d="M151,144 Q410,144 410,304" stroke="#2e7fb8" stroke-width="2.6"/>
+            <path class="jet-arc" data-k="3" d="M151,192 Q506,192 506,304" stroke="#7cc0ea" stroke-width="9" opacity=".85"/>
+            <path class="jet-arc" data-k="3" d="M151,192 Q506,192 506,304" stroke="#2e7fb8" stroke-width="2.8"/>
+          </g>
+          <g fill="#4aa3d8">
+            <circle cx="306" cy="297" r="2.2"/><circle cx="322" cy="298" r="1.8"/><circle cx="314" cy="292" r="1.6"/><circle cx="298" cy="301" r="1.4"/>
+            <circle cx="401" cy="296" r="2.4"/><circle cx="419" cy="298" r="2"/><circle cx="410" cy="290" r="1.7"/><circle cx="427" cy="301" r="1.4"/>
+            <circle cx="496" cy="296" r="2.6"/><circle cx="516" cy="297" r="2.1"/><circle cx="506" cy="289" r="1.8"/><circle cx="524" cy="301" r="1.5"/>
+          </g>
+          <g fill="none" stroke="#4aa3d8" stroke-width="1.6" stroke-linecap="round">
+            <path d="M308,303 Q304,294 300,299"/><path d="M320,303 Q324,295 328,300"/>
+            <path d="M404,303 Q399,292 395,298"/><path d="M416,303 Q421,293 425,299"/>
+            <path d="M499,303 Q494,291 489,297"/><path d="M513,303 Q518,292 523,298"/>
+          </g>
+          <circle class="jet-hole" data-k="1" cx="151" cy="96" r="6" fill="#ffffff" stroke="#2c4a63" stroke-width="1.6"/>
+          <circle cx="151" cy="96" r="2.6" fill="#1c3245"/>
+          <circle class="jet-hole" data-k="2" cx="151" cy="144" r="6" fill="#ffffff" stroke="#2c4a63" stroke-width="1.6"/>
+          <circle cx="151" cy="144" r="2.6" fill="#1c3245"/>
+          <circle class="jet-hole" data-k="3" cx="151" cy="192" r="6" fill="#ffffff" stroke="#2c4a63" stroke-width="1.6"/>
+          <circle cx="151" cy="192" r="2.6" fill="#1c3245"/>
+          <g>
+            <rect x="558" y="290" width="68" height="14" rx="4" fill="url(#g31bmetal)" stroke="#55636e" stroke-width="1.4"/>
+            <ellipse cx="592" cy="291" rx="29" ry="3" fill="#a9d8f4" opacity=".9"/>
+            <rect x="583" y="278" width="18" height="14" rx="2" fill="#8a97a3" stroke="#55636e" stroke-width="1"/>
+            <rect x="588" y="182" width="8" height="98" fill="url(#g31bmetal)" stroke="#55636e" stroke-width="1"/>
+            <rect x="585" y="174" width="14" height="9" rx="2.5" fill="#7d8b97" stroke="#46525d" stroke-width="1"/>
+          </g>
+          <g fill="none" stroke="#4aa3d8" stroke-width="2.2" stroke-linecap="round" opacity=".9">
+            <path d="M592,172 Q556,104 536,288"/>
+            <path d="M592,172 Q574,92 562,290"/>
+            <path d="M592,172 Q589,86 584,290"/>
+            <path d="M592,172 Q597,86 604,290"/>
+            <path d="M592,172 Q614,94 626,288"/>
+            <path d="M592,172 Q628,112 636,284"/>
+          </g>
+          <g fill="#7cc0ea">
+            <circle cx="556" cy="126" r="2"/><circle cx="624" cy="122" r="1.8"/><circle cx="592" cy="108" r="1.8"/><circle cx="540" cy="164" r="1.6"/><circle cx="632" cy="172" r="1.6"/>
+          </g>
+          <g font-size="11.5" font-weight="600" fill="#33506b" text-anchor="end">
+            <text x="38" y="100">上孔</text>
+            <text x="38" y="148">中孔</text>
+            <text x="38" y="196">下孔</text>
+          </g>
+          <text x="418" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#0e7490">喷得越远 → 压强越大</text>
+          <text x="576" y="64" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0e7490">向上也有压强</text>
+        </svg>
         <figcaption class="figcap">图2 侧孔喷水与喷泉（原创矢量剪影）</figcaption>
       </figure>
     </div>
@@ -549,8 +624,8 @@
   </div>
 </div>
 
-<script src="explain-shared.js?v=20261223C9R31"></script>
-<script src="probe-explain.js?v=20261223C9R31" defer></script>
+<script src="explain-shared.js?v=20261223C9R31b"></script>
+<script src="probe-explain.js?v=20261223C9R31b" defer></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>
