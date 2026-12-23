@@ -34,26 +34,46 @@
       <p>把一块方方正正的冰块装进薄塑料袋，放在地上：冰块安安静静待在袋底，四个侧面根本不去挤压袋子——固体嘛，形状固定，重力全压在袋底那一小块上。可等冰化成水，怪事来了：<strong>塑料袋被撑得鼓鼓的</strong>，四面八方的袋壁都被水顶着、绷着。</p>
       <figure class="fig">
         <svg class="fig-svg" id="l2-fig1" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="冰与水两只袋">
-          <rect width="640" height="250" fill="#f4f9fd"/>
           <defs>
-            <clipPath id="c-l2f1-bagR"><path d="M400 52C372 96 366 140 372 166Q380 196 460 200Q540 196 548 166C554 140 548 96 520 52Q460 38 400 52Z"/></clipPath>
+            <linearGradient id="wl2f1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/>
+            </linearGradient>
+            <clipPath id="c-l2f1w"><path d="M420 58C392 100 386 148 394 176Q402 202 460 204Q518 202 526 176C534 148 528 100 500 58Q460 48 420 58Z"/></clipPath>
           </defs>
-          <path d="M100 52C88 100 90 150 100 172Q108 194 150 196Q192 194 200 172C210 150 212 100 200 52Q150 40 100 52Z" fill="#eef4f9" stroke="#6f6455" stroke-width="2.5"/>
-          <path d="M120 120l44 -14 30 30 -20 38 -50 2z" fill="#cfe3f2" stroke="#466e9b" stroke-width="2"/>
-          <path d="M400 52C372 96 366 140 372 166Q380 196 460 200Q540 196 548 166C554 140 548 96 520 52Q460 38 400 52Z" fill="#eef4f9" stroke="#6f6455" stroke-width="2.5"/>
-          <rect x="356" y="104" width="208" height="104" fill="#7cc3f5" opacity="0.8" clip-path="url(#c-l2f1-bagR)"/>
-          <path d="M372 104h176" stroke="#2a6fc4" stroke-width="2" clip-path="url(#c-l2f1-bagR)"/>
-          <g stroke="#2a6fc4" stroke-width="2.5" fill="none">
-            <path d="M364 122h-26M362 158h-26M556 122h26M558 158h26"/>
-            <clipPath id="c-l2f1-frame"><rect x="-10" y="-10" width="660" height="300"/></clipPath>
-          <path d="M334 122l8 -5v10zM332 158l8 -5v10zM586 122l-8 -5v10zM588 158l-8 -5v10z" fill="#2a6fc4" stroke="none" clip-path="url(#c-l2f1-frame)"/>
-            <path d="M460 44V26M414 204l-10 14M506 204l10 14"/>
-            <path d="M460 20l-5 8h10zM404 218l1 -10 8 6zM516 218l-1 -10 -8 6z" fill="#2a6fc4" stroke="none" clip-path="url(#c-l2f1-frame)"/>
+          <rect width="640" height="250" rx="18" fill="#FBFAF6"/>
+          <rect width="640" height="120" rx="18" fill="url(#wl2f1)" opacity="0.8"/>
+          <rect x="120" y="24" width="400" height="9" rx="4" fill="#C89B6C" stroke="#3A3230" stroke-width="2.5"/>
+          <path d="M170 33V56M460 33V54" stroke="#3A3230" stroke-width="2"/>
+          <g>
+            <path d="M132 56H208L212 186Q212 196 202 196H138Q128 196 128 186Z" fill="#F7F3EA" stroke="#3A3230" stroke-width="3"/>
+            <ellipse cx="188" cy="184" rx="14" ry="6" fill="#D9CDB4" opacity="0.25"/>
+            <g transform="translate(170 148) rotate(-8)">
+              <rect x="-26" y="-26" width="52" height="52" rx="4" fill="#CFE7F2" stroke="#3A3230" stroke-width="2.5"/>
+              <ellipse cx="10" cy="12" rx="10" ry="6" fill="#6CA0C6" opacity="0.2"/>
+              <path d="M-16 -18V10" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+            </g>
+            <rect x="160" y="50" width="20" height="10" rx="3" fill="#D95C4E" stroke="#3A3230" stroke-width="2"/>
+            <text x="170" y="228" text-anchor="middle" font-size="12.5" fill="#282422">冰（固体）：只压袋底</text>
           </g>
-          <text x="150" y="228" text-anchor="middle" font-size="13" fill="#3d3830">固体：只压袋底</text>
-          <text x="460" y="236" text-anchor="middle" font-size="13" fill="#3d3830">液体：流动性→四面八方都挤</text>
+          <g>
+            <path d="M420 58C392 100 386 148 394 176Q402 202 460 204Q518 202 526 176C534 148 528 100 500 58Q460 48 420 58Z" fill="#F7F3EA" stroke="#3A3230" stroke-width="3"/>
+            <g clip-path="url(#c-l2f1w)">
+              <rect x="380" y="92" width="160" height="120" fill="#96C8E4"/>
+              <ellipse cx="460" cy="182" rx="44" ry="14" fill="#6CA0C6" opacity="0.22"/>
+            </g>
+            <path d="M394 92h132" stroke="#6CA0C6" stroke-width="2" clip-path="url(#c-l2f1w)"/>
+            <path d="M410 102C402 130 402 158 408 176" fill="none" stroke="#FFFFFF" stroke-width="3.5" opacity="0.5"/>
+            <rect x="450" y="50" width="20" height="10" rx="3" fill="#D95C4E" stroke="#3A3230" stroke-width="2"/>
+            <g stroke="#D95C4E" stroke-width="3.5" fill="#D95C4E">
+              <path d="M386 118H364" fill="none"/><path d="M356 118l10 -6v12z" stroke="none"/>
+              <path d="M390 158H368" fill="none"/><path d="M360 158l10 -6v12z" stroke="none"/>
+              <path d="M534 118H556" fill="none"/><path d="M564 118l-10 -6v12z" stroke="none"/>
+              <path d="M530 158H552" fill="none"/><path d="M560 158l-10 -6v12z" stroke="none"/>
+            </g>
+            <text x="460" y="234" text-anchor="middle" font-size="12.5" fill="#282422">水（液体）：四面八方都压</text>
+          </g>
         </svg>
-        <figcaption class="figcap">图1 冰与水两只袋（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图1 冰与水两只袋（绘本手绘插图）</figcaption>
       </figure>
       <p>同样多的物质，固态时只压袋底，变成液态却"到处挤"——液体压强跟固体压强，脾气完全不同。这一节就来摸清它的脾气：液体压强朝哪儿有？跟什么有关？多大怎么算？</p>
       <div class="question-box">
@@ -74,83 +94,8 @@
       <p>固体有固定形状，被支撑时压力主要沿接触面传；液体没有固定形状，<strong>会流动</strong>——每一个部分都"坐不住"，都想往下、往旁边流走。结果就是：液体不仅对<strong>容器底</strong>有压强（受重力、往下压），还对<strong>容器侧壁</strong>有压强（要往旁边流、被壁挡住就挤压壁）。</p>
       <p>看两个现象：装了水的瓶子，侧壁扎个孔，水"嗤"地喷出来——侧壁被水压着；喷泉的水柱能<strong>向上</strong>喷——液体内部连向上的方向都有压强。一句话：<strong>由于液体具有流动性，液体内部向各个方向都有压强</strong>。这是液体压强区别于固体压强的第一条特点。</p>
       <figure class="fig">
-        <svg class="fig-svg" id="l2-fig2" viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="侧孔喷水与喷泉">
-          <rect width="640" height="320" fill="#fffdf7"/>
-          <defs>
-            <linearGradient id="g31bmetal" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stop-color="#cdd7e0"/><stop offset=".5" stop-color="#93a0ad"/><stop offset="1" stop-color="#68757f"/>
-            </linearGradient>
-            <clipPath id="c31bwater"><path d="M52,34 V292 Q52,299 59,299 H141 Q148,299 148,292 V34 Z"/></clipPath>
-          </defs>
-          <rect x="8" y="304" width="624" height="9" rx="2" fill="#ead9b8"/>
-          <path d="M8,304 H632" stroke="#9a7b52" stroke-width="2"/>
-          <ellipse cx="100" cy="305" rx="62" ry="3.4" fill="#7a5c33" opacity=".12"/>
-          <ellipse cx="592" cy="305" rx="42" ry="3" fill="#7a5c33" opacity=".12"/>
-          <path d="M46,34 V294 Q46,304 56,304 H144 Q154,304 154,294 V34 Z" fill="#dfeaf4" fill-opacity=".32"/>
-          <g clip-path="url(#c31bwater)">
-            <rect x="52" y="48" width="96" height="256" fill="#a9d8f4" fill-opacity=".78"/>
-            <rect x="52" y="278" width="96" height="26" fill="#5aa7d8" opacity=".18"/>
-            <rect x="52" y="48" width="96" height="10" fill="#e2f2fd" opacity=".35"/>
-          </g>
-          <ellipse class="water-line" cx="100" cy="48" rx="47" ry="5" fill="#e2f2fd" stroke="#7fb2d5" stroke-width="1.2"/>
-          <ellipse cx="86" cy="47" rx="14" ry="1.6" fill="#ffffff" opacity=".7"/>
-          <path d="M46,34 V294 Q46,304 56,304 H144 Q154,304 154,294 V34" fill="none" stroke="#466e9b" stroke-width="2.4"/>
-          <path d="M52,34 V292 Q52,299 59,299 H141 Q148,299 148,292 V34" fill="none" stroke="#8fb3cc" stroke-width="1"/>
-          <path d="M58,58 V288" stroke="#ffffff" stroke-width="2.2" opacity=".55"/>
-          <path d="M143,60 V286" stroke="#ffffff" stroke-width="1" opacity=".3"/>
-          <ellipse cx="100" cy="34" rx="54" ry="7" fill="#cfe0ec" stroke="#466e9b" stroke-width="1.4"/>
-          <ellipse cx="100" cy="34" rx="47" ry="4.8" fill="#9db9cb" opacity=".55"/>
-          <g fill="none" stroke-linecap="round">
-            <path class="jet-arc" data-k="1" d="M151,96 Q314,96 314,304" stroke="#7cc0ea" stroke-width="7" opacity=".85"/>
-            <path class="jet-arc" data-k="1" d="M151,96 Q314,96 314,304" stroke="#2e7fb8" stroke-width="2.4"/>
-            <path class="jet-arc" data-k="2" d="M151,144 Q410,144 410,304" stroke="#7cc0ea" stroke-width="8" opacity=".85"/>
-            <path class="jet-arc" data-k="2" d="M151,144 Q410,144 410,304" stroke="#2e7fb8" stroke-width="2.6"/>
-            <path class="jet-arc" data-k="3" d="M151,192 Q506,192 506,304" stroke="#7cc0ea" stroke-width="9" opacity=".85"/>
-            <path class="jet-arc" data-k="3" d="M151,192 Q506,192 506,304" stroke="#2e7fb8" stroke-width="2.8"/>
-          </g>
-          <g fill="#4aa3d8">
-            <circle cx="306" cy="297" r="2.2"/><circle cx="322" cy="298" r="1.8"/><circle cx="314" cy="292" r="1.6"/><circle cx="298" cy="301" r="1.4"/>
-            <circle cx="401" cy="296" r="2.4"/><circle cx="419" cy="298" r="2"/><circle cx="410" cy="290" r="1.7"/><circle cx="427" cy="301" r="1.4"/>
-            <circle cx="496" cy="296" r="2.6"/><circle cx="516" cy="297" r="2.1"/><circle cx="506" cy="289" r="1.8"/><circle cx="524" cy="301" r="1.5"/>
-          </g>
-          <g fill="none" stroke="#4aa3d8" stroke-width="1.6" stroke-linecap="round">
-            <path d="M308,303 Q304,294 300,299"/><path d="M320,303 Q324,295 328,300"/>
-            <path d="M404,303 Q399,292 395,298"/><path d="M416,303 Q421,293 425,299"/>
-            <path d="M499,303 Q494,291 489,297"/><path d="M513,303 Q518,292 523,298"/>
-          </g>
-          <circle class="jet-hole" data-k="1" cx="151" cy="96" r="6" fill="#ffffff" stroke="#2c4a63" stroke-width="1.6"/>
-          <circle cx="151" cy="96" r="2.6" fill="#1c3245"/>
-          <circle class="jet-hole" data-k="2" cx="151" cy="144" r="6" fill="#ffffff" stroke="#2c4a63" stroke-width="1.6"/>
-          <circle cx="151" cy="144" r="2.6" fill="#1c3245"/>
-          <circle class="jet-hole" data-k="3" cx="151" cy="192" r="6" fill="#ffffff" stroke="#2c4a63" stroke-width="1.6"/>
-          <circle cx="151" cy="192" r="2.6" fill="#1c3245"/>
-          <g>
-            <rect x="558" y="290" width="68" height="14" rx="4" fill="url(#g31bmetal)" stroke="#55636e" stroke-width="1.4"/>
-            <ellipse cx="592" cy="291" rx="29" ry="3" fill="#a9d8f4" opacity=".9"/>
-            <rect x="583" y="278" width="18" height="14" rx="2" fill="#8a97a3" stroke="#55636e" stroke-width="1"/>
-            <rect x="588" y="182" width="8" height="98" fill="url(#g31bmetal)" stroke="#55636e" stroke-width="1"/>
-            <rect x="585" y="174" width="14" height="9" rx="2.5" fill="#7d8b97" stroke="#46525d" stroke-width="1"/>
-          </g>
-          <g fill="none" stroke="#4aa3d8" stroke-width="2.2" stroke-linecap="round" opacity=".9">
-            <path d="M592,172 Q556,104 536,288"/>
-            <path d="M592,172 Q574,92 562,290"/>
-            <path d="M592,172 Q589,86 584,290"/>
-            <path d="M592,172 Q597,86 604,290"/>
-            <path d="M592,172 Q614,94 626,288"/>
-            <path d="M592,172 Q628,112 636,284"/>
-          </g>
-          <g fill="#7cc0ea">
-            <circle cx="556" cy="126" r="2"/><circle cx="624" cy="122" r="1.8"/><circle cx="592" cy="108" r="1.8"/><circle cx="540" cy="164" r="1.6"/><circle cx="632" cy="172" r="1.6"/>
-          </g>
-          <g font-size="11.5" font-weight="600" fill="#33506b" text-anchor="end">
-            <text x="38" y="100">上孔</text>
-            <text x="38" y="148">中孔</text>
-            <text x="38" y="196">下孔</text>
-          </g>
-          <text x="418" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#0e7490">喷得越远 → 压强越大</text>
-          <text x="576" y="64" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0e7490">向上也有压强</text>
-        </svg>
-        <figcaption class="figcap">图2 侧孔喷水与喷泉（原创矢量剪影）</figcaption>
+        <div class="fig-gen"><img src="assets/fig-c9l2f2.png?v=20261223C9R33" alt="侧孔喷水与喷泉：三孔水弧不高于孔、越深越远"><p class="fg-note">上孔弧最短、下孔弧最长落桌面·右杯喷泉上喷</p></div>
+        <figcaption class="figcap">图2 侧孔喷水与喷泉（绘本手绘插图）</figcaption>
       </figure>
     </div>
     <div class="card">
@@ -163,194 +108,8 @@
         <li><strong>探究三（密度）</strong>：探头放在同样深度，把水换成盐水（或酒精）。密度大的液体里高度差更大→ <strong>深度相同时，液体密度越大，压强越大</strong>。</li>
       </ul>
       <figure class="fig">
-        <svg class="fig-svg" id="l2-fig3" viewBox="0 0 660 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="压强计三探究">
-          <rect width="660" height="300" fill="#fffdf7"/>
-          <defs>
-            <linearGradient id="g31metal" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#cdd7e0"/><stop offset=".5" stop-color="#93a0ad"/><stop offset="1" stop-color="#68757f"/>
-            </linearGradient>
-            <clipPath id="c31bore"><path d="M2.6,0 V126 A21.4,21.4 0 0 0 45.4,126 V0 Z"/></clipPath>
-            <clipPath id="c31bev"><path d="M2.8,140 H67.2 V223.8 Q67.2,229.2 61.8,229.2 H8.2 Q2.8,229.2 2.8,223.8 Z"/></clipPath>
-          </defs>
-          <rect x="130" y="14" width="400" height="28" rx="14" fill="#e2f3fa" stroke="#0e7490" stroke-width="2"/>
-          <text x="330" y="33" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0e7490">转换法：压强→高度差</text>
-          <g transform="translate(16,0)">
-            <path d="M0,140 V225 Q0,232 7,232 H63 Q70,232 70,225 V140 Z" fill="#dfeaf4" fill-opacity=".35"/>
-            <g clip-path="url(#c31bev)">
-              <rect x="0" y="166" width="70" height="66" fill="#a9d8f4" fill-opacity=".62"/>
-              <rect x="0" y="212" width="70" height="20" fill="#5aa7d8" opacity=".15"/>
-            </g>
-            <ellipse cx="35" cy="166" rx="32" ry="3.6" fill="#e2f2fd" stroke="#7fb2d5" stroke-width="1"/>
-            <path d="M0,140 V225 Q0,232 7,232 H63 Q70,232 70,225 V140" fill="none" stroke="#466e9b" stroke-width="2"/>
-            <path d="M2.8,140 V223.8 Q2.8,229.2 8.2,229.2 H61.8 Q67.2,229.2 67.2,223.8 V140" fill="none" stroke="#8fb3cc" stroke-width="1"/>
-            <path d="M5.8,146 V220" stroke="#ffffff" stroke-width="1.6" opacity=".65"/>
-            <g stroke="#8fb3cc" stroke-width="1" opacity=".8"><path d="M59,182 H65 M59,198 H65 M59,214 H65"/></g>
-            <rect x="-1.5" y="137.6" width="73" height="4" rx="2" fill="#cfe0ec" stroke="#466e9b" stroke-width="1"/>
-          </g>
-          <g>
-            <rect x="37" y="187" width="28" height="19" rx="3.5" fill="url(#g31metal)" stroke="#3d4f61" stroke-width="1.5"/>
-            <path d="M41,188.5 Q51,184 61,188.5" fill="none" stroke="#2f3f4f" stroke-width="1.4"/>
-            <path d="M39.5,200.5 H62.5" stroke="#5a6a78" stroke-width="1"/>
-          </g>
-          <path d="M34,206 A17,17 0 0 0 68,206" fill="none" stroke="#b45309" stroke-width="1.8"/>
-          <path d="M73,198 L64,204 L74,208 Z" fill="#b45309"/>
-          <g class="uman" data-g="1" transform="translate(100,56)">
-            <path d="M0,0 V126 A24,24 0 0 0 48,126 V0 Z M2.6,0 V126 A21.4,21.4 0 0 0 45.4,126 V0 Z" fill="#dfeaf4" fill-opacity=".5" fill-rule="evenodd"/>
-            <g clip-path="url(#c31bore)">
-              <rect class="uliq" x="0" y="104" width="48" height="48" fill="#d9534f"/>
-              <rect class="urliq" x="36" y="88" width="12" height="16" fill="#d9534f"/>
-              <rect x="0" y="142" width="48" height="10" fill="#8f2f2c" opacity=".3"/>
-              <rect x="3.6" y="0" width="1.4" height="152" fill="#ffffff" opacity=".3"/>
-              <rect x="39.4" y="0" width="1.2" height="152" fill="#ffffff" opacity=".22"/>
-            </g>
-            <ellipse cx="6" cy="104" rx="3.4" ry="1.3" fill="#ef8d89"/>
-            <ellipse cx="42" cy="88" rx="3.4" ry="1.3" fill="#ef8d89"/>
-            <path d="M0,0 V126 A24,24 0 0 0 48,126 V0" fill="none" stroke="#5b7f9e" stroke-width="1.5"/>
-            <path d="M2.6,0 V126 A21.4,21.4 0 0 0 45.4,126 V0" fill="none" stroke="#84a7c2" stroke-width="1"/>
-            <path d="M1.4,4 V118" stroke="#ffffff" stroke-width="1" opacity=".6" fill="none"/>
-            <ellipse cx="6" cy="0" rx="6" ry="2.4" fill="#cfe0ec" stroke="#5b7f9e" stroke-width="1.2"/>
-            <ellipse cx="6" cy="0" rx="3.2" ry="1.1" fill="#a4bccd"/>
-            <ellipse cx="42" cy="0" rx="6" ry="2.4" fill="#cfe0ec" stroke="#5b7f9e" stroke-width="1.2"/>
-            <ellipse cx="42" cy="0" rx="3.2" ry="1.1" fill="#a4bccd"/>
-          </g>
-          <path d="M51,187 C51,158 64,124 88,124 C102,124 106,102 106,52" fill="none" stroke="#7a4a21" stroke-width="3.4" stroke-linecap="round"/>
-          <path d="M51,187 C51,158 64,124 88,124 C102,124 106,102 106,52" fill="none" stroke="#9a6b3a" stroke-width="1" opacity=".6"/>
-          <rect x="101" y="51" width="10" height="8.5" rx="2.5" fill="#8a5a2c" stroke="#5c3616" stroke-width=".9"/>
-          <g transform="translate(176,0)">
-            <path d="M0,140 V225 Q0,232 7,232 H63 Q70,232 70,225 V140 Z" fill="#dfeaf4" fill-opacity=".35"/>
-            <g clip-path="url(#c31bev)">
-              <rect x="0" y="166" width="70" height="66" fill="#a9d8f4" fill-opacity=".62"/>
-              <rect x="0" y="212" width="70" height="20" fill="#5aa7d8" opacity=".15"/>
-            </g>
-            <ellipse cx="35" cy="166" rx="32" ry="3.6" fill="#e2f2fd" stroke="#7fb2d5" stroke-width="1"/>
-            <path d="M0,140 V225 Q0,232 7,232 H63 Q70,232 70,225 V140" fill="none" stroke="#466e9b" stroke-width="2"/>
-            <path d="M2.8,140 V223.8 Q2.8,229.2 8.2,229.2 H61.8 Q67.2,229.2 67.2,223.8 V140" fill="none" stroke="#8fb3cc" stroke-width="1"/>
-            <path d="M5.8,146 V220" stroke="#ffffff" stroke-width="1.6" opacity=".65"/>
-            <g stroke="#8fb3cc" stroke-width="1" opacity=".8"><path d="M59,182 H65 M59,198 H65 M59,214 H65"/></g>
-            <rect x="-1.5" y="137.6" width="73" height="4" rx="2" fill="#cfe0ec" stroke="#466e9b" stroke-width="1"/>
-          </g>
-          <g>
-            <rect x="197" y="203" width="28" height="19" rx="3.5" fill="url(#g31metal)" stroke="#3d4f61" stroke-width="1.5"/>
-            <path d="M201,204.5 Q211,200 221,204.5" fill="none" stroke="#2f3f4f" stroke-width="1.4"/>
-            <path d="M199.5,216.5 H223.5" stroke="#5a6a78" stroke-width="1"/>
-          </g>
-          <path d="M196,168 V190" stroke="#6f6455" stroke-width="2" stroke-dasharray="5 4"/>
-          <path d="M196,196 l-5,-9 h10 z" fill="#6f6455"/>
-          <g class="uman" data-g="2" transform="translate(260,56)">
-            <path d="M0,0 V126 A24,24 0 0 0 48,126 V0 Z M2.6,0 V126 A21.4,21.4 0 0 0 45.4,126 V0 Z" fill="#dfeaf4" fill-opacity=".5" fill-rule="evenodd"/>
-            <g clip-path="url(#c31bore)">
-              <rect class="uliq" x="0" y="92" width="48" height="60" fill="#d9534f"/>
-              <rect class="urliq" x="36" y="68" width="12" height="24" fill="#d9534f"/>
-              <rect x="0" y="142" width="48" height="10" fill="#8f2f2c" opacity=".3"/>
-              <rect x="3.6" y="0" width="1.4" height="152" fill="#ffffff" opacity=".3"/>
-              <rect x="39.4" y="0" width="1.2" height="152" fill="#ffffff" opacity=".22"/>
-            </g>
-            <ellipse cx="6" cy="92" rx="3.4" ry="1.3" fill="#ef8d89"/>
-            <ellipse cx="42" cy="68" rx="3.4" ry="1.3" fill="#ef8d89"/>
-            <path d="M0,0 V126 A24,24 0 0 0 48,126 V0" fill="none" stroke="#5b7f9e" stroke-width="1.5"/>
-            <path d="M2.6,0 V126 A21.4,21.4 0 0 0 45.4,126 V0" fill="none" stroke="#84a7c2" stroke-width="1"/>
-            <path d="M1.4,4 V118" stroke="#ffffff" stroke-width="1" opacity=".6" fill="none"/>
-            <ellipse cx="6" cy="0" rx="6" ry="2.4" fill="#cfe0ec" stroke="#5b7f9e" stroke-width="1.2"/>
-            <ellipse cx="6" cy="0" rx="3.2" ry="1.1" fill="#a4bccd"/>
-            <ellipse cx="42" cy="0" rx="6" ry="2.4" fill="#cfe0ec" stroke="#5b7f9e" stroke-width="1.2"/>
-            <ellipse cx="42" cy="0" rx="3.2" ry="1.1" fill="#a4bccd"/>
-          </g>
-          <path d="M218,203 C218,172 230,124 250,124 C264,124 266,102 266,52" fill="none" stroke="#7a4a21" stroke-width="3.4" stroke-linecap="round"/>
-          <path d="M218,203 C218,172 230,124 250,124 C264,124 266,102 266,52" fill="none" stroke="#9a6b3a" stroke-width="1" opacity=".6"/>
-          <rect x="261" y="51" width="10" height="8.5" rx="2.5" fill="#8a5a2c" stroke="#5c3616" stroke-width=".9"/>
-          <g class="uman" data-g="3" transform="translate(322,56)">
-            <path d="M0,0 V126 A24,24 0 0 0 48,126 V0 Z M2.6,0 V126 A21.4,21.4 0 0 0 45.4,126 V0 Z" fill="#dfeaf4" fill-opacity=".5" fill-rule="evenodd"/>
-            <g clip-path="url(#c31bore)">
-              <rect class="uliq" x="0" y="100" width="48" height="52" fill="#d9534f"/>
-              <rect class="urliq" x="36" y="86" width="12" height="14" fill="#d9534f"/>
-              <rect x="0" y="142" width="48" height="10" fill="#8f2f2c" opacity=".3"/>
-              <rect x="3.6" y="0" width="1.4" height="152" fill="#ffffff" opacity=".3"/>
-              <rect x="39.4" y="0" width="1.2" height="152" fill="#ffffff" opacity=".22"/>
-            </g>
-            <ellipse cx="6" cy="100" rx="3.4" ry="1.3" fill="#ef8d89"/>
-            <ellipse cx="42" cy="86" rx="3.4" ry="1.3" fill="#ef8d89"/>
-            <path d="M0,0 V126 A24,24 0 0 0 48,126 V0" fill="none" stroke="#5b7f9e" stroke-width="1.5"/>
-            <path d="M2.6,0 V126 A21.4,21.4 0 0 0 45.4,126 V0" fill="none" stroke="#84a7c2" stroke-width="1"/>
-            <path d="M1.4,4 V118" stroke="#ffffff" stroke-width="1" opacity=".6" fill="none"/>
-            <ellipse cx="6" cy="0" rx="6" ry="2.4" fill="#cfe0ec" stroke="#5b7f9e" stroke-width="1.2"/>
-            <ellipse cx="6" cy="0" rx="3.2" ry="1.1" fill="#a4bccd"/>
-            <ellipse cx="42" cy="0" rx="6" ry="2.4" fill="#cfe0ec" stroke="#5b7f9e" stroke-width="1.2"/>
-            <ellipse cx="42" cy="0" rx="3.2" ry="1.1" fill="#a4bccd"/>
-          </g>
-          <g transform="translate(384,0)">
-            <path d="M0,140 V225 Q0,232 7,232 H63 Q70,232 70,225 V140 Z" fill="#dfeaf4" fill-opacity=".35"/>
-            <g clip-path="url(#c31bev)">
-              <rect x="0" y="166" width="70" height="66" fill="#a9d8f4" fill-opacity=".62"/>
-              <rect x="0" y="212" width="70" height="20" fill="#5aa7d8" opacity=".15"/>
-            </g>
-            <ellipse cx="35" cy="166" rx="32" ry="3.6" fill="#e2f2fd" stroke="#7fb2d5" stroke-width="1"/>
-            <path d="M0,140 V225 Q0,232 7,232 H63 Q70,232 70,225 V140" fill="none" stroke="#466e9b" stroke-width="2"/>
-            <path d="M2.8,140 V223.8 Q2.8,229.2 8.2,229.2 H61.8 Q67.2,229.2 67.2,223.8 V140" fill="none" stroke="#8fb3cc" stroke-width="1"/>
-            <path d="M5.8,146 V220" stroke="#ffffff" stroke-width="1.6" opacity=".65"/>
-            <g stroke="#8fb3cc" stroke-width="1" opacity=".8"><path d="M59,182 H65 M59,198 H65 M59,214 H65"/></g>
-            <rect x="-1.5" y="137.6" width="73" height="4" rx="2" fill="#cfe0ec" stroke="#466e9b" stroke-width="1"/>
-          </g>
-          <g>
-            <rect x="405" y="187" width="28" height="19" rx="3.5" fill="url(#g31metal)" stroke="#3d4f61" stroke-width="1.5"/>
-            <path d="M409,188.5 Q419,184 429,188.5" fill="none" stroke="#2f3f4f" stroke-width="1.4"/>
-            <path d="M407.5,200.5 H430.5" stroke="#5a6a78" stroke-width="1"/>
-          </g>
-          <g class="uman" data-g="4" transform="translate(556,56)">
-            <path d="M0,0 V126 A24,24 0 0 0 48,126 V0 Z M2.6,0 V126 A21.4,21.4 0 0 0 45.4,126 V0 Z" fill="#dfeaf4" fill-opacity=".5" fill-rule="evenodd"/>
-            <g clip-path="url(#c31bore)">
-              <rect class="uliq" x="0" y="94" width="48" height="58" fill="#d9534f"/>
-              <rect class="urliq" x="36" y="72" width="12" height="22" fill="#d9534f"/>
-              <rect x="0" y="142" width="48" height="10" fill="#8f2f2c" opacity=".3"/>
-              <rect x="3.6" y="0" width="1.4" height="152" fill="#ffffff" opacity=".3"/>
-              <rect x="39.4" y="0" width="1.2" height="152" fill="#ffffff" opacity=".22"/>
-            </g>
-            <ellipse cx="6" cy="94" rx="3.4" ry="1.3" fill="#ef8d89"/>
-            <ellipse cx="42" cy="72" rx="3.4" ry="1.3" fill="#ef8d89"/>
-            <path d="M0,0 V126 A24,24 0 0 0 48,126 V0" fill="none" stroke="#5b7f9e" stroke-width="1.5"/>
-            <path d="M2.6,0 V126 A21.4,21.4 0 0 0 45.4,126 V0" fill="none" stroke="#84a7c2" stroke-width="1"/>
-            <path d="M1.4,4 V118" stroke="#ffffff" stroke-width="1" opacity=".6" fill="none"/>
-            <ellipse cx="6" cy="0" rx="6" ry="2.4" fill="#cfe0ec" stroke="#5b7f9e" stroke-width="1.2"/>
-            <ellipse cx="6" cy="0" rx="3.2" ry="1.1" fill="#a4bccd"/>
-            <ellipse cx="42" cy="0" rx="6" ry="2.4" fill="#cfe0ec" stroke="#5b7f9e" stroke-width="1.2"/>
-            <ellipse cx="42" cy="0" rx="3.2" ry="1.1" fill="#a4bccd"/>
-          </g>
-          <g transform="translate(474,0)">
-            <path d="M0,140 V225 Q0,232 7,232 H63 Q70,232 70,225 V140 Z" fill="#dfeaf4" fill-opacity=".35"/>
-            <g clip-path="url(#c31bev)">
-              <rect x="0" y="166" width="70" height="66" fill="#8ec9ef" fill-opacity=".7"/>
-              <rect x="0" y="212" width="70" height="20" fill="#4a97cc" opacity=".18"/>
-            </g>
-            <ellipse cx="35" cy="166" rx="32" ry="3.6" fill="#e2f2fd" stroke="#7fb2d5" stroke-width="1"/>
-            <path d="M0,140 V225 Q0,232 7,232 H63 Q70,232 70,225 V140" fill="none" stroke="#466e9b" stroke-width="2"/>
-            <path d="M2.8,140 V223.8 Q2.8,229.2 8.2,229.2 H61.8 Q67.2,229.2 67.2,223.8 V140" fill="none" stroke="#8fb3cc" stroke-width="1"/>
-            <path d="M5.8,146 V220" stroke="#ffffff" stroke-width="1.6" opacity=".65"/>
-            <g stroke="#8fb3cc" stroke-width="1" opacity=".8"><path d="M59,182 H65 M59,198 H65 M59,214 H65"/></g>
-            <rect x="-1.5" y="137.6" width="73" height="4" rx="2" fill="#cfe0ec" stroke="#466e9b" stroke-width="1"/>
-          </g>
-          <g>
-            <rect x="495" y="187" width="28" height="19" rx="3.5" fill="url(#g31metal)" stroke="#3d4f61" stroke-width="1.5"/>
-            <path d="M499,188.5 Q509,184 519,188.5" fill="none" stroke="#2f3f4f" stroke-width="1.4"/>
-            <path d="M497.5,200.5 H520.5" stroke="#5a6a78" stroke-width="1"/>
-          </g>
-          <g stroke="#0e7490" stroke-width="1.4" stroke-dasharray="6 5" opacity=".85" fill="none">
-            <path d="M376,166 H552"/>
-            <path d="M376,196.5 H552"/>
-          </g>
-          <path d="M419,187 C419,158 404,124 380,124 C366,124 328,102 328,52" fill="none" stroke="#7a4a21" stroke-width="3.4" stroke-linecap="round"/>
-          <path d="M419,187 C419,158 404,124 380,124 C366,124 328,102 328,52" fill="none" stroke="#9a6b3a" stroke-width="1" opacity=".6"/>
-          <rect x="323" y="51" width="10" height="8.5" rx="2.5" fill="#8a5a2c" stroke="#5c3616" stroke-width=".9"/>
-          <path d="M509,187 C509,158 524,124 548,124 C562,124 562,102 562,52" fill="none" stroke="#7a4a21" stroke-width="3.4" stroke-linecap="round"/>
-          <path d="M509,187 C509,158 524,124 548,124 C562,124 562,102 562,52" fill="none" stroke="#9a6b3a" stroke-width="1" opacity=".6"/>
-          <rect x="557" y="51" width="10" height="8.5" rx="2.5" fill="#8a5a2c" stroke="#5c3616" stroke-width=".9"/>
-          <g font-size="12" fill="#3d3830">
-            <text x="82" y="254" text-anchor="middle" fill="#0e7490">同深·各方向相等</text>
-            <text x="242" y="254" text-anchor="middle" fill="#0e7490">越深越大</text>
-            <text x="388" y="250" text-anchor="middle">水</text>
-            <text x="539" y="250" text-anchor="middle">盐水</text>
-            <text x="463" y="272" text-anchor="middle" fill="#0e7490">同深·ρ大p大</text>
-          </g>
-        </svg>
-        <figcaption class="figcap">图3 压强计三探究（原创矢量写实）</figcaption>
+        <div class="fig-gen"><img src="assets/fig-c9l2f3.png?v=20261223C9R33" alt="压强计四组对比：深度越深高度差越大、同深盐水大于水"><p class="fg-note">二组比一组深·高度差更大；三、四组同深·盐水高度差大于水</p></div>
+        <figcaption class="figcap">图3 压强计三探究（绘本手绘插图）</figcaption>
       </figure>
       <p>每条探究都只动一个变量——又是控制变量法在把关。</p>
       <div class="question-box">
@@ -377,27 +136,41 @@
       </ul>
       <figure class="fig">
         <svg class="fig-svg" id="l2-fig4" viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="液柱演绎推 p=ρgh">
-          <rect width="640" height="280" fill="#f4f9fd"/>
-          <path d="M60 60h220v170q0 14 -14 14H74q-14 0 -14 -14z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
-          <path d="M62 100h216v130q0 12 -12 12H74q-12 0 -12 -12z" fill="#7cc3f5" opacity="0.7"/>
-          <rect x="140" y="100" width="60" height="130" fill="#2a6fc4" opacity="0.35" stroke="#0e7490" stroke-width="2" stroke-dasharray="7 5"/>
-          <path d="M128 230h84" stroke="#0e7490" stroke-width="3"/>
-          <text x="170" y="252" text-anchor="middle" font-size="13" fill="#0e7490">S</text>
-          <path d="M212 100v130" stroke="#3d3830" stroke-width="2"/><text x="222" y="170" font-size="13" fill="#3d3830">h</text>
-          <path d="M170 130v70" stroke="#b03a3a" stroke-width="3"/><path d="M170 206l-6 -10h12z" fill="#b03a3a"/>
-          <text x="150" y="170" font-size="13" fill="#b03a3a">G</text>
-          <g font-size="14" fill="#3d3830">
-            <rect x="340" y="70" width="250" height="42" rx="10" fill="#fffdf7" stroke="#9db9d2" stroke-width="2"/>
-            <text x="465" y="97" text-anchor="middle" font-weight="700">F=G=ρShg</text>
-            <rect x="340" y="126" width="250" height="42" rx="10" fill="#fffdf7" stroke="#9db9d2" stroke-width="2"/>
-            <text x="465" y="153" text-anchor="middle" font-weight="700">p=F/S</text>
-            <rect x="340" y="182" width="250" height="42" rx="10" fill="#e9f4ea" stroke="#3a7d44" stroke-width="2"/>
-            <text x="465" y="209" text-anchor="middle" font-weight="800" fill="#3a7d44">p=ρgh</text>
+          <defs>
+            <linearGradient id="wl2f4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/></linearGradient>
+            <clipPath id="c-l2f4"><path d="M80 44V228Q80 242 94 242H246Q260 242 260 228V44Z"/></clipPath>
+          </defs>
+          <rect width="640" height="280" rx="18" fill="#FBFAF6"/>
+          <rect width="640" height="130" rx="18" fill="url(#wl2f4)" opacity="0.8"/>
+          <ellipse cx="176" cy="246" rx="92" ry="6" fill="#8A7A6A" opacity="0.25"/>
+          <path d="M80 44V228Q80 242 94 242H246Q260 242 260 228V44" fill="#EDF3F7" fill-opacity="0.45" stroke="#3A3230" stroke-width="3"/>
+          <g clip-path="url(#c-l2f4)">
+            <rect x="70" y="76" width="200" height="172" fill="#96C8E4"/>
+            <ellipse cx="170" cy="222" rx="72" ry="12" fill="#6CA0C6" opacity="0.22"/>
           </g>
-          <text x="170" y="46" text-anchor="middle" font-size="13" fill="#0e7490">想象一根液柱</text>
-          <text x="465" y="252" text-anchor="middle" font-size="12.5" fill="#6f6455">只出现 ρ 和 h</text>
+          <ellipse cx="170" cy="76" rx="90" ry="6" fill="#B7D9EC" stroke="#3A3230" stroke-width="2"/>
+          <path d="M92 60V220" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+          <rect x="140" y="76" width="60" height="158" fill="#6CA0C6" opacity="0.35" stroke="#3A3230" stroke-width="2.5" stroke-dasharray="7 5"/>
+          <line x1="122" y1="96" x2="122" y2="180" stroke="#D95C4E" stroke-width="4"/>
+          <path d="M122 192l-7 -12h14z" fill="#D95C4E"/>
+          <text x="104" y="140" font-size="14" font-weight="700" fill="#282422">G</text>
+          <text x="170" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#282422">想象一根液柱</text>
+          <path d="M278 80V228" stroke="#3A3230" stroke-width="2.5"/>
+          <path d="M278 72l-5 10h10zM278 236l-5 -10h10z" fill="#3A3230"/>
+          <text x="290" y="158" font-size="14" font-weight="700" fill="#282422">h</text>
+          <path d="M140 232H200" stroke="#3A3230" stroke-width="4"/>
+          <text x="170" y="266" text-anchor="middle" font-size="14" font-weight="700" fill="#282422">S</text>
+          <g font-size="15" font-weight="700" fill="#282422" text-anchor="middle">
+            <rect x="340" y="56" width="260" height="46" rx="12" fill="#F5EBD8" stroke="#3A3230" stroke-width="2.5"/>
+            <text x="470" y="85">F = G = ρShg</text>
+            <rect x="340" y="116" width="260" height="46" rx="12" fill="#F5EBD8" stroke="#3A3230" stroke-width="2.5"/>
+            <text x="470" y="145">p = F/S</text>
+            <rect x="340" y="176" width="260" height="46" rx="12" fill="#EADFC4" stroke="#3A3230" stroke-width="3"/>
+            <text x="470" y="205">p = ρgh</text>
+          </g>
+          <text x="470" y="252" text-anchor="middle" font-size="12.5" fill="#282422">只出现 ρ 和 h</text>
         </svg>
-        <figcaption class="figcap">图4 液柱演绎推 p=ρgh（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图4 液柱演绎推 p=ρgh（绘本手绘插图）</figcaption>
       </figure>
       <p>于是得到液体压强公式：<strong>p = ρgh</strong>（ρ：液体密度，单位 kg/m³；g：9.8 N/kg；h：<strong>深度</strong>，单位 m；算出 p 的单位才是 Pa——单位旁注务必遵守，这也是全章计算的单位纪律）。</p>
       <p>推导里没有出现过"液体总量""容器形状"任何字样——公式自己就把答案剧透了：<strong>液体压强只跟密度 ρ 和深度 h 有关</strong>。</p>
@@ -412,30 +185,37 @@
       </ul>
       <figure class="fig">
         <svg class="fig-svg" id="l2-fig5" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="异形容器对照">
-          <rect width="640" height="250" fill="#fffdf7"/>
           <defs>
-            <clipPath id="c-l2f5-k1"><path d="M60 60h160l-40 130H100z"/></clipPath>
-            <clipPath id="c-l2f5-k2"><rect x="260" y="60" width="70" height="130"/></clipPath>
-            <clipPath id="c-l2f5-k3"><path d="M400 60h90v40q0 30 -25 40v50h-40v-50q-25 -10 -25 -40z"/></clipPath>
+            <linearGradient id="wl2f5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/></linearGradient>
+            <clipPath id="c-l2f5a"><path d="M74 136L104 216H296L326 136Z"/></clipPath>
+            <clipPath id="c-l2f5b"><path d="M433 43V206Q433 217 444 217H506Q517 217 517 206V43Z"/></clipPath>
           </defs>
-          <path d="M60 100h440" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="6 5"/>
-          <path d="M60 60h160l-40 130H100z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
-          <rect x="56" y="100" width="170" height="94" fill="#7cc3f5" opacity="0.7" clip-path="url(#c-l2f5-k1)"/>
-          <rect x="260" y="60" width="70" height="130" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
-          <rect x="256" y="100" width="78" height="94" fill="#7cc3f5" opacity="0.7" clip-path="url(#c-l2f5-k2)"/>
-          <path d="M400 60h90v40q0 30 -25 40v50h-40v-50q-25 -10 -25 -40z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
-          <rect x="396" y="100" width="98" height="94" fill="#7cc3f5" opacity="0.7" clip-path="url(#c-l2f5-k3)"/>
-          <g fill="#8b98a5" stroke="#3d4f61" stroke-width="1.6">
-            <rect x="128" y="176" width="24" height="12" rx="2"/><rect x="283" y="176" width="24" height="12" rx="2"/><rect x="433" y="176" width="24" height="12" rx="2"/>
+          <rect width="640" height="250" rx="18" fill="#FBFAF6"/>
+          <rect width="640" height="120" rx="18" fill="url(#wl2f5)" opacity="0.8"/>
+          <text x="320" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#282422">同种液体 · 质量相同</text>
+          <ellipse cx="206" cy="222" rx="112" ry="6" fill="#8A7A6A" opacity="0.25"/>
+          <path d="M70 130L100 214Q102 220 110 220H290Q298 220 300 214L330 130" fill="#EDF3F7" fill-opacity="0.45" stroke="#3A3230" stroke-width="3"/>
+          <g clip-path="url(#c-l2f5a)">
+            <rect x="60" y="186" width="280" height="40" fill="#96C8E4"/>
+            <ellipse cx="200" cy="212" rx="70" ry="7" fill="#6CA0C6" opacity="0.22"/>
           </g>
-          <g font-size="11.5" fill="#fff">
-            <circle cx="140" cy="204" r="13" fill="#0e7490"/><text x="140" y="208" text-anchor="middle">p</text>
-            <circle cx="295" cy="204" r="13" fill="#0e7490"/><text x="295" y="208" text-anchor="middle">p</text>
-            <circle cx="445" cy="204" r="13" fill="#0e7490"/><text x="445" y="208" text-anchor="middle">p</text>
+          <path d="M90 186H310" stroke="#6CA0C6" stroke-width="2"/>
+          <path d="M104 142L116 206" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+          <ellipse cx="481" cy="222" rx="60" ry="6" fill="#8A7A6A" opacity="0.25"/>
+          <path d="M430 40V206Q430 220 444 220H506Q520 220 520 206V40" fill="#EDF3F7" fill-opacity="0.45" stroke="#3A3230" stroke-width="3"/>
+          <g clip-path="url(#c-l2f5b)">
+            <rect x="420" y="86" width="110" height="140" fill="#96C8E4"/>
+            <ellipse cx="475" cy="206" rx="34" ry="9" fill="#6CA0C6" opacity="0.22"/>
           </g>
-          <text x="320" y="238" text-anchor="middle" font-size="13" fill="#3d3830">液面同高→底部同深→读数相同 · 不认形状·不认水量</text>
+          <ellipse cx="475" cy="86" rx="45" ry="5" fill="#B7D9EC" stroke="#3A3230" stroke-width="2"/>
+          <path d="M438 52V204" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+          <g font-size="14" font-weight="700" fill="#282422" text-anchor="middle">
+            <text x="200" y="242">p左</text>
+            <text x="352" y="242">&lt;</text>
+            <text x="475" y="242">p右</text>
+          </g>
         </svg>
-        <figcaption class="figcap">图5 异形容器对照（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图5 异形容器对照（绘本手绘插图）</figcaption>
       </figure>
       <p>所以比较液体压强，只抓两个量：<strong>是不是同种液体（ρ）、深度是否相同（h）</strong>。ρ 相同看 h，h 相同看 ρ，两个都不同就老老实实代公式。</p>
       <div class="question-box">
@@ -457,21 +237,34 @@
       <p>容器里水深 2 m，问离底 0.5 m 处那一点的压强：深度 h = 2 − 0.5 = 1.5 m，不是 0.5 m。液面在上面，深度从上往下数；离底的高度从下往上数——方向反了，答案就全反了。做题先画一条从液面出发的竖直箭头指到研究点，标上 h，再动笔。</p>
       <figure class="fig">
         <svg class="fig-svg" id="l2-fig6" viewBox="0 0 640 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="深度不等于高度（易错图）">
-          <rect width="640" height="270" fill="#f4f9fd"/>
-          <path d="M180 40h260v190q0 14 -14 14H194q-14 0 -14 -14z" fill="#eef4f9" stroke="#466e9b" stroke-width="2.5"/>
-          <clipPath id="c-l2f6"><path d="M180 40h260v190q0 14 -14 14H194q-14 0 -14 -14z"/></clipPath>
-          <path d="M182 84h256v146q0 12 -12 12H194q-12 0 -12 -12z" fill="#7cc3f5" opacity="0.7" clip-path="url(#c-l2f6)"/>
-          <circle cx="310" cy="170" r="6" fill="#b03a3a"/>
-          <text x="330" y="174" font-size="14" font-weight="700" fill="#b03a3a">P</text>
-          <path d="M310 84v76" stroke="#3a7d44" stroke-width="3"/><path d="M310 166l-6 -12h12z" fill="#3a7d44"/>
-          <text x="36" y="24" font-size="12.5" fill="#3a7d44">深度 h（√ 从液面竖直向下量）</text>
-          <text x="298" y="132" text-anchor="end" font-size="13" font-weight="700" fill="#3a7d44">h</text>
-          <path d="M350 174v58" stroke="#6f6455" stroke-width="2.5" stroke-dasharray="6 5"/><path d="M350 238l-6 -12h12z" fill="#6f6455"/>
-          <path d="M340 196l20 20M360 196l-20 20" stroke="#b03a3a" stroke-width="3"/>
-          <text x="452" y="216" font-size="12.5" fill="#6f6455">离底高度（× 不是它）</text>
-          <text x="310" y="267" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3d3830">深度从上往下量</text>
+          <defs>
+            <linearGradient id="wl2f6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/></linearGradient>
+            <clipPath id="c-l2f6"><path d="M192 47V221H316V173H444V47Z"/></clipPath>
+          </defs>
+          <rect width="640" height="270" rx="18" fill="#FBFAF6"/>
+          <rect width="640" height="130" rx="18" fill="url(#wl2f6)" opacity="0.8"/>
+          <ellipse cx="326" cy="230" rx="140" ry="6" fill="#8A7A6A" opacity="0.25"/>
+          <path d="M190 45V213Q190 225 202 225H318V175Q318 171 322 171H438V45" fill="#EDF3F7" fill-opacity="0.45" stroke="#3A3230" stroke-width="3"/>
+          <g clip-path="url(#c-l2f6)">
+            <rect x="180" y="92" width="280" height="140" fill="#96C8E4"/>
+            <ellipse cx="252" cy="210" rx="44" ry="8" fill="#6CA0C6" opacity="0.22"/>
+            <ellipse cx="388" cy="164" rx="40" ry="6" fill="#6CA0C6" opacity="0.22"/>
+          </g>
+          <path d="M192 92H448" stroke="#6CA0C6" stroke-width="2"/>
+          <path d="M200 56V214" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+          <circle cx="280" cy="180" r="6" fill="#D95C4E" stroke="#3A3230" stroke-width="2"/>
+          <text x="292" y="172" font-size="14" font-weight="700" fill="#282422">P</text>
+          <path d="M280 100V164" stroke="#3A3230" stroke-width="3"/>
+          <path d="M280 174l-6 -12h12zM280 92l-6 12h12z" fill="#3A3230"/>
+          <text x="268" y="138" text-anchor="end" font-size="14" font-weight="700" fill="#282422">h</text>
+          <path d="M280 192V214" stroke="#3A3230" stroke-width="2.5" stroke-dasharray="6 5"/>
+          <path d="M280 222l-6 -12h12zM280 186l-6 12h12z" fill="#3A3230"/>
+          <text x="292" y="208" font-size="14" font-weight="700" fill="#282422">H</text>
+          <text x="36" y="30" font-size="12.5" fill="#282422">h：液面到 P 点的竖直距离（深度）</text>
+          <text x="36" y="52" font-size="12.5" fill="#282422">H：P 点到容器底的距离（不是深度）</text>
+          <text x="320" y="258" text-anchor="middle" font-size="13.5" font-weight="700" fill="#282422">深度从液面竖直往下量 · h 与 H 别混</text>
         </svg>
-        <figcaption class="figcap">图6 深度≠高度·易错图（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图6 深度≠高度·易错图（绘本手绘插图）</figcaption>
       </figure>
     </div>
   </div>
@@ -485,25 +278,37 @@
       <p>为什么？用<strong>液片法</strong>推一遍：想象连通器底部连通处有一个竖直的、很薄的"液片"。液片静止不动，说明它左右两侧受到的压力平衡：F₁ = F₂。左侧液柱给的压强是 ρgh₁，右侧是 ρgh₂，两侧都乘同一个液片面积 S：ρgh₁S = ρgh₂S，约掉 ρ、g、S，得 <strong>h₁ = h₂</strong>——两边液面到液片的高度相同，也就是液面齐平。</p>
       <figure class="fig">
         <svg class="fig-svg" id="l2-fig7" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="液片法推齐平">
-          <rect width="640" height="260" fill="#fffdf7"/>
           <defs>
-            <clipPath id="c-l2f7"><path d="M122 112V180Q122 208 150 208H368L419 112Z"/></clipPath>
+            <linearGradient id="wl2f7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/></linearGradient>
+            <clipPath id="c-l2f7"><path d="M143 158V170Q143 207 180 207H460Q497 207 497 170V158Z"/></clipPath>
           </defs>
-          <path d="M122 112V180Q122 208 150 208H368L419 112Z" fill="#7cc3f5" opacity="0.75" clip-path="url(#c-l2f7)"/>
-          <path d="M120 50V180Q120 210 150 210H370L452 50" fill="none" stroke="#466e9b" stroke-width="3"/>
-          <path d="M100 112h340" stroke="#0e7490" stroke-width="1.6" stroke-dasharray="6 5"/>
-          <rect x="243" y="174" width="14" height="32" fill="#2a6fc4" stroke="#0e7490" stroke-width="2.5" clip-path="url(#c-l2f7)"/>
-          <path d="M237 190h-30M263 190h30" stroke="#b45309" stroke-width="3"/>
-          <path d="M205 190l8 -5v10zM295 190l-8 -5v10z" fill="#b45309"/>
-          <text x="186" y="182" font-size="13" fill="#b45309" text-anchor="end">F₁</text>
-          <text x="314" y="182" font-size="13" fill="#b45309">F₂</text>
-          <path d="M100 112v80" stroke="#3d3830" stroke-width="2"/><path d="M100 108l-4 8h8zM100 196l-4 -8h8z" fill="#3d3830"/>
-          <text x="92" y="158" text-anchor="end" font-size="13" fill="#3d3830">h₁</text>
-          <path d="M432 112v80" stroke="#3d3830" stroke-width="2"/><path d="M432 108l-4 8h8zM432 196l-4 -8h8z" fill="#3d3830"/>
-          <text x="440" y="158" font-size="13" fill="#3d3830">h₂</text>
-          <text x="320" y="246" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3a7d44">F₁=F₂ → ρgh₁S=ρgh₂S → h₁=h₂</text>
+          <rect width="640" height="260" rx="18" fill="#FBFAF6"/>
+          <rect width="640" height="120" rx="18" fill="url(#wl2f7)" opacity="0.8"/>
+          <ellipse cx="326" cy="216" rx="190" ry="6" fill="#8A7A6A" opacity="0.25"/>
+          <rect x="142" y="100" width="56" height="62" fill="#96C8E4"/>
+          <rect x="442" y="100" width="56" height="62" fill="#96C8E4"/>
+          <g clip-path="url(#c-l2f7)">
+            <rect x="135" y="150" width="370" height="65" fill="#96C8E4"/>
+            <ellipse cx="170" cy="196" rx="24" ry="8" fill="#6CA0C6" opacity="0.22"/>
+            <ellipse cx="470" cy="196" rx="24" ry="8" fill="#6CA0C6" opacity="0.22"/>
+            <rect x="313" y="168" width="14" height="40" fill="#4A7FA5"/>
+          </g>
+          <path d="M140 50V170Q140 210 180 210H460Q500 210 500 170V50" fill="none" stroke="#3A3230" stroke-width="3.5"/>
+          <ellipse cx="170" cy="100" rx="27" ry="4.5" fill="#B7D9EC" stroke="#3A3230" stroke-width="2"/>
+          <ellipse cx="470" cy="100" rx="27" ry="4.5" fill="#B7D9EC" stroke="#3A3230" stroke-width="2"/>
+          <path d="M150 62V196" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+          <rect x="311" y="166" width="18" height="42" rx="3" fill="none" stroke="#3A3230" stroke-width="2.5"/>
+          <path d="M108 100H532" stroke="#3A3230" stroke-width="2" stroke-dasharray="7 6"/>
+          <text x="320" y="88" text-anchor="middle" font-size="12.5" fill="#282422">液面同高</text>
+          <line x1="245" y1="188" x2="292" y2="188" stroke="#D95C4E" stroke-width="4"/>
+          <path d="M302 188l-12 -7v14z" fill="#D95C4E"/>
+          <text x="258" y="176" font-size="13" font-weight="700" fill="#282422">F₁</text>
+          <line x1="395" y1="188" x2="348" y2="188" stroke="#D95C4E" stroke-width="4"/>
+          <path d="M338 188l12 -7v14z" fill="#D95C4E"/>
+          <text x="366" y="176" font-size="13" font-weight="700" fill="#282422">F₂</text>
+          <text x="320" y="242" text-anchor="middle" font-size="13.5" font-weight="700" fill="#282422">F₁=F₂ → ρgh₁S=ρgh₂S → h₁=h₂</text>
         </svg>
-        <figcaption class="figcap">图7 液片法推齐平（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图7 液片法推齐平（绘本手绘插图）</figcaption>
       </figure>
       <p>注意成立条件缺一不可：上端开口、下端连通、同种液体、静止不流动。任何一条被破坏（比如把一支管口塞住），液面就可以不齐平——实验1 里你亲手塞过管口，见过"不齐平"的变式。</p>
       <div class="question-box">
@@ -524,40 +329,67 @@
       </ul>
       <figure class="fig">
         <svg class="fig-svg" id="l2-fig8" viewBox="0 0 660 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="生活连通器三联：茶壶、存水弯、船闸">
-          <rect width="660" height="240" fill="#f4f9fd"/>
-          <g stroke="#3d4f61" stroke-width="2.5" fill="#eef4f9">
-            <path d="M60 90q0 60 20 74h76q20 -14 20 -74z"/>
-            <path d="M156 100q40 4 44 34" fill="none"/>
-            <path d="M60 90h116" fill="none"/>
-            <path d="M100 74h36v16h-36z" fill="#b6c2cd"/>
-            <circle cx="118" cy="80" r="3" fill="#fff"/>
+          <defs>
+            <linearGradient id="wl2f8" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/></linearGradient>
+            <clipPath id="c-l2f8t"><path d="M60 88Q60 156 84 166H156Q180 156 180 88Z"/></clipPath>
+            <clipPath id="c-l2f8p"><path d="M274 58V116Q274 158 312 158Q350 158 350 116V58H330V116Q330 140 312 140Q294 140 294 116V58Z"/></clipPath>
+          </defs>
+          <rect width="660" height="240" rx="18" fill="#FBFAF6"/>
+          <rect width="660" height="110" rx="18" fill="url(#wl2f8)" opacity="0.8"/>
+          <g>
+            <ellipse cx="126" cy="172" rx="62" ry="5" fill="#8A7A6A" opacity="0.25"/>
+            <path d="M172 120Q206 118 204 62" fill="none" stroke="#3A3230" stroke-width="17" stroke-linecap="round"/>
+            <path d="M172 120Q206 118 204 62" fill="none" stroke="#F7F3EA" stroke-width="11" stroke-linecap="round"/>
+            <path d="M62 100Q36 120 64 142" fill="none" stroke="#3A3230" stroke-width="5" stroke-linecap="round"/>
+            <path d="M60 88Q60 156 84 166H156Q180 156 180 88Z" fill="#F7F3EA" stroke="#3A3230" stroke-width="3"/>
+            <g clip-path="url(#c-l2f8t)">
+              <rect x="52" y="118" width="136" height="54" fill="#96C8E4"/>
+              <ellipse cx="120" cy="158" rx="40" ry="8" fill="#6CA0C6" opacity="0.22"/>
+            </g>
+            <path d="M74 100Q70 130 80 152" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+            <path d="M50 118H214" stroke="#3A3230" stroke-width="2" stroke-dasharray="7 6"/>
+            <rect x="96" y="76" width="48" height="12" rx="4" fill="#D98E6A" stroke="#3A3230" stroke-width="2.5"/>
+            <circle cx="120" cy="70" r="6" fill="#D98E6A" stroke="#3A3230" stroke-width="2.5"/>
+            <text x="122" y="200" text-anchor="middle" font-size="12" fill="#282422">壶嘴与壶身液面齐平</text>
           </g>
-          <path d="M66 120q24 8 48 0t48 0" fill="none" stroke="#7cc3f5" stroke-width="6" opacity="0.85"/>
-          <path d="M196 128q10 6 22 30" fill="none" stroke="#2a6fc4" stroke-width="3"/>
-          <text x="118" y="200" text-anchor="middle" font-size="12" fill="#3d3830">壶嘴与壶身齐高</text>
-          <g stroke="#466e9b" stroke-width="10" fill="none" stroke-linecap="round">
-            <path d="M280 60v60q0 40 40 40t40 -40V60"/>
+          <g>
+            <ellipse cx="318" cy="166" rx="48" ry="5" fill="#8A7A6A" opacity="0.25"/>
+            <path d="M280 58V116Q280 152 312 152Q344 152 344 116V58" fill="none" stroke="#3A3230" stroke-width="17" stroke-linecap="round"/>
+            <path d="M280 58V116Q280 152 312 152Q344 152 344 116V58" fill="none" stroke="#FBFAF6" stroke-width="11" stroke-linecap="round"/>
+            <g clip-path="url(#c-l2f8p)">
+              <rect x="268" y="104" width="90" height="60" fill="#96C8E4"/>
+              <ellipse cx="312" cy="148" rx="26" ry="8" fill="#6CA0C6" opacity="0.22"/>
+            </g>
+            <rect x="268" y="52" width="24" height="8" rx="3" fill="#C89B6C" stroke="#3A3230" stroke-width="2"/>
+            <rect x="332" y="52" width="24" height="8" rx="3" fill="#C89B6C" stroke="#3A3230" stroke-width="2"/>
+            <text x="280" y="42" text-anchor="middle" font-size="11.5" fill="#282422">通池子</text>
+            <text x="344" y="42" text-anchor="middle" font-size="11.5" fill="#282422">通下水道</text>
+            <text x="312" y="200" text-anchor="middle" font-size="12" fill="#282422">存水弯 · 水封挡臭气</text>
           </g>
-          <g stroke="#7cc3f5" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.9">
-            <path d="M280 120q0 34 40 34t40 -34"/>
+          <g>
+            <ellipse cx="530" cy="170" rx="110" ry="5" fill="#8A7A6A" opacity="0.25"/>
+            <path d="M422 92V156Q422 165 431 165H617Q626 165 626 156V92Z" fill="#EDF3F7" fill-opacity="0.4"/>
+            <rect x="425" y="96" width="60" height="68" fill="#96C8E4"/>
+            <rect x="487" y="132" width="76" height="32" fill="#96C8E4"/>
+            <rect x="565" y="132" width="58" height="32" fill="#96C8E4"/>
+            <g fill="#6CA0C6" opacity="0.22">
+              <ellipse cx="455" cy="156" rx="20" ry="5"/><ellipse cx="525" cy="158" rx="24" ry="5"/><ellipse cx="594" cy="158" rx="18" ry="5"/>
+            </g>
+            <path d="M425 96H485M487 132H563M565 132H623" stroke="#6CA0C6" stroke-width="2"/>
+            <path d="M422 92V156Q422 165 431 165H617Q626 165 626 156V92" fill="none" stroke="#3A3230" stroke-width="3"/>
+            <path d="M412 166H636" stroke="#3A3230" stroke-width="3"/>
+            <rect x="482" y="88" width="8" height="77" rx="2" fill="#8A5A3C" stroke="#3A3230" stroke-width="2.5"/>
+            <rect x="560" y="88" width="8" height="77" rx="2" fill="#8A5A3C" stroke="#3A3230" stroke-width="2.5"/>
+            <path d="M505 126H545L539 134H511Z" fill="#D98E6A" stroke="#3A3230" stroke-width="2"/>
+            <rect x="518" y="118" width="14" height="8" rx="2" fill="#C9D4DA" stroke="#3A3230" stroke-width="1.5"/>
+            <path d="M425 96H540" stroke="#3A3230" stroke-width="2" stroke-dasharray="7 6"/>
+            <line x1="525" y1="126" x2="525" y2="106" stroke="#D95C4E" stroke-width="3.5"/>
+            <path d="M525 100l-6 10h12z" fill="#D95C4E"/>
+            <text x="528" y="80" text-anchor="middle" font-size="11.5" fill="#282422">闸室水面升到与上游齐平</text>
+            <text x="528" y="200" text-anchor="middle" font-size="12" fill="#282422">船闸 · 水面自己找平</text>
           </g>
-          <path d="M248 66h20M368 66h20" stroke="#6f6455" stroke-width="2.5"/>
-          <text x="240" y="52" font-size="11.5" fill="#6f6455">通池子</text>
-          <text x="356" y="52" font-size="11.5" fill="#6f6455">通下水道</text>
-          <path d="M392 100q14 -8 26 -22" stroke="#b03a3a" stroke-width="2.5" fill="none"/>
-          <path d="M392 100l14 6 -2 12z" fill="#b03a3a"/>
-          <path d="M404 84l14 14M418 84l-14 14" stroke="#b03a3a" stroke-width="3"/>
-          <text x="330" y="200" text-anchor="middle" font-size="12" fill="#3d3830">水封挡臭气</text>
-          <g stroke="#3d4f61" stroke-width="2.5" fill="#b6c2cd">
-            <path d="M450 60v90h40V60zM600 100v50h-40v-50z"/>
-          </g>
-          <path d="M490 110h70v40h-70z" fill="#dcebf7" stroke="#466e9b" stroke-width="2"/>
-          <path d="M500 128h50l-8 14h-34z" fill="#6f6455"/>
-          <path d="M452 130h36v20h-36z" fill="#7cc3f5" opacity="0.8"/>
-          <path d="M562 120h36v30h-36z" fill="#7cc3f5" opacity="0.8"/>
-          <text x="545" y="200" text-anchor="middle" font-size="12" fill="#3d3830">闸室轮流与上下游连通→水面找平</text>
         </svg>
-        <figcaption class="figcap">图8 生活连通器三联（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图8 生活连通器三联（绘本手绘插图）</figcaption>
       </figure>
     </div>
   </div>

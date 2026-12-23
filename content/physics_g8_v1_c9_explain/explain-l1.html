@@ -34,7 +34,7 @@
       <p>冬天的雪地上走过两个人：一个踩着滑雪板，轻盈地滑过去了；另一个穿着普通靴子步行，每一步都深深陷进雪里。奇怪的是，两个人的体重差不多，对雪地向下的压力也差不多——雪地受到的"力"明明差不多大，效果怎么天差地别？</p>
       <figure class="fig">
         <div class="fig-gen"><img src="assets/fig-c9l1f1.png?v=20261223C9R32" alt="雪地两人：滑雪板不陷、靴子深陷"><p class="fg-note">左宽雪板浅痕=受力面积大压强小·右窄鞋深陷=受力面积小压强大</p></div>
-        <figcaption class="figcap">图1 雪地两人（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图1 雪地两人（AI 生成插图）</figcaption>
       </figure>
       <p>看来，压力的作用效果不能只看压力的大小，背后还藏着一个因素。这个因素是什么？怎样把它说清楚、算出来？这一节我们就来认识物理学里专门描述"压力作用效果"的量——<strong>压强</strong>。</p>
       <div class="question-box">
@@ -56,28 +56,48 @@
       <p>压力的方向只跟<strong>接触面</strong>有关，跟重力方向没有必然联系：物体放在水平桌面上，压力竖直向下；物体放在斜面上，压力垂直于斜面、斜着指向坡里；手把图钉按进竖直的墙，压力是水平的。一句话记：<strong>压力永远"垂直戳"在接触面上</strong>。</p>
       <figure class="fig">
         <svg class="fig-svg" id="l1-fig2" viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="压力方向三联：水平面、斜面、竖直墙">
-          <rect width="640" height="240" fill="#fffdf7"/>
-          <g stroke="#6f6455" stroke-width="2">
-            <path d="M30 180h160M240 180l140 -70M470 40v170"/>
-            <path d="M30 180h160M470 40v170" stroke-dasharray="5 5" opacity="0.55"/>
-            <path d="M240 180l140 -70" stroke-dasharray="5 5" opacity="0.55"/>
+          <defs>
+            <linearGradient id="wl1f2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect width="640" height="240" rx="18" fill="#FBFAF6"/>
+          <rect width="640" height="120" rx="18" fill="url(#wl1f2)" opacity="0.8"/>
+          <ellipse cx="134" cy="206" rx="76" ry="7" fill="#8A7A6A" opacity="0.25"/>
+          <rect x="40" y="188" width="180" height="16" rx="6" fill="#C89B6C" stroke="#3A3230" stroke-width="3"/>
+          <ellipse cx="156" cy="196" rx="42" ry="4" fill="#A97B4F" opacity="0.22"/>
+          <rect x="98" y="148" width="60" height="40" rx="6" fill="#D98E6A" stroke="#3A3230" stroke-width="3"/>
+          <ellipse cx="140" cy="178" rx="14" ry="6" fill="#B36A48" opacity="0.22"/>
+          <line x1="128" y1="86" x2="128" y2="132" stroke="#D95C4E" stroke-width="4"/>
+          <path d="M128 144l-7 -12h14z" fill="#D95C4E"/>
+          <text x="140" y="98" font-size="15" font-weight="700" fill="#282422">F</text>
+          <ellipse cx="328" cy="206" rx="80" ry="7" fill="#8A7A6A" opacity="0.25"/>
+          <path d="M246 200V186L398 110v14z" fill="#C89B6C" stroke="#3A3230" stroke-width="3"/>
+          <ellipse cx="330" cy="176" rx="34" ry="5" fill="#A97B4F" opacity="0.22" transform="rotate(-26.57 330 176)"/>
+          <g transform="translate(320 153) rotate(-26.57)">
+            <rect x="-30" y="-42" width="60" height="42" rx="5" fill="#D98E6A" stroke="#3A3230" stroke-width="3"/>
+            <ellipse cx="10" cy="-12" rx="12" ry="6" fill="#B36A48" opacity="0.22"/>
+            <line x1="0" y1="-102" x2="0" y2="-56" stroke="#D95C4E" stroke-width="4"/>
+            <path d="M0 -44l-7 -12h14z" fill="#D95C4E"/>
           </g>
-          <rect x="80" y="148" width="56" height="32" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
-          <path d="M108 128v14" stroke="#b03a3a" stroke-width="3" marker-end="none"/><path d="M108 148l-5 -8h10z" fill="#b03a3a"/>
-          <text x="122" y="122" font-size="13" fill="#b03a3a">F</text>
-          <g transform="translate(300 150) rotate(-26.57)">
-            <rect x="-28" y="-30" width="56" height="30" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
-            <path d="M0 -6v22" stroke="#b03a3a" stroke-width="3"/><path d="M0 20l-5 -8h10z" fill="#b03a3a"/>
+          <text x="248" y="58" font-size="15" font-weight="700" fill="#282422">F</text>
+          <ellipse cx="540" cy="206" rx="52" ry="7" fill="#8A7A6A" opacity="0.25"/>
+          <rect x="556" y="52" width="28" height="152" rx="4" fill="#CBB99A" stroke="#3A3230" stroke-width="3"/>
+          <g stroke="#A97B4F" stroke-width="2" opacity="0.6">
+            <path d="M558 90h24M558 128h24M558 166h24"/>
           </g>
-          <text x="316" y="112" font-size="13" fill="#b03a3a">F</text>
-          <rect x="438" y="90" width="32" height="44" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
-          <path d="M410 112h22" stroke="#b03a3a" stroke-width="3"/><path d="M436 112l-8 -5v10z" fill="#b03a3a"/>
-          <text x="398" y="106" font-size="13" fill="#b03a3a">F</text>
-          <path d="M470 96l-8 -6M470 128l-8 6" stroke="#6f6455" stroke-width="1.5" stroke-dasharray="3 3"/>
-          <text x="320" y="222" text-anchor="middle" font-size="14" font-weight="700" fill="#3a7d44">F ⊥ 接触面</text>
-          <text x="536" y="150" text-anchor="middle" font-size="12" fill="#b45309">压力≠重力</text>
+          <rect x="512" y="100" width="44" height="52" rx="6" fill="#D98E6A" stroke="#3A3230" stroke-width="3"/>
+          <ellipse cx="542" cy="138" rx="10" ry="7" fill="#B36A48" opacity="0.22"/>
+          <line x1="448" y1="126" x2="494" y2="126" stroke="#D95C4E" stroke-width="4"/>
+          <path d="M506 126l-12 -7v14z" fill="#D95C4E"/>
+          <text x="452" y="112" font-size="15" font-weight="700" fill="#282422">F</text>
+          <g font-size="12.5" fill="#282422" text-anchor="middle">
+            <text x="130" y="228">水平面：F 竖直向下</text>
+            <text x="322" y="228">斜面：F 垂直斜面</text>
+            <text x="530" y="228">竖直墙：F 水平指墙</text>
+          </g>
         </svg>
-        <figcaption class="figcap">图2 压力方向三联（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图2 压力方向三联（绘本手绘插图）</figcaption>
       </figure>
       <p>还要分清：只有当物体静止在<strong>水平面</strong>上、且竖直方向只受重力和支持力时，压力大小才恰好等于重力（F=G）。压力本身不是重力——它是接触面之间的挤压，施力物体是压它的那个物体。</p>
       <div class="question-box">
@@ -99,59 +119,60 @@
       </ul>
       <figure class="fig">
         <svg class="fig-svg" id="l1-fig3" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="海绵小桌三对比：控制变量">
-          <rect width="640" height="260" fill="#fffdf7"/>
-          <rect x="120" y="16" width="400" height="26" rx="13" fill="#e9f4ea" stroke="#3a7d44" stroke-width="2"/>
-          <text x="320" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="#3a7d44">控制变量</text>
+          <defs>
+            <linearGradient id="wl1f3" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect width="640" height="260" rx="18" fill="#FBFAF6"/>
+          <rect width="640" height="120" rx="18" fill="url(#wl1f3)" opacity="0.8"/>
           <g>
-            <path d="M77 140 L83 165 H95 L101 140 Z" fill="#a9784a"/>
-            <path d="M121 140 L127 165 H139 L145 140 Z" fill="#a9784a"/>
-            <path d="M40 140 H79 L84 162 H94 L99 140 H123 L128 162 H138 L143 140 H180 V199 Q180 205 174 205 H46 Q40 205 40 199 Z" fill="#f2d9a8" stroke="#b45309" stroke-width="2"/>
-            <path id="l1f3-top-a" d="M40 140 H79 L84 162 H94 L99 140 H123 L128 162 H138 L143 140 H180" fill="none" stroke="#b45309" stroke-width="2"/>
-            <g fill="#e8c487"><circle cx="56" cy="182" r="4"/><circle cx="70" cy="192" r="3"/><circle cx="110" cy="186" r="4"/><circle cx="158" cy="180" r="3.4"/><circle cx="168" cy="192" r="4"/></g>
-            <path d="M40 140 H180" stroke="#9db9d2" stroke-width="1.5" stroke-dasharray="4 4"/>
-            <g stroke="#3d4f61" stroke-width="2">
-              <rect x="85" y="98" width="9" height="64" fill="#8b98a5"/>
-              <rect x="128" y="98" width="9" height="64" fill="#8b98a5"/>
-              <rect x="74" y="88" width="72" height="10" fill="#8b98a5"/>
-            </g>
+            <ellipse cx="116" cy="214" rx="84" ry="7" fill="#8A7A6A" opacity="0.25"/>
+            <path d="M30 160H72Q74 166 80 166Q86 166 88 160H132Q134 166 140 166Q146 166 148 160H190V204Q190 212 182 212H38Q30 212 30 204Z" fill="#F2D98C" stroke="#3A3230" stroke-width="3"/>
+            <ellipse cx="110" cy="196" rx="52" ry="9" fill="#D9B95E" opacity="0.2"/>
+            <g fill="#D9B95E" opacity="0.55"><circle cx="52" cy="186" r="3.4"/><circle cx="70" cy="196" r="2.6"/><circle cx="150" cy="188" r="3"/><circle cx="170" cy="198" r="2.6"/></g>
+            <rect x="74" y="112" width="10" height="52" rx="2" fill="#9AA7B0" stroke="#3A3230" stroke-width="2.5"/>
+            <rect x="136" y="112" width="10" height="52" rx="2" fill="#9AA7B0" stroke="#3A3230" stroke-width="2.5"/>
+            <rect x="62" y="98" width="96" height="14" rx="5" fill="#B6C2CD" stroke="#3A3230" stroke-width="3"/>
+            <ellipse cx="130" cy="105" rx="20" ry="3.4" fill="#7D8A94" opacity="0.22"/>
           </g>
           <g>
-            <path d="M287 140 L293 175 H305 L311 140 Z" fill="#a9784a"/>
-            <path d="M331 140 L337 175 H349 L355 140 Z" fill="#a9784a"/>
-            <path d="M250 140 H289 L294 172 H304 L309 140 H333 L338 172 H348 L353 140 H390 V199 Q390 205 384 205 H256 Q250 205 250 199 Z" fill="#f2d9a8" stroke="#b45309" stroke-width="2"/>
-            <path id="l1f3-top-b" d="M250 140 H289 L294 172 H304 L309 140 H333 L338 172 H348 L353 140 H390" fill="none" stroke="#b45309" stroke-width="2"/>
-            <g fill="#e8c487"><circle cx="266" cy="186" r="4"/><circle cx="320" cy="192" r="3.4"/><circle cx="368" cy="184" r="4"/><circle cx="378" cy="194" r="3"/></g>
-            <path d="M250 140 H390" stroke="#9db9d2" stroke-width="1.5" stroke-dasharray="4 4"/>
-            <g stroke="#3d4f61" stroke-width="2">
-              <rect x="295" y="108" width="9" height="64" fill="#8b98a5"/>
-              <rect x="338" y="108" width="9" height="64" fill="#8b98a5"/>
-              <rect x="284" y="98" width="72" height="10" fill="#8b98a5"/>
-              <rect x="306" y="80" width="28" height="18" rx="4" fill="#6f6455"/>
-            </g>
+            <ellipse cx="326" cy="214" rx="84" ry="7" fill="#8A7A6A" opacity="0.25"/>
+            <path d="M240 160H282Q284 174 290 174Q296 174 298 160H342Q344 174 350 174Q356 174 358 160H400V204Q400 212 392 212H248Q240 212 240 204Z" fill="#F2D98C" stroke="#3A3230" stroke-width="3"/>
+            <ellipse cx="320" cy="198" rx="52" ry="9" fill="#D9B95E" opacity="0.2"/>
+            <g fill="#D9B95E" opacity="0.55"><circle cx="262" cy="188" r="3.4"/><circle cx="280" cy="198" r="2.6"/><circle cx="360" cy="190" r="3"/><circle cx="380" cy="200" r="2.6"/></g>
+            <rect x="284" y="112" width="10" height="60" rx="2" fill="#9AA7B0" stroke="#3A3230" stroke-width="2.5"/>
+            <rect x="346" y="112" width="10" height="60" rx="2" fill="#9AA7B0" stroke="#3A3230" stroke-width="2.5"/>
+            <rect x="272" y="98" width="96" height="14" rx="5" fill="#B6C2CD" stroke="#3A3230" stroke-width="3"/>
+            <ellipse cx="340" cy="105" rx="20" ry="3.4" fill="#7D8A94" opacity="0.22"/>
+            <rect x="306" y="76" width="30" height="22" rx="4" fill="#7D8A94" stroke="#3A3230" stroke-width="2.5"/>
+            <ellipse cx="328" cy="90" rx="7" ry="3.6" fill="#5A666E" opacity="0.25"/>
           </g>
           <g>
-            <path d="M478 140 L484 157 H576 L582 140 Z" fill="#a9784a"/>
-            <path d="M460 140 H482 L486 153 H574 L578 140 H600 V199 Q600 205 594 205 H466 Q460 205 460 199 Z" fill="#f2d9a8" stroke="#b45309" stroke-width="2"/>
-            <path id="l1f3-top-c" d="M460 140 H482 L486 153 H574 L578 140 H600" fill="none" stroke="#b45309" stroke-width="2"/>
-            <g fill="#e8c487"><circle cx="472" cy="180" r="4"/><circle cx="530" cy="188" r="3.4"/><circle cx="588" cy="182" r="4"/></g>
-            <path d="M460 140 H600" stroke="#9db9d2" stroke-width="1.5" stroke-dasharray="4 4"/>
-            <g stroke="#3d4f61" stroke-width="2">
-              <path d="M482 141 H578 L574 153 H486 Z" fill="#8b98a5"/>
-              <rect x="488" y="119" width="8" height="22" fill="#8b98a5"/>
-              <rect x="564" y="119" width="8" height="22" fill="#8b98a5"/>
-              <rect x="516" y="123" width="28" height="18" rx="4" fill="#6f6455"/>
-            </g>
+            <ellipse cx="536" cy="214" rx="84" ry="7" fill="#8A7A6A" opacity="0.25"/>
+            <path d="M450 160H480Q482 163 530 163Q578 163 580 160H610V204Q610 212 602 212H458Q450 212 450 204Z" fill="#F2D98C" stroke="#3A3230" stroke-width="3"/>
+            <ellipse cx="530" cy="196" rx="52" ry="9" fill="#D9B95E" opacity="0.2"/>
+            <g fill="#D9B95E" opacity="0.55"><circle cx="472" cy="186" r="3.4"/><circle cx="490" cy="196" r="2.6"/><circle cx="570" cy="188" r="3"/><circle cx="590" cy="198" r="2.6"/></g>
+            <rect x="478" y="150" width="104" height="12" rx="4" fill="#B6C2CD" stroke="#3A3230" stroke-width="3"/>
+            <rect x="492" y="122" width="9" height="28" rx="2" fill="#9AA7B0" stroke="#3A3230" stroke-width="2.5"/>
+            <rect x="560" y="122" width="9" height="28" rx="2" fill="#9AA7B0" stroke="#3A3230" stroke-width="2.5"/>
+            <rect x="486" y="100" width="90" height="22" rx="4" fill="#7D8A94" stroke="#3A3230" stroke-width="2.5"/>
+            <ellipse cx="546" cy="114" rx="16" ry="4" fill="#5A666E" opacity="0.25"/>
           </g>
-          <text x="110" y="224" text-anchor="middle" font-size="12.5" fill="#b03a3a">陷下一点</text>
-          <text x="320" y="224" text-anchor="middle" font-size="12.5" fill="#b03a3a">陷得更深</text>
-          <text x="530" y="224" text-anchor="middle" font-size="12.5" fill="#b03a3a">几乎不陷</text>
-          <text x="110" y="246" text-anchor="middle" font-size="13" fill="#3d3830">甲</text>
-          <text x="320" y="246" text-anchor="middle" font-size="13" fill="#3d3830">乙</text>
-          <text x="530" y="246" text-anchor="middle" font-size="13" fill="#3d3830">丙</text>
-          <text x="215" y="128" text-anchor="middle" font-size="12.5" fill="#b45309">同 S 比 F</text>
-          <text x="425" y="128" text-anchor="middle" font-size="12.5" fill="#b45309">同 F 比 S</text>
+          <g font-size="12.5" fill="#282422" text-anchor="middle">
+            <text x="215" y="124">同 S 比 F</text>
+            <text x="425" y="124">同 F 比 S</text>
+            <text x="110" y="234">① 陷下一点</text>
+            <text x="320" y="234">② 陷得更深</text>
+            <text x="530" y="234">③ 几乎不陷</text>
+          </g>
+          <g font-size="13" font-weight="700" fill="#282422" text-anchor="middle">
+            <text x="110" y="252">甲</text>
+            <text x="320" y="252">乙</text>
+            <text x="530" y="252">丙</text>
+          </g>
         </svg>
-        <figcaption class="figcap">图3 海绵小桌三对比（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图3 海绵小桌三对比（绘本手绘插图）</figcaption>
       </figure>
       <p>每次只让一个因素变、其他因素保持不变，这就是<strong>控制变量</strong>——上一章探究阻力对运动的影响时你已经用过它，这次它又立功了。结论：压力的作用效果，既跟<strong>压力大小</strong>有关，又跟<strong>受力面积</strong>有关。</p>
     </div>
@@ -166,28 +187,49 @@
       <p>这个定义方式你很眼熟：<strong>速度 = 路程÷时间</strong>，<strong>密度 = 质量÷体积</strong>，<strong>压强 = 压力÷受力面积</strong>——都是"两个量相除、定义一个新量"的<strong>比值定义法</strong>，物理学里的老朋友。比值定义的量描述的是"密集程度"：速度是运动的快慢程度，密度是物质的疏密程度，压强就是<strong>压力的集中程度</strong>——同样大的力，摊在越小的面积上，就越"扎人"。</p>
       <figure class="fig">
         <svg class="fig-svg" id="l1-fig4" viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="比值定义家族三卡片">
-          <rect width="640" height="240" fill="#f4f9fd"/>
+          <defs>
+            <linearGradient id="wl1f4" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect width="640" height="240" rx="18" fill="#FBFAF6"/>
+          <rect width="640" height="120" rx="18" fill="url(#wl1f4)" opacity="0.8"/>
           <g>
-            <rect x="40" y="40" width="170" height="130" rx="14" fill="#fffdf7" stroke="#9db9d2" stroke-width="2"/>
-            <circle cx="125" cy="86" r="7" fill="#3d3830"/><path d="M125 93v22M125 100l-16 12M125 100l18 8M125 115l-14 22M125 115l16 20" stroke="#3d3830" stroke-width="3" fill="none"/>
-            <text x="125" y="160" text-anchor="middle" font-size="17" font-weight="700" fill="#0e7490">v = s/t</text>
-            <rect x="235" y="40" width="170" height="130" rx="14" fill="#fffdf7" stroke="#9db9d2" stroke-width="2"/>
-            <rect x="292" y="70" width="42" height="42" fill="#8b98a5" stroke="#3d4f61" stroke-width="2"/>
-            <path d="M292 70l14 -12h42l-14 12M334 70l14 -12v42l-14 12" fill="#b6c2cd" stroke="#3d4f61" stroke-width="2"/>
-            <text x="320" y="160" text-anchor="middle" font-size="17" font-weight="700" fill="#0e7490">ρ = m/V</text>
-            <rect x="430" y="40" width="170" height="130" rx="14" fill="#fffdf7" stroke="#9db9d2" stroke-width="2"/>
-            <rect x="498" y="56" width="34" height="18" rx="8" fill="#f2d9a8" stroke="#b45309" stroke-width="2"/>
-            <path d="M515 76v8" stroke="#b03a3a" stroke-width="3"/><path d="M515 90l-5 -8h10z" fill="#b03a3a"/>
-            <rect x="503" y="90" width="24" height="7" rx="2" fill="#8b98a5" stroke="#3d4f61" stroke-width="1.6"/>
-            <path d="M509 97h12l-6 15z" fill="#8b98a5" stroke="#3d4f61" stroke-width="1.6"/>
-            <rect x="488" y="112" width="54" height="24" rx="3" fill="#f2d9a8" stroke="#b45309" stroke-width="2"/>
-            <path d="M505 118l6 10M519 118l-6 10" stroke="#b45309" stroke-width="1.6"/>
-            <text x="515" y="160" text-anchor="middle" font-size="17" font-weight="700" fill="#0e7490">p = F/S</text>
+            <ellipse cx="130" cy="200" rx="82" ry="6" fill="#8A7A6A" opacity="0.25"/>
+            <rect x="32" y="24" width="184" height="170" rx="14" fill="#F5EBD8" stroke="#3A3230" stroke-width="3"/>
+            <circle cx="124" cy="62" r="8" fill="#3A3230"/>
+            <g stroke="#3A3230" stroke-width="3" fill="none" stroke-linecap="round">
+              <path d="M124 70V96M124 78L106 88M124 78L142 72M124 96L110 118M124 96L140 116"/>
+              <path d="M96 66h-10M96 78h-12" stroke-width="2" opacity="0.5"/>
+            </g>
+            <text x="124" y="168" text-anchor="middle" font-size="19" font-weight="700" fill="#282422">v = s/t</text>
           </g>
-          <path d="M40 196h560" stroke="#3a7d44" stroke-width="2.5"/>
-          <text x="320" y="222" text-anchor="middle" font-size="14" font-weight="700" fill="#3a7d44">老朋友：比值定义法</text>
+          <g>
+            <ellipse cx="326" cy="200" rx="82" ry="6" fill="#8A7A6A" opacity="0.25"/>
+            <rect x="228" y="24" width="184" height="170" rx="14" fill="#F5EBD8" stroke="#3A3230" stroke-width="3"/>
+            <rect x="296" y="66" width="44" height="44" rx="3" fill="#D98E6A" stroke="#3A3230" stroke-width="3"/>
+            <path d="M296 66l14 -12h44l-14 12z" fill="#E8A882" stroke="#3A3230" stroke-width="2"/>
+            <path d="M340 66l14 -12v44l-14 12z" fill="#B36A48" stroke="#3A3230" stroke-width="2"/>
+            <ellipse cx="312" cy="98" rx="10" ry="6" fill="#B36A48" opacity="0.22"/>
+            <text x="320" y="168" text-anchor="middle" font-size="19" font-weight="700" fill="#282422">ρ = m/V</text>
+          </g>
+          <g>
+            <ellipse cx="522" cy="200" rx="82" ry="6" fill="#8A7A6A" opacity="0.25"/>
+            <rect x="424" y="24" width="184" height="170" rx="14" fill="#F5EBD8" stroke="#3A3230" stroke-width="3"/>
+            <line x1="516" y1="40" x2="516" y2="60" stroke="#D95C4E" stroke-width="4"/>
+            <path d="M516 72l-7 -12h14z" fill="#D95C4E"/>
+            <rect x="500" y="76" width="32" height="22" rx="10" fill="#F2C9A0" stroke="#3A3230" stroke-width="2.5"/>
+            <path d="M506 98v6M514 98v6M522 98v6" stroke="#3A3230" stroke-width="2"/>
+            <rect x="476" y="112" width="80" height="12" rx="3" fill="#C89B6C" stroke="#3A3230" stroke-width="3"/>
+            <rect x="482" y="124" width="8" height="24" rx="2" fill="#C89B6C" stroke="#3A3230" stroke-width="2"/>
+            <rect x="542" y="124" width="8" height="24" rx="2" fill="#C89B6C" stroke="#3A3230" stroke-width="2"/>
+            <ellipse cx="530" cy="118" rx="18" ry="3" fill="#A97B4F" opacity="0.22"/>
+            <text x="516" y="176" text-anchor="middle" font-size="19" font-weight="700" fill="#282422">p = F/S</text>
+          </g>
+          <path d="M40 210H600" stroke="#3A3230" stroke-width="2.5"/>
+          <text x="320" y="232" text-anchor="middle" font-size="14" font-weight="700" fill="#282422">老朋友：比值定义法</text>
         </svg>
-        <figcaption class="figcap">图4 比值定义家族（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图4 比值定义家族（绘本手绘插图）</figcaption>
       </figure>
       <p>压强的单位：压力用牛（N）、面积用平方米（m²），压强的单位就是<strong>牛每平方米</strong>，专门的名字叫<strong>帕斯卡</strong>，简称<strong>帕</strong>，符号 <strong>Pa</strong>。1 Pa = 1 N/m²。</p>
     </div>
@@ -196,20 +238,56 @@
       <p>1 Pa 是个很小的压强：把两张纸平摊在桌面上，纸对桌面的压强大约就是 1 Pa 的量级。一张纸轻飘飘，摊开的面积又不小，压力一摊薄，压强就小得可怜。反过来，成年人双脚站立在地面上，对地面的压强约是 1 万多帕——差了一万倍。记住这个"标尺"，以后算出的压强是几帕还是几万帕，心里就有数了。</p>
       <figure class="fig">
         <svg class="fig-svg" id="l1-fig5" viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="1 Pa 标尺：两张纸、一杯水、人站立">
-          <rect width="640" height="260" fill="#fffdf7"/>
-          <path d="M40 210h230" stroke="#6f6455" stroke-width="3"/>
-          <path d="M70 202h84v6H70zM80 194h84v6H80z" fill="#e8e2d4" stroke="#b0a894" stroke-width="1.5"/>
-          <text x="150" y="238" text-anchor="middle" font-size="12.5" fill="#6f6455">两张纸平摊桌面</text>
-          <path d="M360 40v180" stroke="#3d4f61" stroke-width="3"/>
-          <g font-size="13" fill="#3d3830">
-            <path d="M352 200h16" stroke="#3d4f61" stroke-width="2"/><text x="382" y="205">两张纸 ≈1 Pa</text>
-            <path d="M352 130h16" stroke="#3d4f61" stroke-width="2"/><text x="382" y="135">一杯水 ≈2000 Pa</text>
-            <path d="M352 60h16" stroke="#3d4f61" stroke-width="2"/><text x="382" y="65">人站立 ≈1.6×10⁴ Pa</text>
+          <defs>
+            <linearGradient id="wl1f5" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/>
+            </linearGradient>
+            <clipPath id="c-l1f5-cup"><path d="M296 112L300 180Q301 187 308 187H332Q339 187 340 180L344 112Z"/></clipPath>
+          </defs>
+          <rect width="640" height="260" rx="18" fill="#FBFAF6"/>
+          <rect width="640" height="120" rx="18" fill="url(#wl1f5)" opacity="0.8"/>
+          <g>
+            <ellipse cx="126" cy="184" rx="60" ry="5" fill="#8A7A6A" opacity="0.25"/>
+            <rect x="70" y="170" width="100" height="9" rx="2" fill="#F5EBD8" stroke="#3A3230" stroke-width="2.5"/>
+            <rect x="78" y="159" width="100" height="9" rx="2" fill="#FBF6EA" stroke="#3A3230" stroke-width="2.5"/>
+            <ellipse cx="146" cy="164" rx="22" ry="2.4" fill="#D9C9A8" opacity="0.4"/>
+            <text x="120" y="140" text-anchor="middle" font-size="12.5" fill="#282422">两张纸平摊桌面</text>
           </g>
-          <path d="M330 196V66" stroke="#b03a3a" stroke-width="2.5"/><path d="M330 62l-5 10h10z" fill="#b03a3a"/><path d="M330 200l-5 -10h10z" fill="#b03a3a"/>
-          <text x="316" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#b03a3a" transform="rotate(-90 316 130)">差一万倍</text>
+          <g>
+            <ellipse cx="326" cy="192" rx="34" ry="5" fill="#8A7A6A" opacity="0.25"/>
+            <path d="M294 108L298 182Q299 190 307 190H333Q341 190 342 182L346 108Z" fill="#EDF3F7" fill-opacity="0.5" stroke="#3A3230" stroke-width="3"/>
+            <g clip-path="url(#c-l1f5-cup)">
+              <rect x="290" y="132" width="60" height="60" fill="#96C8E4"/>
+              <ellipse cx="320" cy="180" rx="26" ry="8" fill="#6CA0C6" opacity="0.22"/>
+            </g>
+            <path d="M297 132h46" stroke="#6CA0C6" stroke-width="2"/>
+            <path d="M303 118V176" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+            <text x="320" y="94" text-anchor="middle" font-size="12.5" fill="#282422">一杯水</text>
+          </g>
+          <g>
+            <ellipse cx="524" cy="200" rx="42" ry="5" fill="#8A7A6A" opacity="0.25"/>
+            <rect x="492" y="152" width="22" height="46" rx="10" fill="#B36A48" stroke="#3A3230" stroke-width="2.5"/>
+            <rect x="526" y="152" width="22" height="46" rx="10" fill="#B36A48" stroke="#3A3230" stroke-width="2.5"/>
+            <ellipse cx="502" cy="188" rx="5" ry="8" fill="#8A5A3C" opacity="0.22"/>
+            <ellipse cx="536" cy="188" rx="5" ry="8" fill="#8A5A3C" opacity="0.22"/>
+            <circle cx="520" cy="76" r="9" fill="#D98E6A" stroke="#3A3230" stroke-width="2.5"/>
+            <g stroke="#3A3230" stroke-width="3" fill="none" stroke-linecap="round">
+              <path d="M520 85V120M520 94L502 106M520 94L538 106M520 120L504 148M520 120L536 148"/>
+            </g>
+            <text x="520" y="56" text-anchor="middle" font-size="12.5" fill="#282422">人站立在地面</text>
+          </g>
+          <path d="M40 214H592" stroke="#3A3230" stroke-width="3.5"/>
+          <path d="M604 214l-12 -7v14z" fill="#3A3230"/>
+          <g stroke="#3A3230" stroke-width="2.5">
+            <path d="M120 206v16M320 206v16M520 206v16"/>
+          </g>
+          <g font-size="13" font-weight="700" fill="#282422" text-anchor="middle">
+            <text x="120" y="244">≈2 Pa</text>
+            <text x="320" y="244">≈1000 Pa</text>
+            <text x="520" y="244">≈1.5×10⁴ Pa</text>
+          </g>
         </svg>
-        <figcaption class="figcap">图5 1 Pa 标尺（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图5 1 Pa 标尺（绘本手绘插图）</figcaption>
       </figure>
       <div class="question-box">
         <h4>💬 设问3</h4>
@@ -271,37 +349,70 @@
       </ul>
       <figure class="fig">
         <svg class="fig-svg" id="l1-fig6" viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="一刀一履带四象限">
-          <rect width="640" height="300" fill="#f4f9fd"/>
-          <rect x="40" y="44" width="560" height="30" rx="8" fill="#fff4d6" stroke="#b45309" stroke-width="1.5"/>
-          <text x="320" y="64" text-anchor="middle" font-size="13.5" font-weight="700" fill="#b45309">减小受力面积 → 增大压强</text>
-          <rect x="40" y="234" width="560" height="30" rx="8" fill="#e9f4ea" stroke="#3a7d44" stroke-width="1.5"/>
-          <text x="320" y="254" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3a7d44">增大受力面积 → 减小压强</text>
-          <g stroke="#3d4f61" stroke-width="2">
-            <path d="M118 92h112l16 26h-128z" fill="#b6c2cd"/>
-            <rect x="92" y="98" width="26" height="12" rx="4" fill="#6f6455"/>
-            <path d="M118 118h128" stroke="#b03a3a" stroke-width="2"/>
-            <rect x="455" y="82" width="10" height="6" rx="2" fill="#b03a3a"/>
-            <rect x="450" y="88" width="20" height="28" rx="3" fill="#8b98a5"/>
-            <path d="M452 116h16l-8 14z" fill="#3d4f61"/>
+          <defs>
+            <linearGradient id="wl1f6" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect width="640" height="300" rx="18" fill="#FBFAF6"/>
+          <rect width="640" height="140" rx="18" fill="url(#wl1f6)" opacity="0.8"/>
+          <rect x="36" y="14" width="568" height="32" rx="10" fill="#F5EBD8" stroke="#3A3230" stroke-width="2.5"/>
+          <text x="320" y="35" text-anchor="middle" font-size="14" font-weight="700" fill="#282422">减小受力面积 → 增大压强</text>
+          <rect x="36" y="254" width="568" height="32" rx="10" fill="#F5EBD8" stroke="#3A3230" stroke-width="2.5"/>
+          <text x="320" y="275" text-anchor="middle" font-size="14" font-weight="700" fill="#282422">增大受力面积 → 减小压强</text>
+          <g stroke="#3A3230" stroke-width="2" opacity="0.45">
+            <path d="M320 56V244M36 150H604"/>
           </g>
-          <g stroke="#3d4f61" stroke-width="2">
-            <rect x="128" y="192" width="10" height="30" rx="2" fill="#6f6455"/>
-            <path d="M138 206h14" />
-            <rect x="150" y="188" width="58" height="22" rx="4" fill="#b45309"/>
-            <rect x="158" y="192" width="18" height="12" rx="2" fill="#eef4f9"/>
-            <rect x="140" y="212" width="98" height="16" rx="8" fill="#33414f"/>
-            <g fill="#8b98a5" stroke="none"><circle cx="154" cy="220" r="4.5"/><circle cx="178" cy="220" r="4.5"/><circle cx="202" cy="220" r="4.5"/><circle cx="226" cy="220" r="4.5"/></g>
-            <g fill="#a5794a"><rect x="390" y="206" width="12" height="15"/><rect x="416" y="206" width="12" height="15"/><rect x="442" y="206" width="12" height="15"/><rect x="468" y="206" width="12" height="15"/><rect x="494" y="206" width="12" height="15"/><rect x="520" y="206" width="12" height="15"/></g>
-            <path d="M382 200h158M382 207h158" stroke="#3d4f61" stroke-width="3.5" fill="none"/>
+          <g>
+            <ellipse cx="182" cy="134" rx="66" ry="5" fill="#8A7A6A" opacity="0.25"/>
+            <rect x="110" y="118" width="136" height="12" rx="4" fill="#C89B6C" stroke="#3A3230" stroke-width="3"/>
+            <ellipse cx="176" cy="112" rx="14" ry="7" fill="#9DBF7E" stroke="#3A3230" stroke-width="2"/>
+            <path d="M150 74H214L214 96L150 101Z" fill="#C9D4DA" stroke="#3A3230" stroke-width="3"/>
+            <ellipse cx="196" cy="88" rx="10" ry="4" fill="#7D8A94" opacity="0.22"/>
+            <path d="M150 101L214 96" stroke="#D95C4E" stroke-width="2.5"/>
+            <rect x="126" y="76" width="26" height="13" rx="5" fill="#8A5A3C" stroke="#3A3230" stroke-width="2.5"/>
+            <line x1="182" y1="48" x2="182" y2="60" stroke="#D95C4E" stroke-width="4"/>
+            <path d="M182 70l-6 -10h12z" fill="#D95C4E"/>
+            <text x="178" y="146" text-anchor="middle" font-size="12.5" fill="#282422">菜刀薄刃 · 增大压强</text>
           </g>
-          <g font-size="12.5">
-            <text x="180" y="151" text-anchor="middle" fill="#b45309">菜刀薄刃 · "一刀路线"</text>
-            <text x="460" y="151" text-anchor="middle" fill="#b45309">破窗锤尖头 · "一刀路线"</text>
-            <text x="180" y="176" text-anchor="middle" fill="#3a7d44">推土机宽履带 · "一履带路线"</text>
-            <text x="460" y="176" text-anchor="middle" fill="#3a7d44">铁轨枕木 · "一履带路线"</text>
+          <g>
+            <ellipse cx="470" cy="132" rx="60" ry="5" fill="#8A7A6A" opacity="0.25"/>
+            <rect x="524" y="58" width="28" height="76" rx="4" fill="#CBB99A" stroke="#3A3230" stroke-width="3"/>
+            <g stroke="#A97B4F" stroke-width="2" opacity="0.6"><path d="M526 82h24M526 108h24"/></g>
+            <rect x="466" y="88" width="16" height="18" rx="5" fill="#D95C4E" stroke="#3A3230" stroke-width="2.5"/>
+            <rect x="482" y="93" width="28" height="7" rx="2" fill="#9AA7B0" stroke="#3A3230" stroke-width="2"/>
+            <path d="M510 92L524 96.5L510 101Z" fill="#3A3230"/>
+            <line x1="428" y1="97" x2="452" y2="97" stroke="#D95C4E" stroke-width="4"/>
+            <path d="M462 97l-10 -6v12z" fill="#D95C4E"/>
+            <text x="470" y="146" text-anchor="middle" font-size="12.5" fill="#282422">图钉尖头 · 增大压强</text>
+          </g>
+          <g>
+            <ellipse cx="182" cy="224" rx="70" ry="5" fill="#8A7A6A" opacity="0.25"/>
+            <g fill="#A9784A" stroke="#3A3230" stroke-width="2">
+              <rect x="116" y="202" width="14" height="16" rx="2"/><rect x="146" y="202" width="14" height="16" rx="2"/>
+              <rect x="176" y="202" width="14" height="16" rx="2"/><rect x="206" y="202" width="14" height="16" rx="2"/>
+            </g>
+            <rect x="104" y="188" width="132" height="9" rx="3" fill="#9AA7B0" stroke="#3A3230" stroke-width="2.5"/>
+            <circle cx="142" cy="174" r="12" fill="#7D8A94" stroke="#3A3230" stroke-width="2.5"/>
+            <circle cx="198" cy="174" r="12" fill="#7D8A94" stroke="#3A3230" stroke-width="2.5"/>
+            <circle cx="142" cy="174" r="4" fill="#C9D4DA" stroke="#3A3230" stroke-width="1.5"/>
+            <circle cx="198" cy="174" r="4" fill="#C9D4DA" stroke="#3A3230" stroke-width="1.5"/>
+            <text x="178" y="240" text-anchor="middle" font-size="12.5" fill="#282422">铁轨枕木 · 减小压强</text>
+          </g>
+          <g>
+            <ellipse cx="466" cy="234" rx="72" ry="5" fill="#8A7A6A" opacity="0.25"/>
+            <rect x="396" y="204" width="132" height="26" rx="13" fill="#7D8A94" stroke="#3A3230" stroke-width="3"/>
+            <g fill="#C9D4DA" stroke="#3A3230" stroke-width="2">
+              <circle cx="416" cy="217" r="7"/><circle cx="462" cy="217" r="7"/><circle cx="508" cy="217" r="7"/>
+            </g>
+            <rect x="416" y="170" width="76" height="32" rx="6" fill="#E8B84B" stroke="#3A3230" stroke-width="3"/>
+            <ellipse cx="470" cy="192" rx="14" ry="5" fill="#C89433" opacity="0.25"/>
+            <rect x="466" y="148" width="28" height="24" rx="4" fill="#C9D4DA" stroke="#3A3230" stroke-width="2.5"/>
+            <rect x="392" y="172" width="10" height="30" rx="3" fill="#9AA7B0" stroke="#3A3230" stroke-width="2.5"/>
+            <text x="462" y="248" text-anchor="middle" font-size="12.5" fill="#282422">推土机宽履带 · 减小压强</text>
           </g>
         </svg>
-        <figcaption class="figcap">图6 一刀一履带（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图6 一刀一履带（绘本手绘插图）</figcaption>
       </figure>
       <div class="question-box">
         <h4>💬 设问4</h4>
@@ -318,7 +429,7 @@
       <p>要运不可拆分的大型设备怎么办？看那些平板运输车：<strong>车轴特别多</strong>，几十条轴、上百个轮子一起分担重量，每块路面挨到的压力和压强就都小了。这不是炫技，是"增大受力面积、减小压强"的教科书级操作。</p>
       <figure class="fig">
         <div class="fig-gen"><img src="assets/fig-c9l1f7.png?v=20261223C9R32" alt="限轴重标志与多轴平板车"><p class="fg-note">轴多→面积大→压强小·每轴平均承载≤10t</p></div>
-        <figcaption class="figcap">图7 限轴重与多轴平板车（原创矢量剪影）</figcaption>
+        <figcaption class="figcap">图7 限轴重与多轴平板车（AI 生成插图）</figcaption>
       </figure>
     </div>
   </div>
