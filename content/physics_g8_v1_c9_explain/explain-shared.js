@@ -1,4 +1,4 @@
-/* explain-shared.js — C9 R32 六线讲解页共享交互（STAMP 20261224C9R34）
+/* explain-shared.js — C9 R32 六线讲解页共享交互（STAMP 20261224C9R35）
  * 范式照 c8_s1/explain.html：tab 分节 + question-box 设问揭示 + steps 折叠。
  * R34：章节导航真可滚——容器 tabindex=0 + ←/→ 键 scrollBy(±160)；点击后 scrollIntoView 保当前按钮可见。 */
 (function(){
