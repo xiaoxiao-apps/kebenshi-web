@@ -1,6 +1,6 @@
-/* probe-explain.js — C9 R32 六线讲解页探针（STAMP 20261223C9R33）
+/* probe-explain.js — C9 R32 六线讲解页探针（STAMP 20261224C9R34）
  * 六页 ?probe=1 → window.PROBE_RESULTS。静态案（页内自查）：
- *   P1 戳同值（html data-stamp === 探针 STAMP === '20261223C9R33'）
+ *   P1 戳同值（html data-stamp === 探针 STAMP === '20261224C9R34'）
  *   P2 console=0（页内 head 捕获器 window.__consoleErrors）
  *   P3 禁词 DOM textContent 扫描=0（帕斯卡定律/伯努利/连续性方程/波义耳）
  *   P4 内联插图 svg 数≥素材清单对应数（l1:7 l2:8 l3:9 l4:5 l5:7 l6:5，插图一律 class=fig-svg）
@@ -17,7 +17,7 @@
 (function(){
 'use strict';
 if(location.search.indexOf('probe=1')<0) return;
-var STAMP='20261223C9R33';
+var STAMP='20261224C9R34';
 var m=location.pathname.match(/explain-l([1-6])\.html/);
 var PAGE=m?m[1]:'0';
 var EXPECT_SVG={'1':5,'2':6,'3':7,'4':4,'5':6,'6':5}; // R33: l2-f2/f3 转GEN图，svg数7→6
@@ -58,7 +58,7 @@ function strip(s){return String(s).replace(/\s+/g,'');}
 function run(){
   var results=[];
   function add(name,ok,detail){results.push({name:name,ok:!!ok,detail:detail===undefined?'':String(detail)});}
-  add('P1.stamp', document.documentElement.getAttribute('data-stamp')===STAMP && STAMP==='20261223C9R33',
+  add('P1.stamp', document.documentElement.getAttribute('data-stamp')===STAMP && STAMP==='20261224C9R34',
       'html=' + document.documentElement.getAttribute('data-stamp'));
   var cerr=window.__consoleErrors||[];
   add('P2.console0', cerr.length===0, JSON.stringify(cerr));

@@ -1,4 +1,4 @@
-/* explain-shared.css — C9 R32 六线讲解页共享样式（STAMP 20261223C9R33）
+/* explain-shared.css — C9 R32 六线讲解页共享样式（STAMP 20261224C9R34）
  * 范式照 content/physics_g8_v1_c8_s1/explain.html 现状（浅色单主题·同一套变量）；
  * 新增：.fig 插图容器 / .figcap 图注 / .mat-table 选材表 / .formula 公式牌 / .echo 实验呼应框。 */
 :root{--ink:#3d3830;--ink2:#6f6455;--green:#3a7d44;--green-bg:#e9f4ea;--brown:#b45309;--brown-bg:#fff4d6;--cyan:#0e7490;--cyan-bg:#e2f3fa;--red:#b03a3a;--card:#fffdf7;--card2:#f7f2e8;--line:rgba(0,0,0,.08)}
@@ -10,9 +10,14 @@ body{margin:0;min-height:100dvh;font-family:-apple-system,"PingFang SC","Microso
 .page-header{text-align:center;padding:14px 0 4px}
 .page-title{margin:0;font-size:22px}
 .page-subtitle{margin:6px 0 0;color:var(--ink2);font-size:13px}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 34px 10px 0;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent)}
-.tabs::-webkit-scrollbar{display:none}
-.tab-btn{flex:0 0 auto;padding:10px 14px;min-height:44px;border-radius:10px;border:1px solid rgba(0,0,0,.1);background:#fff;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.tabs-wrap{position:relative}
+.tabs-wrap::after{content:'';position:absolute;top:0;right:0;bottom:8px;width:34px;background:linear-gradient(to right,rgba(245,242,236,0),#f5f2ec 80%);pointer-events:none}
+.tabs{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:10px 34px 8px 0;scrollbar-width:thin;scrollbar-color:rgba(58,125,68,.3) transparent}
+.tabs::-webkit-scrollbar{height:5px}
+.tabs::-webkit-scrollbar-track{background:transparent}
+.tabs::-webkit-scrollbar-thumb{background:rgba(58,125,68,.28);border-radius:3px}
+.tabs:hover::-webkit-scrollbar-thumb,.tabs:focus-within::-webkit-scrollbar-thumb{background:rgba(58,125,68,.6)}
+.tab-btn{flex:0 0 auto;white-space:nowrap;padding:10px 14px;min-height:44px;border-radius:10px;border:1px solid rgba(0,0,0,.1);background:#fff;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
 .tab-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
 .tab-panel{display:none}
 .tab-panel.active{display:block;animation:panelIn .25s ease}

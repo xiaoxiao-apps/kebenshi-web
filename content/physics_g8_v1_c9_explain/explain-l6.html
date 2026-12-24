@@ -1,6 +1,6 @@
-<!-- explain-l6.html — C9 R32 线6「综合方法」（公式选用 · Δp · U形管）讲解页 STAMP 20261223C9R33 -->
+<!-- explain-l6.html — C9 R32 线6「综合方法」（公式选用 · Δp · U形管）讲解页 STAMP 20261224C9R34 -->
 <!DOCTYPE html>
-<html lang="zh-CN" data-stamp="20261223C9R33">
+<html lang="zh-CN" data-stamp="20261224C9R34">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-store">
@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>综合方法 — 物理八年级 · 第9章讲解</title>
 <script>window.__consoleErrors=[];(function(){var ce=console.error.bind(console);console.error=function(){window.__consoleErrors.push([].slice.call(arguments).join(' '));ce.apply(null,arguments)};window.addEventListener('error',function(e){window.__consoleErrors.push('onerror: '+(e.message||e))});window.addEventListener('unhandledrejection',function(){window.__consoleErrors.push('unhandledrejection')})})();</script>
-<link rel="stylesheet" href="explain-shared.css?v=20261223C9R33">
+<link rel="stylesheet" href="explain-shared.css?v=20261224C9R34">
 </head>
 <body>
 <a class="back-btn" href="/index.html">‹ 返回总站</a>
@@ -18,11 +18,13 @@
     <p class="page-subtitle">公式选用 · Δp · U形管 · 一张流程图打通全章</p>
   </div>
 
+  <div class="tabs-wrap">
   <div class="tabs" id="tabs">
     <button class="tab-btn active" data-tab="e1">同杯两问</button>
     <button class="tab-btn" data-tab="e2">Δp 分析套路</button>
     <button class="tab-btn" data-tab="e3">U形管三问</button>
     <button class="tab-btn" data-tab="e4">例题与小结</button>
+  </div>
   </div>
 
   <!-- E1 同杯两问：公式选用 -->
@@ -79,7 +81,7 @@
             <text x="450" y="222" text-anchor="middle" font-size="12.5" fill="#282422">水→容器底（液体路径）</text>
           </g>
         </svg>
-        <figcaption class="figcap">图 L6-fig2 两条路径对照（绘本手绘插图）</figcaption>
+        <figcaption class="figcap">图 L6-fig2 两条路径对照</figcaption>
       </figure>
       <p><strong>为什么液体不能"先 F"？</strong> 因为液体对容器底的压力<strong>不一定等于液体重力</strong>：口大底小的容器，侧壁斜着托住了一部分水，F&lt;G液；口小底大的容器，侧壁把水往斜下方"别"着，水反过来多压了底，F&gt;G液。只有<strong>直柱形容器</strong>才恰好 F=G液。所以对液体，永远先 p=ρgh——它只认密度和深度，不管容器长什么样、装了多少水。</p>
       <figure class="fig">
@@ -132,7 +134,7 @@
             <text x="480" y="226" font-size="12">口小底大</text>
           </g>
         </svg>
-        <figcaption class="figcap">图 L6-fig3 三形容器对比（绘本手绘插图）</figcaption>
+        <figcaption class="figcap">图 L6-fig3 三形容器对比</figcaption>
       </figure>
       <p><strong>特例加速器</strong>：密度均匀的<strong>柱体</strong>（圆柱、长方体）放在水平面上，可以推导出一条捷径：p=F/S=G/S=ρ物gV/S=<strong>ρ物g h物</strong>（h物＝物体自身高度）——形式和液体公式一样，但 ρ 是<strong>物体</strong>的密度、h 是<strong>物体</strong>的高度，别张冠李戴。</p>
       <p><strong>判定流程图（文字版）</strong>：</p>
@@ -180,7 +182,7 @@
           <rect x="420" y="276" width="200" height="38" rx="9" fill="#EADFC4" stroke="#3A3230" stroke-width="2"/>
           <text x="520" y="300" text-anchor="middle" font-size="12.5" fill="#282422">Δp=ΔF/S</text>
         </svg>
-        <figcaption class="figcap">图 L6-fig1 判定流程图（绘本手绘流程卡）</figcaption>
+        <figcaption class="figcap">图 L6-fig1 判定流程图</figcaption>
       </figure>
       <div class="question-box">
         <h4>💬 Q1</h4>
@@ -237,7 +239,7 @@
           <text x="490" y="202" text-anchor="middle" font-size="12" fill="#282422">增大（490 Pa 量级）</text>
           <text x="215" y="228" text-anchor="middle" font-size="12.5" fill="#282422">实线＝原水位 · 虚线＝新水位</text>
         </svg>
-        <figcaption class="figcap">图 L6-fig4 Δp 液面上升（绘本手绘插图）</figcaption>
+        <figcaption class="figcap">图 L6-fig4 Δp 液面上升</figcaption>
       </figure>
       <div class="question-box">
         <h4>💬 Q3</h4>
@@ -262,40 +264,44 @@
         <svg class="fig-svg" id="l6-fig5" viewBox="0 0 660 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="U形管三连">
           <defs>
             <linearGradient id="wl6f5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAECD6"/><stop offset="1" stop-color="#FAECD6" stop-opacity="0"/></linearGradient>
-            <clipPath id="c-l6f5-u1"><path d="M40 40v90q0 30 30 30h40q30 0 30 -30V40Z"/></clipPath>
-            <clipPath id="c-l6f5-u2"><path d="M290 40v70q0 26 26 26h28q26 0 26 -26V40Z" transform="rotate(30 330 110)"/></clipPath>
-            <clipPath id="c-l6f5-u3"><path d="M480 60l40 84q12 26 38 14l34 -16q24 -12 12 -36L566 30Z"/><path d="M494 92l30 64q10 20 28 12l26 -12q18 -8 10 -26L558 72Z"/></clipPath>
+            <clipPath id="c-l6f5-u1"><path d="M65 40v90q0 10 10 10h50q10 0 10 -10V40Z"/></clipPath>
+            <clipPath id="c-l6f5-u2"><path d="M295 40v90q0 10 10 10h50q10 0 10 -10V40Z"/></clipPath>
+            <clipPath id="c-l6f5-u3"><path d="M525 40v90q0 10 10 10h50q10 0 10 -10V40Z" transform="rotate(25 560 100)"/></clipPath>
           </defs>
           <rect width="660" height="240" rx="18" fill="#FBFAF6"/>
           <rect width="660" height="110" rx="18" fill="url(#wl6f5)" opacity="0.8"/>
-          <ellipse cx="95" cy="170" rx="62" ry="5" fill="#8A7A6A" opacity="0.18"/>
-          <ellipse cx="330" cy="170" rx="62" ry="5" fill="#8A7A6A" opacity="0.18"/>
-          <ellipse cx="555" cy="170" rx="66" ry="5" fill="#8A7A6A" opacity="0.18"/>
-          <path d="M40 40v90q0 30 30 30h40q30 0 30 -30V40" fill="#EDF3F7" fill-opacity="0.35" stroke="#3A3230" stroke-width="3"/>
-          <path d="M290 40v70q0 26 26 26h28q26 0 26 -26V40" transform="rotate(30 330 110)" fill="#EDF3F7" fill-opacity="0.35" stroke="#3A3230" stroke-width="3"/>
-          <path d="M480 60l40 84q12 26 38 14l34 -16q24 -12 12 -36L566 30" fill="#EDF3F7" fill-opacity="0.35" stroke="#3A3230" stroke-width="3"/>
-          <path d="M43 96v34q0 27 27 27h40q27 0 27 -27V96z" fill="#96C8E4" clip-path="url(#c-l6f5-u1)"/>
-          <ellipse cx="90" cy="150" rx="34" ry="8" fill="#6CA0C6" opacity="0.22" clip-path="url(#c-l6f5-u1)"/>
-          <rect x="276" y="105" width="112" height="56" fill="#96C8E4" clip-path="url(#c-l6f5-u2)"/>
-          <ellipse cx="332" cy="150" rx="34" ry="8" fill="#6CA0C6" opacity="0.22" clip-path="url(#c-l6f5-u2)"/>
-          <path d="M494 92l30 64q10 20 28 12l26 -12q18 -8 10 -26L558 72Z" fill="#96C8E4" stroke="none" clip-path="url(#c-l6f5-u3)"/>
-          <ellipse cx="552" cy="140" rx="30" ry="8" fill="#6CA0C6" opacity="0.22" clip-path="url(#c-l6f5-u3)"/>
-          <path d="M47 52v66" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
-          <path d="M294 46v58" transform="rotate(30 330 110)" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
-          <path d="M490 76l24 52" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
-          <path d="M20 96h160" stroke="#6CA0C6" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>
-          <path d="M272 105h120" stroke="#6CA0C6" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>
-          <path d="M440 106h210" stroke="#6CA0C6" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>
-          <path d="M200 60q26 -14 40 6" fill="none" stroke="#D95C4E" stroke-width="2.5"/><path d="M244 70l-10 -8 0 14z" fill="#D95C4E"/>
-          <path d="M310 96q12 14 28 16" fill="none" stroke="#D95C4E" stroke-width="2.5"/><path d="M346 114l-12 -2 4 -10z" fill="#D95C4E"/>
+          <ellipse cx="100" cy="176" rx="66" ry="5" fill="#8A7A6A" opacity="0.18"/>
+          <ellipse cx="330" cy="176" rx="70" ry="5" fill="#8A7A6A" opacity="0.18"/>
+          <ellipse cx="560" cy="176" rx="70" ry="5" fill="#8A7A6A" opacity="0.18"/>
+          <path d="M45 40v90q0 30 30 30h50q30 0 30 -30V40h-20v90q0 10 -10 10h-50q-10 0 -10 -10V40Z" fill="#EDF3F7" fill-opacity="0.35" stroke="#3A3230" stroke-width="3"/>
+          <rect x="60" y="96" width="80" height="70" fill="#A8CBE0" clip-path="url(#c-l6f5-u1)"/>
+          <rect x="60" y="96" width="80" height="3.5" fill="#7FA9C6" opacity="0.55" clip-path="url(#c-l6f5-u1)"/>
+          <ellipse cx="100" cy="136" rx="30" ry="7" fill="#7FA9C6" opacity="0.28" clip-path="url(#c-l6f5-u1)"/>
+          <path d="M52 52v68" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+          <path d="M25 96h150" stroke="#6CA0C6" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>
+          <g transform="rotate(25 330 100)">
+            <path d="M275 40v90q0 30 30 30h50q30 0 30 -30V40h-20v90q0 10 -10 10h-50q-10 0 -10 -10V40Z" fill="#EDF3F7" fill-opacity="0.35" stroke="#3A3230" stroke-width="3"/>
+            <path d="M295 100L365 84v46q0 10 -10 10h-50q-10 0 -10 -10Z" fill="#A8CBE0" clip-path="url(#c-l6f5-u2)"/>
+            <path d="M295 100L365 84" stroke="#7FA9C6" stroke-width="3" opacity="0.55" fill="none" clip-path="url(#c-l6f5-u2)"/>
+            <ellipse cx="330" cy="136" rx="30" ry="7" fill="#7FA9C6" opacity="0.28" clip-path="url(#c-l6f5-u2)"/>
+            <path d="M282 52v68" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+          </g>
+          <path d="M298 18q40 -6 78 26" fill="none" stroke="#D95C4E" stroke-width="2.6"/>
+          <path d="M387 57l-11 -2 7 -9z" fill="#D95C4E"/>
+          <path d="M505 40v90q0 30 30 30h50q30 0 30 -30V40h-20v90q0 10 -10 10h-50q-10 0 -10 -10V40Z" transform="rotate(25 560 100)" fill="#EDF3F7" fill-opacity="0.35" stroke="#3A3230" stroke-width="3"/>
+          <rect x="470" y="96" width="180" height="100" fill="#A8CBE0" clip-path="url(#c-l6f5-u3)"/>
+          <rect x="470" y="96" width="180" height="3.5" fill="#7FA9C6" opacity="0.55" clip-path="url(#c-l6f5-u3)"/>
+          <ellipse cx="543" cy="132" rx="28" ry="7" fill="#7FA9C6" opacity="0.28" clip-path="url(#c-l6f5-u3)"/>
+          <path d="M537 34l-26 54" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.5"/>
+          <path d="M465 96h190" stroke="#6CA0C6" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>
           <g font-size="12" fill="#282422" text-anchor="middle">
-            <text x="95" y="212">①竖直齐平</text>
-            <text x="330" y="222">②倾斜瞬间：高侧流向低侧</text>
+            <text x="100" y="212">①竖直齐平·两臂同高</text>
+            <text x="330" y="212">②倾斜瞬间：高侧流向低侧</text>
             <text x="560" y="212">③稳定后：仍同一水平面</text>
           </g>
           <text x="560" y="232" text-anchor="middle" font-size="11.5" fill="#282422">比竖直高度，不比长度</text>
         </svg>
-        <figcaption class="figcap">图 L6-fig5 U形管三连（绘本手绘插图）</figcaption>
+        <figcaption class="figcap">图 L6-fig5 U形管三连</figcaption>
       </figure>
       <div class="question-box">
         <h4>💬 Q4</h4>
@@ -370,8 +376,8 @@
   </div>
 </div>
 
-<script src="explain-shared.js?v=20261223C9R33"></script>
-<script src="probe-explain.js?v=20261223C9R33" defer></script>
+<script src="explain-shared.js?v=20261224C9R34"></script>
+<script src="probe-explain.js?v=20261224C9R34" defer></script>
 <script src="/content/_lib/mobile-guard.js?v=20261030v1" defer></script>
 </body>
 </html>
